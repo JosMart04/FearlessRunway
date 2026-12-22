@@ -245,6 +245,16 @@
   }
 }
 
+@media (width < 760px) {
+  /* At the top, where the keyboard of a phone does not cover it. The runway goes under it. */
+  .panel--open.panel--pool {
+    top: 0;
+    bottom: auto;
+    max-height: 54vh;
+    border-radius: 0 0 12px 12px;
+  }
+}
+
 @media (width < 1000px) {
   .headline {
     grid-template-columns: minmax(0, 1fr);

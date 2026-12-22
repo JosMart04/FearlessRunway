@@ -2,14 +2,16 @@ import { useMemo } from 'react'
 import type { Planner } from '../../data/planner.ts'
 import type { Series } from '../../engine/series.ts'
 import { costGroups, squeezeOf, type SqueezedRunway } from '../../engine/squeeze.ts'
-import type { Lineups } from '../../engine/types.ts'
+import type { Lineups, Role } from '../../engine/types.ts'
 import { plural, ROLE_NAMES } from '../../ui/format.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
 import { Term } from '../../ui/Term.tsx'
 import {
+  costUnknownCopy,
   squeezeAnswerCopy,
   squeezeCostCopy,
   squeezeCurveCopy,
+  squeezePoolCopy,
   starterList,
   type NameOf,
 } from './copy.ts'
@@ -25,23 +27,27 @@ interface Props {
   onGame: (game: number) => void
   nameOf: NameOf
   onOpen: (ban: BanToOpen) => void
+  /** Opens the pool of one of our players, to write what the record does not know. */
+  onFill: (role: Role) => void
 }
 
 /** The rest of the runways wait in a fold: the short ones are where an option weighs more. */
 const OPEN = 2
 
 /** What every champion would take from the opponent in one game, and what it costs us. */
-export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen }: Props) {
+export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen, onFill }: Props) {
   const report = useMemo(
     () => squeezeOf(series, lineups, game, planner.curve),
     [series, lineups, game, planner],
   )
   const { runways, unknown, decided, costUnknown } = report
   const { us, them } = lineups
+  const notKnown = costUnknownCopy(costUnknown)
   const rows = (list: SqueezedRunway[]) => (
     <ul className="squeeze">
       {list.map((one) => {
         const { starter, left } = one.runway
+        const lightOf = new Map(starter.lights.map((light) => [light.championId, light]))
         return (
           <li key={starter.role}>
             <p className="squeeze__left">{left}</p>
@@ -50,13 +56,16 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
                 {ROLE_NAMES[starter.role]} {starter.player}
               </h3>
               <p>
-                {squeezeCurveCopy(one)} Pool from {plural(starter.windowGames, 'game')}.
+                {squeezeCurveCopy(one)} {squeezePoolCopy(one.runway)}
               </p>
             </div>
             <div className="squeeze__groups">
               {costGroups(one.squeezes).map(({ costs, squeezes }) => (
                 <div key={costs.join()} className="squeeze__group">
-                  <h4>{squeezeCostCopy(costs)}</h4>
+                  <h4>
+                    {squeezeCostCopy(costs)}
+                    {costs.length === 0 && notKnown && <small>{notKnown}</small>}
+                  </h4>
                   <ul>
                     {squeezes.map(({ championId, takes }) => (
                       <li key={championId}>
@@ -67,7 +76,12 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
                             onOpen({ ban: 'us', championId, side: 'them', role: starter.role })
                           }
                         >
-                          <LightMark state={{ kind: 'available' }} contested={costs.length > 0} />
+                          <LightMark
+                            state={{ kind: 'available' }}
+                            contested={costs.length > 0}
+                            added={lightOf.get(championId)?.added}
+                            marked={lightOf.get(championId)?.marked}
+                          />
                           <span>{nameOf(championId)}</span>
                           {takes.length > 1 && (
                             <small>
@@ -133,7 +147,18 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
           {unknown.length > 0 && `Not enough games to measure for ${them.name}: ${starterList(unknown)}. `}
           {costUnknown.length > 0 &&
             runways.length > 0 &&
-            `What it would cost ${us.name} is not known for ${starterList(costUnknown)}: not enough games.`}
+            `What it would cost ${us.name} is not known for ${starterList(costUnknown)}: not enough games. `}
+          {runways.length > 0 &&
+            costUnknown.map(({ starter }) => (
+              <button
+                key={starter.role}
+                type="button"
+                className="link squeeze__fill"
+                onClick={() => onFill(starter.role)}
+              >
+                Add champions for {starter.player ?? ROLE_NAMES[starter.role]}
+              </button>
+            ))}
         </p>
       )}
       {decided.length > 0 && (

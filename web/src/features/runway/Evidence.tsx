@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import type { Evidence as EvidenceData } from '../../data/planner.ts'
+import type { Dataset } from '../../data/load.ts'
+import type { PlayedGame } from '../../data/planner.ts'
 import { date } from './copy.ts'
 
 interface Props {
-  load: () => Promise<EvidenceData>
+  load: Dataset['loadGames']
   playerId: string
   championId: string
 }
 
-type State = { kind: 'closed' | 'loading' | 'failed' } | { kind: 'ready'; games: Row[] }
-type Row = EvidenceData[string][string][number]
+type State = { kind: 'closed' | 'loading' | 'failed' } | { kind: 'ready'; games: PlayedGame[] }
 
 /** The games behind a light, one click away. */
 export function Evidence({ load, playerId, championId }: Props) {
@@ -18,9 +18,8 @@ export function Evidence({ load, playerId, championId }: Props) {
   const open = () => {
     if (state.kind === 'ready' || state.kind === 'loading') return
     setState({ kind: 'loading' })
-    load().then(
-      (evidence) =>
-        setState({ kind: 'ready', games: evidence[playerId]?.[championId] ?? [] }),
+    load(playerId, championId).then(
+      (games) => setState({ kind: 'ready', games }),
       () => setState({ kind: 'failed' }),
     )
   }

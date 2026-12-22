@@ -40,9 +40,22 @@ export interface Runway {
   pickedBefore: number | null
   /** Comfort champions the role has to choose from: when it picked, or now if it has not. */
   options: number
+  /** The same two counts with the record alone, as if the coach had written nothing. */
+  recorded: { options: number; left: number }
+  /** What the coach did to the options: how many are theirs, and how many they took out. */
+  changes: { added: number; removed: number }
+  /** The coach added or removed champions, whether or not they are still there to choose. */
+  edited: boolean
   record: RecordStatus
   level: Level
 }
+
+/** The coach wrote what this player can take, whatever the record holds. */
+export const hasList = ({ lights }: Starter): boolean => lights.some((light) => light.added)
+
+/** There is something to count: enough games on record, or the list of the coach. */
+export const isCounted = ({ record, starter }: Pick<Runway, 'record' | 'starter'>): boolean =>
+  record === 'known' || hasList(starter)
 
 export function recordOf(starter: Starter): RecordStatus {
   if (starter.player === null) return 'open-spot'
@@ -52,8 +65,9 @@ export function recordOf(starter: Starter): RecordStatus {
   return starter.windowGames < MINIMUM_GAMES ? 'small-sample' : 'known'
 }
 
-export function levelOf(options: number, record: RecordStatus): Level {
-  if (record !== 'known') return 'unknown'
+/** The alert counts options, wherever they come from. A short record alone is not enough to judge. */
+export function levelOf(options: number, record: RecordStatus, listed = false): Level {
+  if (record !== 'known' && !listed) return 'unknown'
   if (options >= 5) return 'clear'
   return options >= 3 ? 'low' : 'critical'
 }
@@ -88,12 +102,23 @@ export function runway(series: Series, game: number, side: Side, starter: Starte
   const played = playedBefore(series, game)
   const states = draftStates(draft, game, played)
   const pool = starter.lights.map((light) => light.championId)
-  const left = countLeft(pool, states)
+  const removed = starter.removed ?? []
+  const listed = hasList(starter)
+  const edited = listed || removed.length > 0
+  const recordPool = edited
+    ? [...starter.lights.filter((light) => !light.added), ...removed].map((light) => light.championId)
+    : pool
 
   const slot = pickSlot(draft, side, starter.role)
-  const options =
-    slot === null ? left : countLeft(pool, draftStates(draft, game, played, slot))
+  const atPick = slot === null ? states : draftStates(draft, game, played, slot)
+  const count = (champions: string[]) => ({
+    options: countLeft(champions, atPick),
+    left: countLeft(champions, states),
+  })
+  const { options, left } = count(pool)
   const record = recordOf(starter)
+  const added = starter.lights.filter((light) => light.added && !atPick.has(light.championId)).length
+  const recorded = edited ? count(recordPool) : { options, left }
   const picked = slot === null ? null : draft.slots[slot]!.championId
   const pickedBefore = picked === null ? null : (played.get(picked) ?? null)
   const stateOf = (championId: string): LightState =>
@@ -112,8 +137,11 @@ export function runway(series: Series, game: number, side: Side, starter: Starte
     picked,
     pickedBefore,
     options,
+    recorded,
+    changes: { added, removed: recorded.options + added - options },
+    edited,
     record,
-    level: levelOf(options, record),
+    level: levelOf(options, record, listed),
   }
 }
 

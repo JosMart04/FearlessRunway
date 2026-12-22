@@ -1,5 +1,5 @@
 import type { CurveRange } from '../engine/curve.ts'
-import { ROLES, type Role, type Team } from '../engine/types.ts'
+import { ROLES, type RecordLight, type Role, type Team } from '../engine/types.ts'
 
 /** Contents of planner.json, written by `ingest/export.py`. */
 export interface Planner {
@@ -12,11 +12,13 @@ export interface Planner {
   champions: { id: string; name: string }[]
   curve: CurveRange[]
   baselines: Record<Role, { players: number; medianLights: number | null }>
-  teams: Team[]
+  teams: Team<RecordLight>[]
 }
 
+export type PlayedGame = [day: string, event: string, game: number]
+
 /** Games behind each light: player, champion, then day, event and game number. */
-export type Evidence = Record<string, Record<string, [day: string, event: string, game: number][]>>
+export type Evidence = Record<string, Record<string, PlayedGame[]>>
 
 /** Enough to know the file is ours and complete, not to check every value. */
 export function isPlanner(value: unknown): value is Planner {

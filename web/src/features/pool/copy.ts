@@ -1,0 +1,80 @@
+import { changesOf, type Crew } from '../../engine/crew.ts'
+import type { Series } from '../../engine/series.ts'
+import type { Light, Starter } from '../../engine/types.ts'
+import { countPlaced } from '../../engine/editing.ts'
+import { date, plural, ROLE_NAMES } from '../../ui/format.ts'
+import { MAX_ADDED, type Problem } from '../session/saved.ts'
+
+const list = new Intl.ListFormat('en-US')
+
+export const nameOfStarter = ({ player, role }: Starter) => player ?? `the open ${ROLE_NAMES[role]} spot`
+
+/** What the record holds for a champion, next to its light. */
+export const gamesCopy = ({ games, lastPlayed }: Light) =>
+  games === null || lastPlayed === null ? 'Added by you' : `${plural(games, 'game')}, last ${date(lastPlayed)}`
+
+/** Why a champion was not added. Null when it can be. */
+export function cannotAdd(starter: Starter, championId: string, name: string): string | null {
+  const light = starter.lights.find((one) => one.championId === championId)
+  const player = nameOfStarter(starter)
+  if (light) {
+    return light.games === null
+      ? `${name} is already on your list.`
+      : `${name} is already a comfort pick of ${player}: ${plural(light.games, 'game')}.`
+  }
+  const added = starter.lights.filter((one) => one.added).length
+  const back = starter.removed?.some((one) => one.championId === championId)
+  return added >= MAX_ADDED && !back ? `${MAX_ADDED} champions is the most you can add to one player.` : null
+}
+
+/** What you wrote about this player, in numbers. Null when it is nothing. */
+export function changesCopy({ lights, removed = [] }: Starter): string | null {
+  const added = lights.filter((light) => light.added).length
+  const marked = lights.filter((light) => light.marked).length
+  const parts = [
+    added > 0 && `${added} added`,
+    removed.length > 0 && `${removed.length} removed`,
+    marked > 0 && `${marked} marked`,
+  ].filter((part) => part !== false)
+  return parts.length > 0 ? list.format(parts) : null
+}
+
+/** Everything that going back to the original data would take, said before doing it. */
+export function lossCopy(crew: Crew, series: Series, matchup: string | null): string {
+  const { pools, spots } = changesOf(crew)
+  const { pick, ban } = countPlaced(series.games)
+  const parts = [
+    pools > 0 && `your notes on ${plural(pools, 'player')}`,
+    spots > 0 && `${plural(spots, 'lineup change')}`,
+    matchup !== null && `the matchup ${matchup}`,
+    pick + ban > 0 &&
+      `the series, with ${list.format([pick > 0 && plural(pick, 'pick'), ban > 0 && plural(ban, 'ban')].filter((part) => part !== false))}`,
+  ].filter((part) => part !== false)
+  return parts.length > 0 ? `This removes ${list.format(parts)}.` : 'There is nothing of yours to remove.'
+}
+
+const PARTS: Partial<Record<Problem, string>> = {
+  matchup: 'the matchup and its series',
+  series: 'the series',
+  lineups: 'the lineup changes',
+  pools: 'your notes on the players',
+}
+
+/** Something saved could not be used. It says what, and what the app did instead. */
+export function problemsCopy(problems: Problem[]): { title: string; detail: string } | null {
+  const [first] = problems
+  if (!first) return null
+  if (first === 'version') {
+    return {
+      title: 'Saved by another version of the app.',
+      detail: 'It cannot be read here, so this is the original data.',
+    }
+  }
+  const parts = problems.flatMap((problem) => PARTS[problem] ?? [])
+  return parts.length === 0
+    ? { title: 'What you had saved is damaged.', detail: 'It cannot be read, so this is the original data.' }
+    : {
+        title: 'Part of what you had saved could not be read:',
+        detail: `${list.format(parts)}. The rest is here.`,
+      }
+}

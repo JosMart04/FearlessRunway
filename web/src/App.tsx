@@ -4,11 +4,15 @@ import { loadDataset, type Dataset } from './data/load.ts'
 import { RunwayScreen } from './features/runway/RunwayScreen.tsx'
 import { useSession } from './features/runway/useSession.ts'
 import { ScoutPage } from './features/scout/ScoutPage.tsx'
+import { openSaved, type Opened } from './features/session/store.ts'
 import { useReport } from './features/scout/useReport.ts'
 import { SCREENS, useScreen } from './ui/useScreen.ts'
 import './App.css'
 
-type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; dataset: Dataset }
+type State =
+  | { kind: 'loading' }
+  | { kind: 'failed' }
+  | { kind: 'ready'; dataset: Dataset; opened: Opened }
 
 export function App() {
   const [state, setState] = useState<State>({ kind: 'loading' })
@@ -16,13 +20,15 @@ export function App() {
 
   useEffect(() => {
     let current = true
-    loadDataset().then(
-      (dataset) => current && setState({ kind: 'ready', dataset }),
-      (error: unknown) => {
-        console.error(error)
-        if (current) setState({ kind: 'failed' })
-      },
-    )
+    loadDataset()
+      .then(async (dataset) => ({ kind: 'ready' as const, dataset, opened: await openSaved(dataset) }))
+      .then(
+        (ready) => current && setState(ready),
+        (error: unknown) => {
+          console.error(error)
+          if (current) setState({ kind: 'failed' })
+        },
+      )
     return () => {
       current = false
     }
@@ -32,7 +38,7 @@ export function App() {
     return (
       <LazyMotion features={domAnimation} strict>
         <MotionConfig reducedMotion="user">
-          <Screens dataset={state.dataset} />
+          <Screens dataset={state.dataset} opened={state.opened} />
         </MotionConfig>
       </LazyMotion>
     )
@@ -66,8 +72,8 @@ export function App() {
 }
 
 /** The series belongs to no screen, so going from one to another never touches it. */
-function Screens({ dataset }: { dataset: Dataset }) {
-  const session = useSession(dataset.planner.teams)
+function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
+  const session = useSession(dataset, opened)
   const report = useReport(dataset)
   const screen = useScreen()
 

@@ -68,3 +68,15 @@
   color: var(--text-2);
   font-size: 15px;
 }
+
+.search--panel input {
+  min-height: 40px;
+  padding-right: 10px;
+  border-color: var(--text-2);
+  font-size: 16px;
+}
+
+.search--panel .search__results {
+  top: calc(100% + 6px);
+  bottom: auto;
+}

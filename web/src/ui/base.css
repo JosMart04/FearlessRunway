@@ -85,6 +85,12 @@ select {
   padding: 0 12px;
 }
 
+.link:disabled {
+  color: var(--off);
+  text-decoration: none;
+  cursor: default;
+}
+
 .link {
   padding: 0;
   border: 0;
@@ -129,6 +135,10 @@ select {
 
 .notice--example {
   border-color: var(--lamp);
+}
+
+.notice--warning {
+  border-color: var(--low);
 }
 
 .notice--conflict {

@@ -48,6 +48,7 @@ export function LightsTheyBan({ scout, subject, nameOf, Title, onEvidence, onOpe
             <li key={ban.subject} className="stretched">
               <span className="lights__who">
                 <strong>{nameOf(ban.subject)}</strong> {holder.player}
+                {holder.games === null && ' (your list)'}
               </span>
               <span>
                 {percent(rateOf([times, total]))},{' '}

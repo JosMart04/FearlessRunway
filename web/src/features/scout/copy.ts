@@ -241,6 +241,7 @@ export function starterCopy(
   starter: Starter,
   total: number,
 ): string {
+  if (starter.changed) return 'Changed by you'
   if (starter.player === null) return 'Not confirmed yet'
   const share = games === total ? `all ${number(total)} games` : `${number(games)} of ${number(total)} games`
   if (stays) return `Stays, played ${share}`
@@ -305,11 +306,23 @@ export function squeezeAnswerCopy(
 
 /** How the chance of a comfort pick moves with one option fewer, with the picks behind each. */
 export function squeezeCurveCopy({ runway, now, without }: SqueezedRunway): string {
+  const { record, edited } = runway
+  if (record !== 'known' && runway.left > 0) return 'No percentage: part of this pool is your list.'
   if (!now || !without) return 'Nothing left to take.'
-  const { left } = runway
-  return now.rate === without.rate
-    ? `One fewer changes nothing: ${percent(now.rate)} with ${left} or ${left - 1} left (${number(now.picks)} picks).`
-    : `One fewer: ${percent(now.rate)} (${number(now.picks)} picks) to ${percent(without.rate)} (${number(without.picks)} picks).`
+  const { left } = edited ? runway.recorded : runway
+  const text =
+    now.rate === without.rate
+      ? `One fewer changes nothing: ${percent(now.rate)} with ${left} or ${left - 1} left (${number(now.picks)} picks).`
+      : `One fewer: ${percent(now.rate)} (${number(now.picks)} picks) to ${percent(without.rate)} (${number(without.picks)} picks).`
+  return edited ? `On record, before your changes. ${text}` : text
+}
+
+/** The games behind a pool, and what the coach did to it. */
+export function squeezePoolCopy({ starter, record, edited }: Runway): string {
+  const games = `Pool from ${plural(starter.windowGames, 'game')}.`
+  if (!edited) return games
+  const fromRecord = record === 'known' || record === 'small-sample'
+  return fromRecord ? `${games} You changed it.` : 'You wrote this pool.'
 }
 
 export const squeezeCostCopy = (costs: Role[]) =>
@@ -317,14 +330,19 @@ export const squeezeCostCopy = (costs: Role[]) =>
     ? 'Costs us nothing on record'
     : `Costs us ${costs.length === 1 ? 'one option' : `${costs.length} options`}: ${costs.map((role) => ROLE_NAMES[role]).join(', ')}`
 
+/** Said right next to "costs us nothing", which could not be claimed for these players. */
+export const costUnknownCopy = (runways: Runway[]) =>
+  runways.length === 0 ? null : `Not known for ${starterList(runways)}`
+
 export const starterList = (runways: Runway[]) =>
   list.format(runways.map(({ starter }) => `${ROLE_NAMES[starter.role]} ${starter.player ?? '(open spot)'}`))
 
 export interface Holder {
   role: Role
   player: string
-  games: number
-  lastPlayed: string
+  /** Null when the coach added it. */
+  games: number | null
+  lastPlayed: string | null
 }
 
 /** Who of our starters is comfortable on a champion, the one with more games first. */
@@ -335,13 +353,16 @@ export const holdersOf = (championId: string, us: Team): Holder[] =>
         .filter((light) => light.championId === championId && player !== null)
         .map(({ games, lastPlayed }) => ({ role, player: player!, games, lastPlayed })),
     )
-    .toSorted((a, b) => b.games - a.games)
+    .toSorted((a, b) => (b.games ?? 0) - (a.games ?? 0))
 
 export function holderCopy([main, ...others]: Holder[]): string {
   if (!main) return ''
   if (others.length === 0) {
+    if (main.games === null || main.lastPlayed === null) return `On your list for ${main.player}.`
     return `A comfort pick of ${main.player}: ${plural(main.games, 'game')}, last on ${date(main.lastPlayed)}.`
   }
-  const names = [main, ...others].map(({ player, games }) => `${player} (${plural(games, 'game')})`)
+  const names = [main, ...others].map(
+    ({ player, games }) => `${player} (${games === null ? 'your list' : plural(games, 'game')})`,
+  )
   return `A comfort pick of ${list.format(names)}.`
 }

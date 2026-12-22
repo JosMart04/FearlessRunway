@@ -1,22 +1,26 @@
 import type { Chance } from '../../engine/curve.ts'
 import type { Runway } from '../../engine/runway.ts'
 import type { Planner } from '../../data/planner.ts'
-import { baselineCopy, chanceCopy, optionsCopy, plural, recordNote, ROLE_NAMES } from './copy.ts'
+import { baselineCopy, curveCopy, optionsCopy, plural, recordNote, ROLE_NAMES } from './copy.ts'
 import './Panel.css'
 
 interface Props {
   runway: Runway
   game: number
-  chance: Chance | null
+  chance: (options: number) => Chance | null
   planner: Planner
   championName: (id: string) => string
+  /** Opens the pool, to add, remove or mark champions. */
+  onPool: () => void
   onClose: () => void
 }
 
 /** Everything behind the big number of a runway. */
-export function RunwayPanel({ runway, game, chance, planner, championName, onClose }: Props) {
-  const { starter, record, options, lights } = runway
+export function RunwayPanel(props: Props) {
+  const { runway, game, chance, planner, championName, onPool, onClose } = props
+  const { starter, record, lights, edited } = runway
   const note = recordNote(record, starter)
+  const recorded = lights.filter((light) => !light.added).length + (starter.removed?.length ?? 0)
   return (
     <section className="card" aria-labelledby="card-title">
       <header className="card__head">
@@ -28,24 +32,30 @@ export function RunwayPanel({ runway, game, chance, planner, championName, onClo
         </button>
       </header>
       {note && <p className="card__state">{note}</p>}
-      {(lights.length > 0 || runway.picked) && (
+      {(lights.length > 0 || edited || runway.picked) && (
         <p className="card__text">{optionsCopy(runway, game, championName)}</p>
       )}
       {record === 'known' && (
         <>
-          <p className="card__text">{chanceCopy(options, chance)}</p>
+          <p className="card__text">{curveCopy(runway, chance)}</p>
           <p className="card__text">
-            The pool: {plural(lights.length, 'comfort pick')} from{' '}
+            {edited ? 'The record' : 'The pool'}: {plural(recorded, 'comfort pick')} from{' '}
             {plural(starter.windowGames, 'game')} in the last {planner.windowDays} days.{' '}
             {baselineCopy(starter.role, planner)}
           </p>
         </>
       )}
-      {record === 'small-sample' && (
+      {record !== 'known' && edited && <p className="card__text">{curveCopy(runway, chance)}</p>}
+      {record === 'small-sample' && !edited && (
         <p className="card__text">
           It takes {planner.minimumGames} games to raise an alert or give a chance.
         </p>
       )}
+      <div className="card__actions">
+        <button type="button" className="button" onClick={onPool}>
+          {lights.length > 0 || edited ? 'Edit this pool' : 'Add champions'}
+        </button>
+      </div>
     </section>
   )
 }

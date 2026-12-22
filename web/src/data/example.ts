@@ -3,14 +3,14 @@
  * events and every number are made up. It covers each kind of runway the app can show.
  */
 import type { CurveRange } from '../engine/curve.ts'
-import { ROLES, type Role, type Starter, type Team } from '../engine/types.ts'
-import type { Evidence, Planner } from './planner.ts'
+import { ROLES, type RecordLight, type Role, type Starter, type Team } from '../engine/types.ts'
+import type { Evidence, PlayedGame, Planner } from './planner.ts'
 
 const REFERENCE = '2030-01-20'
 const DAY = 24 * 60 * 60 * 1000
 
 /** Champions from the most recent to the least, as `Name games`. */
-type Player = [name: string, pool: string, overrides?: Partial<Starter>]
+type Player = [name: string, pool: string, overrides?: Partial<Starter<RecordLight>>]
 
 const TEAMS: Record<string, Record<Role, Player>> = {
   Harbor: {
@@ -65,23 +65,28 @@ const names = new Set(OTHERS)
 const dayBefore = (days: number) =>
   new Date(Date.parse(REFERENCE) - days * DAY).toISOString().slice(0, 10)
 
-function starterFrom(role: Role, [player, list, overrides]: Player): Starter {
-  const playerId = `example-${player.toLowerCase()}`
-  const lights = list
+/** The champions of a `Name games` list, with invented games behind each one. */
+export const playedFrom = (list: string) =>
+  list
     .split(', ')
     .filter(Boolean)
     .map((entry, index) => {
       const [, name, count] = /^(.*) (\d+)$/.exec(entry)!
-      names.add(name!)
-      const games = Number(count)
-      const played = Array.from({ length: games }, (_, i): [string, string, number] => [
+      const games = Array.from({ length: Number(count) }, (_, i): PlayedGame => [
         dayBefore(40 + index * 6 + i * 25),
         'Example Cup 2029',
         1 + ((index + i) % 5),
       ])
-      ;(evidence[playerId] ??= {})[idOf(name!)] = played
-      return { championId: idOf(name!), games, lastPlayed: played[0]![0] }
+      return { name: name!, championId: idOf(name!), games }
     })
+
+function starterFrom(role: Role, [player, list, overrides]: Player): Starter<RecordLight> {
+  const playerId = `example-${player.toLowerCase()}`
+  const lights = playedFrom(list).map(({ name, championId, games }) => {
+    names.add(name)
+    ;(evidence[playerId] ??= {})[championId] = games
+    return { championId, games: games.length, lastPlayed: games[0]![0] }
+  })
   const comfort = lights.reduce((sum, light) => sum + light.games, 0)
   return {
     role,
@@ -96,7 +101,7 @@ function starterFrom(role: Role, [player, list, overrides]: Player): Starter {
   }
 }
 
-const teams: Team[] = Object.entries(TEAMS).map(([name, players]) => ({
+const teams: Team<RecordLight>[] = Object.entries(TEAMS).map(([name, players]) => ({
   name,
   starters: ROLES.map((role) => starterFrom(role, players[role])),
 }))

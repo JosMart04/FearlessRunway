@@ -287,7 +287,9 @@
 }
 
 .light--used .light__name,
-.light--banned .light__name {
+.light--banned .light__name,
+.light--removed .light__name,
+.light--more .light__button {
   color: var(--off);
 }
 
@@ -300,6 +302,22 @@
 
 .lane--us .lane__note {
   padding: 0 10% 12px;
+}
+
+.lane__fill {
+  min-height: 34px;
+  margin-top: 10px;
+  border-color: var(--lamp);
+  color: var(--text);
+}
+
+/* A long pool: ten rows where there were eight. */
+.lane:has(.lane__lights--dense) {
+  --row-height: 19.5;
+}
+
+.lane__lights--dense .light {
+  font-size: 15px;
 }
 
 .lane__games {
@@ -376,6 +394,14 @@
 
   .light .mark {
     zoom: 1.2;
+  }
+
+  .lane:has(.lane__lights--dense) {
+    --row-height: 27;
+  }
+
+  .lane__lights--dense .light {
+    font-size: 18px;
   }
 }
 

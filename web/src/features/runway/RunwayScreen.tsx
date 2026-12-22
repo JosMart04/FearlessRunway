@@ -16,7 +16,7 @@ import {
   setFirstPick,
 } from '../../engine/editing.ts'
 import { headline } from '../../engine/headline.ts'
-import { draftStates, teamRunways, type LightState } from '../../engine/runway.ts'
+import { draftStates, teamRunways, type LightState, type Runway } from '../../engine/runway.ts'
 import {
   clearSlot,
   GAMES,
@@ -30,6 +30,8 @@ import { ROLES, type Lineups, type Role, type Side } from '../../engine/types.ts
 import { Credits } from '../../ui/Credits.tsx'
 import { pointerPlace } from '../../ui/pointer.ts'
 import { TopBar } from '../../ui/TopBar.tsx'
+import { PoolEditor } from '../pool/PoolEditor.tsx'
+import { SavedNotice } from '../session/SavedNotice.tsx'
 import { ChampionPanel } from './ChampionPanel.tsx'
 import { ChampionSearch } from './ChampionSearch.tsx'
 import {
@@ -68,7 +70,7 @@ const allRunways = (series: Series, lineups: Lineups): GameViews[] =>
 
 export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: Session }) {
   const { planner, invented } = dataset
-  const { history, dispatch, focus, setFocus } = session
+  const { history, dispatch, focus, setFocus, pool } = session
   const { game: selectedGame, setGame: setSelectedGame } = session
   const { turn: chosenTurn, setTurn: setChosenTurn } = session
   const [message, setMessage] = useState<string | null>(null)
@@ -88,9 +90,14 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
     find?.()?.focus({ preventScroll: true })
   })
   useEffect(() => {
-    if (focus?.kind !== 'champion' || hasSidePanel()) return
-    const light = document.querySelector('.light__button[aria-pressed="true"]')
-    light?.scrollIntoView({ block: 'nearest' })
+    if (hasSidePanel()) return
+    if (focus?.kind === 'champion') {
+      const light = document.querySelector('.light__button[aria-pressed="true"]')
+      light?.scrollIntoView({ block: 'nearest' })
+    } else if (focus?.kind === 'pool') {
+      // On a phone the editor opens at the top: what it lights goes right under it.
+      document.querySelector(`[data-lane="${focus.side}-${focus.role}"]`)?.scrollIntoView({ block: 'end' })
+    }
   }, [focus])
 
   const plan = history.present
@@ -98,7 +105,8 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
   const wave = waveOn(lastWave, plan)
   const game = Math.min(selectedGame, series.games.length - 1)
   const draft = series.games[game]!
-  const lineups = useMemo(() => lineupsOf(planner.teams, plan), [planner, plan])
+  const { teams: roster } = session
+  const lineups = useMemo(() => lineupsOf(roster, { teams }), [roster, teams])
   const contested = useMemo(() => contestedOf(lineups), [lineups])
   const conflicts = useMemo(() => conflictsOf(series), [series])
   const names = useMemo(
@@ -152,6 +160,9 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
     dispatch(action)
   }
 
+  /** Going back and forth while a pool is open keeps it open. */
+  const step = (type: 'undo' | 'redo') => change({ type }, focus?.kind === 'pool' ? focus : null)
+
   /** A change that throws picks or bans away says how many, and how to get them back. */
   const discard = (action: PlanAction, what: string, games = series.games) => {
     change(action)
@@ -165,7 +176,7 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
     setSelectedGame(index)
     setChosenTurn(null)
     setMessage(null)
-    setFocus((current) => (current?.kind === 'runway' ? current : null))
+    setFocus((current) => (current?.kind === 'champion' ? null : current))
   }
 
   const playAction = (side: Side, role: Role, championId: string): Action => ({
@@ -278,8 +289,8 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
   useShortcuts({
     game: goTo,
     search: () => search.current?.focus(),
-    undo: () => history.past.length > 0 && change({ type: 'undo' }),
-    redo: () => history.future.length > 0 && change({ type: 'redo' }),
+    undo: () => history.past.length > 0 && step('undo'),
+    redo: () => history.future.length > 0 && step('redo'),
     escape: () => {
       setFocus(null)
       setChosenTurn(null)
@@ -287,7 +298,9 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
   })
 
   // Looking is enough to see the cost. Only where the panel fits next to the runways.
-  const looking = hovered && !drag && hasSidePanel() ? hovered : focus
+  // Not while a pool is being written: the box would go away with what was typed.
+  const writing = focus?.kind === 'pool' ? focus : null
+  const looking = hovered && !drag && !writing && hasSidePanel() ? hovered : focus
   const champion = looking?.kind === 'champion' ? looking : null
   const mainActionOf = ({ championId, side, role }: NonNullable<typeof champion>) =>
     banTurn ? banAction(banTurn, championId) : playAction(side, role, championId)
@@ -298,7 +311,12 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
       : null
   const chance = (options: number) => chanceAt(planner.curve, options)
 
-  const title = headlineCopy(headline(series, lineups), lineups, planner, chance)
+  /** A list that is being written is not a short pool yet: its alert waits until it closes. */
+  const isQuiet = ({ side, starter, record }: Runway) =>
+    side === writing?.side && starter.role === writing.role && record !== 'known'
+  const calm = (view: Runway): Runway =>
+    isQuiet(view) && view.level !== 'unknown' ? { ...view, level: 'clear' } : view
+  const title = headlineCopy(headline(series, lineups, isQuiet), lineups, planner, chance)
   const conflict = conflicts[0]
   const example = exampleState(plan)
   const exampleNotice = example === 'none' ? null : exampleCopy(example)
@@ -318,8 +336,8 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
         {views[game]![side].map((runway, index) => (
           <Lane
             key={runway.starter.role}
-            runway={runway}
-            games={views.map((view) => view[side][index]!)}
+            runway={calm(runway)}
+            games={views.map((view) => calm(view[side][index]!))}
             game={game}
             index={index}
             contested={contested}
@@ -329,6 +347,7 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
             onActivate={activate}
             onDragStart={start}
             onHover={hover}
+            onFill={() => setFocus({ kind: 'pool', side, role: runway.starter.role })}
             preview={
               previews && {
                 runway: previews[game]![side][index]!,
@@ -353,7 +372,7 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
     <div className="screen">
       <TopBar
         screen="runway"
-        teams={planner.teams}
+        teams={roster}
         selected={plan.teams}
         onTeam={(side, index) => discard({ type: 'team', side, index }, 'New matchup')}
         tools={
@@ -363,7 +382,7 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
               className="button"
               title="Ctrl+Z"
               disabled={history.past.length === 0}
-              onClick={() => change({ type: 'undo' })}
+              onClick={() => step('undo')}
             >
               Undo
             </button>
@@ -372,13 +391,14 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
               className="button"
               title="Ctrl+Y"
               disabled={history.future.length === 0}
-              onClick={() => change({ type: 'redo' })}
+              onClick={() => step('redo')}
             >
               Redo
             </button>
             <button
               type="button"
               className="button"
+              title="Picks and bans only. Your pools and lineups stay."
               disabled={series.games.every((other) => other.slots.every((slot) => !slot))}
               onClick={() => discard({ type: 'reset-series' }, 'The series is empty')}
             >
@@ -429,6 +449,7 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
               : 'These teams, players and numbers are made up. To see real ones, build them from your own copy of the match data, as the README explains.'}
           </p>
         )}
+        <SavedNotice {...{ session, planner }} />
         {exampleNotice && (
           <p className="notice notice--example" role="status">
             <strong>{exampleNotice.title}</strong> {exampleNotice.detail}
@@ -484,7 +505,7 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
         {block('us')}
       </main>
 
-      <aside className={`panel ${focus ? 'panel--open' : ''}`}>
+      <aside className={`panel ${focus ? 'panel--open' : ''} ${writing ? 'panel--pool' : ''}`}>
         {champion ? (
           <ChampionPanel
             focus={champion}
@@ -503,7 +524,7 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
                   )
                 : null
             }
-            loadEvidence={dataset.loadEvidence}
+            loadGames={dataset.loadGames}
             state={stateOf(champion.championId)}
             lineups={lineups}
             views={views[game]!}
@@ -531,16 +552,36 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
               remove(draft.slots.findIndex((slot) => slot?.championId === champion.championId))
               settle(champion.side, champion.role)
             }}
+            onEdit={(side, role, edit) => {
+              const crew = pool.edited(side, role, champion.championId, edit)
+              change({ type: 'crew', crew }, champion, { side, role })
+            }}
             onClose={() => setFocus(null)}
             mainAction={mainAction}
+          />
+        ) : writing ? (
+          <PoolEditor
+            key={`${writing.side}-${writing.role}`}
+            runway={viewOf(writing.side, writing.role)}
+            champions={planner.champions}
+            championName={championName}
+            onEdit={(championId, edit) => {
+              const crew = pool.edited(writing.side, writing.role, championId, edit)
+              change({ type: 'crew', crew }, writing, writing)
+            }}
+            onRestore={() =>
+              change({ type: 'crew', crew: pool.restored(writing.side, writing.role) }, writing, writing)
+            }
+            onClose={() => setFocus(null)}
           />
         ) : focus ? (
           <RunwayPanel
             runway={viewOf(focus.side, focus.role)}
             game={game}
-            chance={chance(viewOf(focus.side, focus.role).options)}
+            chance={chance}
             planner={planner}
             championName={championName}
+            onPool={() => setFocus({ ...focus, kind: 'pool' })}
             onClose={() => setFocus(null)}
           />
         ) : (

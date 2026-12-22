@@ -1,13 +1,14 @@
 import type { Ref } from 'react'
-import type { Evidence as EvidenceData } from '../../data/planner.ts'
+import type { Dataset } from '../../data/load.ts'
+import type { Edit } from '../../engine/crew.ts'
 import type { Chance } from '../../engine/curve.ts'
 import type { Action, Applied, Cost } from '../../engine/decision.ts'
 import type { LightState, Runway } from '../../engine/runway.ts'
 import { ROLES, SIDES, type Lineups, type Role, type Side } from '../../engine/types.ts'
 import {
-  chanceCopy,
   costCopy,
   costLines,
+  curveCopy,
   date,
   nobodyCopy,
   plural,
@@ -43,19 +44,21 @@ interface Props {
   chance: (options: number) => Chance | null
   /** Null when only one team is comfortable with it, or nobody is left to pick it. */
   pain: PainCopy | null
-  loadEvidence: () => Promise<EvidenceData>
+  loadGames: Dataset['loadGames']
   onTarget: (side: Side, role: Role) => void
   onPlay: () => void
   onBan: (side: Side) => void
   onRemove: () => void
+  /** What the coach says of this champion for one player. */
+  onEdit: (side: Side, role: Role, edit: Edit) => void
   onClose: () => void
   mainAction: Ref<HTMLButtonElement>
 }
 
 export function ChampionPanel(props: Props) {
   const { focus, name, game, state, lineups, views, championName, play, ban, banTurn } = props
-  const { action, costs, lastGame, chance, pain, loadEvidence } = props
-  const { onTarget, onPlay, onBan, onRemove, onClose, mainAction } = props
+  const { action, costs, lastGame, chance, pain, loadGames } = props
+  const { onTarget, onPlay, onBan, onRemove, onEdit, onClose, mainAction } = props
   const { side, role, championId } = focus
 
   const target = views[side].find((view) => view.starter.role === role)!
@@ -68,6 +71,12 @@ export function ChampionPanel(props: Props) {
         .filter((light) => light.championId === championId)
         .map((light) => ({ team, starter, light })),
     ),
+  )
+
+  const takenOut = SIDES.flatMap((team) =>
+    lineups[team].starters
+      .filter((starter) => starter.removed?.some((light) => light.championId === championId))
+      .map((starter) => ({ team, starter })),
   )
 
   const own = costs.find(
@@ -84,14 +93,38 @@ export function ChampionPanel(props: Props) {
       <ul>
         {holders.map(({ team, starter, light }) => (
           <li key={`${team}${starter.role}`} className={`card__holder card__holder--${team}`}>
-            <strong>{starter.player}</strong> {plural(light.games, 'game')}, last on{' '}
-            {date(light.lastPlayed)}
-            <Evidence
-              key={championId}
-              load={loadEvidence}
-              playerId={starter.playerId!}
-              championId={championId}
-            />
+            <strong>{starter.player ?? ROLE_NAMES[starter.role]}</strong>{' '}
+            {light.games === null || light.lastPlayed === null ? (
+              'added by you'
+            ) : (
+              <>
+                {plural(light.games, 'game')}, last on {date(light.lastPlayed)}
+              </>
+            )}
+            {light.marked && ', marked by you'}
+            {light.games !== null && (
+              <Evidence
+                key={championId}
+                load={loadGames}
+                playerId={starter.playerId!}
+                championId={championId}
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+  const takenOutList = takenOut.length > 0 && (
+    <div className="card__part">
+      <h3>Removed by you</h3>
+      <ul>
+        {takenOut.map(({ team, starter }) => (
+          <li key={`${team}${starter.role}`} className={`card__holder card__holder--${team}`}>
+            <strong>{starter.player}</strong> It does not count, and its games are still on record.{' '}
+            <button type="button" className="link" onClick={() => onEdit(team, starter.role, 'add')}>
+              Restore
+            </button>
           </li>
         ))}
       </ul>
@@ -116,7 +149,7 @@ export function ChampionPanel(props: Props) {
       {state.kind === 'banned' && <p className="card__state">Banned in Game {game + 1} only.</p>}
       {state.kind === 'picked' && <p className="card__state">Picked in Game {game + 1}.</p>}
 
-      {holders.length === 0 && (
+      {holders.length === 0 && takenOut.length === 0 && (
         <p className="card__text">{nobodyCopy(lineups)}</p>
       )}
 
@@ -124,7 +157,7 @@ export function ChampionPanel(props: Props) {
         <>
           <p className="card__cost">{costCopy(action, costs, game, lastGame, name, target)}</p>
           {own && target.record === 'known' && (
-            <p className="card__text">{chanceCopy(own.to, chance(own.to))}</p>
+            <p className="card__text">{curveCopy(target, chance, own.recorded)}</p>
           )}
           <div className="card__target" role="group" aria-label="Team that plays it">
             {SIDES.map((team) => (
@@ -214,6 +247,7 @@ export function ChampionPanel(props: Props) {
         </>
       )}
       {holderList}
+      {takenOutList}
       {inDraft && (
         <div className="card__actions">
           <button ref={mainAction} type="button" className="button" onClick={onRemove}>

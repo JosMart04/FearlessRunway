@@ -1,0 +1,215 @@
+import type { Player } from '../../data/players.ts'
+import type { Planner } from '../../data/planner.ts'
+import { inTwoSpots, isRole, personOf, seatOf, UNCHANGED, type Crew, type Note } from '../../engine/crew.ts'
+import { TURNS, turnSide } from '../../engine/draft.ts'
+import {
+  createSeries,
+  GAMES,
+  type Format,
+  type GameDraft,
+  type Placement,
+  type Series,
+} from '../../engine/series.ts'
+import type { Role, Side } from '../../engine/types.ts'
+import { exampleState, startPlan, type Plan } from '../runway/plan.ts'
+
+/**
+ * What the coach did, as text: for the storage of the browser and for a file. It holds IDs and
+ * choices, never a statistic, so nothing written in it can pass for the record.
+ */
+export const VERSION = 1
+const APP = 'FearlessRunway'
+/** Far more than anybody can write by hand here. */
+export const MAX_LENGTH = 64 * 1024
+/** Champions that the coach can add to one player. */
+export const MAX_ADDED = 20
+
+export interface Work {
+  plan: Plan
+  /** The game on the screen. */
+  game: number
+}
+
+/** What could not be used, and was left out. */
+export type Problem = 'size' | 'damaged' | 'other-app' | 'version' | 'matchup' | 'series' | 'lineups' | 'pools'
+
+export interface Known {
+  planner: Planner
+  /** Without their file, a player of the dataset cannot be told from a wrong ID: it stays. */
+  players: ReadonlyMap<string, Player> | null
+}
+
+export function write({ plan, game }: Work, { teams }: Planner): string {
+  const { series, crew } = plan
+  return JSON.stringify({
+    app: APP,
+    version: VERSION,
+    matchup: [teams[plan.teams.us]!.name, teams[plan.teams.them]!.name],
+    series: {
+      format: series.format,
+      games: series.games.map(({ firstPick, firstPickAssumed, slots }) => ({
+        firstPick,
+        assumed: firstPickAssumed,
+        turns: slots.map((placement) => placement && [placement.championId, placement.role]),
+      })),
+      example: exampleState(plan),
+      open: game,
+    },
+    lineups: crew.seats,
+    pools: Object.fromEntries(
+      Object.entries(crew.notes).map(([key, notes]) => [
+        key,
+        notes.map(({ championId, change, marked }) => [championId, change, marked]),
+      ]),
+    ),
+  })
+}
+
+/** Nothing to save: the coach has changed nothing, or took everything back. */
+export const isOriginal = (plan: Plan, planner: Planner): boolean =>
+  write({ plan, game: 0 }, planner) === write({ plan: startPlan().present, game: 0 }, planner)
+
+type Fields = Record<string, unknown>
+
+const isFields = (value: unknown): value is Fields =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** Exactly these fields: anything else was not written by this app. */
+const hasOnly = (value: unknown, names: string[]): value is Fields =>
+  isFields(value) &&
+  Object.keys(value).length === names.length &&
+  names.every((name) => Object.hasOwn(value, name))
+
+/**
+ * Reads what was saved, trusting nothing: every value has to be one this app could have written about
+ * the teams, players and champions it knows. A part that fails is left out whole and named.
+ */
+export function read(text: string, known: Known): Work & { problems: Problem[] } {
+  const start = startPlan().present
+  const nothing = (problem: Problem) => ({ plan: start, game: 0, problems: [problem] })
+  if (text.length > MAX_LENGTH) return nothing('size')
+  let file: unknown
+  try {
+    file = JSON.parse(text)
+  } catch {
+    return nothing('damaged')
+  }
+  if (!isFields(file) || file['app'] !== APP) return nothing('other-app')
+  if (file['version'] !== VERSION) return nothing('version')
+  if (!hasOnly(file, ['app', 'version', 'matchup', 'series', 'lineups', 'pools'])) return nothing('damaged')
+
+  const problems: Problem[] = []
+  const champions = new Set(known.planner.champions.map((champion) => champion.id))
+
+  const teams = readMatchup(file['matchup'], known.planner)
+  if (!teams) problems.push('matchup')
+  // The picks belong to those two teams: without them they say nothing.
+  const series = teams && readSeries(file['series'], champions)
+  if (teams && !series) problems.push('series')
+  const seats = readSeats(file['lineups'], known)
+  if (!seats) problems.push('lineups')
+  const notes = readNotes(file['pools'], known, champions)
+  if (!notes) problems.push('pools')
+
+  const crew: Crew = { seats: seats ?? {}, notes: notes ?? {} }
+  const empty = Object.keys(crew.seats).length + Object.keys(crew.notes).length === 0
+  return {
+    plan: {
+      teams: teams ?? start.teams,
+      series: series?.series ?? start.series,
+      example: series?.example ?? null,
+      crew: empty ? UNCHANGED : crew,
+    },
+    game: series?.open ?? 0,
+    problems,
+  }
+}
+
+function readMatchup(value: unknown, { teams }: Planner): Plan['teams'] | null {
+  if (!Array.isArray(value) || value.length !== 2) return null
+  const [us, them] = value.map((name) => teams.findIndex((team) => team.name === name))
+  return us! >= 0 && them! >= 0 && us !== them ? { us: us!, them: them! } : null
+}
+
+function readSeries(value: unknown, champions: ReadonlySet<string>) {
+  if (!hasOnly(value, ['format', 'games', 'example', 'open'])) return null
+  const { format, games, example, open } = value
+  if (format !== 'bo3' && format !== 'bo5') return null
+  if (!Array.isArray(games) || games.length !== GAMES[format]) return null
+  const drafts = games.map((game) => readGame(game, champions))
+  if (drafts.some((draft) => !draft)) return null
+  if (!Number.isInteger(open) || !((open as number) in games)) return null
+  if (example !== 'none' && example !== 'original' && example !== 'edited') return null
+  const series: Series = { format: format as Format, games: drafts as GameDraft[] }
+  // Of an edited example only that it was one matters, not what the rule had filled in.
+  const from = example === 'none' ? null : example === 'original' ? series : createSeries(series.format)
+  return { series, example: from, open: open as number }
+}
+
+function readGame(value: unknown, champions: ReadonlySet<string>): GameDraft | null {
+  if (!hasOnly(value, ['firstPick', 'assumed', 'turns'])) return null
+  const { firstPick, assumed, turns } = value
+  if (firstPick !== 'us' && firstPick !== 'them') return null
+  if (typeof assumed !== 'boolean' || !Array.isArray(turns) || turns.length !== TURNS.length) return null
+  const used = new Set<string>()
+  const slots: (Placement | null)[] = []
+  for (const [slot, turn] of turns.entries()) {
+    if (turn === null) {
+      slots.push(null)
+      continue
+    }
+    if (!Array.isArray(turn) || turn.length !== 2) return null
+    const [championId, role] = turn as [unknown, unknown]
+    if (typeof championId !== 'string' || !champions.has(championId)) return null
+    const isPick = TURNS[slot]!.kind === 'pick'
+    if (isPick ? !isRole(role) : role !== null) return null
+    // One champion per draft, and one pick per role of each team.
+    const spot = `${turnSide(slot, firstPick as Side)} ${String(role)}`
+    if (used.has(championId) || (isPick && used.has(spot))) return null
+    used.add(championId)
+    if (isPick) used.add(spot)
+    slots.push({ championId, role: role as Role | null })
+  }
+  return { firstPick, firstPickAssumed: assumed, slots }
+}
+
+const PLAYER_ID = /^[\w-]{1,40}$/
+
+/** Someone this app can name: a projected starter, or a player of the dataset. */
+const isPerson = (person: unknown, { planner, players }: Known): person is string =>
+  typeof person === 'string' &&
+  (planner.teams.some(({ name, starters }) => starters.some((one) => personOf(name, one) === person)) ||
+    (players ? players.has(person) : PLAYER_ID.test(person)))
+
+function readSeats(value: unknown, known: Known): Crew['seats'] | null {
+  if (!isFields(value)) return null
+  const { teams } = known.planner
+  const all = new Set(teams.flatMap(({ name, starters }) => starters.map(({ role }) => seatOf(name, role))))
+  const entries = Object.entries(value)
+  if (!entries.every(([seat, person]) => all.has(seat) && isPerson(person, known))) return null
+  const seats = Object.fromEntries(entries) as Record<string, string>
+  return inTwoSpots(teams, seats).length === 0 ? seats : null
+}
+
+function readNotes(value: unknown, known: Known, champions: ReadonlySet<string>): Crew['notes'] | null {
+  if (!isFields(value)) return null
+  const pools: [string, Note[]][] = []
+  for (const [key, list] of Object.entries(value)) {
+    const cut = key.lastIndexOf(':')
+    if (!isRole(key.slice(cut + 1)) || !isPerson(key.slice(0, cut), known)) return null
+    if (!Array.isArray(list) || list.length === 0) return null
+    const notes: Note[] = []
+    for (const entry of list) {
+      if (!Array.isArray(entry) || entry.length !== 3) return null
+      const [championId, change, marked] = entry as unknown[]
+      if (typeof championId !== 'string' || !champions.has(championId)) return null
+      if (change !== 'added' && change !== 'removed' && change !== null) return null
+      if (typeof marked !== 'boolean' || (change === null && !marked)) return null
+      if (notes.some((note) => note.championId === championId)) return null
+      notes.push({ championId, change, marked })
+    }
+    if (notes.filter((note) => note.change === 'added').length > MAX_ADDED) return null
+    pools.push([key, notes])
+  }
+  return Object.fromEntries(pools)
+}

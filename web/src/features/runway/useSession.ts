@@ -1,13 +1,55 @@
-import { useReducer, useState, type Dispatch, type SetStateAction } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type Dispatch,
+  type SetStateAction,
+} from 'react'
+import type { Dataset } from '../../data/load.ts'
+import { playersById, type Players } from '../../data/players.ts'
+import {
+  editNotes,
+  noteKey,
+  personIn,
+  rosterOf,
+  withNotes,
+  type Crew,
+  type Edit,
+} from '../../engine/crew.ts'
 import type { History } from '../../engine/history.ts'
-import type { Team } from '../../engine/types.ts'
+import type { Role, Side, Team } from '../../engine/types.ts'
+import { isOriginal, write, type Problem } from '../session/saved.ts'
+import { createKeeper, keyOf, type KeeperState, type Opened } from '../session/store.ts'
 import type { Focus } from './focus.ts'
-import { planReducer, startPlan, type Plan, type PlanAction } from './plan.ts'
+import { lineupsOf, planReducer, startPlan, type Plan, type PlanAction } from './plan.ts'
+
+/** Where the work of the coach stands with the browser. */
+export interface Saving {
+  state: KeeperState
+  /** Something from the last visit is on the screen, and nobody has closed the notice. */
+  restored: boolean
+  /** What was saved and could not be used. */
+  problems: Problem[]
+  dismiss: () => void
+}
 
 /** What the coach is working on. It lives above the screens: going to another one keeps it. */
 export interface Session {
   history: History<Plan>
   dispatch: Dispatch<PlanAction>
+  /** The eight lineups with every change of the coach. */
+  teams: Team[]
+  /** The players as they would be after one note, or without any note on that player. */
+  pool: {
+    edited: (side: Side, role: Role, championId: string, edit: Edit) => Crew
+    restored: (side: Side, role: Role) => Crew
+  }
+  /** Everybody in the dataset, once a screen has asked for them. */
+  players: { data: Players | null; failed: boolean; load: () => void }
   /** The game shown in Runway, and what its panel talks about. */
   game: number
   setGame: (game: number) => void
@@ -16,12 +58,79 @@ export interface Session {
   /** The turn of the draft that waits for a champion. A ban turn makes banning the main action. */
   turn: number | null
   setTurn: (turn: number | null) => void
+  saving: Saving
 }
 
-export function useSession(teams: Team[]): Session {
-  const [history, dispatch] = useReducer(planReducer(teams), startPlan())
-  const [game, setGame] = useState(0)
+export function useSession(dataset: Dataset, opened: Opened): Session {
+  const { planner } = dataset
+  const [data, setPlayers] = useState(opened.players)
+  const [failed, setFailed] = useState(opened.playersMissing)
+  const byId = useMemo(() => data && playersById(data), [data])
+  const [history, dispatch] = useReducer(planReducer(planner.teams, byId), opened.plan, startPlan)
+  const [game, setGame] = useState(opened.game)
   const [focus, setFocus] = useState<Focus | null>(null)
   const [turn, setTurn] = useState<number | null>(null)
-  return { history, dispatch, game, setGame, focus, setFocus, turn, setTurn }
+
+  const plan = history.present
+  const teams = useMemo(() => rosterOf(planner.teams, plan.crew, byId), [planner, plan.crew, byId])
+
+  const load = useCallback(() => {
+    setFailed(false)
+    dataset.loadPlayers().then(setPlayers, (error: unknown) => {
+      console.error(error)
+      setFailed(true)
+    })
+  }, [dataset])
+
+  const keyOfPool = (side: Side, role: Role) => {
+    const crew = byId ? plan.crew : { ...plan.crew, seats: {} }
+    return noteKey(personIn(planner.teams, crew, planner.teams[plan.teams[side]]!.name, role), role)
+  }
+  const pool: Session['pool'] = {
+    edited: (side, role, championId, edit) => {
+      const key = keyOfPool(side, role)
+      const starter = lineupsOf(teams, plan)[side].starters.find((one) => one.role === role)!
+      const record = [...starter.lights.filter((light) => !light.added), ...(starter.removed ?? [])]
+      const inRecord = record.some((light) => light.championId === championId)
+      return withNotes(plan.crew, key, editNotes(plan.crew.notes[key] ?? [], inRecord, championId, edit))
+    },
+    restored: (side, role) => withNotes(plan.crew, keyOfPool(side, role), []),
+  }
+
+  return {
+    history,
+    dispatch,
+    teams,
+    pool,
+    players: { data, failed, load },
+    game,
+    setGame,
+    focus,
+    setFocus,
+    turn,
+    setTurn,
+    saving: useSaving(dataset, opened, plan, game),
+  }
+}
+
+/** Saves after every change, and never before the first one: a visit alone leaves nothing behind. */
+function useSaving(dataset: Dataset, opened: Opened, plan: Plan, game: number): Saving {
+  const [keeper] = useState(() => createKeeper(keyOf(dataset), opened.blocked))
+  const state = useSyncExternalStore(keeper.subscribe, keeper.state)
+  const [dismissed, setDismissed] = useState(false)
+  const touched = useRef(false)
+
+  useEffect(() => {
+    if (plan !== opened.plan || game !== opened.game) touched.current = true
+    if (!touched.current) return
+    const { planner } = dataset
+    keeper.keep(isOriginal(plan, planner) ? null : write({ plan, game }, planner))
+  }, [dataset, keeper, opened, plan, game])
+
+  return {
+    state,
+    restored: opened.restored && !dismissed,
+    problems: dismissed ? [] : opened.problems,
+    dismiss: () => setDismissed(true),
+  }
 }

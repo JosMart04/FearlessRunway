@@ -13,6 +13,9 @@ interface Props {
   onChoose: (championId: string) => void
   placeholder: string
   ref: Ref<HTMLInputElement>
+  label?: string
+  /** At the top of a panel: the results open downwards, and Escape first clears what was typed. */
+  inPanel?: boolean
 }
 
 const LIMIT = 7
@@ -26,7 +29,9 @@ function matches(champions: Champion[], query: string): Champion[] {
   return found.toSorted((a, b) => starts(a) - starts(b)).slice(0, LIMIT)
 }
 
-export function ChampionSearch({ champions, unavailable, onChoose, placeholder, ref }: Props) {
+export function ChampionSearch(props: Props) {
+  const { champions, unavailable, onChoose, placeholder, ref } = props
+  const { label = 'Search champion', inPanel = false } = props
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const list = useId()
@@ -40,6 +45,7 @@ export function ChampionSearch({ champions, unavailable, onChoose, placeholder, 
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
+      if (inPanel && query !== '') event.stopPropagation()
       setQuery('')
     } else if (event.key === 'Enter' && results[current]) {
       event.preventDefault()
@@ -52,12 +58,12 @@ export function ChampionSearch({ champions, unavailable, onChoose, placeholder, 
   }
 
   return (
-    <div className="search">
+    <div className={`search ${inPanel ? 'search--panel' : ''}`}>
       <input
         ref={ref}
         type="text"
         role="combobox"
-        aria-label="Search champion"
+        aria-label={label}
         aria-expanded={query !== ''}
         aria-controls={list}
         aria-activedescendant={results[current] ? `${list}-${current}` : undefined}
@@ -73,9 +79,11 @@ export function ChampionSearch({ champions, unavailable, onChoose, placeholder, 
         onKeyDown={onKeyDown}
         onBlur={() => setQuery('')}
       />
-      <kbd className="search__key" aria-hidden="true">
-        /
-      </kbd>
+      {!inPanel && (
+        <kbd className="search__key" aria-hidden="true">
+          /
+        </kbd>
+      )}
       <div id={list} role="listbox" aria-label="Champions" className="search__results" hidden={!query}>
         {results.map((champion, index) => (
           <div

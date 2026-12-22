@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest'
+import { recordOf } from '../engine/runway.ts'
+import { exampleEvidence, examplePlanner } from './example.ts'
+import { DamagedDataError, loadDataset } from './load.ts'
+import { isPlanner } from './planner.ts'
+
+const answer = (body: string, status = 200, type = 'application/json') =>
+  (() =>
+    Promise.resolve(
+      new Response(body, { status, headers: { 'content-type': type } }),
+    )) as typeof fetch
+
+const PAGE = '<!doctype html>\n<html lang="en"></html>'
+
+describe('without match data', () => {
+  it.each([
+    ['a 404, as a static host answers', answer('Not found', 404, 'text/plain')],
+    ['index.html with status 200, as Vite answers', answer(PAGE, 200, 'text/html')],
+    ['a page without its content type', answer(PAGE, 200, '')],
+  ])('shows the invented example: %s', async (_, get) => {
+    const dataset = await loadDataset(get)
+    expect(dataset.invented).toBe(true)
+    expect(dataset.planner).toBe(examplePlanner)
+  })
+})
+
+describe('with a file that cannot be used', () => {
+  it.each([
+    ['cut in half', answer('{"schema":1,"teams":[')],
+    ['another shape', answer('{"schema":2}')],
+    ['an empty file', answer('')],
+    ['a server error', answer('oops', 500, 'text/plain')],
+  ])('reports it instead of showing the example: %s', async (_, get) => {
+    await expect(loadDataset(get)).rejects.toThrow(DamagedDataError)
+  })
+})
+
+it('uses the match data when it is there', async () => {
+  const dataset = await loadDataset(answer(JSON.stringify(examplePlanner)))
+  expect(dataset.invented).toBe(false)
+  expect(dataset.planner).toEqual(examplePlanner)
+})
+
+describe('the invented example', () => {
+  const starters = examplePlanner.teams.flatMap((team) => team.starters)
+
+  it('has the shape of the real file', () => {
+    expect(isPlanner(examplePlanner)).toBe(true)
+  })
+
+  it('shows every kind of record a clone may need to see', () => {
+    expect(new Set(starters.map(recordOf))).toEqual(
+      new Set(['known', 'small-sample', 'no-games', 'new-role']),
+    )
+  })
+
+  it('backs every light with its games, inside the window', () => {
+    for (const { playerId, lights } of starters) {
+      for (const light of lights) {
+        const games = exampleEvidence[playerId!]![light.championId]!
+        expect(games).toHaveLength(light.games)
+        expect(games[0]![0]).toBe(light.lastPlayed)
+        expect(games.at(-1)![0] > '2029-01-20').toBe(true)
+      }
+    }
+  })
+})

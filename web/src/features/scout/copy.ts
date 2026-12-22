@@ -1,5 +1,6 @@
 import type {
   Count,
+  Counted,
   Objective,
   ObjectiveName,
   Pattern,
@@ -7,8 +8,11 @@ import type {
   TeamReport,
   Tendency,
 } from '../../data/scout.ts'
-import { rateOf, type Spread, type Stage } from '../../engine/scout.ts'
+import { mainOpponent, rateOf, type Spread, type Stage } from '../../engine/scout.ts'
+import type { Runway } from '../../engine/runway.ts'
+import type { SqueezedRunway, SqueezeReport } from '../../engine/squeeze.ts'
 import { ROLES, type Role, type Starter, type Team } from '../../engine/types.ts'
+import { placeOf } from '../../engine/vision.ts'
 import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { textOf, type Part, type TermId } from '../../ui/glossary.ts'
 
@@ -103,6 +107,27 @@ export const leagueCopy = (league: Count, unit = 'game') =>
 /** Said in the line itself when both halves of the season were very different. */
 export const changeCopy = (change: Tendency['change']) =>
   change === null ? null : change === 'up' ? 'More in the second half' : 'Less in the second half'
+
+/** Said in the line itself when most of it was against one opponent. */
+export function oneOpponentCopy({ seen }: Counted, { games }: TeamReport, { opponents }: Scout) {
+  const main = mainOpponent({ seen }, games)
+  return main && `${number(main.times)} of ${number(seen.length)} against ${opponents[main.opponent]!.name}`
+}
+
+/**
+ * What to know before trusting the answer: nobody of that team is left, or luck alone would give as
+ * many. It compares the same whole numbers that the screen shows.
+ */
+export const rosterCaution = (team: TeamReport): string | null =>
+  team.games.length > 0 && remaining(team) === 0
+    ? `None of the 5 starters of 2027 finished 2026 with ${team.name}.`
+    : null
+
+export function luckCaution({ strong: { passed, byChance } }: TeamReport): string | null {
+  if (passed === 0 || passed > byChance) return null
+  const luck = passed === byChance ? 'as many as' : 'fewer than'
+  return `Only ${plural(passed, 'strong tendency', 'strong tendencies')}, ${luck} luck alone would give.`
+}
 
 export const about = (count: number) => (count === 0 ? 'almost none' : `about ${number(count)}`)
 
@@ -237,6 +262,63 @@ export const minuteCopy = ({ averageMinute, leagueAverageMinute }: Objective) =>
   averageMinute === null
     ? 'Too few times for an average minute.'
     : `When they do, at minute ${averageMinute} on average${leagueAverageMinute === null ? '' : ` (league ${leagueAverageMinute})`}.`
+
+export function lightsBannedCopy(team: TeamReport, reader: Team, { rule, league }: Scout, count: number) {
+  return count === 0
+    ? `${team.name} banned no comfort pick of ${reader.name} ${rule.points} points or more over the league.`
+    : `Comfort picks of ${reader.name} that ${team.name} banned in the ${league}, ${rule.points} points or more over the league.`
+}
+
+/** One line for the closed map: the place that stands out over the league, or that none does. */
+export function visionCopy(team: TeamReport): { title: string; detail: string } | null {
+  if (!team.vision) return null
+  const { wards, games, square, seen, league } = team.vision
+  if (square === null || seen === null || league === null) {
+    return {
+      title: `No warding spot of ${team.name} stands out over the league.`,
+      detail: `${plural(wards, 'Control Ward')} in ${plural(games, 'game')} on the map, compared square by square.`,
+    }
+  }
+  return {
+    title: `${team.name} wards one place more than the league: ${placeOf(square)}.`,
+    detail: `${perGameCopy(seen / games)} Control Wards per game (${number(seen)} in ${plural(games, 'game')}). League ${perGameCopy(rateOf(league))} (${number(league[0])} in ${number(league[1])}).`,
+  }
+}
+
+export const perGameCopy = (wards: number) => wards.toFixed(1)
+
+/** The shortest rival runway of a game. It is a count of what is left, not advice. */
+export function squeezeAnswerCopy(
+  { runways, unknown, decided }: SqueezeReport,
+  team: string,
+  game: number,
+): string {
+  const [shortest] = runways
+  if (!shortest) {
+    return decided.length > 0 && unknown.length === 0
+      ? `Every ${team} role has picked in Game ${game + 1}.`
+      : `Not enough games on record to measure ${team}'s runways in Game ${game + 1}.`
+  }
+  const { starter, left } = shortest.runway
+  return `${team}'s shortest runway in Game ${game + 1} is ${ROLE_NAMES[starter.role]}: ${plural(left, 'comfort pick')}.`
+}
+
+/** How the chance of a comfort pick moves with one option fewer, with the picks behind each. */
+export function squeezeCurveCopy({ runway, now, without }: SqueezedRunway): string {
+  if (!now || !without) return 'Nothing left to take.'
+  const { left } = runway
+  return now.rate === without.rate
+    ? `One fewer changes nothing: ${percent(now.rate)} with ${left} or ${left - 1} left (${number(now.picks)} picks).`
+    : `One fewer: ${percent(now.rate)} (${number(now.picks)} picks) to ${percent(without.rate)} (${number(without.picks)} picks).`
+}
+
+export const squeezeCostCopy = (costs: Role[]) =>
+  costs.length === 0
+    ? 'Costs us nothing on record'
+    : `Costs us ${costs.length === 1 ? 'one option' : `${costs.length} options`}: ${costs.map((role) => ROLE_NAMES[role]).join(', ')}`
+
+export const starterList = (runways: Runway[]) =>
+  list.format(runways.map(({ starter }) => `${ROLE_NAMES[starter.role]} ${starter.player ?? '(open spot)'}`))
 
 export interface Holder {
   role: Role

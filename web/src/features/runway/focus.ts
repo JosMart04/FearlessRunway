@@ -2,7 +2,8 @@ import type { Role, Side } from '../../engine/types.ts'
 
 /** What the side panel talks about. */
 export type Focus =
-  | { kind: 'champion'; championId: string; side: Side; role: Role }
+  /** The note says why what another screen asked for cannot be done here. */
+  | { kind: 'champion'; championId: string; side: Side; role: Role; note?: string }
   | { kind: 'runway'; side: Side; role: Role }
 
 export const sameFocus = (a: Focus | null, b: Focus | null): boolean =>

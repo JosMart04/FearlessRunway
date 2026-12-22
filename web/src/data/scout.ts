@@ -39,7 +39,8 @@ export interface Pattern {
 }
 
 export interface Tendency extends Pattern, Counted {
-  strength: 'strong' | 'lean'
+  /** Null for a ban that misses the rule only because one half was not above the league. */
+  strength: 'strong' | 'lean' | null
   /** The team did it clearly more, or less, in the second half of its season. */
   change: 'up' | 'down' | null
   leagueHalves: [Count, Count]
@@ -82,10 +83,20 @@ export interface TeamReport {
   strong: { passed: number; byChance: number }
   lean: { passed: number; byChance: number }
   tendencies: Tendency[]
+  /** Bans on a champion that some 2027 starter is comfortable on, clearly over the league. */
+  bans: Tendency[]
   objectives: Objective[]
   stages: LeagueStage[]
   /** In the order of the roles, like the lineup. */
   starters: { stays: boolean; games: number; record: PlayerRecord | null }[]
+  /** Control Wards, and the square of the map that stands out most over the league, if any does. */
+  vision: {
+    wards: number
+    games: number
+    square: number | null
+    seen: number | null
+    league: Count | null
+  } | null
 }
 
 /** Contents of scout.json, written by `ingest/scout_report.py`. */
@@ -120,6 +131,7 @@ export function isScout(value: unknown, teams: string[]): value is Scout {
         team.name === teams[index] &&
         Array.isArray(team.games) &&
         Array.isArray(team.tendencies) &&
+        Array.isArray(team.bans) &&
         Array.isArray(team.objectives) &&
         team.starters?.length === 5 &&
         team.stages?.length === (team.games.length > 0 ? 3 : 0),

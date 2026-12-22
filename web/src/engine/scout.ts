@@ -42,6 +42,23 @@ export function spreadOf(entry: Counted, games: GameRow[], us: (opponent: number
   }
 }
 
+/** Two of three: from there on, the line itself says that it was mostly one opponent. */
+const MOSTLY = 2 / 3
+
+/** The opponent behind most of the times a pattern happened, or null when they are spread. */
+export function mainOpponent(
+  { seen }: Pick<Counted, 'seen'>,
+  games: GameRow[],
+): { opponent: number; times: number } | null {
+  const times = new Map<number, number>()
+  for (const index of seen) {
+    const opponent = games[index]![1]
+    times.set(opponent, (times.get(opponent) ?? 0) + 1)
+  }
+  const [most] = [...times].toSorted((a, b) => b[1] - a[1])
+  return most && most[1] >= MOSTLY * seen.length ? { opponent: most[0], times: most[1] } : null
+}
+
 export interface Stage {
   /** Positions of its games in the report. */
   games: number[]

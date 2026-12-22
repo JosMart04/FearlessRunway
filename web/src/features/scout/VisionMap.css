@@ -1,0 +1,165 @@
+.vision {
+  display: grid;
+  grid-template-columns: minmax(0, 620px) minmax(0, 1fr);
+  gap: 20px 48px;
+  align-items: start;
+}
+
+.vision__map {
+  margin: 0;
+}
+
+.vision__map figcaption {
+  margin-top: 10px;
+  color: var(--text-2);
+  font-size: 16px;
+}
+
+.vision__map strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.rift {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.rift__ground {
+  fill: var(--surface);
+}
+
+.rift__river {
+  fill: none;
+  stroke: #16263f;
+  stroke-width: 130;
+}
+
+.rift__pit {
+  fill: #16263f;
+  stroke: var(--line-strong);
+  stroke-width: 2;
+}
+
+.rift__lane {
+  fill: none;
+  stroke: #25344e;
+  stroke-linejoin: round;
+  stroke-width: 34;
+}
+
+.rift__base {
+  fill: #25344e;
+}
+
+.rift__touch {
+  fill: transparent;
+  stroke: rgb(147 164 186 / 0.09);
+}
+
+.rift__light {
+  fill: var(--lamp);
+}
+
+.rift__under {
+  fill: rgb(7 11 20 / 0.7);
+  stroke: var(--text-2);
+  stroke-dasharray: 10 8;
+  stroke-width: 4;
+}
+
+.rift__pointed {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 5;
+}
+
+.rift g {
+  pointer-events: all;
+}
+
+.rift .rift__names {
+  fill: var(--text-2);
+  font: 600 30px var(--sign);
+  pointer-events: none;
+}
+
+.rift__names text {
+  paint-order: stroke;
+  stroke: var(--night);
+  stroke-width: 6;
+}
+
+.rift__value {
+  fill: var(--text);
+  font: 600 36px var(--sign);
+  text-anchor: middle;
+}
+
+.rift__value--dark {
+  fill: var(--night);
+}
+
+.vision__filters {
+  display: grid;
+  gap: 10px;
+}
+
+.vision__filters > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.vision__filters .chip {
+  min-height: 36px;
+  font-size: 18px;
+}
+
+.vision__filters .chip:disabled {
+  color: var(--off);
+  text-decoration: line-through;
+  cursor: default;
+}
+
+.vision__sample {
+  margin-top: 16px;
+  color: var(--text-2);
+}
+
+.vision h3 {
+  margin-top: 16px;
+  font: 600 22px/1.2 var(--sign);
+}
+
+.vision__list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  justify-content: space-between;
+  padding: 7px 8px;
+  border-top: 1px solid var(--line);
+}
+
+.vision__list li > span:last-child {
+  color: var(--text-2);
+}
+
+.vision__list strong {
+  font-weight: 600;
+}
+
+.vision__list li:hover {
+  background: var(--surface);
+}
+
+.vision__point {
+  margin-top: 12px;
+}
+
+@media (width < 1000px) {
+  .vision {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

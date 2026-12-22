@@ -1,20 +1,25 @@
-import type { Count, Scout, TeamReport } from '../../data/scout.ts'
+import type { Count, Scout } from '../../data/scout.ts'
 import { gamesByNumber, rateOf, type Stage } from '../../engine/scout.ts'
 import { ROLES } from '../../engine/types.ts'
 import { percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { Copy, Term } from '../../ui/Term.tsx'
-import { commonRoleCopy, STAGES, stageAnswerCopy, stageLeagueParts, stageSampleCopy } from './copy.ts'
+import { Caution } from './Caution.tsx'
+import { commonRoleCopy, rosterCaution, STAGES, stageAnswerCopy, stageLeagueParts, stageSampleCopy } from './copy.ts'
 import { StageChart } from './StageChart.tsx'
+import type { Subject } from './subject.ts'
 
 interface Props {
   scout: Scout
-  team: TeamReport
+  subject: Subject
   stages: Stage[]
+  nested?: boolean
   onEvidence: (stage: number) => void
 }
 
 /** How the draft changes. It describes the team next to the league and calls nothing a habit. */
-export function Stages({ scout, team, stages, onEvidence }: Props) {
+export function Stages({ scout, subject: { team, side }, stages, nested, onEvidence }: Props) {
+  const Title = nested ? 'h3' : 'h2'
+  const id = `change-${side}`
   const answer = stageAnswerCopy(team, stages, scout)
   const compared = answer.detail === null
   const league = team.stages.map((stage) => stage.leagueComfort)
@@ -31,9 +36,12 @@ export function Stages({ scout, team, stages, onEvidence }: Props) {
   )
 
   return (
-    <section className="question" aria-labelledby="question-change">
-      <h2 id="question-change">How does their draft change in Games 3, 4 and 5?</h2>
+    <section className="question" aria-labelledby={id}>
+      <Title id={id} className="question__title">
+        How does {side === 'them' ? 'their' : 'our'} draft change in Games 3, 4 and 5?
+      </Title>
       <p className="answer">{answer.title}</p>
+      {compared && <Caution notes={[rosterCaution(team)]} />}
       <p className="sample">
         {compared ? (
           <>
@@ -110,19 +118,6 @@ export function Stages({ scout, team, stages, onEvidence }: Props) {
                   <td key={index}>{cell(stage.reached, stage, team.stages[index]!.leagueReached)}</td>
                 ))}
               </tr>
-              <tr>
-                <th scope="row">
-                  Different champions in any {scout.rule.championGames} games
-                </th>
-                {team.stages.map((stage, index) => (
-                  <td key={index}>
-                    {stage.champions ?? 'Too few games'}
-                    <small>
-                      {stage.leagueChampions ?? 'none'}, {plural(stage.leagueTeams, 'team')}
-                    </small>
-                  </td>
-                ))}
-              </tr>
               {(['firstPick', 'lastPick'] as const).map((kind) => (
                 <tr key={kind}>
                   <th scope="row">
@@ -149,7 +144,34 @@ export function Stages({ scout, team, stages, onEvidence }: Props) {
             </tbody>
           </table>
           <details className="roles">
-            <summary>First and last pick of every role</summary>
+            <summary>Every role, and how many different champions</summary>
+            <table className="stages">
+              <thead>
+                <tr>
+                  <th scope="col">Champions</th>
+                  {STAGES.map((name) => (
+                    <th key={name} scope="col">
+                      {name}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+              <tr>
+                <th scope="row">
+                  Different champions in any {scout.rule.championGames} games
+                </th>
+                {team.stages.map((stage, index) => (
+                  <td key={index}>
+                    {stage.champions ?? 'Too few games'}
+                    <small>
+                      League {stage.leagueChampions ?? 'none'}, {plural(stage.leagueTeams, 'team')}
+                    </small>
+                  </td>
+                ))}
+              </tr>
+              </tbody>
+            </table>
             {(['firstPick', 'lastPick'] as const).map((kind) => (
               <table key={kind} className="stages">
                 <thead>

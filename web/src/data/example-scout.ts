@@ -125,6 +125,22 @@ const summit: TeamReport = {
   strong: { passed: 2, byChance: 1 },
   lean: { passed: 1, byChance: 2 },
   tendencies: TENDENCIES,
+  bans: [
+    TENDENCIES[0]!,
+    {
+      kind: 'ban',
+      subject: idOf('Orianna'),
+      strength: null,
+      change: 'up',
+      ...split(40, (game) => game > 21 && game % 3 !== 0, (game) => game % 4 !== 3),
+      league: [20, 160],
+      leagueHalves: [
+        [10, 80],
+        [10, 80],
+      ],
+      interval: [19, 49],
+    },
+  ],
   objectives: OBJECTIVES,
   stages: [stage(31, [140, 180], [84, 110]), stage(33.5, [128, 180], [80, 110]), stage(35, [92, 140], [92, 140])],
   starters: [
@@ -134,6 +150,7 @@ const summit: TeamReport = {
     { stays: true, games: 18, record: record('bot', [[11, 14], [10, 14], [8, 12]]) },
     { stays: false, games: 0, record: record('top', [[9, 12], [8, 11], [3, 8]]) },
   ],
+  vision: { wards: 1040, games: 40, square: 45, seen: 88, league: [198, 180] },
 }
 
 const short = season([2, 3, 2, 3, 2], [SUMMIT, 1, 3])
@@ -145,6 +162,7 @@ const harbor: TeamReport = {
   strong: { passed: 0, byChance: 0 },
   lean: { passed: 0, byChance: 0 },
   tendencies: [],
+  bans: [],
   objectives: (['dragon', 'void_grub', 'rift_herald'] as const).map((objective) => ({
     objective,
     ...split(short.length, (game) => game % 2 === 0),
@@ -158,6 +176,7 @@ const harbor: TeamReport = {
     games: index === 2 ? 12 : 0,
     record: role === 'top' ? null : record(role, [[4, 5], [4, 5], [1, 2]]),
   })),
+  vision: { wards: 312, games: 12, square: null, seen: null, league: null },
 }
 
 export const exampleScout: Scout = {

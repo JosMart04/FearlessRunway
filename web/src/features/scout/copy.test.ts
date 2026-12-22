@@ -3,6 +3,8 @@ import { examplePlanner, idOf } from '../../data/example.ts'
 import { exampleScout } from '../../data/example-scout.ts'
 import { isScout, type Tendency } from '../../data/scout.ts'
 import { countOf, spreadOf, stagesOf } from '../../engine/scout.ts'
+import { createSeries } from '../../engine/series.ts'
+import { squeezeOf } from '../../engine/squeeze.ts'
 import { GLOSSARY, textOf, type Part } from '../../ui/glossary.ts'
 import {
   answerCopy,
@@ -12,13 +14,21 @@ import {
   excludedCopy,
   holderCopy,
   holdersOf,
+  lightsBannedCopy,
+  luckCaution,
   noTendencyCopy,
   objectivesCopy,
+  oneOpponentCopy,
   patternParts,
+  rosterCaution,
   spreadCopy,
+  squeezeAnswerCopy,
+  squeezeCostCopy,
+  squeezeCurveCopy,
   stageAnswerCopy,
   starterCopy,
   strongLuckParts,
+  visionCopy,
   weakLuckCopy,
 } from './copy.ts'
 import { matchupCopy } from './matchup.ts'
@@ -87,6 +97,68 @@ describe('luck', () => {
       '1 pattern above the league, but not clearly. By luck alone, about 2 would look like this.',
     )
   })
+})
+
+describe('right under the answer', () => {
+  const withStrong = (passed: number, byChance: number) => luckCaution({ ...summit, strong: { passed, byChance } })
+
+  it('warns when luck alone would give as many', () => {
+    expect(withStrong(1, 1)).toBe('Only 1 strong tendency, as many as luck alone would give.')
+    expect(withStrong(2, 3)).toBe('Only 2 strong tendencies, fewer than luck alone would give.')
+    expect([withStrong(2, 1), withStrong(0, 1)]).toEqual([null, null])
+  })
+
+  it('warns when nobody of that team is left', () => {
+    const gone = summit.starters.map((starter) => ({ ...starter, stays: false }))
+    expect(rosterCaution({ ...summit, starters: gone })).toBe('None of the 5 starters of 2027 finished 2026 with Summit.')
+    expect([rosterCaution(summit), rosterCaution({ ...summit, games: [], starters: gone })]).toEqual([null, null])
+  })
+})
+
+it('says in the line that it was mostly one opponent', () => {
+  // The games of the first series are against Harbor.
+  expect(oneOpponentCopy({ ...summit.tendencies[0]!, seen: [0, 1, 2] }, summit, exampleScout)).toBe('3 of 3 against Harbor')
+  expect(oneOpponentCopy(summit.tendencies[0]!, summit, exampleScout)).toBeNull()
+})
+
+it('lists the lights they ban, or says that there is none', () => {
+  expect(lightsBannedCopy(summit, us, exampleScout, 2)).toBe(
+    'Comfort picks of Harbor that Summit banned in the Example League 2029, 8 points or more over the league.',
+  )
+  expect(lightsBannedCopy(summit, us, exampleScout, 0)).toBe('Summit banned no comfort pick of Harbor 8 points or more over the league.')
+})
+
+describe('squeeze', () => {
+  const report = squeezeOf(createSeries(), { us, them }, 0, examplePlanner.curve)
+  const none = { runways: [], unknown: [], decided: [], costUnknown: [] }
+
+  it('answers with a count, never with advice', () => {
+    expect(squeezeAnswerCopy(report, 'Summit', 0)).toBe("Summit's shortest runway in Game 1 is Top: 7 comfort picks.")
+    expect(squeezeAnswerCopy({ ...none, decided: [report.runways[0]!.runway] }, 'Summit', 1)).toBe('Every Summit role has picked in Game 2.')
+    expect(squeezeAnswerCopy({ ...none, unknown: report.unknown }, 'Summit', 0)).toBe("Not enough games on record to measure Summit's runways in Game 1.")
+  })
+
+  it('gives the curve with the picks behind it', () => {
+    const at = (left: number, now: number, without: number) =>
+      squeezeCurveCopy({ ...report.runways[0]!, runway: { ...report.runways[0]!.runway, left }, now: { rate: now, picks: 200 }, without: { rate: without, picks: 100 } })
+    expect(at(7, 0.8, 0.75)).toBe('One fewer: 80% (200 picks) to 75% (100 picks).')
+    expect(at(8, 0.8, 0.8)).toBe('One fewer changes nothing: 80% with 8 or 7 left (200 picks).')
+  })
+
+  it('says the cost without calling the unknown free', () => {
+    expect(squeezeCostCopy([])).toBe('Costs us nothing on record')
+    expect(squeezeCostCopy(['mid'])).toBe('Costs us one option: Mid')
+    expect(squeezeCostCopy(['mid', 'bot'])).toBe('Costs us 2 options: Mid, Bot')
+  })
+})
+
+it('names the place that stands out on the map, or that none does', () => {
+  expect(visionCopy(summit)).toEqual({
+    title: 'Summit wards one place more than the league: river at mid lane.',
+    detail: '2.2 Control Wards per game (88 in 40 games). League 1.1 (198 in 180).',
+  })
+  expect(visionCopy(harbor)?.title).toBe('No warding spot of Harbor stands out over the league.')
+  expect(visionCopy({ ...harbor, vision: null })).toBeNull()
 })
 
 it('says in the line that the halves were different', () => {

@@ -70,7 +70,7 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
   const { planner, invented } = dataset
   const { history, dispatch, focus, setFocus } = session
   const { game: selectedGame, setGame: setSelectedGame } = session
-  const [chosenTurn, setChosenTurn] = useState<number | null>(null)
+  const { turn: chosenTurn, setTurn: setChosenTurn } = session
   const [message, setMessage] = useState<string | null>(null)
   const [hovered, setHovered] = useState<Focus | null>(null)
   const [lastWave, setWave] = useState<Wave | null>(null)

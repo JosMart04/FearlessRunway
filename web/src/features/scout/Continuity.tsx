@@ -26,7 +26,9 @@ export function Continuity({ scout, team, lineup, planner }: Props) {
   return (
     <section className="part" id="starters" aria-labelledby="starters-title">
       <div className="part__head">
-        <h2 id="starters-title">{title}</h2>
+        <h2 id="starters-title" className="part__title">
+          {title}
+        </h2>
         {team.games.length > 0 && (
           <span className="stay" aria-hidden="true">
             {team.starters.map((starter, index) => (
@@ -36,53 +38,70 @@ export function Continuity({ scout, team, lineup, planner }: Props) {
         )}
         <p>{detail}</p>
       </div>
-      <ul className="players">
-        <li className="players__names">
-          <span>
-            <Term id="comfort">Comfort picks</Term>, and the same role in {list.format(planner.leagues)}
-          </span>
-          {STAGES.map((stage) => (
-            <span key={stage} aria-hidden="true">
-              {stage}
-            </span>
-          ))}
-        </li>
+      <ul className="who">
         {lineup.starters.map((starter, index) => {
           const report = team.starters[index]!
-          const { record } = report
           return (
-            <li key={starter.role} className={report.stays ? 'players__stays' : undefined}>
-              <p className="players__who">
-                <span className="players__role">{ROLE_NAMES[starter.role]}</span>{' '}
-                <strong>{starter.player ?? 'Open spot'}</strong>
-                <span className="players__status">
-                  {team.games.length > 0 && starterCopy(report, starter, team.games.length)}
-                  {record && record.role !== starter.role && `. Record as ${record.role}, the usual role`}
-                </span>
-              </p>
-              {record && record.comfort.some(([, picks]) => picks > 0) ? (
-                record.comfort.map((count, stage) => (
-                  <p key={stage} className="players__cell">
-                    <span className="visually-hidden">{STAGES[stage]}: </span>
-                    {count[1] === 0 ? 'No picks' : own(count)}
-                    <small>
-                      role {percent(rateOf(record.roleComfort[stage]!))} of {record.roleComfort[stage]![1]}
-                    </small>
-                  </p>
-                ))
-              ) : (
-                <p className="players__none">
-                  {starter.player === null
-                    ? 'Nobody to report on yet.'
-                    : starter.recordedGames === 0
-                      ? 'No pro games on record.'
-                      : 'Not enough pro games on record in the last 365 days.'}
-                </p>
-              )}
+            <li key={starter.role} className={report.stays ? 'who__stays' : undefined}>
+              <span>{ROLE_NAMES[starter.role]}</span>
+              <strong>{starter.player ?? 'Open spot'}</strong>
+              <small>
+                {team.games.length > 0
+                  ? starterCopy(report, starter, team.games.length)
+                  : starter.player === null && 'Not confirmed yet'}
+              </small>
             </li>
           )
         })}
       </ul>
+      <details className="roles">
+        <summary>Comfort picks of each player as a series goes on</summary>
+        <ul className="players">
+          <li className="players__names">
+            <span>
+              <Term id="comfort">Comfort picks</Term>, and the same role in {list.format(planner.leagues)}
+            </span>
+            {STAGES.map((stage) => (
+              <span key={stage} aria-hidden="true">
+                {stage}
+              </span>
+            ))}
+          </li>
+          {lineup.starters.map((starter, index) => {
+            const { record } = team.starters[index]!
+            return (
+              <li key={starter.role}>
+                <p className="players__who">
+                  <span className="players__role">{ROLE_NAMES[starter.role]}</span>{' '}
+                  <strong>{starter.player ?? 'Open spot'}</strong>
+                  {record && record.role !== starter.role && (
+                    <span className="players__status">Record as {record.role}, the usual role</span>
+                  )}
+                </p>
+                {record && record.comfort.some(([, picks]) => picks > 0) ? (
+                  record.comfort.map((count, stage) => (
+                    <p key={stage} className="players__cell">
+                      <span className="visually-hidden">{STAGES[stage]}: </span>
+                      {count[1] === 0 ? 'No picks' : own(count)}
+                      <small>
+                        role {percent(rateOf(record.roleComfort[stage]!))} of {record.roleComfort[stage]![1]}
+                      </small>
+                    </p>
+                  ))
+                ) : (
+                  <p className="players__none">
+                    {starter.player === null
+                      ? 'Nobody to report on yet.'
+                      : starter.recordedGames === 0
+                        ? 'No pro games on record.'
+                        : 'Not enough pro games on record in the last 365 days.'}
+                  </p>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </details>
     </section>
   )
 }

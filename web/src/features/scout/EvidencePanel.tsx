@@ -1,10 +1,9 @@
 import { useEffect, useRef } from 'react'
-import type { GameRow, Objective, Pattern, Scout, TeamReport, Tendency } from '../../data/scout.ts'
+import type { GameRow, Objective, Pattern, Scout, Tendency } from '../../data/scout.ts'
 import { countOf, halvesOf, rateOf, spreadOf, type Stage } from '../../engine/scout.ts'
-import type { Lineups, Role } from '../../engine/types.ts'
+import type { Role } from '../../engine/types.ts'
 import { date, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { Copy, Term } from '../../ui/Term.tsx'
-import type { Focus } from '../runway/focus.ts'
 import {
   changeCopy,
   excludedCopy,
@@ -14,26 +13,24 @@ import {
   STAGES,
   type NameOf,
 } from './copy.ts'
+import type { BanToOpen } from './opening.ts'
 import { RunwayLink } from './RunwayLink.tsx'
 import { Season } from './Season.tsx'
+import type { Subject } from './subject.ts'
 import './EvidencePanel.css'
 
 /** What the coach asked to see: the games of a rate, or those of a stage of the series. */
-export type Asked =
+export type Asked = { subject: Subject } & (
   | { kind: 'tendency'; tendency: Tendency }
   | { kind: 'objective'; objective: Objective }
-  | { kind: 'stage'; stage: number }
+  | { kind: 'stage'; index: number; stage: Stage }
+)
 
 interface Props {
   asked: Asked | null
   scout: Scout
-  team: TeamReport
-  stages: Stage[]
-  lineups: Lineups
-  /** Position of our team in the planner. */
-  us: number
   nameOf: NameOf
-  onOpen: (focus: Focus) => void
+  onOpen: (ban: BanToOpen) => void
   onClose: () => void
 }
 
@@ -52,7 +49,12 @@ export function EvidencePanel({ asked, onClose, ...rest }: Props) {
   }, [])
 
   return (
-    <dialog ref={dialog} className="proofs" aria-labelledby="proofs-title" onClose={onClose}>
+    <dialog
+      ref={dialog}
+      className={`proofs proofs--${asked?.subject.side ?? 'them'}`}
+      aria-labelledby="proofs-title"
+      onClose={onClose}
+    >
       {asked && (
         <div className="proofs__body">
           <button
@@ -64,13 +66,19 @@ export function EvidencePanel({ asked, onClose, ...rest }: Props) {
             ×
           </button>
           {asked.kind === 'stage' ? (
-            <StageGames stage={asked.stage} {...rest} />
+            <StageGames index={asked.index} stage={asked.stage} subject={asked.subject} {...rest} />
           ) : asked.kind === 'tendency' ? (
-            <RateGames entry={asked.tendency} pattern={asked.tendency} {...rest} />
+            <RateGames
+              entry={asked.tendency}
+              pattern={asked.tendency}
+              subject={asked.subject}
+              {...rest}
+            />
           ) : (
             <RateGames
               entry={asked.objective}
               pattern={{ kind: 'objective', subject: asked.objective.objective }}
+              subject={asked.subject}
               {...rest}
             />
           )}
@@ -80,22 +88,21 @@ export function EvidencePanel({ asked, onClose, ...rest }: Props) {
   )
 }
 
-type Content = Omit<Props, 'asked' | 'onClose'>
+type Content = Omit<Props, 'asked' | 'onClose'> & { subject: Subject }
 
 function RateGames({
   entry,
   pattern,
   scout,
-  team,
-  lineups,
-  us,
+  subject,
   nameOf,
   onOpen,
 }: Content & { entry: Tendency | Objective; pattern: Pattern }) {
+  const { team, reader, readerIndex } = subject
   const count = countOf(entry)
   const halves = halvesOf(entry, team.firstHalf)
   const tendency = 'strength' in entry ? entry : null
-  const ours = (opponent: number) => scout.opponents[opponent]!.lineup === us
+  const ours = (opponent: number) => scout.opponents[opponent]!.lineup === readerIndex
   const groups = [
     { title: 'It happened', indexes: entry.seen },
     { title: 'It did not', indexes: entry.rest },
@@ -156,9 +163,9 @@ function RateGames({
           </p>
         </>
       )}
-      <p>{spreadCopy(spreadOf(entry, team.games, ours), count[0], lineups.us.name)}</p>
+      <p>{spreadCopy(spreadOf(entry, team.games, ours), count[0], reader.name)}</p>
       {pattern.kind === 'ban' && (
-        <RunwayLink championId={pattern.subject} lineups={lineups} onOpen={onOpen} />
+        <RunwayLink championId={pattern.subject} subject={subject} onOpen={onOpen} />
       )}
       {groups.map(({ title, indexes }) => (
         <section key={title} aria-label={title}>
@@ -172,20 +179,21 @@ function RateGames({
   )
 }
 
-function StageGames({ stage, scout, team, stages, us }: Content & { stage: number }) {
-  const { games, comfort, series } = stages[stage]!
-  const ours = (opponent: number) => scout.opponents[opponent]!.lineup === us
+function StageGames({ index, stage, scout, subject }: Content & { index: number; stage: Stage }) {
+  const { team, readerIndex } = subject
+  const { games, comfort, series } = stage
+  const ours = (opponent: number) => scout.opponents[opponent]!.lineup === readerIndex
   const role = (name: Role | null) => (name ? ROLE_NAMES[name] : 'no record')
   return (
     <>
       <h2 id="proofs-title">
-        {team.name}, {STAGES[stage]}
+        {team.name}, {STAGES[index]}
       </h2>
       <p className="proofs__rate">
         <b>{percent(rateOf(comfort))}</b> {comfort[0]} of {comfort[1]} picks were{' '}
         <Term id="comfort">comfort picks</Term>
         <span>
-          {leagueCopy(team.stages[stage]!.leagueComfort, 'pick')}
+          {leagueCopy(team.stages[index]!.leagueComfort, 'pick')}
         </span>
       </p>
       <p>
@@ -195,7 +203,7 @@ function StageGames({ stage, scout, team, stages, us }: Content & { stage: numbe
       <section aria-label="Games">
         <h3>{plural(games.length, 'game')}</h3>
         <Games
-          rows={games.map((index) => team.games[index]!)}
+          rows={games.map((game) => team.games[game]!)}
           {...{ scout, ours }}
           detail={(game) =>
             `${game[5]} of ${game[6]} comfort picks. First pick ${role(game[7])}, last pick ${role(game[8])}.`

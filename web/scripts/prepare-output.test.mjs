@@ -5,12 +5,14 @@ import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import published from '../../config/published-fields.json'
 import { exampleScout } from '../src/data/example-scout.ts'
+import { exampleVision } from '../src/data/example-vision.ts'
 import { exampleEvidence, examplePlanner } from '../src/data/example.ts'
 import { cleanOutput, inspect } from './prepare-output.mjs'
 
 const PLANNER = 'static/data/planner.json'
 const EVIDENCE = 'static/data/evidence.json'
 const SCOUT = 'static/data/scout.json'
+const VISION = 'static/data/vision.json'
 const teams = examplePlanner.teams.map((team) => team.name)
 const secrets = [['user name', 'somebody'], ['value from .env', 'an-invented-value']]
 
@@ -30,6 +32,7 @@ beforeEach(() => {
   write(PLANNER, examplePlanner)
   write(EVIDENCE, exampleEvidence)
   write(SCOUT, exampleScout)
+  write(VISION, exampleVision)
 })
 afterEach(() => rmSync(output, { recursive: true }))
 
@@ -78,6 +81,7 @@ it('stops with the invented example', () => {
   expect(problems({ teams: ['Real team', 'Other team'] })).toEqual([
     'planner.json: not the teams of lineups-2027.json',
     'scout.json: not the teams of lineups-2027.json',
+    'vision.json: not the teams of lineups-2027.json',
   ])
 })
 
@@ -146,4 +150,20 @@ it.each([
 ])('stops with %s in the report', (_, change, problem) => {
   write(SCOUT, scoutWith(change))
   expect(problems()).toContain(`scout.json: ${problem}`)
+})
+
+it.each([
+  ['a list of positions', (vision) => (vision.teams[1].team.positions = [[1234, 5678]]), 'field not allowed in vision.teams.team'],
+  ['a finer map', (vision) => (vision.teams[1].team.squares[0] = Array(400).fill(0)), 'a map is not 6 grids of 100 counts'],
+  ['more stretches', (vision) => vision.teams[1].team.squares.push(Array(100).fill(0)), 'a map is not 6 grids of 100 counts'],
+  ['shorter stretches', (vision) => (vision.bands = [[0, 1], [1, 2], [2, null]]), 'other stretches of the game'],
+  ['a negative count', (vision) => (vision.roles[0].squares[0][5] = -1), 'a map is not 6 grids of 100 counts'],
+  ['a map that does not add up', (vision) => (vision.teams[1].players[0].wards += 1), 'a map does not add up to its wards'],
+  ['a league that does not add up', (vision) => (vision.teams[1].team.league.wards += 1), 'a map does not add up to its wards'],
+  ['a mark out of the map', (vision) => vision.teams[1].team.more[0].push(4414), 'a mark is not a square of the map'],
+])('stops with %s in the map', (_, change, problem) => {
+  const vision = structuredClone(exampleVision)
+  change(vision)
+  write(VISION, vision)
+  expect(problems()).toContain(`vision.json: ${problem}`)
 })

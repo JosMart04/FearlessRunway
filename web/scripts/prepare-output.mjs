@@ -10,10 +10,10 @@ const EXPECTED = [
   /^(config|builds)\.json$/,
   /^static\/(index\.html|favicon\.svg)$/,
   /^static\/riot\.txt$/, // the public code that proves to Riot who owns the address
-  /^static\/data\/(planner|evidence|scout)\.json$/,
+  /^static\/data\/(planner|evidence|scout|vision)\.json$/,
   /^static\/assets\/[\w.-]+\.(js|css|woff2?)$/,
 ]
-const DATA = ['planner.json', 'evidence.json', 'scout.json']
+const DATA = ['planner.json', 'evidence.json', 'scout.json', 'vision.json']
 const REQUIRED = ['config.json', 'static/index.html', ...DATA.map((name) => `static/data/${name}`)]
 
 /** The only timing that is published: an average, never the moment of a game. */
@@ -91,7 +91,38 @@ export function inspect(output, { published, teams, secrets }) {
     const names = scout.teams?.map((team) => team.name).join()
     if (names !== teams.join()) problems.push('scout.json: not the teams of lineups-2027.json')
   }
+  const vision = data('vision.json')
+  if (vision) {
+    const found = [...fieldProblems(vision, published.vision, 'vision'), ...visionProblems(vision)]
+    problems.push(...found.map((text) => `vision.json: ${text}`))
+    const names = vision.teams?.map((team) => team.name).join()
+    if (names !== teams.join()) problems.push('vision.json: not the teams of lineups-2027.json')
+  }
   return { files, problems: [...new Set(problems)] }
+}
+
+/** Coarse squares and wide stretches only: a finer grid would come close to a list of positions. */
+const SQUARES = 100
+const GRIDS = 6 // two sides, three stretches of the game
+const BANDS = [[0, 10], [10, 20], [20, null]]
+
+function visionProblems({ bands, roles = [], teams = [] }) {
+  const problems = []
+  if (JSON.stringify(bands) !== JSON.stringify(BANDS)) problems.push('other stretches of the game')
+  const views = teams.flatMap(({ team, players = [] }) => [team, team?.league, ...players])
+  for (const { squares = [], wards, games = [], more = [], fewer = [] } of [...roles, ...views].filter(Boolean)) {
+    const whole = [...squares.flat(), wards, ...games].every((count) => Number.isInteger(count) && count >= 0)
+    if (squares.length !== GRIDS || !squares.every((grid) => grid.length === SQUARES) || !whole) {
+      problems.push(`a map is not ${GRIDS} grids of ${SQUARES} counts`)
+    } else if (squares.flat().reduce((sum, count) => sum + count, 0) !== wards) {
+      problems.push('a map does not add up to its wards')
+    }
+    const marked = [...more, ...fewer].flat()
+    if (!marked.every((square) => Number.isInteger(square) && square > 0 && square < SQUARES)) {
+      problems.push('a mark is not a square of the map')
+    }
+  }
+  return problems
 }
 
 /** Every rate is a list of games: they have to exist, count once and carry nothing else. */
@@ -103,7 +134,7 @@ function scoutProblems(scout, row) {
       problems.push(`a game is not [${row.join(', ')}]`)
     }
     const objectives = team.objectives ?? []
-    for (const { seen = [], rest = [] } of [...(team.tendencies ?? []), ...objectives]) {
+    for (const { seen = [], rest = [] } of [...(team.tendencies ?? []), ...(team.bans ?? []), ...objectives]) {
       const listed = [...seen, ...rest]
       const known = listed.every((index) => Number.isInteger(index) && index in games)
       if (!known || new Set(listed).size !== listed.length) problems.push('a rate does not match its games')

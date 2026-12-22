@@ -235,6 +235,13 @@ export function refusalCopy(reason: Refusal, player: string): string {
   }
 }
 
+/** Why a ban that Scout asked for cannot be made in this game. */
+export function banRefusedCopy(reason: Refusal, team: string, name: string, game: number): string {
+  if (reason === 'draft-full') return `${team} has no bans left in Game ${game + 1}.`
+  const why = reason === 'played-earlier' ? 'was played in an earlier game' : 'is already in this draft'
+  return `${team} cannot ban ${name} in Game ${game + 1}: it ${why}.`
+}
+
 /** What an action costs the runway that makes it, said before deciding. */
 export function costCopy(
   action: Action,

@@ -1,34 +1,44 @@
 import type { Scout, TeamReport, Tendency } from '../../data/scout.ts'
 import { countOf, halvesOf, rateOf } from '../../engine/scout.ts'
-import type { Lineups } from '../../engine/types.ts'
 import { percent } from '../../ui/format.ts'
 import { Copy, Term } from '../../ui/Term.tsx'
-import type { Focus } from '../runway/focus.ts'
 import {
   answerCopy,
   changeCopy,
   leagueCopy,
+  luckCaution,
   noTendencyCopy,
+  oneOpponentCopy,
   patternParts,
+  rosterCaution,
   sampleParts,
   strongLuckParts,
   weakLuckCopy,
   type NameOf,
 } from './copy.ts'
+import { Caution } from './Caution.tsx'
+import { LightsTheyBan } from './LightsTheyBan.tsx'
+import type { BanToOpen } from './opening.ts'
 import { RunwayLink } from './RunwayLink.tsx'
 import { Season } from './Season.tsx'
+import type { Subject } from './subject.ts'
 
 interface Props {
   scout: Scout
-  team: TeamReport
-  lineups: Lineups
+  subject: Subject
   nameOf: NameOf
+  /** Inside another block: one heading level down. */
+  nested?: boolean
   onEvidence: (tendency: Tendency) => void
-  onOpen: (focus: Focus) => void
+  onOpen: (ban: BanToOpen) => void
 }
 
 /** What repeats. Only strong tendencies answer the question; the rest go apart and smaller. */
-export function Tendencies({ scout, team, lineups, nameOf, onEvidence, onOpen }: Props) {
+export function Tendencies({ scout, subject, nameOf, nested, onEvidence, onOpen }: Props) {
+  const { team, side } = subject
+  const Title = nested ? 'h3' : 'h2'
+  const Part = nested ? 'h4' : 'h3'
+  const id = `repeat-${side}`
   const strong = team.tendencies.filter(({ strength }) => strength === 'strong')
   const lean = team.tendencies.filter(({ strength }) => strength === 'lean')
   const [main, ...others] = strong
@@ -53,19 +63,23 @@ export function Tendencies({ scout, team, lineups, nameOf, onEvidence, onOpen }:
   }
 
   return (
-    <section className="question" aria-labelledby="question-repeat">
-      <h2 id="question-repeat">Which tendencies repeat most?</h2>
+    <section className="question" aria-labelledby={id}>
+      <Title id={id} className="question__title">
+        Which tendencies repeat most?
+      </Title>
       {main ? (
         <div className="lead stretched">
           <p className="answer">{answerCopy(team.name, main, countOf(main), nameOf)}</p>
+          <Caution notes={[rosterCaution(team), luckCaution(team)]} />
           <p className="sample">
             {sample(main)}. <Term id="league">League</Term>
             {leagueCopy(main.league).slice('League'.length)}.
           </p>
+          <OneOpponent {...{ tendency: main, team, scout }} />
           <Season entry={main} firstHalf={team.firstHalf} />
           <Halves tendency={main} firstHalf={team.firstHalf} />
           {main.kind === 'ban' && (
-            <RunwayLink championId={main.subject} lineups={lineups} onOpen={onOpen} />
+            <RunwayLink championId={main.subject} subject={subject} onOpen={onOpen} />
           )}
         </div>
       ) : (
@@ -81,16 +95,17 @@ export function Tendencies({ scout, team, lineups, nameOf, onEvidence, onOpen }:
             <li key={`${tendency.kind}-${tendency.subject}`} className="repeat stretched">
               <p className="repeat__rate">{percent(rateOf(countOf(tendency)))}</p>
               <div className="repeat__body">
-                <h3>
+                <Part className="repeat__title">
                   <Copy parts={patternParts(tendency, nameOf)} />
-                </h3>
+                </Part>
                 <p className="repeat__sample">
                   {sample(tendency)}. {leagueCopy(tendency.league)}
                 </p>
+                <OneOpponent {...{ tendency, team, scout }} />
                 <Season entry={tendency} firstHalf={team.firstHalf} />
                 {tendency.change && <Halves tendency={tendency} firstHalf={team.firstHalf} />}
                 {tendency.kind === 'ban' && (
-                  <RunwayLink championId={tendency.subject} lineups={lineups} onOpen={onOpen} />
+                  <RunwayLink championId={tendency.subject} subject={subject} onOpen={onOpen} />
                 )}
               </div>
             </li>
@@ -105,9 +120,9 @@ export function Tendencies({ scout, team, lineups, nameOf, onEvidence, onOpen }:
 
       {lean.length > 0 && (
         <div className="weaker">
-          <h3>
+          <Part className="weaker__name">
             <Term id="weaker">Weaker signals</Term>
-          </h3>
+          </Part>
           <p>{weakLuckCopy(team)}</p>
           <ul>
             {lean.map((tendency) => {
@@ -122,6 +137,7 @@ export function Tendencies({ scout, team, lineups, nameOf, onEvidence, onOpen }:
                         then {percent(rateOf(second))}, {second[0]} of {second[1]}
                       </>
                     )}
+                    <OneOpponent {...{ tendency, team, scout }} />
                   </span>
                   <span>
                     {percent(rateOf(countOf(tendency)))}, {sample(tendency, true)}
@@ -133,8 +149,17 @@ export function Tendencies({ scout, team, lineups, nameOf, onEvidence, onOpen }:
           </ul>
         </div>
       )}
+      <LightsTheyBan
+        {...{ scout, subject, nameOf, onEvidence, onOpen }}
+        Title={Part}
+      />
     </section>
   )
+}
+
+function OneOpponent({ tendency, team, scout }: { tendency: Tendency; team: TeamReport; scout: Scout }) {
+  const text = oneOpponentCopy(tendency, team, scout)
+  return text && <strong className="one-opponent">{text}</strong>
 }
 
 /** The rate of each half under its lights. When they are far apart, that comes first. */

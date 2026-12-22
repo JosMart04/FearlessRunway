@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GameRow, TeamReport } from '../data/scout.ts'
-import { countOf, gamesByNumber, halvesOf, rateOf, seasonOf, seriesOf, spreadOf, stagesOf } from './scout.ts'
+import { countOf, gamesByNumber, halvesOf, mainOpponent, rateOf, seasonOf, seriesOf, spreadOf, stagesOf } from './scout.ts'
 
 /** Opponent, game number, series, comfort picks of five. */
 const game = (opponent: number, number: number, series: number, comfort: number): GameRow => [
@@ -35,6 +35,16 @@ describe('a rate', () => {
     })
     expect(spreadOf(entry, games, () => false).us).toEqual([0, 0])
   })
+})
+
+describe('mostly one opponent', () => {
+  // Opponents by position: 0 0 1 1 1 1 0 0.
+  it.each([
+    ['all of them', [2, 3, 4], { opponent: 1, times: 3 }],
+    ['exactly two of three', [2, 3, 0], { opponent: 1, times: 2 }],
+    ['less than two of three', [2, 3, 4, 0, 1], null],
+    ['nothing', [], null],
+  ])('%s', (_, seen, expected) => expect(mainOpponent({ seen }, games)).toEqual(expected))
 })
 
 describe('the stages of a series', () => {

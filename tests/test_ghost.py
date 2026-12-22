@@ -154,3 +154,26 @@ def test_what_happens_later_changes_no_turn(con):  # noqa: F811
 
 def test_the_months_that_choose_the_numbers_end_before_the_test():
     assert ghost.TUNING[1] < datetime(2026, 1, 1)
+
+
+@pytest.mark.real_data
+def test_the_one_run_on_the_lcs_2026_repeats(database):
+    """The result the app shows. It was seen once, and nothing was changed after it."""
+    report = ghost.test(database)
+    assert (report.turns, report.series, report.inferred) == (2120, 75, 1977)
+    assert {kind: rate.hits for kind, rate in report.five.items()} == {
+        "history": 666,
+        "league": 852,
+        "mix": 880,
+    }
+    assert {kind: rate.hits for kind, rate in report.three.items()} == {
+        "history": 465,
+        "league": 556,
+        "mix": 603,
+    }
+    assert report.role["league"].hits == 835
+    assert (report.opening["league"].hits, report.opening["league"].turns) == (263, 590)
+    # The mix is ahead, but not clearly: its interval reaches zero, so the base stays.
+    gain, low, high = report.gain
+    assert low < 0 < gain < high
+    assert report.used == "league"

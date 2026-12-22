@@ -6,8 +6,6 @@ coordinates, and no timing but the average minute of three early objectives.
 """
 
 import json
-import re
-from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 
@@ -17,15 +15,19 @@ from ingest.comfort import COMFORT_GAMES, MINIMUM_GAMES, WINDOW, History
 from ingest.database import load_history, starting_pools
 from ingest.paths import CHAMPIONS, DATABASE, WEB_DATA
 from ingest.players import build_players
-from ingest.record import baselines, curve_rows, games_behind, last_used, leagues_before
+from ingest.record import (
+    baselines,
+    curve_rows,
+    every_champion,
+    games_behind,
+    last_used,
+    leagues_before,
+)
 from ingest.reference import LOCK_IN
 from ingest.replay import build_replays
 from ingest.roles import ROLES
 from ingest.scout_report import build_scout
 from ingest.vision import build_vision
-
-NO_GAMES = "no-games:"
-"""Starts the ID of a champion without games in the data. GRID IDs are UUIDs: they have no colon."""
 
 
 def export(con: duckdb.DuckDBPyConnection, target: Path = WEB_DATA, date: datetime = LOCK_IN):
@@ -78,23 +80,6 @@ def build_planner(con: duckdb.DuckDBPyConnection, history: History, date: dateti
         ),
         "teams": _teams(con, history, date),
     }
-
-
-def slug(name: str) -> str:
-    """What two spellings of the same champion share."""
-    return re.sub("[^a-z]", "", name.lower())
-
-
-def every_champion(recorded: Iterable[tuple[str, str]], names: Iterable[str]) -> list[dict]:
-    """The champions of the data, and after them by name the ones it has no games of.
-
-    Those get an ID of our own, with a prefix that no GRID ID has. A champion that is in the data is
-    never listed twice, however its name is written.
-    """
-    known = [{"id": champion_id, "name": name.strip()} for champion_id, name in recorded]
-    taken = {slug(champion["name"]) for champion in known}
-    own = [{"id": NO_GAMES + slug(name), "name": name} for name in names if slug(name) not in taken]
-    return sorted(known + own, key=lambda champion: (champion["name"], champion["id"]))
 
 
 def _teams(con: duckdb.DuckDBPyConnection, history: History, date: datetime) -> list[dict]:

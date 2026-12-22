@@ -11,10 +11,11 @@ import pytest
 
 from ingest.comfort import MINIMUM_GAMES
 from ingest.database import SCHEMA, load_lineups
-from ingest.export import NO_GAMES, ROLES, every_champion, export
+from ingest.export import export
 from ingest.players import DUO_GAMES
-from ingest.record import CURVE_RANGES
+from ingest.record import CURVE_RANGES, NO_GAMES, every_champion
 from ingest.reference import curve
+from ingest.roles import ROLES
 
 DATE = datetime(2030, 1, 20)
 

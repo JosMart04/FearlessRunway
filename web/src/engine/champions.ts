@@ -1,6 +1,6 @@
 /**
  * Champions of the game without a single game in the data. They have a name and an ID of our own, so
- * a coach can write, pick and ban them. The prefix is the one of `ingest/export.py`: GRID IDs are
+ * a coach can write, pick and ban them. The prefix is the one of `ingest/record.py`: GRID IDs are
  * UUIDs, and none has a colon.
  */
 export const NO_GAMES = 'no-games:'

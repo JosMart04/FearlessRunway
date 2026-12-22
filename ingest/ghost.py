@@ -1,6 +1,8 @@
 """Ghost Draft: five likely champions for the next pick of a team, and how often one is right.
 
-THE RULE, written on December 22, 2026, before measuring anything on the LCS 2026:
+THE RULE, written on December 22, 2026, before running this test. An earlier trial of the developer
+had already measured something like it on the same season. It knew every ban of a game from its
+start, so it was discarded: nothing here comes from it, and the numbers were chosen on 2025 alone.
 
 - The question. At each pick of a draft: is the champion that was picked in the list of five?
   The same list cut at three is the second measure. The five are different champions: one that fits
@@ -26,10 +28,14 @@ THE RULE, written on December 22, 2026, before measuring anything on the LCS 202
 - Also reported, whatever it says: the first split of 2026 alone. Its first games came after months
   without data, like the first games of 2027 will.
 
+Added after the test, and it changed nothing: how often five champions drawn at random, among the
+ones still there, would have had the right one.
+
 `python -m ingest.ghost tune` chooses the numbers, and `python -m ingest.ghost test` runs the test.
 """
 
 import argparse
+import json
 import random
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
@@ -42,7 +48,8 @@ from math import log
 import duckdb
 
 from ingest.comfort import COMFORT_GAMES, WINDOW
-from ingest.paths import DATABASE
+from ingest.paths import CHAMPIONS, DATABASE
+from ingest.record import every_champion
 from ingest.roles import ROLES, usual_role
 
 SHOWN = 5
@@ -446,6 +453,8 @@ class Report:
     """Among five, in the first split of the season alone."""
     gain: tuple[float, float, float]
     """Mix minus the best base, among five: the difference and its interval."""
+    chance: float
+    """Share of hits of five champions drawn at random. Counted after the test."""
 
     @property
     def used(self) -> str:
@@ -470,7 +479,21 @@ def test(con: duckdb.DuckDBPyConnection) -> Report:
         role={kind: _rate(found, "role") for kind, found in rows.items()},
         opening={kind: _rate(found, "five") for kind, found in opening.items()},
         gain=(sum(value for _, value in gains) / len(gains), *interval(gains)),
+        chance=chance_of(turns, champions_of_the_game(con)),
     )
+
+
+def champions_of_the_game(con: duckdb.DuckDBPyConnection) -> int:
+    """All of them, also the ones without a single game in the data."""
+    names = json.loads(CHAMPIONS.read_text(encoding="utf-8"))["names"]
+    return len(
+        every_champion(con.execute("SELECT champion_id, name FROM champions").fetchall(), names)
+    )
+
+
+def chance_of(turns: Sequence[Turn], champions: int) -> float:
+    """What five champions drawn at random among the ones still there would get right."""
+    return sum(SHOWN / (champions - len(turn.gone)) for turn in turns) / len(turns)
 
 
 def main() -> None:
@@ -498,6 +521,7 @@ def main() -> None:
                 f"({100 * rate.low:.1f} to {100 * rate.high:.1f})"
             )
     gain, low, high = (100 * value for value in report.gain)
+    print(f"five at random: {100 * report.chance:.2f}%")
     print(f"mix minus {BASE}: {gain:+.1f} points ({low:+.1f} to {high:+.1f}). Used: {report.used}")
 
 

@@ -3,6 +3,7 @@
 The planner asks for the reference date of 2027, and Replay for the day of each series.
 """
 
+import re
 from collections.abc import Iterable
 from datetime import datetime
 from statistics import median
@@ -14,6 +15,25 @@ from ingest.roles import ROLES
 
 CURVE_RANGES = ((0, 0), (1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6), (7, 8), (9, 10), (11, None))
 """Comfort champions left, from and to. The last range has no upper end."""
+NO_GAMES = "no-games:"
+"""Starts the ID of a champion without games in the data. GRID IDs are UUIDs: they have no colon."""
+
+
+def slug(name: str) -> str:
+    """What two spellings of the same champion share."""
+    return re.sub("[^a-z]", "", name.lower())
+
+
+def every_champion(recorded: Iterable[tuple[str, str]], names: Iterable[str]) -> list[dict]:
+    """The champions of the data, and after them by name the ones it has no games of.
+
+    Those get an ID of our own, with a prefix that no GRID ID has. A champion that is in the data is
+    never listed twice, however its name is written.
+    """
+    known = [{"id": champion_id, "name": name.strip()} for champion_id, name in recorded]
+    taken = {slug(champion["name"]) for champion in known}
+    own = [{"id": NO_GAMES + slug(name), "name": name} for name in names if slug(name) not in taken]
+    return sorted(known + own, key=lambda champion: (champion["name"], champion["id"]))
 
 
 def leagues_before(con: duckdb.DuckDBPyConnection, date: datetime) -> list[str]:

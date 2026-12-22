@@ -152,6 +152,11 @@ def test_what_happens_later_changes_no_turn(con):  # noqa: F811
     assert final_turns(con) == earlier
 
 
+def test_five_at_random_draw_only_from_what_is_still_there():
+    turns = [turn(gone="AB"), turn(gone="ABCDEFG")]
+    assert ghost.chance_of(turns, 27) == pytest.approx((5 / 25 + 5 / 20) / 2)
+
+
 def test_the_months_that_choose_the_numbers_end_before_the_test():
     assert ghost.TUNING[1] < datetime(2026, 1, 1)
 
@@ -177,3 +182,5 @@ def test_the_one_run_on_the_lcs_2026_repeats(database):
     gain, low, high = report.gain
     assert low < 0 < gain < high
     assert report.used == "league"
+    # Counted after the test: five drawn at random would be right about once in thirty.
+    assert round(report.chance, 4) == 0.0334

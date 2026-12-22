@@ -97,7 +97,7 @@ export function RecapNotes({ replay, fiveGames }: { replay: Replay; fiveGames: F
       <h2 id="notes-title">How to read it</h2>
       <p>
         <strong>The number</strong> is how many comfort champions the player had left before that game.
-        Its bans are not discounted.
+        Bans in that game are not subtracted.
       </p>
       <Marks day={replay.day} />
       <p>

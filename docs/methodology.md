@@ -265,7 +265,8 @@ shown; the export stops otherwise.
 - **The staff notes** are plain text, up to 600 characters and 8 lines, kept only in that browser. They are about one
   matchup: choosing another opponent removes them with the series, and Undo brings them back.
 - **Comparing two plans** puts next to each other how many options every role has in each game. It does not say which
-  plan is better.
+  plan is better. A plan with fewer picks always keeps more options, because it has spent fewer champions, so the
+  screen counts the picks and bans of both and warns when they do not match, or are in other games.
 
 ## Vision map
 

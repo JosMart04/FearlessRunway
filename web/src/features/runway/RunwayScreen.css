@@ -253,6 +253,11 @@
     max-height: 54vh;
     border-radius: 0 0 12px 12px;
   }
+
+  /* The panel scrolls, not the card in it: that one would cut the halos and the focus. */
+  .panel--open.panel--pool > * {
+    overflow: visible;
+  }
 }
 
 @media (width < 1000px) {

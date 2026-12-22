@@ -120,6 +120,8 @@ test('Scout uses the pool: the unknown cost is next to its claim, and goes away'
   await nav.getByRole('link', { name: 'Scout' }).click()
   await expect(squeeze.getByText('Not known for')).toHaveCount(0)
   await expect(squeeze.getByRole('heading', { name: 'Costs us one option: Top' })).toBeVisible()
+  await expect(squeeze.getByRole('heading', { name: 'Costs us nothing, counting your changes' }).first()).toBeVisible()
+  await expect(squeeze.getByText('Costs us nothing on record')).toHaveCount(0)
 })
 
 test('a visit alone stores nothing, and the work of the coach comes back after a reload', async ({ app }) => {

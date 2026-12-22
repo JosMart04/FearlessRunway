@@ -163,7 +163,7 @@
   color: var(--text);
 }
 
-.dossier__head h2 {
+.dossier__head > div > h2 {
   color: var(--text);
   font: 600 46px/1.05 var(--sign);
 }

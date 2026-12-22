@@ -10,7 +10,14 @@ import { runway } from '../../engine/runway.ts'
 import { createSeries } from '../../engine/series.ts'
 import { squeezeOf } from '../../engine/squeeze.ts'
 import type { RecordLight, Starter } from '../../engine/types.ts'
-import { costUnknownCopy, holderCopy, holdersOf, squeezeCurveCopy, squeezePoolCopy } from '../scout/copy.ts'
+import {
+  costUnknownCopy,
+  holderCopy,
+  holdersOf,
+  squeezeCostCopy,
+  squeezeCurveCopy,
+  squeezePoolCopy,
+} from '../scout/copy.ts'
 import {
   curveCopy,
   headlineCopy,
@@ -194,6 +201,11 @@ describe('the rest of the app', () => {
       costUnknownCopy(squeezeOf(createSeries(), lineups({ ...rest, top }, { top: 'ABC' }), 0, planner.curve).costUnknown)
     expect(cost(frog)).toBe('Not known for Top Frog')
     expect(cost(write(frog, 'add', 'X'))).toBeNull()
+  })
+
+  it('does not call free "on record" what the coach took out of the record', () => {
+    expect(squeezeCostCopy([])).toBe('Costs us nothing on record')
+    expect(squeezeCostCopy([], true)).toBe('Costs us nothing, counting your changes')
   })
 
   it('finds the champions of the list among the bans of the opponent', () => {

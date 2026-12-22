@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { Planner } from '../../data/planner.ts'
+import { hasList } from '../../engine/runway.ts'
 import type { Series } from '../../engine/series.ts'
 import { costGroups, squeezeOf, type SqueezedRunway } from '../../engine/squeeze.ts'
 import type { Lineups, Role } from '../../engine/types.ts'
@@ -43,6 +44,7 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
   const { runways, unknown, decided, costUnknown } = report
   const { us, them } = lineups
   const notKnown = costUnknownCopy(costUnknown)
+  const edited = us.starters.some((starter) => hasList(starter) || (starter.removed?.length ?? 0) > 0)
   const rows = (list: SqueezedRunway[]) => (
     <ul className="squeeze">
       {list.map((one) => {
@@ -63,7 +65,7 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
               {costGroups(one.squeezes).map(({ costs, squeezes }) => (
                 <div key={costs.join()} className="squeeze__group">
                   <h4>
-                    {squeezeCostCopy(costs)}
+                    {squeezeCostCopy(costs, edited)}
                     {costs.length === 0 && notKnown && <small>{notKnown}</small>}
                   </h4>
                   <ul>

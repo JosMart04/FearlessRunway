@@ -326,9 +326,10 @@ export function squeezePoolCopy({ starter, record, edited }: Runway): string {
   return fromRecord ? `${games} You changed it.` : 'You wrote this pool.'
 }
 
-export const squeezeCostCopy = (costs: Role[]) =>
+/** With pools that the coach changed, "on record" would be false: a light they removed is still there. */
+export const squeezeCostCopy = (costs: Role[], edited = false) =>
   costs.length === 0
-    ? 'Costs us nothing on record'
+    ? `Costs us nothing${edited ? ', counting your changes' : ' on record'}`
     : `Costs us ${costs.length === 1 ? 'one option' : `${costs.length} options`}: ${costs.map((role) => ROLE_NAMES[role]).join(', ')}`
 
 /** Said right next to "costs us nothing", which could not be claimed for these players. */

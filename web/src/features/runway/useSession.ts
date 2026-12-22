@@ -9,6 +9,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react'
+import type { Ghost } from '../../data/ghost.ts'
 import type { Dataset } from '../../data/load.ts'
 import { playersById, type Players } from '../../data/players.ts'
 import {
@@ -59,6 +60,8 @@ export interface Session {
   turn: number | null
   setTurn: (turn: number | null) => void
   saving: Saving
+  /** The list of likely picks for the rival. Off until somebody turns it on, and never saved. */
+  ghost: { on: boolean; data: Ghost | null; failed: boolean; toggle: () => void; retry: () => void }
   /** Puts the work of a file in the place of this one, in a single step. */
   open: (work: Work) => void
   /** That was the last thing that happened. */
@@ -125,6 +128,7 @@ export function useSession(
     setFocus,
     turn,
     setTurn,
+    ghost: useGhost(dataset),
     saving: useSaving(dataset, opened, plan, game, keep),
     open: (work) => {
       setFocus(null)
@@ -134,6 +138,29 @@ export function useSession(
       dispatch({ type: 'open', plan: work.plan })
     },
     justOpened: plan === fromFile,
+  }
+}
+
+function useGhost(dataset: Dataset): Session['ghost'] {
+  const [on, setOn] = useState(false)
+  const [data, setData] = useState<Ghost | null>(null)
+  const [failed, setFailed] = useState(false)
+  const load = () => {
+    setFailed(false)
+    dataset.loadGhost().then(setData, (error: unknown) => {
+      console.error(error)
+      setFailed(true)
+    })
+  }
+  return {
+    on,
+    data,
+    failed,
+    toggle: () => {
+      if (!on && !data) load()
+      setOn(!on)
+    },
+    retry: load,
   }
 }
 

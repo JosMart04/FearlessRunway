@@ -10,7 +10,7 @@ const EXPECTED = [
   /^(config|builds)\.json$/,
   /^static\/(index\.html|favicon\.svg)$/,
   /^static\/riot\.txt$/, // the public code that proves to Riot who owns the address
-  /^static\/data\/(planner|evidence|players|players-evidence|scout|vision|replay|replay-evidence)\.json$/,
+  /^static\/data\/(planner|evidence|players|players-evidence|scout|vision|replay|replay-evidence|ghost)\.json$/,
   /^static\/assets\/[\w.-]+\.(js|css|woff2?)$/,
 ]
 const DATA = [
@@ -22,6 +22,7 @@ const DATA = [
   'vision.json',
   'replay.json',
   'replay-evidence.json',
+  'ghost.json',
 ]
 const REQUIRED = ['config.json', 'static/index.html', ...DATA.map((name) => `static/data/${name}`)]
 
@@ -129,7 +130,38 @@ export function inspect(output, { published, teams, secrets }) {
     const found = [...fieldProblems(replay, published.replay, 'replay'), ...replayProblems(replay, known)]
     problems.push(...found.map((text) => `replay.json: ${text}`))
   }
+  const ghost = data('ghost.json')
+  if (ghost) {
+    const known = planner && new Set((planner.champions ?? []).map(({ id }) => id))
+    // The players of `once` are keys, so their lists are checked apart from the fields.
+    const { once = {}, ...fields } = ghost
+    const found = [...fieldProblems(fields, published.ghost, 'ghost'), ...ghostProblems(ghost, once, known)]
+    problems.push(...found.map((text) => `ghost.json: ${text}`))
+  }
   return { files, problems: [...new Set(problems)] }
+}
+
+/** Counts of picks by role, and how often the list was right. No player and no game with them. */
+function ghostProblems({ days = [], roles = {}, measured }, once, champions) {
+  const problems = []
+  const isKnown = (id) => typeof id === 'string' && (!champions || champions.has(id))
+  if (days.length !== 2 || !days.every(isDay)) problems.push('a day is not a day')
+  for (const { picks, champions: counts = [] } of Object.values(roles)) {
+    const fits = counts.every(
+      (row) => row.length === 2 && isKnown(row[0]) && Number.isInteger(row[1]) && row[1] > 0,
+    )
+    if (!fits) problems.push('a count is not [champion, picks]')
+    else if (counts.reduce((sum, [, count]) => sum + count, 0) !== picks) problems.push('a role does not add up to its picks')
+  }
+  if (!Object.values(once).every((list) => Array.isArray(list) && list.every(isKnown))) {
+    problems.push('a list of champions with something else')
+  }
+  if (!measured) return [...problems, 'the list has not been measured']
+  for (const { hits, picks, low, high } of [measured.five, measured.three, measured.opening]) {
+    const rate = (100 * hits) / picks
+    if (!(hits <= picks && low <= rate && rate <= high && high <= 100)) problems.push('a result does not add up')
+  }
+  return problems
 }
 
 const KINDS = [6, 6, 4, 4].flatMap((turns, phase) => Array(turns).fill(phase % 2 ? 'pick' : 'ban'))

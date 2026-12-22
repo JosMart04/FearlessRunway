@@ -16,6 +16,7 @@ import {
   resetGame,
   setFirstPick,
 } from '../../engine/editing.ts'
+import { candidates, drawOne, ghostTurn } from '../../engine/ghost.ts'
 import { headline } from '../../engine/headline.ts'
 import { draftStates, type LightState, type Runway } from '../../engine/runway.ts'
 import {
@@ -30,6 +31,7 @@ import { ROLES, type Role, type Side } from '../../engine/types.ts'
 import { Credits } from '../../ui/Credits.tsx'
 import { pointerPlace } from '../../ui/pointer.ts'
 import { TopBar } from '../../ui/TopBar.tsx'
+import { drawnCopy, GhostPanel } from '../ghost/GhostPanel.tsx'
 import { PoolEditor } from '../pool/PoolEditor.tsx'
 import { SavedNotice } from '../session/SavedNotice.tsx'
 import { ChampionPanel } from './ChampionPanel.tsx'
@@ -314,6 +316,29 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     },
   })
 
+  /** The list for a pick of the rival. A practice copy has the pools of another day, so not there. */
+  const { ghost } = session
+  const ghostIsOn = ghost.on && !practice
+  const waiting = useMemo(() => ghostTurn(series, game, 'them', chosenTurn), [series, game, chosenTurn])
+  const likely = useMemo(
+    () =>
+      ghostIsOn && ghost.data && waiting.kind === 'pick'
+        ? candidates(waiting.open, waiting.gone, ghost.data.roles)
+        : [],
+    [ghostIsOn, ghost.data, waiting],
+  )
+  const letThemPick = () => {
+    const drawn = drawOne(likely, Math.random())
+    if (!drawn || waiting.kind !== 'pick') return
+    const { championId, roles } = drawn
+    const { role } = roles[0]!
+    const result = apply(series, game, { kind: 'pick', side: 'them', role, championId, slot: waiting.slot })
+    if (!result.ok) return
+    change({ type: 'series', series: result.series }, null, { side: 'them', role })
+    const { player } = viewOf('them', role).starter
+    setMessage(drawnCopy(lineups.them.name, championName(championId), player, role))
+  }
+
   // Looking is enough to see the cost. Only where the panel fits next to the runways.
   // Not while a pool is being written: the box would go away with what was typed.
   const writing = focus?.kind === 'pool' ? focus : null
@@ -490,7 +515,25 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
             delay: delayOf(side, index),
           }
         }
-        before={!practice && <VersionChoice plan={plan} onOpen={openVersion} />}
+        before={
+          !practice && (
+            <>
+              <VersionChoice plan={plan} onOpen={openVersion} />
+              <button
+                type="button"
+                className="button button--small"
+                aria-pressed={ghost.on}
+                title="Likely picks of the rival, and a way to practice against them"
+                onClick={() => {
+                  setFocus(null)
+                  ghost.toggle()
+                }}
+              >
+                Ghost Draft
+              </button>
+            </>
+          )
+        }
         after={
           !practice && (
             <>
@@ -592,6 +635,22 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
             championName={championName}
             onPool={practice ? undefined : () => setFocus({ ...focus, kind: 'pool' })}
             onClose={() => setFocus(null)}
+          />
+        ) : ghostIsOn ? (
+          <GhostPanel
+            {...{ lineups, championName }}
+            ghost={ghost.data}
+            failed={ghost.failed}
+            turn={waiting}
+            list={likely}
+            onLook={({ championId, roles }) => {
+              if (waiting.kind === 'pick') setChosenTurn(waiting.slot)
+              setFocus({ kind: 'champion', championId, side: 'them', role: roles[0]!.role })
+            }}
+            onDraw={letThemPick}
+            onNext={setChosenTurn}
+            onRetry={ghost.retry}
+            onClose={ghost.toggle}
           />
         ) : (
           <Legend />

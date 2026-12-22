@@ -12,7 +12,8 @@ import duckdb
 
 from ingest.comfort import comfort_pool
 from ingest.database import load_history
-from ingest.paths import DATABASE, PARITY
+from ingest.ghost import BASE, CHOSEN, candidates, load_turns
+from ingest.paths import DATABASE, GHOST_PARITY, PARITY
 from ingest.reference import LCS_2026
 
 
@@ -79,11 +80,43 @@ def write_parity(con: duckdb.DuckDBPyConnection, target: Path = PARITY) -> Path:
     return target
 
 
+def write_ghost(con: duckdb.DuckDBPyConnection, target: Path = GHOST_PARITY) -> Path:
+    """Every pick of the season with what was known then, and the five candidates that it gives."""
+    model = CHOSEN[BASE]
+    turns, known = load_turns(con, "league = 'LCS' AND season = 2026")
+    content = {
+        "series": {
+            series_id: {
+                role: {"picks": counts.total(), "champions": list(counts.items())}
+                for role, counts in before.league[model.games].items()
+            }
+            for series_id, before in known.items()
+        },
+        "turns": [
+            {
+                "series": turn.series_id,
+                "open": turn.open,
+                "gone": sorted(turn.gone),
+                "champion": turn.champion,
+                "listed": [
+                    [one.champion, list(one.roles)]
+                    for one in candidates(turn, known[turn.series_id], model)
+                ],
+            }
+            for turn in turns
+        ],
+    }
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(content), encoding="utf-8")
+    return target
+
+
 def main() -> None:
     if not DATABASE.exists():
         raise SystemExit("No database yet. Run: uv run python -m ingest")
     with duckdb.connect(DATABASE, read_only=True) as con:
-        print(f"{write_parity(con)}. Now run the web tests: npm --prefix web test")
+        print(f"{write_parity(con)}\n{write_ghost(con)}")
+        print("Now run the web tests: npm --prefix web test")
 
 
 if __name__ == "__main__":

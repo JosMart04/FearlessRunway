@@ -32,7 +32,11 @@ NAMES = (
     "vision",
     "replay",
     "replay-evidence",
+    "ghost",
 )
+GHOST = PUBLISHED["ghost"] | {
+    "ghost": [field for field in PUBLISHED["ghost"]["ghost"] if field != "once"]
+}
 ALLOWED = {group: set(fields) for group, fields in PUBLISHED["planner"].items()}
 
 
@@ -49,8 +53,12 @@ def assert_fields(value, allowed, group):
 
 
 def assert_only_allowed_fields(
-    planner, evidence, players, others, scout, vision, replay, replay_evidence
+    planner, evidence, players, others, scout, vision, replay, replay_evidence, ghost
 ):
+    once = ghost["once"]
+    assert_fields({key: value for key, value in ghost.items() if key != "once"}, GHOST, "ghost")
+    # By player, and only the ID of a champion.
+    assert all(isinstance(one, str) for champions in once.values() for one in champions)
     assert_fields(replay, PUBLISHED["replay"], "replay")
     for one in replay["series"]:
         for game in one["games"]:

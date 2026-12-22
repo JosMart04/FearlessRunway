@@ -1,0 +1,85 @@
+.ghost-draft {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.ghost-draft p {
+  color: var(--text-2);
+}
+
+.ghost-draft p strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ghost-draft__source {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* What it is worth, before what it says. */
+.ghost-draft__rate {
+  margin: 8px 0 10px;
+  padding: 5px 10px;
+  border-left: 3px solid var(--them);
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.ghost-draft h3 {
+  color: var(--text);
+  font: 600 18px/1.2 var(--sign);
+}
+
+.ghost-draft ol {
+  display: grid;
+  gap: 5px;
+  margin: 6px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.ghost-draft li {
+  padding: 2px 0 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ghost-draft li p {
+  font: 500 16px/1.25 var(--sign);
+}
+
+.ghost-draft li button {
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 600 20px/1.15 var(--sign);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.ghost-draft li button:hover {
+  text-decoration-color: currentcolor;
+}
+
+.ghost-draft li .ghost-draft__player {
+  color: var(--text);
+}
+
+.ghost-draft .button {
+  width: 100%;
+  white-space: normal;
+}
+
+.ghost-draft__wait {
+  margin: 8px 0 10px;
+}
+
+.ghost-draft__small {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.35;
+}

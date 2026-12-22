@@ -461,9 +461,11 @@ class Report:
         return "mix" if self.gain[1] > 0 else BASE
 
 
-def test(con: duckdb.DuckDBPyConnection) -> Report:
-    """The one run on the LCS 2026."""
+def test(con: duckdb.DuckDBPyConnection) -> Report | None:
+    """The one run on the LCS 2026. None without a draft of that season."""
     turns, known = load_turns(con, "league = 'LCS' AND season = 2026")
+    if not turns:
+        return None
     rows = {kind: outcomes(turns, known, model) for kind, model in CHOSEN.items()}
     pairs = zip(rows["mix"], rows[BASE], strict=True)
     gains = [(mix.series_id, mix.five - base.five) for mix, base in pairs]
@@ -496,6 +498,88 @@ def chance_of(turns: Sequence[Turn], champions: int) -> float:
     return sum(SHOWN / (champions - len(turn.gone)) for turn in turns) / len(turns)
 
 
+def build_ghost(con: duckdb.DuckDBPyConnection, date: datetime) -> dict:
+    """What the app needs for the list on `date`, and how the same list did on the LCS 2026.
+
+    By the rule the list uses the league alone, so it is the same against any opponent. The games of
+    the players travel only to be shown next to each champion: they have no part in the order.
+    """
+    before = [
+        game
+        for game in con.execute(
+            """
+            SELECT game_id, started_at::DATE, league || ' ' || season
+            FROM main_games JOIN series USING (series_id)
+            WHERE started_at < ? ORDER BY started_at, game_id
+            """,
+            [date],
+        ).fetchall()
+    ][-CHOSEN[BASE].games :]
+    lineups = defaultdict(list)
+    for game_id, *row in con.execute(
+        """
+        SELECT game_id, player_id, team_id, champion_id, game_role FROM roster_entries
+        JOIN main_games USING (series_id, session, game_id)
+        """
+    ).fetchall():
+        lineups[game_id].append(tuple(row))
+    picks = _league(before, lineups)
+    return {
+        "schema": 1,
+        "games": len(before),
+        "days": [f"{day:%Y-%m-%d}" for day in (before[0][1], before[-1][1])] if before else [],
+        "leagues": sorted({league for *_, league in before}),
+        "roles": {
+            role: {
+                "picks": counts.total(),
+                "champions": sorted(counts.items(), key=lambda one: (-one[1], one[0])),
+            }
+            for role, counts in picks.items()
+        },
+        "once": _played_once(con, date),
+        "measured": _measured(con),
+    }
+
+
+def _played_once(con: duckdb.DuckDBPyConnection, date: datetime) -> dict[str, list[str]]:
+    """Champions that each projected starter used in a single game of the year: not a comfort pick,
+    and not "no games" either."""
+    once = defaultdict(list)
+    for player, champion in con.execute(
+        """
+        SELECT player_id, champion_id FROM roster_entries
+        JOIN main_games USING (series_id, session, game_id)
+        WHERE started_at >= $first AND started_at < $date
+        AND player_id IN (SELECT player_id FROM lineups_2027 WHERE NOT manual_pool)
+        GROUP BY ALL HAVING count(*) < $comfort ORDER BY ALL
+        """,
+        {"first": date - WINDOW, "date": date, "comfort": COMFORT_GAMES},
+    ).fetchall():
+        once[player].append(champion)
+    return dict(once)
+
+
+def _measured(con: duckdb.DuckDBPyConnection) -> dict | None:
+    """The result of the test, in whole percentages. None where there is nothing to test on."""
+    report = test(con)
+    if report is None:
+        return None
+
+    def rate(one: Rate) -> dict:
+        low, high = round(100 * one.low), round(100 * one.high)
+        return {"hits": one.hits, "picks": one.turns, "low": low, "high": high}
+
+    return {
+        "season": "LCS 2026",
+        "series": report.series,
+        "five": rate(report.five[BASE]),
+        "three": rate(report.three[BASE]),
+        "role": report.role[BASE].hits,
+        "opening": rate(report.opening[BASE]),
+        "chance": round(1000 * report.chance),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m ingest.ghost")
     parser.add_argument("step", choices=("tune", "test"))
@@ -511,6 +595,8 @@ def main() -> None:
                 print(f"  {kind:<8}{hits:>6} hits, {100 * hits / turns:.1f}%  {model}")
             return
         report = test(con)
+    if report is None:
+        raise SystemExit("There is no complete draft of the LCS 2026 to test on.")
     print(f"{report.turns:,} picks in {report.series} series of the LCS 2026")
     print(f"Roles still to pick, inferred right: {report.inferred} of {report.turns}")
     for title in ("five", "three", "role", "opening"):

@@ -149,6 +149,15 @@
     "replay.series.games": ["firstPick", "winner", "turns"]
   },
   "replayTurn": ["champion", "role"],
+  "ghost": {
+    "ghost": ["schema", "games", "days", "leagues", "roles", "once", "measured"],
+    "ghost.roles": ["top", "jungle", "mid", "bot", "support"],
+    "ghost.roles.*": ["picks", "champions"],
+    "ghost.measured": ["season", "series", "five", "three", "role", "opening", "chance"],
+    "ghost.measured.five": ["hits", "picks", "low", "high"],
+    "ghost.measured.three": ["hits", "picks", "low", "high"],
+    "ghost.measured.opening": ["hits", "picks", "low", "high"]
+  },
   "scoutSelectionRow": ["day", "blue", "red", "game", "blueWon", "blueFirst", "series"],
   "scoutGameRow": [
     "day",

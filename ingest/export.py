@@ -13,6 +13,7 @@ import duckdb
 
 from ingest.comfort import COMFORT_GAMES, MINIMUM_GAMES, WINDOW, History
 from ingest.database import load_history, starting_pools
+from ingest.ghost import build_ghost
 from ingest.paths import CHAMPIONS, DATABASE, WEB_DATA
 from ingest.players import build_players
 from ingest.record import (
@@ -46,6 +47,7 @@ def export(con: duckdb.DuckDBPyConnection, target: Path = WEB_DATA, date: dateti
         "vision.json": build_vision(con, date),
         "replay.json": replay,
         "replay-evidence.json": replay_evidence,
+        "ghost.json": build_ghost(con, date),
     }
 
     target.mkdir(parents=True, exist_ok=True)

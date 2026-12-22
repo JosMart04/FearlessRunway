@@ -7,6 +7,7 @@ import published from '../../config/published-fields.json'
 import { exampleScout } from '../src/data/example-scout.ts'
 import { exampleVision } from '../src/data/example-vision.ts'
 import { exampleOthers, examplePlayers } from '../src/data/example-players.ts'
+import { exampleGhost } from '../src/data/example-ghost.ts'
 import { exampleReplayGames, exampleReplays } from '../src/data/example-replay.ts'
 import { exampleEvidence, examplePlanner } from '../src/data/example.ts'
 import { cleanOutput, inspect } from './prepare-output.mjs'
@@ -19,6 +20,7 @@ const SCOUT = 'static/data/scout.json'
 const VISION = 'static/data/vision.json'
 const REPLAY = 'static/data/replay.json'
 const REPLAY_GAMES = 'static/data/replay-evidence.json'
+const GHOST = 'static/data/ghost.json'
 const teams = examplePlanner.teams.map((team) => team.name)
 const secrets = [['user name', 'somebody'], ['value from .env', 'an-invented-value']]
 
@@ -43,6 +45,7 @@ beforeEach(() => {
   write(VISION, exampleVision)
   write(REPLAY, exampleReplays)
   write(REPLAY_GAMES, exampleReplayGames)
+  write(GHOST, exampleGhost)
 })
 afterEach(() => rmSync(output, { recursive: true }))
 
@@ -235,4 +238,20 @@ it.each([
 it('stops with a fourth value in the games of a replay', () => {
   write(REPLAY_GAMES, [{ player: { champion: [['2030-01-01', 'Cup', 1, 1234]] } }])
   expect(problems()).toEqual(['replay-evidence.json: a row is not [day, event, game]'])
+})
+
+it.each([
+  ['a new field', (ghost) => (ghost.players = []), 'field not allowed in ghost'],
+  ['a decimal', (ghost) => (ghost.measured.five.low = 38.13), 'decimals in ghost.measured.five.low'],
+  ['a third value in a count', (ghost) => ghost.roles.mid.champions[0].push(41), 'a count is not [champion, picks]'],
+  ['a champion nobody knows', (ghost) => (ghost.roles.mid.champions[0][0] = 'nobody'), 'a count is not [champion, picks]'],
+  ['a role that does not add up', (ghost) => (ghost.roles.mid.picks += 1), 'a role does not add up to its picks'],
+  ['games in the list of a player', (ghost) => (ghost.once['example-basaltine'] = [['2030-01-01', 'Cup', 1]]), 'a list of champions with something else'],
+  ['more hits than picks', (ghost) => (ghost.measured.five.hits = 900), 'a result does not add up'],
+  ['a list that nobody has measured', (ghost) => (ghost.measured = null), 'the list has not been measured'],
+])('stops with %s in Ghost Draft', (_, change, problem) => {
+  const ghost = structuredClone(exampleGhost)
+  change(ghost)
+  write(GHOST, ghost)
+  expect(problems()).toContain(`ghost.json: ${problem}`)
 })

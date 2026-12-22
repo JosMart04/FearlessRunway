@@ -1,0 +1,106 @@
+import { slotsOf, TURNS, turnSide } from './draft.ts'
+import type { ActionKind, Role, Side } from './types.ts'
+
+export type Format = 'bo3' | 'bo5'
+export const GAMES: Record<Format, number> = { bo3: 3, bo5: 5 }
+
+export interface Placement {
+  championId: string
+  /** Who plays it. Bans have no role. */
+  role: Role | null
+}
+
+export interface GameDraft {
+  firstPick: Side
+  /** One entry per turn. The order guides, it does not force: any turn can stay empty. */
+  slots: readonly (Placement | null)[]
+}
+
+export interface Series {
+  format: Format
+  games: readonly GameDraft[]
+}
+
+export type Refusal = 'played-earlier' | 'already-in-draft' | 'role-taken' | 'draft-full'
+
+export type Placed = { ok: true; series: Series } | { ok: false; reason: Refusal }
+
+/** First pick alternates by default. The coach can change it game by game. */
+const emptyGame = (index: number): GameDraft => ({
+  firstPick: index % 2 === 0 ? 'us' : 'them',
+  slots: TURNS.map(() => null),
+})
+
+export const createSeries = (format: Format = 'bo5'): Series => ({
+  format,
+  games: Array.from({ length: GAMES[format] }, (_, index) => emptyGame(index)),
+})
+
+/** Champions locked by Fearless when a game starts, with the game where each was first played. */
+export function playedBefore(series: Series, game: number): Map<string, number> {
+  const played = new Map<string, number>()
+  series.games.slice(0, game).forEach((draft, index) => {
+    draft.slots.forEach((placement, slot) => {
+      if (placement && TURNS[slot]!.kind === 'pick' && !played.has(placement.championId)) {
+        played.set(placement.championId, index)
+      }
+    })
+  })
+  return played
+}
+
+/** Where a role's pick sits in a game, or null when it has not picked yet. */
+export function pickSlot(draft: GameDraft, side: Side, role: Role): number | null {
+  const slot = slotsOf('pick', side, draft.firstPick).find(
+    (candidate) => draft.slots[candidate]?.role === role,
+  )
+  return slot ?? null
+}
+
+export const nextSlot = (draft: GameDraft, kind: ActionKind, side: Side): number | null =>
+  slotsOf(kind, side, draft.firstPick).find((slot) => !draft.slots[slot]) ?? null
+
+/** The turn the real draft would be waiting for. */
+export function nextTurn(draft: GameDraft): number | null {
+  const slot = draft.slots.findIndex((placement) => !placement)
+  return slot < 0 ? null : slot
+}
+
+/** Why a champion cannot go in a turn, or null when it can. */
+export function refusal(
+  series: Series,
+  game: number,
+  slot: number,
+  { championId, role }: Placement,
+): Refusal | null {
+  const draft = series.games[game]!
+  if (playedBefore(series, game).has(championId)) return 'played-earlier'
+  if (draft.slots.some((other, index) => index !== slot && other?.championId === championId)) {
+    return 'already-in-draft'
+  }
+  if (TURNS[slot]!.kind === 'pick' && role) {
+    const taken = pickSlot(draft, turnSide(slot, draft.firstPick), role)
+    if (taken !== null && taken !== slot) return 'role-taken'
+  }
+  return null
+}
+
+export function place(series: Series, game: number, slot: number, placement: Placement): Placed {
+  const reason = refusal(series, game, slot, placement)
+  if (reason) return { ok: false, reason }
+  const role = TURNS[slot]!.kind === 'pick' ? placement.role : null
+  return { ok: true, series: withSlot(series, game, slot, { ...placement, role }) }
+}
+
+export const clearSlot = (series: Series, game: number, slot: number): Series =>
+  withSlot(series, game, slot, null)
+
+function withSlot(series: Series, game: number, slot: number, placement: Placement | null): Series {
+  const draft = series.games[game]!
+  return withGame(series, game, { ...draft, slots: draft.slots.with(slot, placement) })
+}
+
+export const withGame = (series: Series, game: number, draft: GameDraft): Series => ({
+  ...series,
+  games: series.games.with(game, draft),
+})

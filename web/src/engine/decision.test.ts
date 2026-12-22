@@ -76,6 +76,17 @@ describe('cost before deciding', () => {
     expect(changed.ok && changed.series.games[0]!.slots.filter(Boolean)).toHaveLength(1)
   })
 
+  it('counts what a changed pick gives back as well', () => {
+    const series = play([[1, 'us', 'pick', 'V', 'top']])
+    const costs = costOf(series, teams, 0, { ...action, championId: 'A', role: 'top' })
+    const inGame2 = costs.filter((cost) => cost.game === 1)
+    expect(inGame2.map((c) => `${c.side} ${c.role} ${c.from}>${c.to}`)).toEqual([
+      'us top 5>6',
+      'us mid 4>3',
+      'them support 2>1',
+    ])
+  })
+
   it('uses the turn the coach chose', () => {
     expect(apply(createSeries(), 0, { ...action, slot: 17 })).toMatchObject({ ok: true, slot: 17 })
   })
@@ -102,6 +113,29 @@ describe('contested champions', () => {
     const pain = painOf(createSeries(), rookie, 0, 'A', curve)
     expect(pain.losses.them[0]!.drop).toBeNull()
     expect(pain.hurtsMore).toBeNull()
+    // One player with games does not speak for a team mate without them.
+    const mixed = lineups(
+      { mid: 'ABCD' },
+      { mid: 'AXYZ', top: starter('top', 'AB', { windowGames: 6 }) },
+    )
+    expect(painOf(createSeries(), mixed, 0, 'A', curve).total.them).toBeNull()
+  })
+
+  it('give the chance before and after, with the picks behind each one', () => {
+    const [loss] = painOf(createSeries(), teams, 0, 'A', curve).losses.us
+    expect(loss).toMatchObject({
+      now: { rate: 0.4, picks: 100 },
+      without: { rate: 0.3, picks: 100 },
+    })
+  })
+
+  it('leave out a role that has already picked', () => {
+    const series = play([[1, 'us', 'pick', 'B', 'mid']])
+    const pain = painOf(series, teams, 0, 'A', curve)
+    expect(pain.losses.us).toEqual([])
+    expect(pain.total.us).toBe(0)
+    // In the next game it has to pick again.
+    expect(painOf(series, teams, 1, 'A', curve).losses.us).toHaveLength(1)
   })
 
   it('no longer hurt anyone once they are gone', () => {

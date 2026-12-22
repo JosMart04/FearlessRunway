@@ -1,6 +1,14 @@
 import { slotsOf, TURNS } from './draft.ts'
-import { createSeries, GAMES, playedBefore, withGame, type Format, type Series } from './series.ts'
-import { SIDES, type Side } from './types.ts'
+import {
+  createSeries,
+  GAMES,
+  playedBefore,
+  withGame,
+  type Format,
+  type GameDraft,
+  type Series,
+} from './series.ts'
+import { SIDES, type ActionKind, type Side } from './types.ts'
 
 /** A champion placed in a game that an earlier game has since locked. */
 export interface Conflict {
@@ -51,6 +59,15 @@ export const resetGame = (series: Series, game: number): Series =>
   withGame(series, game, { ...series.games[game]!, slots: TURNS.map(() => null) })
 
 export const resetSeries = (series: Series): Series => createSeries(series.format)
+
+/** How much work a change would throw away. */
+export function countPlaced(games: readonly GameDraft[]): Record<ActionKind, number> {
+  const count = { pick: 0, ban: 0 }
+  for (const { slots } of games) {
+    slots.forEach((placement, slot) => placement && count[TURNS[slot]!.kind]++)
+  }
+  return count
+}
 
 /** Going from five games to three drops the last two. Undo brings them back. */
 export function setFormat(series: Series, format: Format): Series {

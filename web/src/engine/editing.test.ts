@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { slotsOf } from './draft.ts'
-import { conflicts, resetGame, resetSeries, setFirstPick, setFormat } from './editing.ts'
+import {
+  conflicts,
+  countPlaced,
+  resetGame,
+  resetSeries,
+  setFirstPick,
+  setFormat,
+} from './editing.ts'
 import { lineups, play, remove } from './fixtures.ts'
 import { runway, starterOf } from './runway.ts'
 import { createSeries } from './series.ts'
@@ -98,6 +105,12 @@ describe('format and resets', () => {
     const long = setFormat(short, 'bo5')
     expect(long.games).toHaveLength(5)
     expect(long.games[4]).toEqual(createSeries().games[4])
+  })
+
+  it('counts the picks and bans that a shorter series would drop', () => {
+    const busy = play([[4, 'them', 'ban', 'C'], [4, 'them', 'pick', 'D', 'top']], series)
+    expect(countPlaced(busy.games.slice(3))).toEqual({ pick: 2, ban: 1 })
+    expect(countPlaced(setFormat(busy, 'bo3').games)).toEqual({ pick: 1, ban: 0 })
   })
 
   it('resets one game or the whole series', () => {

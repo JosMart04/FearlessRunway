@@ -1,4 +1,4 @@
-import { chanceAt, type CurveRange } from './curve.ts'
+import { chanceAt, type Chance, type CurveRange } from './curve.ts'
 import { nextSlot, pickSlot, place, type Refusal, type Series } from './series.ts'
 import { runway, teamRunways, type Level, type Runway } from './runway.ts'
 import { SIDES, type ActionKind, type Lineups, type Role, type Side } from './types.ts'
@@ -27,7 +27,7 @@ export function apply(series: Series, game: number, action: Action): Applied {
   return result.ok ? { ...result, slot } : result
 }
 
-/** What one runway loses in one game. */
+/** The options of one runway in one game, before and after an action. */
 export interface Cost {
   side: Side
   role: Role
@@ -39,7 +39,10 @@ export interface Cost {
   level: Level
 }
 
-/** Lights that would go out in both teams, from this game to the end of the series. */
+/**
+ * Every runway whose options would change, in both teams and from this game to the last one.
+ * Changing a pick can also give options back: the champion it replaces is free again.
+ */
 export function costOf(series: Series, lineups: Lineups, game: number, action: Action): Cost[] {
   const result = apply(series, game, action)
   if (!result.ok) return []
@@ -79,18 +82,24 @@ export function contested(lineups: Lineups): Set<string> {
 
 export interface Loss {
   runway: Runway
-  /** Drop in the chance of a comfort pick, from 0 to 1. Null without enough games on record. */
+  /** Chance of a comfort pick with the options left now, and with one fewer. */
+  now: Chance | null
+  without: Chance | null
+  /** Difference between both, from 0 to 1. Null without enough games on record. */
   drop: number | null
 }
 
 export interface Pain {
   losses: Record<Side, Loss[]>
-  /** Sum of the known drops of each team. Null when none is known. */
+  /** Sum of the drops of each team. Null when one of them is not known. */
   total: Record<Side, number | null>
   hurtsMore: Side | 'even' | null
 }
 
-/** How far down the curve each team moves if this champion disappears from a game. */
+/**
+ * How far down the curve each team moves if this champion leaves a game. Only the roles that
+ * still have to pick count: for the others there is no choice left to make.
+ */
 export function painOf(
   series: Series,
   lineups: Lineups,
@@ -99,20 +108,26 @@ export function painOf(
   curve: readonly CurveRange[],
 ): Pain {
   const losses = { us: [] as Loss[], them: [] as Loss[] }
-  const total: Pain['total'] = { us: null, them: null }
   for (const side of SIDES) {
     for (const view of teamRunways(series, game, side, lineups)) {
       const light = view.lights.find((candidate) => candidate.championId === championId)
-      if (light?.state.kind !== 'available') continue
+      const decided = view.picked !== null && view.pickedBefore === null
+      if (light?.state.kind !== 'available' || decided) continue
       const now = chanceAt(curve, view.left)
       const without = chanceAt(curve, view.left - 1)
       const drop = view.record === 'known' && now && without ? now.rate - without.rate : null
-      losses[side].push({ runway: view, drop })
-      if (drop !== null) total[side] = (total[side] ?? 0) + drop
+      losses[side].push({ runway: view, now, without, drop })
     }
   }
+  const total = { us: sum(losses.us), them: sum(losses.them) }
   return { losses, total, hurtsMore: compare(total) }
 }
+
+const sum = (losses: Loss[]): number | null =>
+  losses.reduce<number | null>(
+    (total, { drop }) => (total === null || drop === null ? null : total + drop),
+    0,
+  )
 
 function compare({ us, them }: Pain['total']): Pain['hurtsMore'] {
   if (us === null || them === null) return null

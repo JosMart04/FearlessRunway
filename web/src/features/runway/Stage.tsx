@@ -31,12 +31,15 @@ interface Props {
   outsideText?: string
   /** Under the games, only on small screens. */
   message?: ReactNode
+  /** On both sides of the games. Without them, the games take the whole row. */
+  before?: ReactNode
+  after?: ReactNode
 }
 
 /** Both teams face to face, with the games of the series between them. */
 export function Stage(props: Props) {
   const { lineups, planner, views, game, contested, championName, selected, previews, waveOf } = props
-  const { broken, onGame, onActivate, onHover, onDragStart, onFill, outsideText, message } = props
+  const { broken, onGame, onActivate, onHover, onDragStart, onFill, outsideText, message, before, after } = props
 
   const block = (side: Side) => (
     <div className={`block block--${side}`}>
@@ -67,30 +70,42 @@ export function Stage(props: Props) {
     </div>
   )
 
+  const games = (
+    <div className="games">
+      <nav className="games__list" aria-label="Games of the series">
+        {views.map((_, index) => (
+          <button
+            key={index}
+            type="button"
+            className={`games__game ${broken?.has(index) ? 'games__game--conflict' : ''}`}
+            aria-current={index === game ? 'step' : undefined}
+            title={`Press ${index + 1}`}
+            onClick={() => onGame(index)}
+          >
+            Game {index + 1}
+            {broken?.has(index) && <span aria-label=", a pick or ban no longer holds">!</span>}
+          </button>
+        ))}
+      </nav>
+      {/* The draft says it too, but on small screens the draft is far below. */}
+      <p className="games__message" aria-hidden="true">
+        {message}
+      </p>
+    </div>
+  )
+
   return (
     <main className="stage">
       {block('them')}
-      <div className="games">
-        <nav className="games__list" aria-label="Games of the series">
-          {views.map((_, index) => (
-            <button
-              key={index}
-              type="button"
-              className={`games__game ${broken?.has(index) ? 'games__game--conflict' : ''}`}
-              aria-current={index === game ? 'step' : undefined}
-              title={`Press ${index + 1}`}
-              onClick={() => onGame(index)}
-            >
-              Game {index + 1}
-              {broken?.has(index) && <span aria-label=", a pick or ban no longer holds">!</span>}
-            </button>
-          ))}
-        </nav>
-        {/* The draft says it too, but on small screens the draft is far below. */}
-        <p className="games__message" aria-hidden="true">
-          {message}
-        </p>
-      </div>
+      {before || after ? (
+        <div className="games-row">
+          <div className="games-row__side">{before}</div>
+          {games}
+          <div className="games-row__side games-row__side--right">{after}</div>
+        </div>
+      ) : (
+        games
+      )}
       {block('us')}
     </main>
   )

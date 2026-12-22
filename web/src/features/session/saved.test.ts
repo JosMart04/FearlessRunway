@@ -4,7 +4,7 @@ import { examplePlayers } from '../../data/example-players.ts'
 import { playersById } from '../../data/players.ts'
 import { exampleSeries } from '../../engine/example.ts'
 import { lineupsOf, planReducer, startPlan, wasErased, type Plan } from '../runway/plan.ts'
-import { isOriginal, MAX_ADDED, MAX_LENGTH, read, write, type Known } from './saved.ts'
+import { isOriginal, MAX_ADDED, MAX_LENGTH, NOTES, read, toNotes, write, type Known } from './saved.ts'
 
 const known: Known = { planner, players: playersById(examplePlayers) }
 const gnar = idOf('Gnar')
@@ -76,7 +76,7 @@ describe('what cannot be read leaves the original data', () => {
     ['cut in half', text.slice(0, 200), 'damaged'],
     ['not even text of ours', '[1, 2]', 'other-app'],
     ['another app', '{"app":"Other","version":1}', 'other-app'],
-    ['another version', text.replace('"version":1', '"version":2'), 'version'],
+    ['another version', text.replace('"version":2', '"version":3'), 'version'],
     ['far too long', text + ' '.repeat(MAX_LENGTH), 'size'],
     ['a field more', text.replace('{"app"', '{"extra":1,"app"'), 'damaged'],
   ] as const)('%s', (_, bad, problem) => {
@@ -150,6 +150,79 @@ describe('one bad part does not take the others with it', () => {
     const bad = text.replace('"pools":{', `"pools":{"__proto__":[["${gnar}","added",false]],`)
     expect(read(bad, known).problems).toEqual(['pools'])
     expect(({} as File)['change']).toBeUndefined()
+  })
+})
+
+describe('the staff notes and the second plan', () => {
+  const other = exampleSeries(lineupsOf(planner.teams, startPlan().present), 'bo5')
+  const both: Plan = {
+    ...plan,
+    notes: 'Ban Vi first.\nAsk Quillon about <b>Kayle</b> 👩‍💻',
+    twin: { series: other, example: null, open: 'b' },
+  }
+  const saved = write({ plan: both, game: 1 }, planner)
+  const damaged = (change: (file: File) => void) => {
+    const file = JSON.parse(saved) as File
+    change(file)
+    return read(JSON.stringify(file), known)
+  }
+
+  it('come back the same, with the one that was open', () => {
+    expect(read(saved, known)).toEqual({ plan: both, game: 1, problems: [], doubles: [] })
+  })
+
+  it('are missing in what the first version saved, which still opens whole', () => {
+    const file = JSON.parse(text) as File
+    for (const field of ['plan', 'other', 'notes']) delete file[field]
+    const back = read(JSON.stringify({ ...file, version: 1 }), known)
+    expect(back).toEqual({ plan, game: 3, problems: [], doubles: [] })
+    // The fields of one version are not taken in the other.
+    expect(read(JSON.stringify({ ...file, version: 2 }), known).problems).toEqual(['damaged'])
+    expect(read(text.replace('"version":2', '"version":1'), known).problems).toEqual(['damaged'])
+  })
+
+  it.each<[string, unknown]>([
+    ['too long', 'a'.repeat(NOTES.characters + 1)],
+    ['too many lines', '\n'.repeat(NOTES.lines)],
+    ['not text', { html: '<b>' }],
+    ['a number', 7],
+    ['nothing at all', null],
+    ['a control character', 'one\u0007two'],
+    ['text turned around', 'one \u202etwo'],
+  ])('notes that are %s are left out, and the rest stays', (_, notes) => {
+    const back = damaged((file) => (file.notes = notes))
+    expect(back.problems).toEqual(['notes'])
+    expect(back.plan.notes).toBeUndefined()
+    expect([back.plan.series, back.plan.twin, back.plan.crew]).toEqual([both.series, both.twin, both.crew])
+  })
+
+  it.each<[string, (file: File) => void]>([
+    ['of another format', (file) => (file.other = { ...file.other, format: 'bo3', games: file.other.games.slice(0, 3) })],
+    ['with a champion nobody knows', (file) => (file.other.games[0].turns[6] = ['nobody', 'mid'])],
+    ['that is open and is not there', (file) => (file.other = null)],
+    ['with a name of its own', (file) => (file.plan = 'c')],
+  ])('a second plan %s is left out, and the first one stays', (_, change) => {
+    const back = damaged(change)
+    expect(back.problems).toEqual(['other-plan'])
+    expect(back.plan.twin).toBeUndefined()
+    expect([back.plan.series, back.plan.notes]).toEqual([both.series, both.notes])
+  })
+
+  it('go with their matchup when its team is gone', () => {
+    const back = damaged((file) => (file.matchup = ['Nobody', 'Summit']))
+    expect(back.problems).toEqual(['matchup'])
+    expect([back.plan.notes, back.plan.twin]).toEqual([undefined, undefined])
+  })
+
+  it('take what somebody pastes as plain text that fits', () => {
+    expect(toNotes('one\r\ntwo\tthree\u0000\u202e')).toBe('one\ntwo three')
+    expect(toNotes('x\n'.repeat(20)).split('\n')).toHaveLength(NOTES.lines)
+    const long = toNotes('a'.repeat(NOTES.characters - 1) + '👍👍')
+    expect(long).toBe('a'.repeat(NOTES.characters - 1))
+    for (const any of ['', 'one', 'x\n'.repeat(20), long, '👩‍💻'.repeat(200)]) {
+      const back = damaged((file) => (file.notes = toNotes(any)))
+      expect(back.problems).toEqual([])
+    }
   })
 })
 

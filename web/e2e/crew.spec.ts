@@ -379,7 +379,7 @@ test('a file that is not right changes nothing, and says why', async ({ app }) =
   const bad: [string, string][] = [
     [good.slice(0, 90), 'It is incomplete, or holds something that this app does not write.'],
     ['{"app":"Other"}', 'It is not a file of FearlessRunway.'],
-    [good.replace('"version":1', '"version":7'), 'It is from another version of the app.'],
+    [good.replace('"version":2', '"version":7'), 'It is from another version of the app.'],
     [good + ' '.repeat(70_000), 'It is larger than 64 KB'],
     [good.replace(/"pools":\{.*?\]\]\}/, '"pools":{"example-quillon:top":[["<img src=x onerror=alert(1)>","added",false]]}'), 'Its notes have a player or a champion that this app does not know'],
   ]

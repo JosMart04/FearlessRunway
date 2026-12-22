@@ -4,7 +4,8 @@ import type { Series } from '../../engine/series.ts'
 import type { Light, Starter } from '../../engine/types.ts'
 import { countPlaced } from '../../engine/editing.ts'
 import { plural, ROLE_NAMES } from '../../ui/format.ts'
-import { MAX_ADDED, type Problem } from '../session/saved.ts'
+import type { Plan } from '../runway/plan.ts'
+import { MAX_ADDED, NOTES, type Problem } from '../session/saved.ts'
 
 const list = new Intl.ListFormat('en-US')
 
@@ -45,7 +46,12 @@ export function changesCopy({ lights, removed = [] }: Starter): string | null {
 }
 
 /** Everything of the coach in one line, or null when there is nothing. */
-export function workCopy(crew: Crew, series: Series, matchup: string | null): string | null {
+export function workCopy(
+  crew: Crew,
+  series: Series,
+  matchup: string | null,
+  { twin, notes }: Pick<Plan, 'twin' | 'notes'> = {},
+): string | null {
   const { pools, spots } = changesOf(crew)
   const { pick, ban } = countPlaced(series.games)
   const parts = [
@@ -54,13 +60,20 @@ export function workCopy(crew: Crew, series: Series, matchup: string | null): st
     matchup !== null && `the matchup ${matchup}`,
     pick + ban > 0 &&
       `the series, with ${list.format([pick > 0 && plural(pick, 'pick'), ban > 0 && plural(ban, 'ban')].filter((part) => part !== false))}`,
+    twin !== undefined && 'a second plan of it',
+    notes !== undefined && 'your staff notes',
   ].filter((part) => part !== false)
   return parts.length > 0 ? list.format(parts) : null
 }
 
 /** Everything that going back to the original data would take, said before doing it. */
-export function lossCopy(crew: Crew, series: Series, matchup: string | null): string {
-  const work = workCopy(crew, series, matchup)
+export function lossCopy(
+  crew: Crew,
+  series: Series,
+  matchup: string | null,
+  also?: Pick<Plan, 'twin' | 'notes'>,
+): string {
+  const work = workCopy(crew, series, matchup, also)
   return work ? `This removes ${work}.` : 'There is nothing of yours to remove.'
 }
 
@@ -73,6 +86,8 @@ export const REFUSED: Record<Exclude<Problem, 'two-spots'>, string> = {
   matchup: 'Its matchup has a team that is not here.',
   series: 'Its series has a champion, a turn or a game that this app does not know.',
   lineups: 'Its lineups have a player or a spot that this app does not know.',
+  'other-plan': 'Its second plan has something that this app does not know.',
+  notes: `Its staff notes are longer than ${NOTES.characters} characters or ${NOTES.lines} lines, or are not plain text.`,
   pools: 'Its notes have a player or a champion that this app does not know, or more than 20 for one player.',
 }
 
@@ -82,6 +97,8 @@ const PARTS: Partial<Record<Problem, string>> = {
   lineups: 'the lineup changes',
   'two-spots': 'the lineup changes',
   pools: 'your notes on the players',
+  'other-plan': 'the second plan',
+  notes: 'the staff notes',
 }
 
 /** Something saved could not be used. It says what, and what the app did instead. */

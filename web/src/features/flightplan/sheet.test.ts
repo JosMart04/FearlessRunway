@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest'
+import { exampleScout } from '../../data/example-scout.ts'
+import { examplePlanner as planner, idOf } from '../../data/example.ts'
+import type { Scout } from '../../data/scout.ts'
+import { rosterOf } from '../../engine/crew.ts'
+import { place, type Series } from '../../engine/series.ts'
+import type { Role } from '../../engine/types.ts'
+import { lineupsOf, planReducer, startPlan, type Plan } from '../runway/plan.ts'
+import { sheetOf, sheetText } from './sheet.ts'
+
+const reduce = planReducer(planner.teams)
+const sheet = (plan: Plan, scout: Scout | null = exampleScout) =>
+  sheetOf({ plan, planner, scout, lineups: lineupsOf(rosterOf(planner.teams, plan.crew, null), plan) })
+const start = startPlan().present
+const put = (series: Series, game: number, slot: number, name: string, role: Role | null): Series => {
+  const result = place(series, game, slot, { championId: idOf(name), role })
+  if (!result.ok) throw new Error(result.reason)
+  return result.series
+}
+const rowOf = (plan: Plan, team: number, role: number) => sheet(plan).teams[team]!.rows[role]!
+
+describe('the numbers of the sheet', () => {
+  it('carry their sample and the league', () => {
+    const mid = rowOf(start, 0, 2)
+    expect(mid).toMatchObject({ player: 'Ternby', pool: '6 comfort picks, 34 games', league: 'Median 9, 10 players' })
+    expect(mid.cells.map(({ options }) => options)).toEqual(['6', '6', '6', '6', '6'])
+  })
+
+  it('say what is not known instead of a number', () => {
+    expect(rowOf(start, 0, 0)).toMatchObject({ player: 'Quillon', pool: 'No pro games on record' })
+    expect(rowOf(start, 0, 0).cells[0]).toMatchObject({ options: '–', alert: null })
+    expect(rowOf(start, 1, 4).pool).toBe('New role: 58 games as top')
+    expect(rowOf(start, 1, 1).pool).toBe('3 comfort picks, only 9 games')
+  })
+
+  it('tell what the coach wrote from the record', () => {
+    const crew = {
+      seats: {},
+      notes: {
+        'example-quillon:top': [{ championId: idOf('Gnar'), change: 'added' as const, marked: false }],
+        'example-ternby:mid': [{ championId: idOf('Azir'), change: 'removed' as const, marked: false }],
+      },
+    }
+    const plan = { ...start, crew }
+    expect(rowOf(plan, 0, 0).pool).toBe('1 champion: added by you')
+    expect(rowOf(plan, 0, 2).pool).toBe('5 champions: 6 on record, and you removed 1, 34 games')
+    expect(sheet(plan).curve).toMatch(/These percentages describe pools on record, before your changes\.$/)
+    expect(sheet(start).curve).not.toMatch(/your changes/)
+  })
+})
+
+describe('the plan on the sheet', () => {
+  let series = put(start.series, 0, 6, 'Orianna', 'mid')
+  series = put(series, 1, 7, 'Syndra', 'mid')
+  series = put(series, 2, 6, 'Azir', 'mid')
+  series = put(series, 3, 1, 'Ahri', null) // The rival picks first in Game 4, so our first ban is the second turn.
+  const plan = { ...start, series }
+
+  it('has the picks and bans of each game, and one line per runway that falls short', () => {
+    const { teams, alerts } = sheet(plan)
+    expect(teams[0]!.rows[2]!.cells.map(({ pick }) => pick)).toEqual(['Orianna', 'Syndra', 'Azir', null, null])
+    expect(teams[0]!.bans).toEqual([[], [], [], ['Ahri'], []])
+    expect(alerts).toContainEqual({
+      side: 'us',
+      who: 'Mid Ternby',
+      text: 'Low in Games 3 and 5, with 4 and 3 left; critical in Game 4, with 2 left.',
+    })
+  })
+
+  it('says when a pick no longer holds', () => {
+    const broken = { ...plan, series: put(series, 0, 7, 'Azir', 'mid') }
+    expect(sheet(broken).teams[0]!.rows[2]!.cells[2]).toMatchObject({ pick: 'Azir', broken: true })
+    expect(sheet(broken).alerts[0]!.text).toMatch(/Azir in Game 3 no longer holds: played in Game 1\.$/)
+  })
+
+  it('names the plan only when there are two', () => {
+    expect(sheet(plan).detail).toMatch(/^Best of 5\. Pools as of Jan 20, 2030/)
+    const { present } = reduce(startPlan(plan), { type: 'version', to: 'b' })
+    expect(sheet(present).detail).toMatch(/^Best of 5, Plan B\./)
+  })
+})
+
+describe('what the opponent repeats', () => {
+  it('has three at most, the strong ones first, each with its sample and the league', () => {
+    const { tendencies } = sheet(start)
+    expect(tendencies!.items.length).toBeLessThanOrEqual(3)
+    for (const { sample } of tendencies!.items) expect(sample).toMatch(/^\d+ of .*\. League \d+% of \d+ games\.$/)
+    const weak = tendencies!.items.map(({ asides }) => asides.some((text) => text.startsWith('Weaker signal')))
+    expect(weak).toEqual(weak.toSorted((a, b) => Number(a) - Number(b)))
+    expect(tendencies!.about.join(' ')).toMatch(/patterns checked, \d+ passed as strong\. By luck alone/)
+  })
+
+  it('completes with weaker signals, by their name, and never makes one up', () => {
+    const only = structuredClone(exampleScout)
+    const team = only.teams.at(-1)!
+    team.tendencies.forEach((tendency, index) => (tendency.strength = index === 1 ? 'strong' : 'lean'))
+    const items = sheet(start, only).tendencies!.items
+    expect(items[0]!.asides.join(' ')).not.toMatch(/Weaker signal/)
+    expect(items.slice(1).every(({ asides }) => asides[0] === 'Weaker signal: it can be luck.')).toBe(true)
+    team.tendencies = []
+    team.strong = { passed: 0, byChance: 1 }
+    const nothing = sheet(start, only).tendencies!
+    expect(nothing.items).toEqual([])
+    expect(nothing.about[0]).toMatch(/^Nothing Summit repeats stands out clearly\./)
+  })
+})
+
+describe('the copy as text', () => {
+  const plan = { ...start, notes: 'Ban Vi first.\n<b>Not bold</b>' }
+
+  it('says the same as the page', () => {
+    const one = sheet(plan)
+    const text = sheetText(one)
+    for (const said of [one.title, one.detail, one.curve, one.terms, one.notes]) expect(text).toContain(said)
+    for (const { rows } of one.teams) for (const { player, pool } of rows) expect(text).toContain(`${player}: ${pool}.`)
+    for (const { title, sample } of one.tendencies!.items) expect(text).toContain(`- ${title} ${sample}`)
+    expect(text).toContain('Match data provided by GRID.')
+    expect(text).not.toMatch(/undefined|NaN|null/)
+  })
+
+  it('works before the report is here, and promises nothing', () => {
+    const text = sheetText(sheet(plan, null))
+    expect(text).toMatch(/^FLIGHT PLAN: Harbor against Summit\n/)
+    expect(text).toContain('not a chance of winning')
+    expect(text).not.toMatch(/\bwhy\b|will win|because/i)
+  })
+})

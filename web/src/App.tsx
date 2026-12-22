@@ -4,12 +4,13 @@ import { loadDataset, type Dataset } from './data/load.ts'
 import { CrewPage } from './features/crew/CrewPage.tsx'
 import { RunwayScreen } from './features/runway/RunwayScreen.tsx'
 import { useSession } from './features/runway/useSession.ts'
+import { FlightPlanPage } from './features/flightplan/FlightPlanPage.tsx'
 import { FIRST_PLACE } from './features/replay/place.ts'
 import { ReplayPage } from './features/replay/ReplayPage.tsx'
 import { ScoutPage } from './features/scout/ScoutPage.tsx'
 import { openSaved, type Opened } from './features/session/store.ts'
 import { useReport } from './features/scout/useReport.ts'
-import { SCREENS, useScreen } from './ui/useScreen.ts'
+import { titleOf, useScreen } from './ui/useScreen.ts'
 import './App.css'
 
 type State =
@@ -83,7 +84,7 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
 
   const shown = useRef(screen)
   useEffect(() => {
-    document.title = screen === 'runway' ? 'FearlessRunway' : `${SCREENS[screen]} | FearlessRunway`
+    document.title = screen === 'runway' ? 'FearlessRunway' : `${titleOf(screen)} | FearlessRunway`
     if (shown.current === screen) return
     shown.current = screen
     window.scrollTo(0, 0)
@@ -96,6 +97,8 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
       return <ScoutPage dataset={dataset} session={session} report={report} />
     case 'crew':
       return <CrewPage dataset={dataset} session={session} />
+    case 'flight-plan':
+      return <FlightPlanPage {...{ dataset, session }} />
     case 'replay':
       return <ReplayPage {...{ dataset, place, setPlace }} />
     case 'runway':

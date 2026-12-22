@@ -1,0 +1,265 @@
+import type { Planner } from '../../data/planner.ts'
+import type { Scout, TeamReport, Tendency } from '../../data/scout.ts'
+import { chanceAt } from '../../engine/curve.ts'
+import { slotsOf } from '../../engine/draft.ts'
+import { hasList, type Level, type RecordStatus, type Runway } from '../../engine/runway.ts'
+import { countOf, halvesOf, rateOf } from '../../engine/scout.ts'
+import type { Lineups, Role, Side } from '../../engine/types.ts'
+import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
+import { textOf } from '../../ui/glossary.ts'
+import { LEVEL_NAMES, sourcesCopy } from '../runway/copy.ts'
+import { versionOf, type Plan } from '../runway/plan.ts'
+import { allRunways } from '../runway/wave.ts'
+import {
+  about,
+  answerCopy,
+  changeCopy,
+  continuityCopy,
+  leagueCopy,
+  luckCaution,
+  noTendencyCopy,
+  oneOpponentCopy,
+  rosterCaution,
+  sampleParts,
+  type NameOf,
+} from '../scout/copy.ts'
+import { subjectOf } from '../scout/subject.ts'
+
+/**
+ * Everything on the sheet of the staff, in words. The page and the copy as text come from here, so they
+ * cannot say different things. Every number goes with its sample and with the league.
+ */
+export interface Sheet {
+  title: string
+  detail: string
+  teams: SheetTeam[]
+  /** What each alert means, with the picks behind each percentage. */
+  curve: string
+  alerts: { side: Side; who: string; text: string }[]
+  tendencies: { title: string; about: string[]; items: SheetTendency[] } | null
+  notes: string
+  terms: string
+}
+
+export interface SheetTeam {
+  side: Side
+  name: string
+  rows: SheetRow[]
+  /** The planned bans of each game. */
+  bans: string[][]
+}
+
+export interface SheetRow {
+  role: Role
+  player: string
+  pool: string
+  league: string
+  cells: SheetCell[]
+}
+
+export interface SheetCell {
+  /** Comfort picks to choose from. A dash when there is nothing to count. */
+  options: string
+  alert: string | null
+  level: Level
+  pick: string | null
+  /** The planned pick was already played in an earlier game. */
+  broken: boolean
+}
+
+export interface SheetTendency {
+  title: string
+  sample: string
+  /** What to know before trusting it. */
+  asides: string[]
+}
+
+/** On paper there is room for three. */
+const TENDENCIES = 3
+
+const list = new Intl.ListFormat('en-US')
+const NO_RECORD: Partial<Record<RecordStatus, string>> = {
+  'open-spot': 'Nobody confirmed',
+  'no-games': 'No pro games on record',
+  'no-recent-games': 'No games in the last 365 days',
+}
+
+/** What a player can take, where it comes from, and out of how many games. */
+export function poolCopy({ starter, record, edited, lights }: Runway, start: Runway): string {
+  const { windowGames, recordedGames, recordedRole } = starter
+  if (edited) {
+    const games = windowGames > 0 && record !== 'new-role' ? `, ${plural(windowGames, 'game')}` : ''
+    return `${plural(start.options, 'champion')}: ${sourcesCopy(start)}${games}`
+  }
+  if (record === 'new-role') return `New role: ${plural(recordedGames, 'game')} as ${recordedRole ?? 'another role'}`
+  const missing = NO_RECORD[record]
+  if (missing) return missing
+  const only = record === 'small-sample' ? 'only ' : ''
+  return `${plural(lights.length, 'comfort pick')}, ${only}${plural(windowGames, 'game')}`
+}
+
+function alertCopy(views: Runway[]): string | null {
+  const parts = (['low', 'critical'] as const).flatMap((level) => {
+    const games = views.flatMap((view, game) => (view.level === level ? [{ game: game + 1, left: view.options }] : []))
+    if (games.length === 0) return []
+    const which = `${games.length === 1 ? 'Game' : 'Games'} ${list.format(games.map(({ game }) => `${game}`))}`
+    const counts = games.map((one) => number(one.left))
+    const left = new Set(counts).size === 1 ? counts[0]! : list.format(counts)
+    return [`${level} in ${which}, with ${left} left`]
+  })
+  return parts.length === 0 ? null : `${parts.join('; ')}.`
+}
+
+function tendencyOf(tendency: Tendency, team: TeamReport, scout: Scout, nameOf: NameOf): SheetTendency {
+  const count = countOf(tendency)
+  const [first, second] = halvesOf(tendency, team.firstHalf)
+  const change = changeCopy(tendency.change)
+  return {
+    title: answerCopy(team.name, tendency, count, nameOf),
+    sample: `${number(count[0])} ${textOf(sampleParts(tendency.kind, count[1]))}. ${leagueCopy(tendency.league)}.`,
+    asides: [
+      tendency.strength === 'strong' ? null : 'Weaker signal: it can be luck.',
+      change &&
+        `${change}: ${percent(rateOf(first))}, ${first[0]} of ${first[1]}, then ${percent(rateOf(second))}, ${second[0]} of ${second[1]}.`,
+      oneOpponentCopy(tendency, team, scout)?.concat('.') ?? null,
+    ].filter((one) => one !== null),
+  }
+}
+
+/** Up to three of the opponent: the strong ones first, and never more than there are. */
+function tendenciesOf(scout: Scout, lineups: Lineups, plan: Plan, nameOf: NameOf): Sheet['tendencies'] {
+  const { team } = subjectOf('them', scout, lineups, plan.teams)
+  const rank = ({ strength }: Tendency) => (strength === 'strong' ? 0 : 1)
+  const items = team.tendencies
+    .filter(({ strength }) => strength !== null)
+    .toSorted((a, b) => rank(a) - rank(b))
+    .slice(0, TENDENCIES)
+  const nothing = items.length === 0 ? noTendencyCopy(team, scout) : null
+  const games = team.games.length > 0 ? ` in ${plural(team.games.length, 'game')} of the ${scout.league}` : ''
+  return {
+    title: `What ${team.name} repeats${games}`,
+    about: nothing
+      ? [`${nothing.title} ${nothing.detail}`]
+      : [
+          continuityCopy(team, scout).title,
+          rosterCaution(team),
+          luckCaution(team),
+          `${number(scout.patterns)} patterns checked, ${number(team.strong.passed)} passed as strong. By luck alone, ${about(team.strong.byChance)} would.`,
+        ].filter((one) => one !== null),
+    items: items.map((one) => tendencyOf(one, team, scout, nameOf)),
+  }
+}
+
+interface Source {
+  plan: Plan
+  lineups: Lineups
+  planner: Planner
+  /** Null while it is not here, or if it could not be loaded. */
+  scout: Scout | null
+}
+
+export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
+  const { series } = plan
+  const names = new Map(planner.champions.map(({ id, name }) => [id, name]))
+  const nameOf: NameOf = (id) => names.get(id) ?? 'an unknown champion'
+  const views = allRunways(series, lineups)
+  const empty = allRunways({ ...series, games: series.games.map((game) => ({ ...game, slots: game.slots.map(() => null) })) }, lineups)[0]!
+  const sides = ['us', 'them'] as const
+
+  const teams = sides.map((side): SheetTeam => ({
+    side,
+    name: lineups[side].name,
+    rows: lineups[side].starters.map(({ role, player }, index): SheetRow => {
+      const { players, medianLights } = planner.baselines[role]
+      return {
+        role,
+        player: player ?? 'Open spot',
+        pool: poolCopy(views[0]![side][index]!, empty[side][index]!),
+        league: medianLights === null ? 'No league median' : `Median ${medianLights}, ${plural(players, 'player')}`,
+        cells: views.map((game): SheetCell => {
+          const view = game[side][index]!
+          return {
+            options: view.lights.length === 0 ? '–' : number(view.options),
+            alert: LEVEL_NAMES[view.level],
+            level: view.level,
+            pick: view.picked && nameOf(view.picked),
+            broken: view.pickedBefore !== null,
+          }
+        }),
+      }
+    }),
+    bans: series.games.map(({ firstPick, slots }) =>
+      slotsOf('ban', side, firstPick).flatMap((slot) => slots[slot] ? [nameOf(slots[slot].championId)] : []),
+    ),
+  }))
+
+  const alerts = sides.flatMap((side) =>
+    lineups[side].starters.flatMap(({ role, player }, index) => {
+      const lane = views.map((game) => game[side][index]!)
+      const who = `${ROLE_NAMES[role]} ${player ?? '(open spot)'}`
+      const broken = lane.flatMap(({ picked, pickedBefore }, game) =>
+        picked && pickedBefore !== null
+          ? [`${nameOf(picked)} in Game ${game + 1} no longer holds: played in Game ${pickedBefore + 1}.`]
+          : [],
+      )
+      const text = [alertCopy(lane), ...broken].filter((one) => one !== null).join(' ')
+      return text === '' ? [] : [{ side, who, text: text[0]!.toUpperCase() + text.slice(1) }]
+    }),
+  )
+
+  const chances = [4, 3, 2, 1, 0].flatMap((left) => {
+    const chance = chanceAt(planner.curve, left)
+    return chance ? [`${percent(chance.rate)} with ${left} (${number(chance.picks)} picks)`] : []
+  })
+  const isEdited = sides.some((side) => views[0]![side].some((view) => view.edited))
+  const isListed = sides.some((side) => lineups[side].starters.some(hasList))
+  const best = series.format === 'bo5' ? 'Best of 5' : 'Best of 3'
+
+  return {
+    title: `${lineups.us.name} against ${lineups.them.name}`,
+    detail: `${best}${plan.twin ? `, Plan ${versionOf(plan).toUpperCase()}` : ''}. Pools as of ${date(planner.referenceDate)}, from ${list.format(planner.leagues)}.`,
+    teams,
+    curve: `How often pros picked a comfort champion with that many left: ${chances.join(', ')}.${
+      isEdited ? ' These percentages describe pools on record, before your changes.' : ''
+    }`,
+    alerts,
+    tendencies: scout && tendenciesOf(scout, lineups, plan, nameOf),
+    notes: plan.notes ?? '',
+    terms: `A comfort pick is a champion the player used in ${planner.comfortGames} or more pro games in the ${planner.windowDays} days before. The number of each game is how many are left when the role picks, or after the planned picks and bans if it has none. Low is 3 or 4, critical 0 to 2.${
+      isListed ? ' Champions added by you count, and have no games behind.' : ''
+    } These are counts of what happened, not a chance of winning.`,
+  }
+}
+
+/** The same sheet to paste in a chat or a document. */
+export function sheetText({ title, detail, teams, curve, alerts, tendencies, notes, terms }: Sheet): string {
+  const lines = [`FLIGHT PLAN: ${title}`, detail]
+  const part = (name: string, ...content: string[]) => lines.push('', name.toUpperCase(), ...content)
+  if (notes) part('Staff notes', notes)
+  for (const { name, rows, bans } of teams) {
+    part(name)
+    for (const { role, player, pool, league, cells } of rows) {
+      lines.push(`${ROLE_NAMES[role]} ${player}: ${pool}. League: ${lower(league)}.`)
+      const games = cells.map(({ options, alert, pick, broken }, game) => {
+        const marks = [alert?.toLowerCase(), pick && `picks ${pick}`, broken && 'no longer possible'].filter(Boolean)
+        return `G${game + 1} ${options === '–' ? 'not known' : options}${marks.length > 0 ? ` (${marks.join(', ')})` : ''}`
+      })
+      lines.push(`  ${games.join(' | ')}`)
+    }
+    const planned = bans.flatMap((names, game) => (names.length > 0 ? [`G${game + 1} ${names.join(', ')}`] : []))
+    lines.push(`Bans: ${planned.length > 0 ? planned.join(' | ') : 'none planned'}`)
+  }
+  part('Alerts', ...(alerts.length > 0 ? alerts.map(({ side, who, text }) => `${teamName(teams, side)} ${who}: ${text}`) : ['None.']), curve)
+  if (tendencies) {
+    part(
+      tendencies.title,
+      ...tendencies.items.map(({ title: what, sample, asides }) => `- ${[what, sample, ...asides].join(' ')}`),
+      ...tendencies.about,
+    )
+  }
+  lines.push('', terms, 'Match data provided by GRID. Made with FearlessRunway, which is not endorsed by Riot Games.')
+  return `${lines.join('\n')}\n`
+}
+
+const lower = (text: string) => text[0]!.toLowerCase() + text.slice(1)
+const teamName = (teams: SheetTeam[], side: Side) => teams.find((team) => team.side === side)!.name

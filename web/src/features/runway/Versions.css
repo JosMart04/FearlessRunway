@@ -1,0 +1,141 @@
+/* On both sides of the games: which plan they belong to, and what can be done with it. */
+.games-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 670px) minmax(0, 1fr);
+  align-items: center;
+  margin-left: 34px;
+}
+
+.games-row > .games {
+  grid-column: 2;
+  margin-left: 0;
+}
+
+.games-row__side {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.games-row__side--right {
+  grid-column: 3;
+  justify-content: flex-end;
+}
+
+.games-row .button {
+  min-height: 30px;
+  padding: 0 9px;
+}
+
+.games-row a.button {
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.versions {
+  display: flex;
+  gap: 5px;
+}
+
+.compare {
+  width: min(960px, calc(100vw - 32px));
+  max-width: none;
+}
+
+.compare__scroll {
+  max-height: 58vh;
+  margin-top: 12px;
+  overflow: auto;
+}
+
+.compare table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 500 18px/1.2 var(--sign);
+  font-variant-numeric: tabular-nums;
+}
+
+.compare th,
+.compare td {
+  padding: 5px 10px 5px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.compare th strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.compare small {
+  font-size: 15px;
+}
+
+.compare__team th[colspan] {
+  padding-top: 12px;
+  color: var(--us);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.compare__team--them th[colspan] {
+  color: var(--them);
+}
+
+.compare__both {
+  display: inline-flex;
+  gap: 8px;
+}
+
+/* Only what changes is lit. */
+.compare__both .compare__value {
+  color: var(--text);
+}
+
+.compare__value i {
+  margin-right: 3px;
+  color: var(--text-2);
+  font-size: 14px;
+  font-style: normal;
+}
+
+.compare__value--low,
+.compare__value--critical {
+  padding: 0 5px;
+  border: 1px solid var(--low);
+  border-radius: 3px;
+}
+
+.compare__value--critical {
+  border: 2px solid var(--critical);
+}
+
+@media (width < 760px) {
+  .games-row {
+    display: contents;
+  }
+
+  .games-row > .games {
+    margin: 0 -16px;
+  }
+
+  .games-row__side {
+    order: -4;
+    padding-top: 8px;
+  }
+
+  .games-row__side--right {
+    order: -3;
+    justify-content: flex-start;
+  }
+
+  .games-row__side .button,
+  .games-row__side .chip {
+    min-height: 40px;
+  }
+}

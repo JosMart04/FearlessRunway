@@ -12,7 +12,7 @@ export interface Dataset {
   loadGames: (playerId: string, championId: string) => Promise<PlayedGame[]>
   /** Everybody else in the dataset. Crew needs it, and a saved lineup with one of them. */
   loadPlayers: () => Promise<Players>
-  /** Only the Scout screen needs it, so nothing asks for it before that screen opens. */
+  /** Scout and the sheet of the staff need it, so nothing asks for it before one of them opens. */
   loadScout: () => Promise<Scout>
   /** Asked for when the map opens. */
   loadVision: () => Promise<Vision>
@@ -92,11 +92,11 @@ export async function loadDataset(get: typeof fetch = fetch): Promise<Dataset> {
       if (!isPlayers(players)) throw new DamagedDataError('The players do not have the expected shape')
       return players
     }),
-    loadScout: async () => {
+    loadScout: once(async () => {
       const scout = await readJson(await get(url('scout.json')))
       if (!isScout(scout, names)) throw new DamagedDataError('The report does not match the teams')
       return scout
-    },
+    }),
     loadVision: async () => {
       const vision = await readJson(await get(url('vision.json')))
       if (!isVision(vision, names)) throw new DamagedDataError('The map does not match the teams')

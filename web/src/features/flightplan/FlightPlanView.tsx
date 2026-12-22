@@ -1,0 +1,274 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { Dataset } from '../../data/load.ts'
+import type { Scout } from '../../data/scout.ts'
+import { ROLE_NAMES } from '../../ui/format.ts'
+import { lineupsOf } from '../runway/plan.ts'
+import type { Session } from '../runway/useSession.ts'
+import { NOTES, toNotes } from '../session/saved.ts'
+import { sheetOf, sheetText, type Sheet, type SheetTeam } from './sheet.ts'
+import './FlightPlan.css'
+
+export interface FlightPlanProps {
+  dataset: Dataset
+  session: Session
+}
+
+type Copied = 'no' | 'yes' | 'by-hand'
+
+/** The plan on one page, for the staff: to print, to save as PDF or to paste somewhere. */
+export function FlightPlanView({ dataset, session }: FlightPlanProps) {
+  const { planner } = dataset
+  const { history, dispatch, teams } = session
+  const plan = history.present
+  const [scout, setScout] = useState<Scout | 'loading' | 'failed'>('loading')
+  const [asked, setAsked] = useState(0)
+  const [copied, setCopied] = useState<Copied>('no')
+  const byHand = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    let current = true
+    dataset.loadScout().then(
+      (loaded) => current && setScout(loaded),
+      (error: unknown) => {
+        console.error(error)
+        if (current) setScout('failed')
+      },
+    )
+    return () => {
+      current = false
+    }
+  }, [dataset, asked])
+
+  const lineups = useMemo(() => lineupsOf(teams, plan), [teams, plan])
+  const report = typeof scout === 'string' ? null : scout
+  const sheet = useMemo(
+    () => sheetOf({ plan, lineups, planner, scout: report }),
+    [plan, lineups, planner, report],
+  )
+
+  // The name that a browser gives to the PDF.
+  useEffect(() => {
+    const before = document.title
+    document.title = `${sheet.title}, Flight Plan`
+    return () => {
+      document.title = before
+    }
+  }, [sheet.title])
+  useEffect(() => {
+    if (copied === 'by-hand') byHand.current!.select()
+  }, [copied])
+
+  const copy = () => {
+    const text = sheetText(sheet)
+    const done = navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('No clipboard'))
+    done.then(
+      () => setCopied('yes'),
+      () => setCopied('by-hand'),
+    )
+  }
+  const loading = scout === 'loading'
+
+  return (
+    <main className="flightplan">
+      <div className="flightplan__tools">
+        <a className="button" href="#runway">
+          Back to Runway
+        </a>
+        <button type="button" className="button" disabled={loading} onClick={copy}>
+          Copy as text
+        </button>
+        <button type="button" className="button button--main" disabled={loading} onClick={() => window.print()}>
+          Print or save as PDF
+        </button>
+        <p role="status">
+          {copied === 'yes' && 'Copied. Paste it where your staff reads it.'}
+          {copied === 'by-hand' && 'The browser did not let the app copy. The text is selected below: copy it from there.'}
+        </p>
+      </div>
+      {copied === 'by-hand' && (
+        <textarea
+          ref={byHand}
+          className="flightplan__text"
+          aria-label="The plan as text"
+          readOnly
+          rows={8}
+          value={sheetText(sheet)}
+        />
+      )}
+      <Paper
+        sheet={sheet}
+        onNotes={(text) => dispatch({ type: 'notes', text: toNotes(text) })}
+        scouting={
+          loading ? (
+            <p>Reading what {lineups.them.name} repeats…</p>
+          ) : scout === 'failed' ? (
+            <p>
+              The report of {lineups.them.name} could not be loaded.{' '}
+              <button
+                type="button"
+                className="link no-print"
+                onClick={() => {
+                  setScout('loading')
+                  setAsked(asked + 1)
+                }}
+              >
+                Try again
+              </button>
+            </p>
+          ) : null
+        }
+      />
+    </main>
+  )
+}
+
+interface PaperProps {
+  sheet: Sheet
+  onNotes: (text: string) => void
+  /** In the place of the tendencies while they are not here. */
+  scouting: ReactNode
+}
+
+function Paper({ sheet, onNotes, scouting }: PaperProps) {
+  const { title, detail, teams, curve, alerts, tendencies, notes, terms } = sheet
+  return (
+    <article className="sheet" aria-label="Flight Plan">
+      <header className="sheet__head">
+        <h1>{title}</h1>
+        <p className="sheet__brand">Flight Plan</p>
+        <p>{detail}</p>
+      </header>
+
+      {teams.map((team) => (
+        <TeamTable key={team.side} team={team} />
+      ))}
+
+      <section className="sheet__alerts">
+        <h2>Alerts</h2>
+        {alerts.length === 0 ? (
+          <p>No runway falls to 4 or fewer with this plan.</p>
+        ) : (
+          <ul>
+            {alerts.map(({ side, who, text }) => (
+              <li key={`${side}${who}`}>
+                <strong>
+                  {teams.find((team) => team.side === side)!.name} {who}.
+                </strong>{' '}
+                {text}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="sheet__small">{curve}</p>
+      </section>
+
+      <section className="sheet__repeats">
+        <h2>{tendencies?.title ?? 'What the opponent repeats'}</h2>
+        {scouting}
+        {tendencies && (
+          <>
+            {tendencies.items.length > 0 && (
+              <ol>
+                {tendencies.items.map(({ title: what, sample, asides }) => (
+                  <li key={what}>
+                    <strong>{what}</strong> {sample} {asides.length > 0 && <em>{asides.join(' ')}</em>}
+                  </li>
+                ))}
+              </ol>
+            )}
+            <p className="sheet__small">{tendencies.about.join(' ')}</p>
+          </>
+        )}
+      </section>
+
+      <section className={`sheet__notes ${notes === '' ? 'no-print' : ''}`}>
+        <h2>
+          <label htmlFor="staff-notes">Staff notes</label>
+        </h2>
+        <textarea
+          id="staff-notes"
+          className="no-print"
+          rows={5}
+          value={notes}
+          placeholder="What the staff has to remember. Plain text, saved only in this browser."
+          aria-describedby="staff-notes-left"
+          onChange={(event) => onNotes(event.target.value)}
+        />
+        <p id="staff-notes-left" className="sheet__small no-print">
+          {notes.length} of {NOTES.characters} characters, {NOTES.lines} lines at most. Another matchup starts
+          with empty notes.
+        </p>
+        {/* A box to write in cuts what does not fit: paper gets the text itself. */}
+        <p className="sheet__written">{notes}</p>
+      </section>
+
+      <footer className="sheet__foot">
+        <p>{terms}</p>
+        <p>
+          Match data provided by GRID. FearlessRunway isn't endorsed by Riot Games and doesn't reflect the
+          views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games
+          properties. Riot Games, and all associated properties are trademarks or registered trademarks of
+          Riot Games, Inc.
+        </p>
+      </footer>
+    </article>
+  )
+}
+
+function TeamTable({ team: { side, name, rows, bans } }: { team: SheetTeam }) {
+  const planned = bans.some((names) => names.length > 0)
+  return (
+    <section className={`sheet__team sheet__team--${side}`}>
+      <div className="sheet__scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">
+                <h2>{name}</h2>
+              </th>
+              {bans.map((_, game) => (
+                <th key={game} scope="col">
+                  Game {game + 1}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ role, player, pool, league, cells }) => (
+              <tr key={role}>
+                <th scope="row">
+                  <strong>{ROLE_NAMES[role]}</strong> {player}
+                  <small>
+                    {pool}. {league}
+                  </small>
+                </th>
+                {cells.map(({ options, alert, level, pick, broken }, game) => (
+                  <td key={game} className={`sheet__cell sheet__cell--${level}`}>
+                    <b>{options}</b>
+                    {alert && <span className="sheet__alert">{alert}</span>}
+                    {pick && (
+                      <span className="sheet__pick">
+                        {broken && '✕ '}
+                        {pick}
+                        {broken && <small>already played</small>}
+                      </span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+            <tr className="sheet__bans">
+              <th scope="row">
+                <strong>Bans</strong>
+                <small>{planned ? `Planned for ${name}` : 'None planned'}</small>
+              </th>
+              {bans.map((names, game) => (
+                <td key={game}>{names.join(', ')}</td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}

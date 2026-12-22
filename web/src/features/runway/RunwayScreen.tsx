@@ -45,12 +45,13 @@ import {
 import { DraftBoard } from './DraftBoard.tsx'
 import { sameFocus, type Focus } from './focus.ts'
 import { Legend } from './Legend.tsx'
-import { exampleState, lineupsOf, type PlanAction } from './plan.ts'
+import { exampleState, lineupsOf, versionOf, type PlanAction, type Version } from './plan.ts'
 import { RunwayPanel } from './RunwayPanel.tsx'
 import { Stage } from './Stage.tsx'
 import { useDrag } from './useDrag.ts'
 import type { Session } from './useSession.ts'
 import { useShortcuts } from './useShortcuts.ts'
+import { CompareButton, VersionChoice } from './Versions.tsx'
 import { allRunways, STEP, WAVE_LENGTH, waveOn, type GameViews, type Wave } from './wave.ts'
 import './RunwayScreen.css'
 
@@ -168,9 +169,21 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const step = (type: 'undo' | 'redo') => change({ type }, focus?.kind === 'pool' ? focus : null)
 
   /** A change that throws picks or bans away says how many, and how to get them back. */
-  const discard = (action: PlanAction, what: string, games = series.games) => {
+  const discard = (
+    action: PlanAction,
+    what: string,
+    games = series.games,
+    also?: { notes: boolean; twin: boolean },
+  ) => {
     change(action)
-    setMessage(removedCopy(what, countPlaced(games)))
+    setMessage(removedCopy(what, countPlaced(games), also))
+  }
+
+  const openVersion = (to: Version) => {
+    if (to === versionOf(plan)) return
+    change({ type: 'version', to })
+    const name = `Plan ${to.toUpperCase()}`
+    setMessage(plan.twin ? `${name} is open.` : `${name} is open. It starts as a copy of Plan A.`)
   }
 
   const goTo = (index: number) => {
@@ -349,7 +362,11 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
             : {
                 teams: roster,
                 selected: plan.teams,
-                onTeam: (side, index) => discard({ type: 'team', side, index }, 'New matchup'),
+                onTeam: (side, index) =>
+                  discard({ type: 'team', side, index }, 'New matchup', series.games, {
+                    notes: plan.notes !== undefined,
+                    twin: plan.twin !== undefined,
+                  }),
               }
         }
         tools={
@@ -472,6 +489,23 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
             games: wave.before.map((view) => view[side][index]!),
             delay: delayOf(side, index),
           }
+        }
+        before={!practice && <VersionChoice plan={plan} onOpen={openVersion} />}
+        after={
+          !practice && (
+            <>
+              <CompareButton
+                {...{ plan, lineups, planner }}
+                onDrop={() => {
+                  change({ type: 'drop-twin' })
+                  setMessage('Only this plan is left. Undo brings the other one back.')
+                }}
+              />
+              <a className="button button--small" href="#flight-plan">
+                Flight Plan
+              </a>
+            </>
+          )
         }
         onGame={goTo}
         onActivate={activate}

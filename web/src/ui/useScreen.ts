@@ -1,12 +1,16 @@
 import { useSyncExternalStore } from 'react'
 
 export const SCREENS = { runway: 'Runway', scout: 'Scout', crew: 'Crew', replay: 'Replay' } as const
-export type Screen = keyof typeof SCREENS
+/** The sheet of the staff is not in the menu: it opens from the plan it prints. */
+export type Screen = keyof typeof SCREENS | 'flight-plan'
+
+export const titleOf = (screen: Screen) => (screen === 'flight-plan' ? 'Flight Plan' : SCREENS[screen])
 
 const read = (): Screen => {
   const name = window.location.hash.slice(1)
   // A part of Scout with an address of its own.
   if (name === 'first-selection') return 'scout'
+  if (name === 'flight-plan') return name
   return Object.hasOwn(SCREENS, name) ? (name as Screen) : 'runway'
 }
 

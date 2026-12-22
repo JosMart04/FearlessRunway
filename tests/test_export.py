@@ -22,7 +22,21 @@ PUBLISHED = json.loads(
 ALLOWED = {group: set(fields) for group, fields in PUBLISHED["planner"].items()}
 
 
-def assert_only_allowed_fields(planner, evidence):
+def assert_fields(value, allowed, group):
+    """Every object has exactly the fields of its group."""
+    if isinstance(value, list):
+        for item in value:
+            assert_fields(item, allowed, group)
+    elif isinstance(value, dict):
+        assert set(value) == set(allowed[group]), group
+        for key, child in value.items():
+            assert_fields(child, allowed, f"{group}.{key}")
+
+
+def assert_only_allowed_fields(planner, evidence, scout):
+    assert_fields(scout, PUBLISHED["scout"], "scout")
+    for team in scout["teams"]:
+        assert all(len(game) == len(PUBLISHED["scoutGameRow"]) for game in team["games"])
     assert set(planner) == ALLOWED["planner"]
     assert all(set(row) == ALLOWED["planner.champions"] for row in planner["champions"])
     assert all(set(row) == ALLOWED["planner.curve"] for row in planner["curve"])
@@ -109,7 +123,7 @@ def starter(files, role):
 
 
 def test_only_allowed_fields_are_published(files):
-    assert_only_allowed_fields(files["planner.json"], files["evidence.json"])
+    assert_only_allowed_fields(files["planner.json"], files["evidence.json"], files["scout.json"])
 
 
 def test_lights_are_comfort_champions_sorted_by_recent_use(files):
@@ -164,7 +178,7 @@ def test_real_export(database, tmp_path):
     paths = export(database, tmp_path)
     files = load(paths)
     planner = files["planner.json"]
-    assert_only_allowed_fields(planner, files["evidence.json"])
+    assert_only_allowed_fields(planner, files["evidence.json"], files["scout.json"])
 
     lights = {
         (team["name"], s["role"]): len(s["lights"])

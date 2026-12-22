@@ -1,6 +1,7 @@
 """Tendencies of a team. Teams, champions and results are invented, except in the last tests."""
 
 import random
+from dataclasses import replace
 from datetime import datetime, timedelta
 
 import duckdb
@@ -130,9 +131,26 @@ def test_the_screen_never_repeats_itself_nor_fills_up():
     lean = finding("side", "blue", 12)
     rejected = finding("order", "first", 9)
     assert lean.strength == "lean"
-    chosen = shown([rejected, lean, *bans, aimed])
-    assert [f.pattern.subject for f in chosen] == ["mid", "30", "blue"]
-    assert shown([rejected]) == []
+    everything = [rejected, lean, *bans, aimed]
+    assert [f.pattern.subject for f in shown(everything, "strong")] == ["mid", "30"]
+    assert [f.pattern.subject for f in shown(everything, "lean")] == ["blue"]
+    assert shown([rejected], "strong") == []
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "change"),
+    [
+        (Count(5, 25), Count(10, 25), "up"),  # exactly 20 points
+        (Count(5, 25), Count(9, 25), None),
+        (Count(10, 16), Count(6, 24), "down"),
+        (Count(0, 9), Count(20, 20), None),  # too few games in one half
+    ],
+)
+def test_a_change_between_halves_has_a_fixed_size_and_no_part_in_the_label(first, second, change):
+    halves = Half(first, Count(1, 50)), Half(second, Count(1, 50))
+    changed = replace(finding("ban", "a", 20), halves=halves)
+    assert changed.change == change
+    assert changed.strength == finding("ban", "a", 20).strength
 
 
 def test_the_average_by_chance_agrees_with_playing_it_out():

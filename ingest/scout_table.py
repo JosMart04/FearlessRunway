@@ -30,8 +30,8 @@ OBJECTIVES = {"dragon": "dragon", "void_grub": "Void Grubs", "rift_herald": "Rif
 
 HEADER = (
     "| Pattern | Rate | Team | League | Points | 95% interval | First half (league) "
-    "| Second half (league) | Label | Conditions not met |\n"
-    "|---|--:|--:|--:|--:|--:|--:|--:|---|---|"
+    "| Second half (league) | Change | Label | Conditions not met |\n"
+    "|---|--:|--:|--:|--:|--:|--:|--:|---|---|---|"
 )
 
 
@@ -70,6 +70,7 @@ def row(finding: Finding, champions: dict[str, str]) -> str:
         f"{100 * (team.rate - league.rate):+.0f}" if team.games else "-",
         f"{percent(finding.interval[0])} to {percent(finding.interval[1])}" if team.games else "-",
         *halves,
+        finding.change or "-",
         (finding.strength or "none").capitalize(),
         "; ".join(finding.verdict.failed),
     ]
@@ -86,7 +87,8 @@ def write_table(con: duckdb.DuckDBPyConnection, target: Path = SCOUT_TABLE) -> s
     for name, team_id in TEAMS.items():
         findings = evaluate(everyone, team_id)
         own = [game for game in everyone if game.team_id == team_id]
-        passed, chosen = tendencies(findings), shown(findings)
+        passed = tendencies(findings)
+        strong, lean = shown(findings, "strong"), shown(findings, "lean")
         rejected = sorted(
             (finding for finding in findings if not finding.strength),
             key=lambda f: (f.league.rate - f.team.rate, f.pattern),
@@ -116,8 +118,9 @@ def write_table(con: duckdb.DuckDBPyConnection, target: Path = SCOUT_TABLE) -> s
             f"Without the promotion tournament: {'; '.join(changes) or 'the same labels'}.",
         ]
         parts = {
-            "Shown on the screen": chosen,
-            "Pass too, not shown": [finding for finding in passed if finding not in chosen],
+            "Strong, on the screen": strong,
+            "Weaker signals, on the screen": lean,
+            "Pass too, not on the screen": [f for f in passed if f not in strong + lean],
             "Rejected, from the largest difference to the smallest": rejected,
         }
         report += [f"## {name}", *(f"- {fact}" for fact in facts)]

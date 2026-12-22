@@ -30,5 +30,64 @@
     ],
     "planner.teams.starters.lights": ["championId", "games", "lastPlayed"]
   },
-  "evidenceRow": ["day", "event", "game"]
+  "evidenceRow": ["day", "event", "game"],
+  "scout": {
+    "scout": ["schema", "league", "patterns", "rule", "opponents", "teams"],
+    "scout.rule": ["games", "times", "points", "changePoints", "changeGames", "championGames"],
+    "scout.opponents": ["name", "lineup"],
+    "scout.teams": [
+      "name",
+      "games",
+      "firstHalf",
+      "strong",
+      "lean",
+      "tendencies",
+      "objectives",
+      "stages",
+      "starters"
+    ],
+    "scout.teams.strong": ["passed", "byChance"],
+    "scout.teams.lean": ["passed", "byChance"],
+    "scout.teams.tendencies": [
+      "kind",
+      "subject",
+      "strength",
+      "change",
+      "seen",
+      "rest",
+      "league",
+      "leagueHalves",
+      "interval"
+    ],
+    "scout.teams.objectives": [
+      "objective",
+      "seen",
+      "rest",
+      "league",
+      "averageMinute",
+      "leagueAverageMinute"
+    ],
+    "scout.teams.stages": [
+      "champions",
+      "leagueChampions",
+      "leagueTeams",
+      "leagueComfort",
+      "leagueReached",
+      "leagueFirstPick",
+      "leagueLastPick"
+    ],
+    "scout.teams.starters": ["stays", "games", "record"],
+    "scout.teams.starters.record": ["role", "comfort", "roleComfort"]
+  },
+  "scoutGameRow": [
+    "day",
+    "opponent",
+    "game",
+    "won",
+    "series",
+    "comfort",
+    "picks",
+    "firstPick",
+    "lastPick"
+  ]
 }

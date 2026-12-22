@@ -27,12 +27,17 @@ ROLE_SHARE = 0.6
 """A champion belongs to a role when at least this share of its picks were played there."""
 ROLE_BANS = 2
 """Bans on champions of one role in one game that count as aiming at it."""
+CHANGE_POINTS = 20
+"""Percentage points between both halves of the season for the screen to say that it changed."""
+CHANGE_GAMES = 10
+"""Games that each half needs to be compared with the other."""
 SHOWN = 5
 SHOWN_PER_FAMILY = 2
 
 EARLY_OBJECTIVES = ("dragon", "void_grub", "rift_herald")
 
 Strength = Literal["strong", "lean"]
+Change = Literal["up", "down"]
 
 
 class Pattern(NamedTuple):
@@ -104,6 +109,20 @@ class Finding:
     def margin(self) -> float:
         """How far the whole interval stays above the league."""
         return self.interval[0] - self.league.rate
+
+    @property
+    def change(self) -> Change | None:
+        """Whether the team did it clearly more, or less, in the second half of its season.
+
+        It describes the rate of the team and has no part in the label.
+        """
+        first, second = (half.team for half in self.halves)
+        if min(first.games, second.games) < CHANGE_GAMES:
+            return None
+        difference = second.times * first.games - first.times * second.games
+        if 100 * abs(difference) < CHANGE_POINTS * first.games * second.games:
+            return None
+        return "up" if difference > 0 else "down"
 
 
 def wilson(times: int, games: int) -> tuple[float, float]:
@@ -212,13 +231,16 @@ def family(pattern: Pattern) -> str:
     return "bans" if pattern.kind in ("ban", "ban_role") else pattern.kind
 
 
-def shown(findings: Iterable[Finding]) -> list[Finding]:
-    """What the screen has room for, without saying the same thing five times. Never filled up."""
+def shown(findings: Iterable[Finding], strength: Strength) -> list[Finding]:
+    """What one list of the screen has room for: strong and lean ones never share it.
+
+    At most two of the same family, not to say the same thing five times. Never filled up.
+    """
     chosen: list[Finding] = []
     taken: Counter[str] = Counter()
     for finding in tendencies(findings):
         group = family(finding.pattern)
-        if len(chosen) < SHOWN and taken[group] < SHOWN_PER_FAMILY:
+        if finding.strength == strength and len(chosen) < SHOWN and taken[group] < SHOWN_PER_FAMILY:
             chosen.append(finding)
             taken[group] += 1
     return chosen

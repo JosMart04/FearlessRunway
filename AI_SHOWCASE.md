@@ -4,6 +4,8 @@ One developer directs the work and reviews the result. Most of the code is writt
 Code, running as an agent inside JetBrains Air. This log is updated after every phase and
 includes what went wrong.
 
+In the screenshots, black boxes cover the developer's Windows user name.
+
 ## Phase 0 · Foundations (December 22, 2026)
 
 **Tools:** JetBrains Air running Claude Code, PyCharm project files.
@@ -23,7 +25,15 @@ plan back with ten changes before approving it.
 the same Git objects over ten connections, which took about two minutes. On the way, one of its
 checks (`git ls-tree -l`) started downloading files one by one and had to be stopped too.
 
-**Screenshots:** _pending: Air session with the approved plan; terminal with the hook blocking a file._
+**Screenshots:**
+
+The Air session after the plan was approved, starting with the data protection:
+
+![JetBrains Air with a Claude Code session open: the plan is approved and the agent tests the hook that blocks match data before the first commit](docs/showcase/phase-0-air-session.png)
+
+The hook rejecting a data file that was added by force:
+
+![PyCharm terminal where git commit is blocked because prueba.zst has a data file extension](docs/showcase/phase-0-hook-blocks-data.png)
 
 ## Phase 1 · Data pipeline (December 22, 2026)
 
@@ -54,5 +64,28 @@ included games marked invalid. The agent left the first test failing and reporte
 developer asked for the exact fraction, which also exposed a wrong percentage in this log, and
 then approved correcting the two references.
 
-**Screenshots:** _pending: PyCharm running the ingest; debugger stopped while reading a `.zst`;
-aggregate query in PyCharm Database; a line comment and its fix in Air Code Review._
+**Screenshots:**
+
+The whole database built from a shared PyCharm run configuration:
+
+![PyCharm Run window showing the row count of each table and the database ready in 33 seconds](docs/showcase/phase-1-build-database.png)
+
+The debugger stopped inside the reader. The capture is cropped to leave out raw match data:
+
+![PyCharm debugger paused in read_events, with the path of a compressed match file, the session number and the open Zstandard stream](docs/showcase/phase-1-debugger.png)
+
+An aggregate query in PyCharm's Database tool. Mid is the role that leaves its comfort zone the
+most as a series goes on:
+
+![PyCharm Database console with a query and its result: comfort picks by role in Game 1 and in Games 4 and 5, with mid falling from 86 to 56 percent](docs/showcase/phase-1-database-query.png)
+
+**Review comments in Air, and the commits that resolved them:**
+
+The developer asked for the exact fraction behind a reference value. Resolved in `b240c60`:
+
+![Air Code Review comment on reference.py line 206: the bucket for 4 comfort champions should be 53, not 52, with a request to show the exact fraction and explain the reason](docs/showcase/phase-1-review-comment-curve.png)
+
+The developer then asked for the reason to be written next to the corrected value. Resolved in
+`7260e42`:
+
+![Air Code Review comment on reference.py line 213: add a short comment with the reason, 481 of 914 or 52.63 percent, so nobody reads it as a test changed to pass](docs/showcase/phase-1-review-comment-reason.png)

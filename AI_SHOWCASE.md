@@ -4,6 +4,10 @@ One developer directs the work and reviews the result. Most of the code is writt
 Code, running as an agent inside JetBrains Air. This log is updated after every phase and
 includes what went wrong.
 
+A second Claude Code session, limited to reading, advises the developer. It reviews plans, diffs
+and screenshots, tries the running app and drafts review messages. The developer decides what to
+send. In this log, "the agent" is the session that writes the code.
+
 In the screenshots, black boxes cover the developer's Windows user name.
 
 ## Phase 0 · Foundations (December 22, 2026)

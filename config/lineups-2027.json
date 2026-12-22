@@ -1,0 +1,94 @@
+{
+  "note": "Projected 2027 LCS starters from press reports, Nov 30 to Dec 14, 2026. Edit freely. A null player_id means the player has no games in the dataset; a null team_id, that the team has none. manual_pool means the recorded champions belong to another role: the runway starts empty until a coach fills it.",
+  "checked_on": "2026-12-21",
+  "teams": [
+    {
+      "name": "Cloud9",
+      "team_id": "47351",
+      "starters": {
+        "top": { "name": "Frog", "player_id": null },
+        "jungle": { "name": "Blaber", "player_id": "24165" },
+        "mid": { "name": "Loki", "player_id": "21565" },
+        "bot": { "name": "Yeon", "player_id": "21655" },
+        "support": { "name": "CoreJJ", "player_id": "24153" }
+      }
+    },
+    {
+      "name": "LYON",
+      "team_id": "54198",
+      "starters": {
+        "top": { "name": "Naak Nako", "player_id": "26530" },
+        "jungle": { "name": "Inspired", "player_id": "20697" },
+        "mid": { "name": "Saint", "player_id": "26878" },
+        "bot": { "name": "Berserker", "player_id": "24292" },
+        "support": { "name": "Impact", "player_id": "26791", "manual_pool": true }
+      }
+    },
+    {
+      "name": "Team Liquid",
+      "team_id": "47363",
+      "starters": {
+        "top": { "name": "Morgan", "player_id": "23325" },
+        "jungle": { "name": "Josedeodo", "player_id": "23109" },
+        "mid": { "name": "Quid", "player_id": "23783" },
+        "bot": { "name": "FBI", "player_id": "20579" },
+        "support": { "name": "Ackerman", "player_id": "20131" }
+      }
+    },
+    {
+      "name": "Shopify Rebellion",
+      "team_id": "53073",
+      "starters": {
+        "top": { "name": "Clear", "player_id": "22125" },
+        "jungle": { "name": "Gryffinn", "player_id": "23645" },
+        "mid": { "name": "Quad", "player_id": "24908" },
+        "bot": { "name": "Massu", "player_id": "26927" },
+        "support": { "name": "Vulcan", "player_id": "24843" }
+      }
+    },
+    {
+      "name": "Sentinels",
+      "team_id": "56389",
+      "starters": {
+        "top": { "name": "Horder", "player_id": "21587" },
+        "jungle": { "name": "HamBak", "player_id": "26275" },
+        "mid": { "name": "DARKWINGS", "player_id": "22031" },
+        "bot": { "name": "Rahel", "player_id": "26893" },
+        "support": { "name": "Huhi", "player_id": "19964" }
+      }
+    },
+    {
+      "name": "OpTic Gaming",
+      "team_id": null,
+      "starters": {
+        "top": { "name": "Dhokla", "player_id": "21900" },
+        "jungle": { "name": "KryRa", "player_id": "23229" },
+        "mid": { "name": "Toasty", "player_id": null },
+        "bot": { "name": "Zven", "player_id": "27211" },
+        "support": { "name": "Isles", "player_id": "23379" }
+      }
+    },
+    {
+      "name": "Disguised",
+      "team_id": "52416",
+      "starters": {
+        "top": { "name": "Srtty", "player_id": "21022" },
+        "jungle": { "name": "Contractz", "player_id": "26987" },
+        "mid": { "name": "PhyMini", "player_id": null },
+        "bot": { "name": "Yakkey", "player_id": null },
+        "support": { "name": "Mixtsure", "player_id": null }
+      }
+    },
+    {
+      "name": "FlyQuest",
+      "team_id": "340",
+      "starters": {
+        "top": { "name": "Zamudo", "player_id": "22448" },
+        "jungle": { "name": "Yukino", "player_id": "23630" },
+        "mid": { "name": "Hwichan", "player_id": null },
+        "bot": { "name": null, "player_id": null },
+        "support": { "name": "Cryogen", "player_id": "20374" }
+      }
+    }
+  ]
+}

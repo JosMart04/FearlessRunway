@@ -19,6 +19,10 @@
   font-size: 15px;
 }
 
+.flightplan__tools p:empty {
+  display: none;
+}
+
 .flightplan__text {
   display: block;
   width: 100%;
@@ -85,8 +89,8 @@
   margin-top: 0.35em;
 }
 
-.sheet__scroll {
-  overflow-x: auto;
+.sheet .sideways {
+  --behind: #fff;
 }
 
 .sheet table {
@@ -225,8 +229,13 @@
     min-width: 600px;
   }
 
+  /* Whose row it is stays in view while the games move. */
   .sheet th:first-child {
-    width: 28%;
+    position: sticky;
+    z-index: 1;
+    left: 0;
+    width: 27%;
+    background: #fff;
   }
 
   .sheet__alerts ul {
@@ -278,6 +287,7 @@
   }
 
   .sheet th:first-child {
+    position: static;
     width: 34%;
   }
 

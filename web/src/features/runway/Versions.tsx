@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Planner } from '../../data/planner.ts'
-import { comparePlans, type ComparedCell } from '../../engine/compare.ts'
+import { comparePlans, completenessOf, type ComparedCell } from '../../engine/compare.ts'
 import type { Lineups } from '../../engine/types.ts'
+import { Sideways } from '../../ui/Sideways.tsx'
+import { placedCopy, sourceCopy, unevenCopy } from './compare-copy.ts'
 import { LEVEL_NAMES, number, plural, ROLE_NAMES } from './copy.ts'
 import { versionOf, versionsOf, type Plan, type Version } from './plan.ts'
 import { allRunways } from './wave.ts'
@@ -56,7 +58,7 @@ export function CompareButton(props: CompareProps) {
 }
 
 const alertsCopy = ({ low, critical }: Record<'low' | 'critical', number>) =>
-  low + critical === 0 ? 'no alerts' : `${number(low)} low and ${number(critical)} critical`
+  low + critical === 0 ? 'none' : `${number(low)} low and ${number(critical)} critical`
 
 function Compare({ plan, lineups, planner, onDrop, onClose }: CompareProps & { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -69,6 +71,8 @@ function Compare({ plan, lineups, planner, onDrop, onClose }: CompareProps & { o
     () => comparePlans(allRunways(a!, lineups), allRunways(b!, lineups)),
     [a, b, lineups],
   )
+  const completeness = useMemo(() => completenessOf(a!, b!), [a, b])
+  const uneven = unevenCopy(completeness)
   const open = versionOf(plan)
   return (
     <dialog ref={dialog} className="confirm compare" aria-labelledby="compare-title" onClose={onClose}>
@@ -77,12 +81,17 @@ function Compare({ plan, lineups, planner, onDrop, onClose }: CompareProps & { o
           ? 'Both plans leave the same options.'
           : `${number(different)} of ${number(total)} numbers ${different === 1 ? 'changes' : 'change'} from one plan to the other.`}
       </h2>
+      {uneven && (
+        <p className="compare__uneven" role="note">
+          <strong>{uneven.title}</strong> {uneven.detail}
+        </p>
+      )}
       <p>
-        Comfort picks each role can choose from, game by game. Plan A has {alertsCopy(alerts.a)}, Plan B{' '}
+        <strong>{placedCopy(completeness)}</strong> The numbers are the comfort picks each role can choose from, game by game. Alerts: Plan A, {alertsCopy(alerts.a)}; Plan B,{' '}
         {alertsCopy(alerts.b)}. A thin line around a number is low, 3 or 4; a thick one is critical, 0 to 2.
         They count options, and do not say which plan is better.
       </p>
-      <div className="compare__scroll">
+      <Sideways className="compare__scroll">
         <table>
           <thead>
             <tr>
@@ -101,9 +110,12 @@ function Compare({ plan, lineups, planner, onDrop, onClose }: CompareProps & { o
           {(['us', 'them'] as const).map((side) => (
             <tbody key={side} className={`compare__team compare__team--${side}`}>
               <tr>
-                <th scope="rowgroup" colSpan={a!.games.length + 2}>
+                <th scope="rowgroup" className="compare__name">
                   {lineups[side].name}
                 </th>
+                <td colSpan={a!.games.length + 1}>
+                  <span className="visually-hidden">Options in each game</span>
+                </td>
               </tr>
               {runways
                 .filter((one) => one.side === side)
@@ -113,7 +125,7 @@ function Compare({ plan, lineups, planner, onDrop, onClose }: CompareProps & { o
                     <tr key={starter.role}>
                       <th scope="row">
                         <strong>{ROLE_NAMES[starter.role]}</strong> {starter.player ?? 'Open spot'}
-                        <small>{starter.lights.length === 0 ? ' no list yet' : ` from ${plural(starter.windowGames, 'game')}`}</small>
+                        <small> {sourceCopy(starter)}</small>
                       </th>
                       {games.map((cell, game) => (
                         <td key={game}>
@@ -129,7 +141,7 @@ function Compare({ plan, lineups, planner, onDrop, onClose }: CompareProps & { o
             </tbody>
           ))}
         </table>
-      </div>
+      </Sideways>
       <div className="confirm__actions">
         <button type="button" className="button button--main" onClick={() => dialog.current!.close()}>
           Close

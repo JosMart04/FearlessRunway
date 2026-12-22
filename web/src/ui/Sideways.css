@@ -1,0 +1,49 @@
+.sideways {
+  position: relative;
+}
+
+.sideways__box {
+  overflow-x: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sideways__box {
+    scroll-behavior: smooth;
+  }
+}
+
+.sideways__hint {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 600 16px/1.2 var(--sign);
+  text-align: right;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* The last column in view fades out instead of being cut. */
+.sideways--more::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: 36px;
+  right: 0;
+  bottom: 0;
+  width: 34px;
+  background: linear-gradient(to right, transparent, var(--behind, var(--surface)));
+  pointer-events: none;
+}
+
+@media print {
+  .sideways__hint,
+  .sideways--more::after {
+    display: none;
+  }
+}

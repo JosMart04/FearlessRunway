@@ -63,8 +63,30 @@ describe('the plan on the sheet', () => {
     expect(alerts).toContainEqual({
       side: 'us',
       who: 'Mid Ternby',
-      text: 'Low in Games 3 and 5, with 4 and 3 left; critical in Game 4, with 2 left.',
+      text: 'Low in Game 3 with 4 left, and in Game 5 with 3 left. Critical in Game 4 with 2 left.',
     })
+  })
+
+  it('says games in a row with the same number once', () => {
+    // Frog and nobody else: a list of four that loses one in Game 1.
+    const notes = ['Gnar', 'Ornn', 'Jax', 'Renekton'].map((name) => ({
+      championId: idOf(name),
+      change: 'added' as const,
+      marked: false,
+    }))
+    const listed = { ...start, crew: { seats: {}, notes: { 'example-quillon:top': notes } } }
+    const alertOf = (one: Plan) => sheet(one).alerts.find(({ who }) => who === 'Top Quillon')!.text
+    expect(alertOf(listed)).toBe('Low in Games 1 to 5 with 4 left.')
+    const first = put(start.series, 0, 6, 'Gnar', 'top')
+    expect(alertOf({ ...listed, series: first })).toBe('Low in Game 1 with 4 left, and in Games 2 to 5 with 3 left.')
+    const second = put(first, 3, 7, 'Ornn', 'top')
+    expect(alertOf({ ...listed, series: second })).toBe(
+      'Low in Game 1 with 4 left, and in Games 2 to 4 with 3 left. Critical in Game 5 with 2 left.',
+    )
+    const third = put(second, 1, 7, 'Jax', 'top')
+    expect(alertOf({ ...listed, series: third })).toBe(
+      'Low in Game 1 with 4 left, and in Game 2 with 3 left. Critical in Games 3 and 4 with 2 left, and in Game 5 with 1 left.',
+    )
   })
 
   it('says when a pick no longer holds', () => {

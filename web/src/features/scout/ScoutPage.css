@@ -22,4 +22,12 @@
   .scout {
     padding: 0 16px;
   }
+
+  .scout .bar__tools {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .scout .bar__tools .button:last-child {
+    grid-column: auto;
+  }
 }

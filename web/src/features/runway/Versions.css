@@ -57,9 +57,19 @@
 }
 
 .compare__scroll {
-  max-height: 58vh;
-  margin-top: 12px;
+  max-height: 54vh;
   overflow: auto;
+}
+
+.compare__uneven {
+  padding: 6px 12px;
+  border-left: 3px solid var(--low);
+  background: var(--night);
+  color: var(--text);
+}
+
+.compare .sideways {
+  margin-top: 10px;
 }
 
 .compare table {
@@ -88,14 +98,14 @@
   font-size: 15px;
 }
 
-.compare__team th[colspan] {
+.compare__team .compare__name {
   padding-top: 12px;
   color: var(--us);
   font-size: 20px;
   font-weight: 600;
 }
 
-.compare__team--them th[colspan] {
+.compare__team--them .compare__name {
   color: var(--them);
 }
 
@@ -147,6 +157,13 @@
   .compare th,
   .compare td {
     padding-right: 7px;
+  }
+
+  .compare tr > th:first-child {
+    position: sticky;
+    z-index: 1;
+    left: 0;
+    background: var(--surface);
   }
 
   .compare tbody th {

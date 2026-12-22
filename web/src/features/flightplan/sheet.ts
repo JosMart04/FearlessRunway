@@ -98,16 +98,26 @@ export function poolCopy({ starter, record, edited, lights }: Runway, start: Run
   return `${plural(lights.length, 'comfort pick')}, ${only}${plural(windowGames, 'game')}`
 }
 
+/** "Game 4", "Games 4 and 5" or "Games 2 to 5". */
+const gamesCopy = (first: number, last: number) =>
+  first === last ? `Game ${first}` : `Games ${first} ${last === first + 1 ? 'and' : 'to'} ${last}`
+
+/** One sentence per level. Games in a row with the same number are said once. */
 function alertCopy(views: Runway[]): string | null {
-  const parts = (['low', 'critical'] as const).flatMap((level) => {
-    const games = views.flatMap((view, game) => (view.level === level ? [{ game: game + 1, left: view.options }] : []))
-    if (games.length === 0) return []
-    const which = `${games.length === 1 ? 'Game' : 'Games'} ${list.format(games.map(({ game }) => `${game}`))}`
-    const counts = games.map((one) => number(one.left))
-    const left = new Set(counts).size === 1 ? counts[0]! : list.format(counts)
-    return [`${level} in ${which}, with ${left} left`]
+  const sentences = (['low', 'critical'] as const).flatMap((level) => {
+    const stretches: { first: number; last: number; left: number }[] = []
+    views.forEach((view, index) => {
+      if (view.level !== level) return
+      const before = stretches.at(-1)
+      if (before?.last === index && before.left === view.options) before.last = index + 1
+      else stretches.push({ first: index + 1, last: index + 1, left: view.options })
+    })
+    const parts = stretches.map(({ first, last, left }) => `in ${gamesCopy(first, last)} with ${number(left)} left`)
+    if (parts.length === 0) return []
+    const said = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}`
+    return [`${level === 'low' ? 'Low' : 'Critical'} ${said}.`]
   })
-  return parts.length === 0 ? null : `${parts.join('; ')}.`
+  return sentences.length === 0 ? null : sentences.join(' ')
 }
 
 function tendencyOf(tendency: Tendency, team: TeamReport, scout: Scout, nameOf: NameOf): SheetTendency {
@@ -203,7 +213,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
           : [],
       )
       const text = [alertCopy(lane), ...broken].filter((one) => one !== null).join(' ')
-      return text === '' ? [] : [{ side, who, text: text[0]!.toUpperCase() + text.slice(1) }]
+      return text === '' ? [] : [{ side, who, text }]
     }),
   )
 

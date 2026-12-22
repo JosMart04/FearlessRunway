@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Dataset } from '../../data/load.ts'
 import type { Scout } from '../../data/scout.ts'
 import { ROLE_NAMES } from '../../ui/format.ts'
+import { Sideways } from '../../ui/Sideways.tsx'
 import { lineupsOf } from '../runway/plan.ts'
 import type { Session } from '../runway/useSession.ts'
 import { NOTES, toNotes } from '../session/saved.ts'
@@ -219,7 +220,7 @@ function TeamTable({ team: { side, name, rows, bans } }: { team: SheetTeam }) {
   const planned = bans.some((names) => names.length > 0)
   return (
     <section className={`sheet__team sheet__team--${side}`}>
-      <div className="sheet__scroll">
+      <Sideways className="sheet__scroll">
         <table>
           <thead>
             <tr>
@@ -268,7 +269,7 @@ function TeamTable({ team: { side, name, rows, bans } }: { team: SheetTeam }) {
             </tr>
           </tbody>
         </table>
-      </div>
+      </Sideways>
     </section>
   )
 }

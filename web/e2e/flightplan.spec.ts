@@ -120,6 +120,31 @@ test('two plans go their own way, are compared, saved, and named on the sheet', 
   await expect(button(app, 'Compare')).toBeVisible()
 })
 
+test('an emptier plan never passes for a better one', async ({ app }) => {
+  await button(app, 'Load example series').click()
+  await button(app, '+ Plan B').click()
+  await button(app, 'Compare').click()
+  const table = app.getByRole('dialog')
+  // Just copied: as many picks in both, and nothing to warn about.
+  await expect(table.getByRole('note')).toHaveCount(0)
+  await expect(table).toContainText(/Plan A has (\d+) picks and no bans, Plan B \1 picks and no bans\./)
+  await table.getByRole('button', { name: 'Close' }).click()
+
+  await button(app, 'Reset series').click()
+  await play(app, 'Orianna')
+  await button(app, 'Compare').click()
+  const note = table.getByRole('note')
+  await expect(note).toContainText(/^Plan B has \d+ picks fewer than Plan A\./)
+  await expect(note).toContainText('It keeps more options only because it is less complete.')
+  await expect(table).toContainText(/Plan A has \d+ picks and no bans, Plan B 1 pick and no bans\./)
+  // Right under the headline, before any number.
+  const [title, warning, numbers] = await Promise.all(
+    [table.getByRole('heading'), note, table.locator('table')].map((one) => one.boundingBox()),
+  )
+  expect(title!.y).toBeLessThan(warning!.y)
+  expect(warning!.y + warning!.height).toBeLessThanOrEqual(numbers!.y)
+})
+
 test('what the first version of the app had saved still opens', async ({ app }) => {
   await play(app, 'Orianna')
   await app.evaluate(() => {
@@ -142,6 +167,49 @@ test('nothing is wider than the page', async ({ app }) => {
   await button(app, 'Close').click()
   await openSheet(app)
   expect(await wide()).toBe(0)
+})
+
+test.describe('at 390 px', () => {
+  test.skip(({ isMobile }) => !isMobile)
+
+  const place = (page: Page, table: string) =>
+    page.locator(table).first().evaluate((box) => ({
+      moved: Math.round(box.scrollLeft),
+      end: box.scrollWidth - box.clientWidth,
+      first: Math.round(box.querySelector('tbody th')!.getBoundingClientRect().left - box.getBoundingClientRect().left),
+    }))
+
+  test('Undo and Redo share one row, half each', async ({ app }) => {
+    await openSheet(app)
+    const [undo, redo] = await Promise.all(['Undo', 'Redo'].map((name) => button(app, name).first().boundingBox()))
+    expect(undo!.y).toBe(redo!.y)
+    expect(undo!.width).toBeCloseTo(redo!.width, 0)
+  })
+
+  for (const [name, table] of [
+    ['the sheet', '.sheet .sideways__box'],
+    ['the comparison', '.compare .sideways__box'],
+  ] as const) {
+    test(`${name} says that there are more columns, and gets to the last one`, async ({ app }) => {
+      if (name === 'the sheet') await openSheet(app)
+      else {
+        await button(app, 'Load example series').click()
+        await button(app, '+ Plan B').click()
+        await button(app, 'Reset series').click()
+        await button(app, 'Compare').click()
+      }
+      const more = button(app, 'More columns to the right →').first()
+      await expect(more).toBeVisible()
+      expect((await place(app, table)).moved).toBe(0)
+      await more.click()
+      await expect.poll(async () => { const { moved, end } = await place(app, table); return end - moved }).toBeLessThanOrEqual(1)
+      // Whose row it is stays in view, and there is a way back.
+      expect((await place(app, table)).first).toBe(0)
+      await button(app, '← Back to the first columns').first().click()
+      await expect.poll(async () => (await place(app, table)).moved).toBe(0)
+      await expect(more).toBeVisible()
+    })
+  }
 })
 
 test.describe('on paper', () => {

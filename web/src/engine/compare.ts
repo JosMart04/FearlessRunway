@@ -1,5 +1,7 @@
+import { countPlaced } from './editing.ts'
 import type { Level, Runway } from './runway.ts'
-import { SIDES, type Side, type Starter } from './types.ts'
+import type { Series } from './series.ts'
+import { SIDES, type ActionKind, type Side, type Starter } from './types.ts'
 
 type Views = readonly Record<Side, Runway[]>[]
 
@@ -54,4 +56,28 @@ export function comparePlans(a: Views, b: Views): Comparison {
     total: cells.length,
     alerts: { a: count('a'), b: count('b') },
   }
+}
+
+export interface Completeness {
+  placed: Record<'a' | 'b', Record<ActionKind, number>>
+  /**
+   * What keeps the numbers of both plans from being compared, or null when nothing does. A pick takes
+   * options from every later game and a ban from its own, so the emptier plan always seems better.
+   */
+  uneven:
+    | { by: ActionKind; fewer: 'a' | 'b' }
+    /** As many picks and bans in all, in other games. */
+    | { by: 'games' }
+    | null
+}
+
+export function completenessOf(a: Series, b: Series): Completeness {
+  const placed = { a: countPlaced(a.games), b: countPlaced(b.games) }
+  const by = (['pick', 'ban'] as const).find((kind) => placed.a[kind] !== placed.b[kind])
+  if (by) return { placed, uneven: { by, fewer: placed.a[by] < placed.b[by] ? 'a' : 'b' } }
+  const elsewhere = a.games.some((game, index) => {
+    const [one, other] = [countPlaced([game]), countPlaced([b.games[index]!])]
+    return one.pick !== other.pick || one.ban !== other.ban
+  })
+  return { placed, uneven: elsewhere ? { by: 'games' } : null }
 }

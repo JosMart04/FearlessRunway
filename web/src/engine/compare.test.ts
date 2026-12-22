@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { placedCopy, sourceCopy, unevenCopy } from '../features/runway/compare-copy.ts'
-import { comparePlans, completenessOf } from './compare.ts'
+import { brokenCopy, placedCopy, sourceCopy, unevenCopy } from '../features/runway/compare-copy.ts'
+import { brokenOf, comparePlans, completenessOf } from './compare.ts'
 import { lineups, play, starter } from './fixtures.ts'
 import { teamRunways } from './runway.ts'
 import type { Series } from './series.ts'
@@ -78,6 +78,38 @@ describe('how complete both plans are', () => {
     ])
     expect(completenessOf(full, other).uneven).toBeNull()
     expect(unevenCopy(completenessOf(full, other))).toBeNull()
+  })
+})
+
+describe('picks and bans that no longer hold', () => {
+  // Written from the last game to the first one, as a coach who goes back to change an earlier game.
+  const whole = play([[1, 'us', 'pick', 'A', 'mid'], [2, 'them', 'ban', 'Q']])
+  const late = play([
+    [3, 'us', 'pick', 'A', 'mid'],
+    [2, 'them', 'ban', 'A'],
+    [1, 'us', 'pick', 'A', 'mid'],
+  ])
+
+  it('are named with their plan, their game and the game where they were played', () => {
+    const broken = brokenOf(whole, late)
+    expect(broken).toEqual([
+      { plan: 'b', kind: 'ban', game: 1, championId: 'A', playedIn: 0 },
+      { plan: 'b', kind: 'pick', game: 2, championId: 'A', playedIn: 0 },
+    ])
+    expect(broken.map((one) => brokenCopy(one, (id) => `Champion ${id}`))).toEqual([
+      'Plan B, Game 2: the ban of Champion A no longer holds. Played in Game 1.',
+      'Plan B, Game 3: the pick of Champion A no longer holds. Played in Game 1.',
+    ])
+  })
+
+  it('are told apart when both plans have them, and never as a reason to choose one', () => {
+    expect(brokenOf(late, late).map(({ plan }) => plan)).toEqual(['a', 'a', 'b', 'b'])
+    const said = brokenOf(late, late).map((one) => brokenCopy(one, (id) => id)).join(' ')
+    expect(said).not.toMatch(/better|worse|best|should/i)
+  })
+
+  it('are none in two plans that can be played', () => {
+    expect(brokenOf(whole, whole)).toEqual([])
   })
 })
 

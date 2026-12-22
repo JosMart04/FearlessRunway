@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Planner } from '../../data/planner.ts'
-import { comparePlans, completenessOf, type ComparedCell } from '../../engine/compare.ts'
+import { brokenOf, comparePlans, completenessOf, type ComparedCell } from '../../engine/compare.ts'
 import type { Lineups } from '../../engine/types.ts'
 import { Sideways } from '../../ui/Sideways.tsx'
-import { placedCopy, sourceCopy, unevenCopy } from './compare-copy.ts'
+import { brokenCopy, placedCopy, sourceCopy, unevenCopy } from './compare-copy.ts'
 import { LEVEL_NAMES, number, plural, ROLE_NAMES } from './copy.ts'
 import { versionOf, versionsOf, type Plan, type Version } from './plan.ts'
 import { allRunways } from './wave.ts'
@@ -64,7 +64,10 @@ function Compare({ plan, lineups, planner, onDrop, onClose }: CompareProps & { o
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const element = dialog.current!
-    if (!element.open) element.showModal()
+    if (element.open) return
+    element.showModal()
+    // The browser goes down to the first button, and what is said before the numbers would be out of view.
+    element.scrollTop = 0
   }, [])
   const { a, b } = versionsOf(plan)
   const { runways, different, total, alerts } = useMemo(
@@ -73,6 +76,9 @@ function Compare({ plan, lineups, planner, onDrop, onClose }: CompareProps & { o
   )
   const completeness = useMemo(() => completenessOf(a!, b!), [a, b])
   const uneven = unevenCopy(completeness)
+  const broken = useMemo(() => brokenOf(a!, b!), [a, b])
+  const championName = (id: string) =>
+    planner.champions.find((champion) => champion.id === id)?.name ?? 'an unknown champion'
   const open = versionOf(plan)
   return (
     <dialog ref={dialog} className="confirm compare" aria-labelledby="compare-title" onClose={onClose}>
@@ -85,6 +91,16 @@ function Compare({ plan, lineups, planner, onDrop, onClose }: CompareProps & { o
         <p className="compare__uneven" role="note">
           <strong>{uneven.title}</strong> {uneven.detail}
         </p>
+      )}
+      {broken.length > 0 && (
+        <div className="compare__broken" role="note">
+          <strong>Not everything that is planned can be played.</strong>
+          <ul>
+            {broken.map((one) => (
+              <li key={`${one.plan}${one.game}${one.championId}`}>{brokenCopy(one, championName)}</li>
+            ))}
+          </ul>
+        </div>
       )}
       <p>
         <strong>{placedCopy(completeness)}</strong> The numbers are the comfort picks each role can choose from, game by game. Alerts: Plan A, {alertsCopy(alerts.a)}; Plan B,{' '}

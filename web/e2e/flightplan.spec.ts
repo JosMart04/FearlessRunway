@@ -146,6 +146,25 @@ test('a ban that is no longer possible is marked on the sheet, on paper and in t
   await expect(ban).toHaveText('✕ Vi (already played)')
 })
 
+test('the comparison names what no longer holds, with its plan, game and champion', async ({ app }) => {
+  await button(app, '+ Plan B').click()
+  await breakBan(app)
+  await button(app, 'Compare').click()
+  const table = app.getByRole('dialog')
+  const broken = table.locator('.compare__broken')
+  await expect(broken.getByRole('listitem')).toHaveText([
+    'Plan B, Game 2: the ban of Vi no longer holds. Played in Game 1.',
+  ])
+  await expect(broken).not.toContainText(/better|worse|Plan A/)
+  // It opens at its title, also where the warnings make it longer than the screen.
+  await expect(table.getByRole('heading')).toBeInViewport({ ratio: 1 })
+  await expect(broken).toBeInViewport()
+  await expect(table).toContainText('do not say which plan is better')
+  // Before any number, like the other warning.
+  const [warning, numbers] = await Promise.all([broken, table.locator('table')].map((one) => one.boundingBox()))
+  expect(warning!.y + warning!.height).toBeLessThanOrEqual(numbers!.y)
+})
+
 test('an emptier plan never passes for a better one', async ({ app }) => {
   await button(app, 'Load example series').click()
   await button(app, '+ Plan B').click()

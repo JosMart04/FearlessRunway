@@ -72,11 +72,11 @@ for (const [name, viewport] of Object.entries(SIZES)) {
     }
     await context.close()
   }
-  const median = times.sort((a, b) => a - b)[Math.floor(LOADS / 2)]
+  const median = times.toSorted((a, b) => a - b)[Math.floor(LOADS / 2)]
   check(median < 2000, `${name}: first lights after ${Math.round(median)} ms`)
   check(bytes < 1_000_000, `${name}: ${bytes} bytes to start`)
   console.log(
-    `${name}: first lights in ${Math.round(median)} ms (median of ${LOADS}, slowest ${Math.round(times.at(-1))}), ${Math.round(bytes / 1000)} KB to start`,
+    `${name}: first lights in ${Math.round(median)} ms (median of ${times.map(Math.round).join(', ')}), ${Math.round(bytes / 1000)} KB to start`,
   )
 }
 await browser.close()

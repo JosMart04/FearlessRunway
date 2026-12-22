@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -10,7 +11,7 @@ import pytest
 
 from ingest.comfort import MINIMUM_GAMES
 from ingest.database import SCHEMA, load_lineups
-from ingest.export import CURVE_RANGES, ROLES, export
+from ingest.export import CURVE_RANGES, NO_GAMES, ROLES, every_champion, export
 from ingest.players import DUO_GAMES
 from ingest.reference import curve
 
@@ -180,6 +181,31 @@ def test_players_have_their_pool_with_wins_day_and_league(files):
     assert files["players.json"]["teams"] == ["Alpha"]
 
 
+def test_a_team_of_2027_has_its_short_name_joined_by_id(con, tmp_path):
+    con.execute("UPDATE teams SET name = 'Alpha Sponsor' WHERE team_id = '1'")
+    assert load(export(con, tmp_path / "web", DATE))["players.json"]["teams"] == ["Alpha"]
+    # Another ID is another team, whatever its name looks like.
+    con.execute("UPDATE lineups_2027 SET team_id = '2'")
+    assert load(export(con, tmp_path / "other", DATE))["players.json"]["teams"] == ["Alpha Sponsor"]
+
+
+def test_champions_without_games_are_there_with_an_id_of_our_own(files):
+    champions = files["planner.json"]["champions"]
+    own = [champion for champion in champions if champion["id"].startswith(NO_GAMES)]
+    assert {"id": "no-games:kayle", "name": "Kayle"} in own
+    assert {"id": "no-games:nunuwillump", "name": "Nunu & Willump"} in own
+    assert champions == sorted(champions, key=lambda champion: champion["name"])
+    assert len({champion["id"] for champion in champions}) == len(champions)
+
+
+def test_a_champion_that_appears_in_the_data_is_not_there_twice():
+    names = ["Kai'Sa", "Kayle", "Teemo"]
+    before = every_champion([("uuid-1", "Kai'Sa")], names)
+    assert [champion["id"] for champion in before] == ["uuid-1", "no-games:kayle", "no-games:teemo"]
+    after = every_champion([("uuid-1", "KaiSa"), ("uuid-2", " kayle ")], names)
+    assert sorted(champion["id"] for champion in after) == ["no-games:teemo", "uuid-1", "uuid-2"]
+
+
 def test_a_game_without_a_valid_result_is_played_but_not_won_or_lost(con, tmp_path):
     con.execute("UPDATE games SET session_valid = false WHERE game_id = 'g7'")
     con.execute("UPDATE games SET winner_team_id = '2' WHERE game_id = 'g6'")
@@ -277,6 +303,17 @@ def test_real_export(database, tmp_path):
         for one in person["champions"]:
             found = [e.get(person["id"], {}).get(one["championId"], []) for e in games_of]
             assert sum(len(games) for games in found) == one["games"]
+    assert not {"Cloud9 Kia", "Team Liquid Alienware"} & set(files["players.json"]["teams"])
+    assert {team["name"] for team in planner["teams"]} - {"OpTic Gaming"} <= set(
+        files["players.json"]["teams"]
+    )
+    uuid = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+    own = [c for c in planner["champions"] if c["id"].startswith(NO_GAMES)]
+    recorded = [c for c in planner["champions"] if uuid.fullmatch(c["id"])]
+    assert (len(recorded), len(own)) == (155, 18)
+    assert len(planner["champions"]) == 173
+    assert {"Kayle", "Illaoi", "Teemo"} <= {c["name"] for c in own}
+
     duos = {
         frozenset(files["players.json"]["players"][i]["name"] for i in duo["players"]): duo
         for duo in files["players.json"]["duos"]

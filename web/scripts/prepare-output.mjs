@@ -82,6 +82,8 @@ export function inspect(output, { published, teams, secrets }) {
     problems.push(...fieldProblems(planner, published.planner, 'planner').map((text) => `planner.json: ${text}`))
     const names = planner.teams?.map((team) => team.name).join()
     if (names !== teams.join()) problems.push('planner.json: not the teams of lineups-2027.json')
+    const champions = (planner.champions ?? []).map(({ name }) => name.toLowerCase().replace(/[^a-z]/g, ''))
+    if (new Set(champions).size !== champions.length) problems.push('planner.json: a champion is there twice')
   }
   for (const name of ['evidence.json', 'players-evidence.json']) {
     const evidence = data(name)

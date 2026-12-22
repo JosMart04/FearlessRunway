@@ -2,6 +2,7 @@
  * Invented data for a clone without the match files. The champions exist; the teams, players,
  * events and every number are made up. It covers each kind of runway the app can show.
  */
+import { NO_GAMES } from '../engine/champions.ts'
 import type { CurveRange } from '../engine/curve.ts'
 import { ROLES, type RecordLight, type Role, type Starter, type Team } from '../engine/types.ts'
 import type { Evidence, PlayedGame, Planner } from './planner.ts'
@@ -44,6 +45,9 @@ const OTHERS = [
   'Akali', 'Bard', 'Camille', 'Cassiopeia', 'Draven', 'Fiora', 'Gragas', 'Gwen', 'Jayce', 'Kindred',
   'LeBlanc', 'Malphite', 'Milio', 'Neeko', 'Nidalee', 'Pantheon', 'Ryze', 'Senna', 'Tristana', 'Zyra',
 ]
+
+/** Champions without a single game, even here: their ID is of our own. */
+const UNPLAYED = ['Illaoi', 'Kayle', 'Teemo']
 
 const CURVE: CurveRange[] = [
   ...[0, 20, 40, 50, 60, 70, 75].map((comfort, lights) => ({
@@ -115,7 +119,10 @@ export const examplePlanner: Planner = {
   comfortGames: 2,
   minimumGames: 15,
   leagues: ['Example League 2029'],
-  champions: [...names].toSorted().map((name) => ({ id: idOf(name), name })),
+  champions: [
+    ...[...names].map((name) => ({ id: idOf(name), name })),
+    ...UNPLAYED.map((name) => ({ id: `${NO_GAMES}${name.toLowerCase()}`, name })),
+  ].toSorted((a, b) => (a.name < b.name ? -1 : 1)),
   curve: CURVE,
   baselines: {
     top: { players: 10, medianLights: 7 },

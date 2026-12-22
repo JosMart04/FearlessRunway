@@ -31,13 +31,22 @@ def build_players(con: duckdb.DuckDBPyConnection, date: datetime) -> dict:
         JOIN series USING (series_id)
         """
     )
+    # The data has the name with its sponsor. A team of 2027 has one name in the whole app.
+    con.execute(
+        """
+        CREATE OR REPLACE TEMP VIEW short_names AS
+        SELECT team_id, coalesce(any_value(l.team), trim(any_value(t.name))) AS name
+        FROM teams AS t LEFT JOIN lineups_2027 AS l USING (team_id)
+        GROUP BY team_id
+        """
+    )
     window = {"first": date - WINDOW, "date": date}
     inside = "started_at >= $first AND started_at < $date"
     people = con.execute(
         f"""
-        SELECT player_id, trim(p.name), p.role, arg_max(trim(t.name), started_at),
+        SELECT player_id, trim(p.name), p.role, arg_max(t.name, started_at),
             count(*), count(*) FILTER ({inside}), max(day)
-        FROM appearances JOIN players AS p USING (player_id) JOIN teams AS t USING (team_id)
+        FROM appearances JOIN players AS p USING (player_id) JOIN short_names AS t USING (team_id)
         WHERE started_at < $date
         GROUP BY player_id, p.name, p.role
         ORDER BY lower(trim(p.name)), player_id
@@ -96,8 +105,8 @@ def _duos(con: duckdb.DuckDBPyConnection, date: datetime, position: dict[str, in
     together = defaultdict(list)
     for team, day, won, players in con.execute(
         """
-        SELECT trim(t.name), any_value(day), any_value(won), list(player_id ORDER BY player_id)
-        FROM appearances JOIN teams AS t USING (team_id)
+        SELECT t.name, any_value(day), any_value(won), list(player_id ORDER BY player_id)
+        FROM appearances JOIN short_names AS t USING (team_id)
         WHERE started_at < ?
         GROUP BY game_id, team_id, t.name
         ORDER BY any_value(started_at), game_id

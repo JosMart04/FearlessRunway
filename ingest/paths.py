@@ -12,6 +12,8 @@ PARITY = ROOT / "derived" / "parity" / "lcs-2026.json"
 SCOUT_TABLE = ROOT / "derived" / "scout" / "tendencies.md"
 """Every pattern checked, for review. Never copied to the web app."""
 LINEUPS = ROOT / "config" / "lineups-2027.json"
+CHAMPIONS = ROOT / "config" / "champions.json"
+"""Names of every champion of the game, also those without games in the data."""
 
 DATASET_NAME = "stl-hackathon-2026-grid-starter"
 REQUIRED = ("lol/series.csv", "meta/games.csv")

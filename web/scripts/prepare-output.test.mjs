@@ -93,6 +93,12 @@ it('stops with a player who carries anything else, or a result that does not add
   expect(problems()).toContain('players-evidence.json: a row is not [day, event, game]')
 })
 
+it('stops when a champion of the data is also there without games', () => {
+  const twice = { id: 'no-games:azir', name: 'Azir' }
+  write(PLANNER, { ...examplePlanner, champions: [...examplePlanner.champions, twice] })
+  expect(problems()).toEqual(['planner.json: a champion is there twice'])
+})
+
 it('stops without the match data', () => {
   rmSync(join(output, PLANNER))
   expect(problems()).toEqual([`${PLANNER}: missing`])

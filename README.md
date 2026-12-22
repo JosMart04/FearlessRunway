@@ -11,7 +11,8 @@ and the lights go out as champions are played or banned.
 
 Built for *Sky's The Limit 2026*, the Cloud9 x JetBrains hackathon, Category 2 (League of Legends).
 
-> **Status:** in development. The data pipeline and the series planner work; more screens follow.
+> **Status:** in development. The data pipeline, the series planner (Runway) and the opponent report
+> (Scout) work; more screens follow. The live demo may be a phase behind this repository.
 
 ## Run it
 
@@ -70,12 +71,17 @@ then also compares the series rules in TypeScript with the same count made in Py
 1. `ingest/` streams the compressed match files, without unpacking them to disk.
 2. It rebuilds drafts, player roles, early objectives and Control Ward placements.
 3. The result goes to a local DuckDB file that git ignores.
-4. A small export with the champion pools goes to the web app: totals per player and champion, and
-   the date, event and game number behind each one. No raw events, timings or coordinates.
+4. A small export goes to the web app: champion pools, what each team repeats with the date, opponent,
+   game and result behind every number, and Control Wards counted in 100 coarse squares. No raw events
+   and no coordinates. The only timings are the average minute of three early objectives, rounded to
+   half a minute, and three wide stretches of the game for the wards.
 5. `web/src/engine` holds the rules of the series as plain TypeScript, and the screen draws them.
 6. The live demo is built on the developer's computer, where the match data is, and uploaded as static
    files. The host is not connected to this repository. A check lists every file and field first, and
    stops on anything outside `config/published-fields.json`.
+
+How Scout decides what counts as a tendency, how much of it can be luck, and its limits are in
+[docs/methodology.md](docs/methodology.md).
 
 A **comfort pick** is a champion the player used in at least 2 professional games during the
 365 days before the series. Only games played before that series count.

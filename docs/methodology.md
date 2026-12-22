@@ -80,6 +80,20 @@ The evidence says in how many series and against how many opponents a pattern ha
 those games were against the team chosen as "Us". It is a description of the list, not another test.
 Teams are matched by their ID in the data, because names change with sponsors.
 
+When **two of every three times or more** were against the same opponent, the line itself says so. FlyQuest
+banned Ziggs 13 times, and all 13 were against Cloud9: that is about Cloud9 more than about FlyQuest. The
+size was fixed on December 22, 2026, with that case in view. It is the same for every team, and it changes
+no label.
+
+## Warnings next to the answer
+
+Two warnings go right under the main sentence, for any team that meets them:
+
+- **Nobody is left:** none of the 2027 starters played the last 2026 game of that team. Its habits then
+  describe other players.
+- **No more than luck:** the number of Strong tendencies is not larger than what luck alone would give. It
+  compares the same whole numbers that the screen shows, such as 1 and "about 1".
+
 ## Games 3, 4 and 5
 
 - **Games 3, 4 and 5 are counted together.** Few series get to Game 4: LYON played six of them, and one
@@ -94,6 +108,46 @@ Teams are matched by their ID in the data, because names change with sponsors.
   that could be found. The screen shows the league next to it and marks no difference with it, because
   games of one series depend on each other and the gaps are small for the games there are.
 
+## Lights they may ban
+
+These are comfort picks of our 2027 starters that the opponent banned more than the league in 2026. They
+meet the first three conditions of a tendency: 20 games where the ban was possible, 10 times, and 8 points
+over the league. Both halves are not required, because a ban that started late is worth knowing. The line
+says when the halves were very different, with the same size as above.
+
+They are bans of the past. The data does not say why they were made: many came before the player who is
+now comfortable on that champion joined the team.
+
+## Where can we squeeze them?
+
+- For one game of the series on the screen, each rival runway shows the champions that would leave it with
+  one comfort pick fewer. It uses the same count as Runway, with every pick and ban already placed.
+- Runways go from the shortest to the longest. Inside each one, champions go from the ones that take the
+  fewest options from us to the ones that take the most. A champion that takes more than one from them is
+  marked.
+- The percentage is the curve of Runway: how often pros picked a comfort champion with that many left, and
+  how many picks are behind it. It describes past picks. It is not a chance of winning, and the order is not
+  advice.
+- Runways without enough games are listed apart. When one of ours has none, its cost is unknown, not zero,
+  and the screen says so.
+
+## Vision map
+
+- **What it counts:** Control Wards only. The data has the position of the player who placed the ward, not
+  that of the ward, so the map uses 100 squares of 1,500 units, about a tenth of the map on each side, and
+  three stretches: minutes 0 to 10, 10 to 20, and 20 on.
+- **Both sides together:** red side is mirrored across the river, so every team starts at the bottom left,
+  and the top lane, the dragon and Baron stay where they are. The first plan was to turn the map around.
+  That would have moved the top lane to the bottom and the dragon to Baron.
+- **Left out:** about 5% of the wards were recorded with the player at the own base, which cannot be where
+  the ward went. The screen says how many.
+- **Teams** are compared with the LCS 2026 games they did not play. **Players** use their last 365 days on any
+  team, next to the other players of the same usual role.
+- **Difference with the league:** a square is marked only when 10 wards or more were placed there, or would
+  be at the rate of the league, and when the gap in wards per game is larger than 2.576 standard errors, a
+  99% interval. The error comes from how much the count changes from game to game. With a hundred squares,
+  the usual 95% would mark some by luck.
+
 ## Players and team
 
 - **Who remains** are the 2027 starters who played the last 2026 game of that team.
@@ -104,7 +158,8 @@ Teams are matched by their ID in the data, because names change with sponsors.
 ## First objectives
 
 The rates follow the rule above. The minute is the average moment when the team took the objective first,
-rounded to half a minute, and only with 20 games or more. It is the only timing that is published.
+rounded to half a minute, and only with 20 games or more. It is the only timing that is published, next to
+the three wide stretches of the vision map.
 
 ## How much of this can be luck
 

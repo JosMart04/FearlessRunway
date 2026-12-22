@@ -6,7 +6,7 @@ includes what went wrong.
 
 A second Claude Code session, limited to reading, advises the developer. It reviews plans, diffs
 and screenshots, tries the running app and drafts review messages. The developer decides what to
-send. In this log, "the agent" is the session that writes the code.
+send. In this log, "the agent" is the session that writes the code, and "the advisor" is this second one.
 
 In the screenshots, black boxes cover the developer's Windows user name.
 
@@ -201,9 +201,10 @@ opens in Runway ready to confirm, with what it would cost.
   after seeing that it decides five labels.
 - The screen had to say how many patterns would pass by luck alone, and only a strong one may be the
   answer.
-- After seeing the data and the design, the developer asked for what a coach would miss: when a habit
-  changed during the season, when it was against a single opponent (FlyQuest banned Ziggs 13 times, all
-  against Cloud9), and a warning next to the answer when nobody from that team is left.
+- With the data and the design in view, the review found what a coach would miss: when a habit changed
+  during the season, when it was against a single opponent (FlyQuest banned Ziggs 13 times, all against
+  Cloud9), and a warning next to the answer when nobody from that team is left. The developer asked for
+  the three.
 
 **A query by the developer** confirms that Team Liquid took the first Rift Herald in 42 of 56 games (75%):
 
@@ -242,12 +243,14 @@ the coach says, and the percentage only ever describes the record. The slowest a
   measured it while planning and found it biased: the team that won the previous game was on blue 120 of 137
   times. The developer approved Game 1 as a third count, had that number put on the screen next to the total,
   and asked for it without a reason, because the data has none.
-- With one champion removed from Loki, the number went down and the percentage did not. The developer saw that it
-  would look like a mistake, and the text now says "On record, before your change".
-- With 6 champions for Frog and 7 for Loki, the headline still called Mid the shortest runway. The developer
-  caught the contradiction in the screenshots. It now says "on record" and names the smaller number.
-- The developer missed Kayle, Illaoi and Teemo, who have no games in the data. All 18 like them can now be
-  added, checked against Riot's own list.
+- With one champion removed from Loki, the number went down and the percentage did not. The advisor found, while
+  reviewing, that it would look like a mistake. The developer decided to ask for the change, and the text now
+  says "On record, before your change".
+- With 6 champions for Frog and 7 for Loki, the headline still called Mid the shortest runway. The advisor found
+  the contradiction, and the developer decided to ask for the change. It now says "on record" and names the
+  smaller number.
+- The advisor found that champions such as Kayle, Illaoi and Teemo were missing, because they have no games in the
+  data. The developer decided to ask for them. All 18 like them can now be added, checked against Riot's own list.
 
 **What went wrong:**
 

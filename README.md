@@ -12,7 +12,7 @@ and the lights go out as champions are played or banned.
 Built for *Sky's The Limit 2026*, the Cloud9 x JetBrains hackathon, Category 2 (League of Legends).
 
 > **Status:** in development. The data pipeline, the series planner (Runway) and the opponent report
-> (Scout) work; more screens follow. The live demo may be a phase behind this repository.
+> (Scout) work, also in the live demo. More screens follow.
 
 ## Run it
 

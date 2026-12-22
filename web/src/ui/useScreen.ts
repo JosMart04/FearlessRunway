@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export const SCREENS = { runway: 'Runway', scout: 'Scout', crew: 'Crew' } as const
+export const SCREENS = { runway: 'Runway', scout: 'Scout', crew: 'Crew', replay: 'Replay' } as const
 export type Screen = keyof typeof SCREENS
 
 const read = (): Screen => {

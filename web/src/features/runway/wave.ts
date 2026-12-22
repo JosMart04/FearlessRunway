@@ -1,8 +1,16 @@
-import type { Runway } from '../../engine/runway.ts'
-import type { Role, Side } from '../../engine/types.ts'
+import { teamRunways, type Runway } from '../../engine/runway.ts'
+import type { Series } from '../../engine/series.ts'
+import type { Lineups, Role, Side } from '../../engine/types.ts'
 import type { Plan } from './plan.ts'
 
 export type GameViews = Record<Side, Runway[]>
+
+/** Every runway of every game: views[game][side][lane]. */
+export const allRunways = (series: Series, lineups: Lineups): GameViews[] =>
+  series.games.map((_, game) => ({
+    us: teamRunways(series, game, 'us', lineups),
+    them: teamRunways(series, game, 'them', lineups),
+  }))
 
 /** What the last action changed, kept while the lights go from one state to the other. */
 export interface Wave {

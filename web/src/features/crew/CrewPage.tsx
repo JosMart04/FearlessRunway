@@ -50,9 +50,7 @@ export function CrewPage({ dataset, session }: { dataset: Dataset; session: Sess
     <div className="scout">
       <TopBar
         screen="crew"
-        teams={teams}
-        selected={history.present.teams}
-        onTeam={onTeam}
+        matchup={{ teams, selected: history.present.teams, onTeam }}
         tools={
           <>
             {step('undo', 'Undo', 'Ctrl+Z', history.past.length === 0)}

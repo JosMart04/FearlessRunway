@@ -165,8 +165,9 @@ export interface HeadlineCopy {
   detail: string
 }
 
-const nameOf = (side: Side, role: Role, lineups: Lineups) =>
-  side === 'us' ? ROLE_NAMES[role] : `${lineups.them.name}'s ${ROLE_NAMES[role]}`
+/** Our own team goes without its name, except where neither of the two is ours. */
+const nameOf = (side: Side, role: Role, lineups: Lineups, both: boolean) =>
+  side === 'us' && !both ? ROLE_NAMES[role] : `${lineups[side].name}'s ${ROLE_NAMES[role]}`
 
 /** The end of "Mid is Cloud9's shortest runway", when not every number was compared. */
 export const BASIS: Record<Comparison['basis'], string> = {
@@ -193,6 +194,7 @@ export function headlineCopy(
   lineups: Lineups,
   planner: Planner,
   chance: (options: number) => Chance | null,
+  { nameBoth = false } = {},
 ): HeadlineCopy {
   if (result.kind === 'no-data') {
     return {
@@ -214,7 +216,7 @@ export function headlineCopy(
         .join(' '),
     }
   }
-  const name = nameOf(runway.side, role, lineups)
+  const name = nameOf(runway.side, role, lineups, nameBoth)
   const verb =
     result.kind === 'low'
       ? 'is running short'

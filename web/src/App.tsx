@@ -4,6 +4,8 @@ import { loadDataset, type Dataset } from './data/load.ts'
 import { CrewPage } from './features/crew/CrewPage.tsx'
 import { RunwayScreen } from './features/runway/RunwayScreen.tsx'
 import { useSession } from './features/runway/useSession.ts'
+import { FIRST_PLACE } from './features/replay/place.ts'
+import { ReplayPage } from './features/replay/ReplayPage.tsx'
 import { ScoutPage } from './features/scout/ScoutPage.tsx'
 import { openSaved, type Opened } from './features/session/store.ts'
 import { useReport } from './features/scout/useReport.ts'
@@ -76,6 +78,7 @@ export function App() {
 function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
   const session = useSession(dataset, opened)
   const report = useReport(dataset)
+  const [place, setPlace] = useState(FIRST_PLACE)
   const screen = useScreen()
 
   const shown = useRef(screen)
@@ -93,6 +96,8 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
       return <ScoutPage dataset={dataset} session={session} report={report} />
     case 'crew':
       return <CrewPage dataset={dataset} session={session} />
+    case 'replay':
+      return <ReplayPage {...{ dataset, place, setPlace }} />
     case 'runway':
       return <RunwayScreen dataset={dataset} session={session} />
   }

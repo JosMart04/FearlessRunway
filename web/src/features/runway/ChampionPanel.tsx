@@ -10,15 +10,13 @@ import {
   costCopy,
   costLines,
   curveCopy,
-  date,
   nobodyCopy,
-  plural,
   refusalCopy,
   ROLE_NAMES,
   type PainCopy,
 } from './copy.ts'
-import { Evidence } from './Evidence.tsx'
 import type { Focus } from './focus.ts'
+import { Holders, holdersIn } from './Holders.tsx'
 import './Panel.css'
 
 type ChampionFocus = Extract<Focus, { kind: 'champion' }>
@@ -66,14 +64,7 @@ export function ChampionPanel(props: Props) {
   const player = target.starter.player ?? ROLE_NAMES[role]
   const replaces = target.picked && target.picked !== championId ? championName(target.picked) : null
   const inDraft = state.kind === 'picked' || state.kind === 'banned'
-  const holders = SIDES.flatMap((team) =>
-    lineups[team].starters.flatMap((starter) =>
-      starter.lights
-        .filter((light) => light.championId === championId)
-        .map((light) => ({ team, starter, light })),
-    ),
-  )
-
+  const holders = holdersIn(lineups, championId)
   const takenOut = SIDES.flatMap((team) =>
     lineups[team].starters
       .filter((starter) => starter.removed?.some((light) => light.championId === championId))
@@ -88,34 +79,6 @@ export function ChampionPanel(props: Props) {
     { title: 'Options lost', lines: lost },
     { title: 'Options regained', lines: regained },
   ].filter(({ lines }) => lines.length > 0)
-  const holderList = holders.length > 0 && (
-    <div className="card__part">
-      <h3>Who is comfortable on it</h3>
-      <ul>
-        {holders.map(({ team, starter, light }) => (
-          <li key={`${team}${starter.role}`} className={`card__holder card__holder--${team}`}>
-            <strong>{starter.player ?? ROLE_NAMES[starter.role]}</strong>{' '}
-            {light.games === null || light.lastPlayed === null ? (
-              'added by you'
-            ) : (
-              <>
-                {plural(light.games, 'game')}, last on {date(light.lastPlayed)}
-              </>
-            )}
-            {light.marked && ', marked by you'}
-            {light.games !== null && (
-              <Evidence
-                key={championId}
-                load={loadGames}
-                playerId={starter.playerId!}
-                championId={championId}
-              />
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
   const takenOutList = takenOut.length > 0 && (
     <div className="card__part">
       <h3>Removed by you</h3>
@@ -252,7 +215,7 @@ export function ChampionPanel(props: Props) {
           )}
         </>
       )}
-      {holderList}
+      <Holders {...{ holders, championId, loadGames }} />
       {takenOutList}
       {inDraft && (
         <div className="card__actions">

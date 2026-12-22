@@ -5,17 +5,20 @@ import './TopBar.css'
 
 interface Props {
   screen: Screen
-  teams: { name: string }[]
-  /** Position of each team in the list. */
-  selected: Record<Side, number>
-  onTeam: (side: Side, index: number) => void
+  /** The teams of the plan. Left out where they do not apply. */
+  matchup?: {
+    teams: { name: string }[]
+    /** Position of each team in the list. */
+    selected: Record<Side, number>
+    onTeam: (side: Side, index: number) => void
+  }
   /** Next to the teams, and at the end. */
   children?: ReactNode
   tools?: ReactNode
 }
 
 /** The same on every screen: where we are and who plays. */
-export function TopBar({ screen, teams, selected, onTeam, children, tools }: Props) {
+export function TopBar({ screen, matchup, children, tools }: Props) {
   return (
     <header className="bar">
       <p className="bar__brand">FearlessRunway</p>
@@ -27,14 +30,14 @@ export function TopBar({ screen, teams, selected, onTeam, children, tools }: Pro
         ))}
       </nav>
       <div className="bar__matchup">
-        {SIDES.map((side) => (
+        {matchup && SIDES.map((side) => (
           <label key={side} className={`bar__team bar__team--${side}`}>
             <span>{side === 'us' ? 'Us' : 'Opponent'}</span>
             <select
-              value={selected[side]}
-              onChange={(event) => onTeam(side, Number(event.target.value))}
+              value={matchup.selected[side]}
+              onChange={(event) => matchup.onTeam(side, Number(event.target.value))}
             >
-              {teams.map((team, index) => (
+              {matchup.teams.map((team, index) => (
                 <option key={team.name} value={index}>
                   {team.name}
                 </option>

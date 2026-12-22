@@ -75,6 +75,21 @@
   border-bottom: 2px solid var(--them);
 }
 
+/* A laptop: four screens, both teams and every tool in one line. */
+@media (width >= 1200px) and (width < 1560px) {
+  .bar {
+    column-gap: 14px;
+  }
+
+  .bar__matchup {
+    column-gap: 10px;
+  }
+
+  .bar__screens {
+    gap: 0;
+  }
+}
+
 @media (width < 760px) {
   .bar__matchup {
     width: 100%;

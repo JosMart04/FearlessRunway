@@ -47,7 +47,7 @@ export function ScoutPage({ dataset, session, report: { state, load } }: Props) 
 
   return (
     <div className="scout">
-      <TopBar screen="scout" teams={planner.teams} selected={plan.teams} onTeam={onTeam} />
+      <TopBar screen="scout" matchup={{ teams: planner.teams, selected: plan.teams, onTeam }} />
       <div className="notices">
         {invented && (
           <p className="notice">

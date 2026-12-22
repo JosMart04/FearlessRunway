@@ -12,6 +12,7 @@ import {
   squeezeAnswerCopy,
   squeezeCostCopy,
   squeezeCurveCopy,
+  squeezeOthersCopy,
   squeezePoolCopy,
   starterList,
   type NameOf,
@@ -41,7 +42,8 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
     () => squeezeOf(series, lineups, game, planner.curve),
     [series, lineups, game, planner],
   )
-  const { runways, unknown, decided, costUnknown } = report
+  const { runways, lists, unknown, decided, costUnknown } = report
+  const others = squeezeOthersCopy(report)
   const { us, them } = lineups
   const notKnown = costUnknownCopy(costUnknown)
   const edited = us.starters.some((starter) => hasList(starter) || (starter.removed?.length ?? 0) > 0)
@@ -125,8 +127,9 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
         </div>
       </div>
       <p className="answer">{squeezeAnswerCopy(report, them.name, game)}</p>
+      {others !== '' && <p className="caution">{others}</p>}
       <p className="sample">
-        {runways.length > 0 && (
+        {runways.length + lists.length > 0 && (
           <>
             Each champion here takes one of {them.name}'s <Term id="comfort">comfort picks</Term> out of
             Game {game + 1}, from the ones that cost {us.name} least. The percentage is how often pros
@@ -136,10 +139,17 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
         It counts your series as it is now, and it is not advice.
       </p>
       {rows(runways.slice(0, OPEN))}
+      {lists.length > 0 && (
+        <>
+          <h3 className="squeeze__lists">From your list, not compared with the record</h3>
+          {rows(lists)}
+        </>
+      )}
       {longer.length > 0 && (
         <details className="roles">
           <summary>
-            {plural(longer.length, 'longer runway')}: {starterList(longer.map(({ runway }) => runway))}
+            {plural(longer.length, 'longer runway')}
+            {[...runways, ...lists].some(({ runway }) => runway.edited) && ' on record'}: {starterList(longer.map(({ runway }) => runway))}
           </summary>
           {rows(longer)}
         </details>
@@ -148,9 +158,9 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
         <p className="luck">
           {unknown.length > 0 && `Not enough games to measure for ${them.name}: ${starterList(unknown)}. `}
           {costUnknown.length > 0 &&
-            runways.length > 0 &&
+            runways.length + lists.length > 0 &&
             `What it would cost ${us.name} is not known for ${starterList(costUnknown)}: not enough games. `}
-          {runways.length > 0 &&
+          {runways.length + lists.length > 0 &&
             costUnknown.map(({ starter }) => (
               <button
                 key={starter.role}

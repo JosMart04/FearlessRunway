@@ -6,7 +6,7 @@ import { hasList, recordOf } from '../../engine/runway.ts'
 import type { Light, Role, Side, Starter } from '../../engine/types.ts'
 import { date, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
-import { changesCopy, nameOfStarter } from '../pool/copy.ts'
+import { changesCopy, gamesCopy, nameOfStarter } from '../pool/copy.ts'
 import { PoolActions } from '../pool/PoolActions.tsx'
 import { PoolSearch } from '../pool/PoolSearch.tsx'
 import { GameList } from '../runway/Evidence.tsx'
@@ -185,7 +185,7 @@ function PoolRow({ light, kind, name, champion, leagues, playerId, loadGames, on
         {light.marked && <span className="visually-hidden">, marked by you</span>}
       </strong>
       {games === null || lastPlayed === null ? (
-        <span className="record__yours">Added by you</span>
+        <span className="record__yours">{gamesCopy(light)}</span>
       ) : (
         <span className="record__stats">
           <span>

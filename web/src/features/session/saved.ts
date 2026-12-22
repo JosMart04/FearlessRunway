@@ -1,5 +1,6 @@
 import type { Player } from '../../data/players.ts'
 import type { Planner } from '../../data/planner.ts'
+import { championIds } from '../../engine/champions.ts'
 import { inTwoSpots, isRole, personOf, seatOf, UNCHANGED, type Crew, type Note } from '../../engine/crew.ts'
 import { TURNS, turnSide } from '../../engine/draft.ts'
 import {
@@ -99,16 +100,16 @@ export function read(text: string, known: Known): Work & { problems: Problem[] }
   if (!hasOnly(file, ['app', 'version', 'matchup', 'series', 'lineups', 'pools'])) return nothing('damaged')
 
   const problems: Problem[] = []
-  const champions = new Set(known.planner.champions.map((champion) => champion.id))
+  const championOf = championIds(known.planner.champions)
 
   const teams = readMatchup(file['matchup'], known.planner)
   if (!teams) problems.push('matchup')
   // The picks belong to those two teams: without them they say nothing.
-  const series = teams && readSeries(file['series'], champions)
+  const series = teams && readSeries(file['series'], championOf)
   if (teams && !series) problems.push('series')
   const seats = readSeats(file['lineups'], known)
   if (!seats) problems.push('lineups')
-  const notes = readNotes(file['pools'], known, champions)
+  const notes = readNotes(file['pools'], known, championOf)
   if (!notes) problems.push('pools')
 
   const crew: Crew = { seats: seats ?? {}, notes: notes ?? {} }
@@ -131,12 +132,15 @@ function readMatchup(value: unknown, { teams }: Planner): Plan['teams'] | null {
   return us! >= 0 && them! >= 0 && us !== them ? { us: us!, them: them! } : null
 }
 
-function readSeries(value: unknown, champions: ReadonlySet<string>) {
+/** The ID of a champion this app knows, or null. */
+type ChampionOf = (id: unknown) => string | null
+
+function readSeries(value: unknown, championOf: ChampionOf) {
   if (!hasOnly(value, ['format', 'games', 'example', 'open'])) return null
   const { format, games, example, open } = value
   if (format !== 'bo3' && format !== 'bo5') return null
   if (!Array.isArray(games) || games.length !== GAMES[format]) return null
-  const drafts = games.map((game) => readGame(game, champions))
+  const drafts = games.map((game) => readGame(game, championOf))
   if (drafts.some((draft) => !draft)) return null
   if (!Number.isInteger(open) || !((open as number) in games)) return null
   if (example !== 'none' && example !== 'original' && example !== 'edited') return null
@@ -146,7 +150,7 @@ function readSeries(value: unknown, champions: ReadonlySet<string>) {
   return { series, example: from, open: open as number }
 }
 
-function readGame(value: unknown, champions: ReadonlySet<string>): GameDraft | null {
+function readGame(value: unknown, championOf: ChampionOf): GameDraft | null {
   if (!hasOnly(value, ['firstPick', 'assumed', 'turns'])) return null
   const { firstPick, assumed, turns } = value
   if (firstPick !== 'us' && firstPick !== 'them') return null
@@ -159,8 +163,9 @@ function readGame(value: unknown, champions: ReadonlySet<string>): GameDraft | n
       continue
     }
     if (!Array.isArray(turn) || turn.length !== 2) return null
-    const [championId, role] = turn as [unknown, unknown]
-    if (typeof championId !== 'string' || !champions.has(championId)) return null
+    const [saved, role] = turn as [unknown, unknown]
+    const championId = championOf(saved)
+    if (championId === null) return null
     const isPick = TURNS[slot]!.kind === 'pick'
     if (isPick ? !isRole(role) : role !== null) return null
     // One champion per draft, and one pick per role of each team.
@@ -191,7 +196,7 @@ function readSeats(value: unknown, known: Known): Crew['seats'] | null {
   return inTwoSpots(teams, seats).length === 0 ? seats : null
 }
 
-function readNotes(value: unknown, known: Known, champions: ReadonlySet<string>): Crew['notes'] | null {
+function readNotes(value: unknown, known: Known, championOf: ChampionOf): Crew['notes'] | null {
   if (!isFields(value)) return null
   const pools: [string, Note[]][] = []
   for (const [key, list] of Object.entries(value)) {
@@ -201,8 +206,9 @@ function readNotes(value: unknown, known: Known, champions: ReadonlySet<string>)
     const notes: Note[] = []
     for (const entry of list) {
       if (!Array.isArray(entry) || entry.length !== 3) return null
-      const [championId, change, marked] = entry as unknown[]
-      if (typeof championId !== 'string' || !champions.has(championId)) return null
+      const [saved, change, marked] = entry as unknown[]
+      const championId = championOf(saved)
+      if (championId === null) return null
       if (change !== 'added' && change !== 'removed' && change !== null) return null
       if (typeof marked !== 'boolean' || (change === null && !marked)) return null
       if (notes.some((note) => note.championId === championId)) return null

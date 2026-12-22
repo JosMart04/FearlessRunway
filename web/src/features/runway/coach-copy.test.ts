@@ -10,12 +10,15 @@ import { runway } from '../../engine/runway.ts'
 import { createSeries } from '../../engine/series.ts'
 import { squeezeOf } from '../../engine/squeeze.ts'
 import type { RecordLight, Starter } from '../../engine/types.ts'
+import { gamesCopy } from '../pool/copy.ts'
 import {
   costUnknownCopy,
   holderCopy,
   holdersOf,
+  squeezeAnswerCopy,
   squeezeCostCopy,
   squeezeCurveCopy,
+  squeezeOthersCopy,
   squeezePoolCopy,
 } from '../scout/copy.ts'
 import {
@@ -80,14 +83,7 @@ describe('Frog, with a list of the coach', () => {
     )
   })
 
-  it('has no alert with six, and is not the shortest runway: a list is not a record', () => {
-    const six = write(frog, 'add', 'UVWXYZ')
-    expect(at(six).level).toBe('clear')
-    const teams = lineups({ top: six, mid: loki })
-    expect(headlineCopy(headline(createSeries(), teams), teams, planner, chance).title).toBe(
-      "Mid is Harbor's shortest runway.",
-    )
-  })
+  it('has no alert with six', () => expect(at(write(frog, 'add', 'UVWXYZ')).level).toBe('clear'))
 
   it('keeps the alert quiet while the list is being written', () => {
     const teams = lineups({ top: three.starter, mid: loki })
@@ -140,6 +136,57 @@ describe('Loki, with one light removed', () => {
   })
 })
 
+describe('a headline that compares runways', () => {
+  const say = (us: Parameters<typeof lineups>[0]) => {
+    const teams = lineups(us)
+    return headlineCopy(headline(createSeries(), teams), teams, planner, chance)
+  }
+
+  it('compares records, and explains the smaller number of a list', () => {
+    const { title, detail } = say({ top: write(frog, 'add', 'UVWXYZ'), mid: loki })
+    expect(title).toBe("Mid is Harbor's shortest runway on record.")
+    expect(detail).toMatch(/^Top has 6, from your list\. Loki starts with 7 comfort picks from 32 games\./)
+  })
+
+  it('stays as it was while the coach has changed nothing', () => {
+    expect(say({ top: frog, mid: loki }).title).toBe("Mid is Harbor's shortest runway.")
+  })
+
+  it('does not let what was added to a record change which one is shorter', () => {
+    const bot = starter('bot', 'HIJKLMNO', { player: 'Bot' }) as Starter<RecordLight>
+    // On the screen: mid 9 and bot 8. On record: mid 7 and bot 8.
+    const { title, detail } = say({ mid: write(loki, 'add', 'XY'), bot })
+    expect(title).toBe("Mid is Harbor's shortest runway on record.")
+    expect(detail).toMatch(/^Loki starts with 9 champions: 7 on record, and you added 2\./)
+    const fewer = say({ mid: loki, bot: write(bot, 'remove', 'HI') })
+    expect(fewer.title).toBe("Mid is Harbor's shortest runway on record.")
+    expect(fewer.detail).toMatch(/^Bot has 6 after your changes\. Loki starts with 7/)
+  })
+
+  it('says why a player with few games is not the shortest', () => {
+    const rookie = starter('top', 'AB', { player: 'Rookie', windowGames: 9 })
+    const { title, detail } = say({ top: rookie, mid: loki })
+    expect(title).toBe("Mid is Harbor's shortest runway with enough games.")
+    expect(detail).toMatch(/^Top has 2, from only 9 games\. Loki starts with 7/)
+  })
+
+  it('says the same in Squeeze, where the list goes apart', () => {
+    const list = write({ ...impact, lights: [] }, 'add', 'WXYZ')
+    const report = squeezeOf(createSeries(), lineups({ mid: 'M' }, { mid: loki, support: list }), 0, planner.curve)
+    expect(squeezeAnswerCopy(report, 'Summit', 0)).toBe(
+      "Summit's shortest runway on record in Game 1 is Mid: 7 comfort picks.",
+    )
+    expect(squeezeOthersCopy(report)).toBe('Support has 4, from your list.')
+    expect(report.runways.map(({ runway }) => runway.starter.role)).toEqual(['mid'])
+    expect(report.lists.map(({ runway }) => runway.starter.role)).toEqual(['support'])
+    const alone = squeezeOf(createSeries(), lineups({ mid: 'M' }, { support: list }), 0, planner.curve)
+    expect(squeezeAnswerCopy(alone, 'Summit', 0)).toBe(
+      "Not enough games on record to measure Summit's runways in Game 1.",
+    )
+    expect(squeezeOthersCopy(alone)).toBe('Support has 4, from your list.')
+  })
+})
+
 describe('Loki, with one light added', () => {
   const plus = write(loki, 'add', 'X')
 
@@ -185,6 +232,20 @@ describe('the rest of the app', () => {
     expect(lightCopy('Zed', { kind: 'available' }, false, 4, 'known', { note: 'removed by you' })).toBe(
       'Zed, available, removed by you',
     )
+  })
+
+  it('says of a champion without games only that, wherever it is', () => {
+    const kayle = 'no-games:kayle'
+    const list = applyNotes(frog, [{ championId: kayle, change: 'added', marked: false }])
+    expect(gamesCopy(list.lights[0]!)).toBe('Added by you, no games in the data')
+    expect(lightCopy('Kayle', { kind: 'available' }, false, null, 'no-games', { added: true, note: 'no games in the data' })).toBe(
+      'Kayle, available, added by you, no games in the data',
+    )
+    expect(outsideNote(at(loki), kayle)).toBe('no games in the data')
+    // It counts like any other, and is played and banned like any other.
+    expect(at(list)).toMatchObject({ options: 1, recorded: { options: 0 } })
+    const series = play([[1, 'them', 'pick', kayle, 'top']])
+    expect(at(list, 1, series).options).toBe(0)
   })
 
   it('does not call unknown a player with a list', () => {

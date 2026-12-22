@@ -24,6 +24,16 @@
   border-top: 1px solid var(--line);
 }
 
+.squeeze__lists {
+  margin-top: 26px;
+  color: var(--text-2);
+  font: 600 20px/1.2 var(--sign);
+}
+
+.squeeze__lists + .squeeze {
+  margin-top: 8px;
+}
+
 .squeeze__left {
   font: 600 52px/0.95 var(--sign);
 }

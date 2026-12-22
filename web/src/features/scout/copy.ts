@@ -9,13 +9,14 @@ import type {
   Tendency,
 } from '../../data/scout.ts'
 import { mainOpponent, rateOf, type Spread, type Stage } from '../../engine/scout.ts'
+import { shortestOf } from '../../engine/headline.ts'
 import type { Runway } from '../../engine/runway.ts'
 import type { SqueezedRunway, SqueezeReport } from '../../engine/squeeze.ts'
 import { ROLES, type Role, type Starter, type Team } from '../../engine/types.ts'
 import { placeOf } from '../../engine/vision.ts'
 import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { textOf, type Part, type TermId } from '../../ui/glossary.ts'
-import { beforeCopy } from '../runway/copy.ts'
+import { BASIS, beforeCopy, othersCopy, sourcesCopy } from '../runway/copy.ts'
 
 export type NameOf = (championId: string) => string
 
@@ -289,21 +290,29 @@ export function visionCopy(team: TeamReport): { title: string; detail: string } 
 
 export const perGameCopy = (wards: number) => wards.toFixed(1)
 
+/** Records with records: the lists of the coach are said apart, in `squeezeOthersCopy`. */
+const shortestRival = ({ runways, lists }: SqueezeReport) =>
+  shortestOf([...runways, ...lists].map(({ runway }) => runway))
+
 /** The shortest rival runway of a game. It is a count of what is left, not advice. */
-export function squeezeAnswerCopy(
-  { runways, unknown, decided }: SqueezeReport,
-  team: string,
-  game: number,
-): string {
-  const [shortest] = runways
+export function squeezeAnswerCopy(report: SqueezeReport, team: string, game: number): string {
+  const { lists, unknown, decided } = report
+  const shortest = shortestRival(report)
   if (!shortest) {
-    return decided.length > 0 && unknown.length === 0
+    return decided.length > 0 && unknown.length + lists.length === 0
       ? `Every ${team} role has picked in Game ${game + 1}.`
       : `Not enough games on record to measure ${team}'s runways in Game ${game + 1}.`
   }
-  const { starter, left } = shortest.runway
-  return `${team}'s shortest runway in Game ${game + 1} is ${ROLE_NAMES[starter.role]}: ${plural(left, 'comfort pick')}.`
+  const { runway, basis } = shortest
+  const count = runway.edited
+    ? `${plural(runway.left, 'champion')} (${sourcesCopy(runway)})`
+    : plural(runway.left, 'comfort pick')
+  return `${team}'s shortest runway${BASIS[basis]} in Game ${game + 1} is ${ROLE_NAMES[runway.starter.role]}: ${count}.`
 }
+
+/** The numbers that would seem to deny that answer, and where they come from. */
+export const squeezeOthersCopy = (report: SqueezeReport): string =>
+  othersCopy(shortestRival(report)?.others ?? report.lists.map(({ runway }) => runway))
 
 /** How the chance of a comfort pick moves with one option fewer, with the picks behind each. */
 export function squeezeCurveCopy({ runway, now, without }: SqueezedRunway): string {

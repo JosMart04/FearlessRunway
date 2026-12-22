@@ -1,5 +1,6 @@
 import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import * as m from 'motion/react-m'
+import { hasGames, NO_GAMES_COPY } from '../../engine/champions.ts'
 import type { LightState, Runway } from '../../engine/runway.ts'
 import type { Planner } from '../../data/planner.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
@@ -105,6 +106,12 @@ export function Lane(props: Props) {
     if (isOut || state.kind !== 'available') return undefined
     return wasOut.has(championId) ? { state, removed: true } : { state, added, dark: true }
   }
+  /** What the record cannot say of a light in games. */
+  const noteOf = ({ championId, added, removed: isOut }: Item) => {
+    if (isOut) return 'removed by you'
+    if (championId === outside) return outsideNote(runway, championId)
+    return added && !hasGames(championId) ? NO_GAMES_COPY : undefined
+  }
   const turnsCritical = wave && level === 'critical' && wave.runway.level !== 'critical'
   const previewed = preview && preview.runway.options !== options ? preview.runway : null
 
@@ -204,7 +211,7 @@ export function Lane(props: Props) {
                       isContested,
                       played,
                       record,
-                      { added, marked, ...((isOut || isOutside) && { note: isOut ? 'removed by you' : outsideNote(runway, championId) }) },
+                      { added, marked, note: noteOf(item) },
                     )}
                     onClick={() => onActivate({ kind: 'champion', championId, side, role })}
                     onKeyDown={onArrow}

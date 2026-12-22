@@ -23,8 +23,10 @@ export interface SqueezedRunway {
 }
 
 export interface SqueezeReport {
-  /** From the shortest runway to the longest. */
+  /** From the shortest record to the longest. */
   runways: SqueezedRunway[]
+  /** Runways that only the list of the coach lights, apart: a list is not compared with a record. */
+  lists: SqueezedRunway[]
   /** Not enough games on record, and no list of the coach: their number of options says nothing. */
   unknown: Runway[]
   /** Already picked in this game. */
@@ -46,9 +48,9 @@ export function squeezeOf(
   const theirs = teamRunways(series, game, 'them', lineups)
   const decided = theirs.filter((view) => view.picked !== null && view.pickedBefore === null)
   const open = theirs.filter((view) => !decided.includes(view))
-  const runways = open
+  const measured = open
     .filter(isCounted)
-    .toSorted((a, b) => a.left - b.left)
+    .toSorted((a, b) => a.recorded.left - b.recorded.left)
     .map((runway): SqueezedRunway => {
       const squeezes = runway.lights
         .filter((light) => light.state.kind === 'available')
@@ -72,7 +74,8 @@ export function squeezeOf(
       }
     })
   return {
-    runways,
+    runways: measured.filter(({ runway }) => runway.record === 'known'),
+    lists: measured.filter(({ runway }) => runway.record !== 'known'),
     unknown: open.filter((view) => !isCounted(view)),
     decided,
     costUnknown: teamRunways(series, game, 'us', lineups).filter(

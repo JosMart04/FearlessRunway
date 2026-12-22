@@ -156,7 +156,8 @@ describe('squeeze with the pools of the coach', () => {
   it('lists a rival that the coach wrote, without a percentage', () => {
     const teams = lineups({ mid: 'M' }, { support: write({ ...rookie, role: 'support' }, add('A', 'B')) })
     const report = squeezeOf(createSeries(), teams, 0, curve)
-    expect(report.runways.map((one) => [one.runway.left, one.now])).toEqual([[2, null]])
+    expect(report.runways).toEqual([])
+    expect(report.lists.map((one) => [one.runway.left, one.now])).toEqual([[2, null]])
     expect(report.unknown.map((view) => view.starter.role)).not.toContain('support')
   })
 })

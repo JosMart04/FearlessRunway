@@ -1,6 +1,7 @@
+import { hasGames, NO_GAMES_COPY } from '../../engine/champions.ts'
 import type { Chance } from '../../engine/curve.ts'
 import type { Action, Cost, Pain } from '../../engine/decision.ts'
-import type { Headline } from '../../engine/headline.ts'
+import type { Comparison, Headline } from '../../engine/headline.ts'
 import {
   hasList,
   levelOf,
@@ -78,6 +79,7 @@ export function outsideCopy(record: RecordStatus): string {
 /** The same for one runway, where the coach may have had a say. */
 export function outsideNote({ record, starter }: Runway, championId: string): string {
   if (starter.removed?.some((light) => light.championId === championId)) return 'removed by you'
+  if (!hasGames(championId)) return NO_GAMES_COPY
   return record !== 'known' && hasList(starter) ? 'not on your list' : outsideCopy(record)
 }
 
@@ -166,6 +168,26 @@ export interface HeadlineCopy {
 const nameOf = (side: Side, role: Role, lineups: Lineups) =>
   side === 'us' ? ROLE_NAMES[role] : `${lineups.them.name}'s ${ROLE_NAMES[role]}`
 
+/** The end of "Mid is Cloud9's shortest runway", when not every number was compared. */
+export const BASIS: Record<Comparison['basis'], string> = {
+  'every-number': '',
+  record: ' on record',
+  'enough-games': ' with enough games',
+}
+
+/** Why a smaller number on the screen does not deny the headline. Empty when there is none. */
+export function othersCopy(others: Runway[]): string {
+  return others
+    .map(({ starter, options, record }) => {
+      const start = `${ROLE_NAMES[starter.role]} has ${number(options)}`
+      if (hasList(starter) && record !== 'known') return `${start}, from your list.`
+      return record === 'known'
+        ? `${start} after your changes.`
+        : `${start}, from only ${plural(starter.windowGames, 'game')}.`
+    })
+    .join(' ')
+}
+
 export function headlineCopy(
   result: Headline,
   lineups: Lineups,
@@ -186,8 +208,10 @@ export function headlineCopy(
       ? `${plural(runway.options, 'champion')}: ${sourcesCopy(runway)}. The record has ${plural(runway.starter.windowGames, 'game')}.`
       : `${plural(runway.options, 'comfort pick')} from ${plural(runway.starter.windowGames, 'game')}.`
     return {
-      title: `${ROLE_NAMES[role]} is ${lineups.us.name}'s shortest runway.`,
-      detail: `${player} starts with ${pool} ${baselineCopy(role, planner)}`,
+      title: `${ROLE_NAMES[role]} is ${lineups.us.name}'s shortest runway${BASIS[result.basis]}.`,
+      detail: [othersCopy(result.others), `${player} starts with ${pool}`, baselineCopy(role, planner)]
+        .filter(Boolean)
+        .join(' '),
     }
   }
   const name = nameOf(runway.side, role, lineups)
@@ -321,7 +345,7 @@ export function lightCopy(
   coach: { added?: boolean; marked?: boolean; note?: string } = {},
 ): string {
   const from = coach.note ?? (games === null ? outsideCopy(record) : plural(games, 'game'))
-  const played = coach.added ? 'added by you' : from
+  const played = coach.added ? `added by you${coach.note ? `, ${coach.note}` : ''}` : from
   const mark = coach.marked ? ', marked by you' : ''
   const source = coach.added ? ', added by you' : ''
   switch (state.kind) {

@@ -1,5 +1,6 @@
 import type { Ref } from 'react'
 import type { Dataset } from '../../data/load.ts'
+import { hasGames } from '../../engine/champions.ts'
 import type { Edit } from '../../engine/crew.ts'
 import type { Chance } from '../../engine/curve.ts'
 import type { Action, Applied, Cost } from '../../engine/decision.ts'
@@ -149,7 +150,12 @@ export function ChampionPanel(props: Props) {
       {state.kind === 'banned' && <p className="card__state">Banned in Game {game + 1} only.</p>}
       {state.kind === 'picked' && <p className="card__state">Picked in Game {game + 1}.</p>}
 
-      {holders.length === 0 && takenOut.length === 0 && (
+      {!hasGames(championId) && (
+        <p className="card__text">
+          No games in the data: it knows {name} only by name, so there is nothing to count.
+        </p>
+      )}
+      {hasGames(championId) && holders.length === 0 && takenOut.length === 0 && (
         <p className="card__text">{nobodyCopy(lineups)}</p>
       )}
 

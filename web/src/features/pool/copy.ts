@@ -1,3 +1,4 @@
+import { hasGames, NO_GAMES_COPY } from '../../engine/champions.ts'
 import { changesOf, type Crew } from '../../engine/crew.ts'
 import type { Series } from '../../engine/series.ts'
 import type { Light, Starter } from '../../engine/types.ts'
@@ -10,7 +11,12 @@ const list = new Intl.ListFormat('en-US')
 export const nameOfStarter = ({ player, role }: Starter) => player ?? `the open ${ROLE_NAMES[role]} spot`
 
 /** What the record holds for a champion, next to its light. */
-export const gamesCopy = ({ games }: Light) => (games === null ? 'Added by you' : plural(games, 'game'))
+export const gamesCopy = ({ championId, games }: Light) =>
+  games !== null
+    ? plural(games, 'game')
+    : hasGames(championId)
+      ? 'Added by you'
+      : `Added by you, ${NO_GAMES_COPY}`
 
 /** Why a champion was not added. Null when it can be. */
 export function cannotAdd(starter: Starter, championId: string, name: string): string | null {

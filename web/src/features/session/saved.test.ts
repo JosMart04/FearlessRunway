@@ -47,6 +47,30 @@ describe('what is saved', () => {
   })
 })
 
+describe('a champion without games in the data', () => {
+  const kayle = 'no-games:kayle'
+  const written: Plan = {
+    ...startPlan().present,
+    crew: { seats: {}, notes: { 'example-quillon:top': [{ championId: kayle, change: 'added', marked: false }] } },
+  }
+  const text = write({ plan: written, game: 0 }, planner)
+
+  it('is saved like any other', () => {
+    expect(read(text, known)).toEqual({ plan: written, game: 0, problems: [] })
+  })
+
+  it('is the same one, with its games, on the day the data has it', () => {
+    const champions = planner.champions.map((one) => (one.id === kayle ? { id: 'a-grid-id', name: 'Kayle' } : one))
+    const back = read(text, { ...known, planner: { ...planner, champions } })
+    expect(back.problems).toEqual([])
+    expect(back.plan.crew.notes['example-quillon:top']![0]!.championId).toBe('a-grid-id')
+  })
+
+  it('that nobody has heard of is refused', () => {
+    expect(read(text.replaceAll(kayle, 'no-games:somebody'), known).problems).toEqual(['pools'])
+  })
+})
+
 describe('what cannot be read leaves the original data', () => {
   it.each([
     ['cut in half', text.slice(0, 200), 'damaged'],

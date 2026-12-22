@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Dataset } from '../../data/load.ts'
+import { hasGames, NO_GAMES_COPY } from '../../engine/champions.ts'
 import { chanceAt } from '../../engine/curve.ts'
 import {
   apply,
@@ -619,7 +620,8 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
               const state = stateOf(championId)
               if (state.kind === 'used') return `Played in Game ${state.game + 1}`
               if (state.kind === 'banned') return 'Banned'
-              return state.kind === 'picked' ? 'Picked' : null
+              if (state.kind === 'picked') return 'Picked'
+              return hasGames(championId) ? null : NO_GAMES_COPY
             }}
             onChoose={choose}
             placeholder={

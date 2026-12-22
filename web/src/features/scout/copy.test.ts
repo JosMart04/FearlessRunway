@@ -130,7 +130,7 @@ it('lists the lights they ban, or says that there is none', () => {
 
 describe('squeeze', () => {
   const report = squeezeOf(createSeries(), { us, them }, 0, examplePlanner.curve)
-  const none = { runways: [], unknown: [], decided: [], costUnknown: [] }
+  const none = { runways: [], lists: [], unknown: [], decided: [], costUnknown: [] }
 
   it('answers with a count, never with advice', () => {
     expect(squeezeAnswerCopy(report, 'Summit', 0)).toBe("Summit's shortest runway in Game 1 is Top: 7 comfort picks.")

@@ -43,13 +43,16 @@ analysis, so the match is an independent check. In the 22 series that reached Ga
 - One draft belongs to a game that was rolled back and replayed, so no calculation uses it.
 - PyCharm's DuckDB driver cannot open the 2.0 file format. The database is written in the 1.5
   format and was opened with DuckDB 1.5.2 to confirm it.
-- LYON's 2027 support, Impact, has 99 games on record, all of them as a top laner. His comfort
-  champions describe a role he is leaving.
+- LYON's 2027 support, Impact, has 99 games on record, all of them as a top laner. Those comfort
+  champions say nothing about the new role, so the developer decided that this runway starts
+  empty until a coach fills it. The history stays on record, labelled as top.
 
 **What went wrong:** four figures did not match at first. Two were counting a slightly different
-set of games than the reference and were aligned with its documented meaning. One reference had
-been rounded twice (52.52% became 52 instead of 53), and another included games marked invalid. The
-tests keep the original expected value until the developer decides.
+set of games than the reference and were aligned with its documented meaning. One reference
+had been rounded down to 52% when the exact value is 481 of 914 picks, 52.63%, and another
+included games marked invalid. The agent left the first test failing and reported both. The
+developer asked for the exact fraction, which also exposed a wrong percentage in this log, and
+then approved correcting the two references.
 
 **Screenshots:** _pending: PyCharm running the ingest; debugger stopped while reading a `.zst`;
 aggregate query in PyCharm Database; a line comment and its fix in Air Code Review._

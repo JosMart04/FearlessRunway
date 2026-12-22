@@ -47,6 +47,24 @@ describe('what is saved', () => {
   })
 })
 
+describe('the game on the screen', () => {
+  const last = (back: ReturnType<typeof read>) => [back.problems, back.game, back.plan.series, back.plan.twin]
+
+  it('is always one of the series: going to three games from Game 5 keeps the plan and the other one', () => {
+    const reduce = planReducer(planner.teams, known.players)
+    const two = reduce(startPlan(plan), { type: 'version', to: 'b' })
+    const { present } = reduce(two, { type: 'format', format: 'bo3' })
+    const written = write({ plan: present, game: 4 }, planner)
+    expect((JSON.parse(written) as File).series.open).toBe(2)
+    expect(last(read(written, known))).toEqual([[], 2, present.series, { ...present.twin, example: expect.anything() }])
+  })
+
+  it.each([5, 9, -1])('saved as %i by mistake opens the last game, and nothing is lost', (open) => {
+    const back = broken((file) => (file.series.open = open))
+    expect(back).toEqual({ plan, game: 4, problems: [], doubles: [] })
+  })
+})
+
 describe('a champion without games in the data', () => {
   const kayle = 'no-games:kayle'
   const written: Plan = {
@@ -98,7 +116,7 @@ describe('one bad part does not take the others with it', () => {
     ['a ban with a role', (file) => (file.series.games[0].turns[0] = [gnar, 'top'])],
     ['the same champion twice', (file) => (file.series.games[0].turns[1] = [file.series.games[0].turns[pick(file)][0], null])],
     ['three games in a series of five', (file) => (file.series.games.length = 3)],
-    ['a game that does not exist', (file) => (file.series.open = 9)],
+    ['a game that is not a whole number', (file) => (file.series.open = 1.5)],
     ['a format nobody plays', (file) => (file.series.format = 'bo9')],
   ])('series: %s', (_, change) => {
     const back = broken(change)

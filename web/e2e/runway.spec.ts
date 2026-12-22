@@ -132,6 +132,35 @@ test('going to three games says what is gone, and Undo brings it back', async ({
   await expect(runway.page.locator('.turn--filled').first()).toBeVisible()
 })
 
+test('three games chosen from Game 5 come back after a reload, with both plans', async ({ runway }) => {
+  const { page } = runway
+  const filled = () => page.locator('.turn--filled').allTextContents()
+  await runway.button('Load example series').click()
+  await runway.button('+ Plan B').click()
+  await runway.game(5).click()
+  await runway.button('Bo3').click()
+  await expect(runway.game(3)).toHaveAttribute('aria-current', 'step')
+  const before = await filled()
+  expect(before.length).toBeGreaterThan(0)
+
+  const isBack = async () => {
+    await page.reload()
+    await expect(page.getByText('Your work from last time is back.')).toBeVisible()
+    await expect(page.getByText('could not be read')).toHaveCount(0)
+    await expect(runway.game(3)).toHaveAttribute('aria-current', 'step')
+    await expect(runway.button('Compare')).toBeVisible()
+    expect(await filled()).toEqual(before)
+  }
+  await isBack()
+  // What the app of before had already saved with a game that is gone.
+  await page.evaluate(() => {
+    const file = JSON.parse(localStorage.getItem('fearlessrunway-example')!)
+    file.series.open = 4
+    localStorage.setItem('fearlessrunway-example', JSON.stringify(file))
+  })
+  await isBack()
+})
+
 test('a role without a record is not judged', async ({ runway }) => {
   await runway.page.getByLabel('Search champion').fill('Camille')
   await runway.page.keyboard.press('Enter')

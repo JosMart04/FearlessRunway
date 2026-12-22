@@ -270,3 +270,9 @@ the coach says, and the percentage only ever describes the record. The slowest a
 **Screenshot,** with the real teams. The champions are examples, not what Frog plays:
 
 ![Runway with Cloud9 against LYON while a coach writes the pool of Frog: the panel on the right has the champions added so far, and on the empty top runway a third diamond is turning on](docs/showcase/phase-5-frog-lights.png)
+
+**A review comment in Air, and the commit that resolved it:**
+
+The developer corrected this log: it credited them with what the advisor had found. Resolved in `14f13f8`:
+
+![Air Code Review comment on AI_SHOWCASE.md line 245: the advisor session found this while reviewing, not the developer, who decided to ask for the change, with a request to fix who found what there and in the next two points and to check phases 1 to 4 the same way](docs/showcase/phase-5-review-comment-credit.png)

@@ -4,6 +4,7 @@ For review only. It goes to derived/scout, which git ignores and the web app nev
 """
 
 from collections import Counter
+from math import floor
 from pathlib import Path
 
 import duckdb
@@ -49,7 +50,8 @@ def describe(pattern: Pattern, champions: dict[str, str]) -> str:
 
 
 def percent(rate: float) -> str:
-    return f"{100 * rate:.0f}%"
+    """Halves go up, as on the screen: Python alone would send 62.5 to 62."""
+    return f"{floor(100 * rate + 0.5)}%"
 
 
 def fraction(count: Count) -> str:

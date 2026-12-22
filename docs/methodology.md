@@ -66,7 +66,7 @@ The same rate can hide two different halves. A line says so when both of these h
 1. Each half has at least **10 games** where the pattern could happen.
 2. The rates of the team in both halves are at least **20 percentage points** apart.
 
-LYON banned Pantheon in 62% of the first half and 25% of the second, and Seraphine in 22% and then 46%:
+LYON banned Pantheon in 63% of the first half (10 of 16 games) and 25% of the second, and Seraphine in 22% and then 46%:
 both lines show it. The size was fixed on December 22, 2026, with those two cases in view, and it is the
 same for every team. It changes no label.
 

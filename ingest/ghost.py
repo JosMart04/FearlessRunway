@@ -2,7 +2,7 @@
 
 THE RULE, written on December 22, 2026, before running this test. An earlier trial of the developer
 had already measured something like it on the same season. It knew every ban of a game from its
-start, so it was discarded: nothing here comes from it, and the numbers were chosen on 2025 alone.
+start, so it was discarded. None of the numbers here comes from it: they were chosen on 2025 alone.
 
 - The question. At each pick of a draft: is the champion that was picked in the list of five?
   The same list cut at three is the second measure. The five are different champions: one that fits

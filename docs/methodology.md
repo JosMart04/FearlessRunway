@@ -1,6 +1,6 @@
 # How FearlessRunway decides what to show
 
-This page explains the numbers of the Scout report, and what happens to them when a coach writes
+This page explains the numbers of the app, how each rule was set, and what happens when a coach writes
 over the data. It grows with the project.
 
 ## What counts as a tendency
@@ -190,6 +190,82 @@ now comfortable on that champion joined the team.
 - Runways without enough games are listed apart, and so are the ones that only a list of the coach lights.
 - When one of our players has no games, their cost is unknown, not zero. The screen says it right next to
   "Costs us nothing on record", until a coach writes that pool.
+
+## Ghost Draft
+
+When the opponent has to pick, Ghost Draft lists five champions. **It is not about that opponent.** The list is what
+pros picked most in each role that is still open, in the last 100 games of the data, whatever the league. With the
+same draft, any team gets the same list. Next to each champion the screen shows what the player of that role has
+on record with it, or that there is nothing. That record is there to read, and it has no part in the order.
+
+**The rule** was written in `ingest/ghost.py` and committed on December 22, 2026, before the test ran:
+
+- **A hit** is the champion that was really picked, in a list of five different ones, whatever role it went to. A
+  champion that fits two roles takes one place, and the screen says both.
+- **What each turn may know:** games that started before that series, and the turns already made. A draft does not
+  record who will play each champion, so the open roles are inferred from the picks made. That was right in 1,977 of
+  2,120 turns.
+- **Three ways to order the champions** were tested: the comfort picks of the players alone, the league alone, and a
+  mix of both. The numbers of each one were chosen on 4,430 picks from July 23 to September 28, 2025.
+- **The mix would be used only if** it had more hits than the best of the other two, and the whole 95% interval of the
+  difference was above zero. The intervals come from drawing whole series again, because the picks of a series
+  depend on each other.
+
+**The test** ran once, on every pick of the LCS 2026: 2,120 picks in 75 series.
+
+| In the list | Five champions | Three champions | Five, first split only (590 picks) |
+|---|---|---|---|
+| Players alone | 31.4% (28.6 to 34.2) | 21.9% (19.6 to 24.3) | 33.9% |
+| **League alone** | **40.2% (37.9 to 42.6), 852 hits** | **26.2% (24.3 to 28.2)** | **44.6%** |
+| Mix | 41.5% (38.9 to 44.0) | 28.4% (26.5 to 30.5) | 46.3% |
+
+The mix is 1.3 points ahead, and the interval of that difference goes from -0.1 to 2.8. It reaches zero, so **the app
+uses the league alone**. In 835 of its 852 hits the role was right too.
+
+Things to know about this test:
+
+- **There was an earlier one.** The developer had already tried a similar idea on this same season, with 1,862 picks, and
+  it gave higher figures: 68% among five for the mix. It knew every ban of a game from its start, which nobody knows
+  in a real draft, so it was discarded. The season was therefore not completely new when this rule was written. None
+  of the numbers of the rule comes from that trial: they were chosen on 2025 alone.
+- **Before writing the rule**, a rough estimate on the 2025 months showed that knowing which player picks makes the
+  task much easier. The list is for the turn, where nobody knows that yet.
+- **The mix chose the largest weight for the league** that the rule allowed. It was not extended afterwards.
+- **What luck would give** was counted after the test, and changed nothing: five champions drawn at random among the
+  ones still available would have had the right one 3.3% of the time.
+- **The first split is reported apart** because its first games came after months without data, as the first games of
+  2027 will. In January the last 100 games of the data will be more than three months old.
+- **There is no list for bans.** Nobody has measured one.
+
+"Let them pick one" is for practice. It draws one of the five, the most picked ones more often.
+
+## Replay
+
+Replay shows a real series turn by turn with **what was known on the day it started**: the comfort picks of each
+player, the league medians and the curve are counted again with the games of before. Nothing that happened later is
+used. Only series with every draft complete, and with 15 games or more on record for each of the ten players, can be
+shown; the export stops otherwise.
+
+- **The table at the end** has how many comfort picks each player had left before each game. Bans in that game are not
+  subtracted, because it counts what the player brought to it. During the game, the number on the runway does
+  subtract them.
+- **Comfort pick or not** says what the player had played before. It does not say whether the pick was good. Teams win
+  without comfort picks and lose with them, and the screen says so next to the results.
+- **The last row** compares with the 22 series that reached Game 5. It is the one number of the screen that uses all
+  the data, also games of after that day, and it can include the very series on the screen. It says both.
+- **Trying a different pick** opens a copy with the lineups and pools of that day. It keeps nothing, and the plan of the
+  coach is not touched.
+
+## Flight Plan and two plans
+
+- **The sheet** repeats what the app shows, with the same words and samples, and calculates nothing new. It has up to
+  three tendencies of the opponent: the strong ones first, and weaker signals under that name if there are fewer.
+- **Paper:** the smallest letter is 8 points. A series with every pick and ban planned fits on one page of A4 or Letter.
+  When it does not fit, whole sections go to a second page.
+- **The staff notes** are plain text, up to 600 characters and 8 lines, kept only in that browser. They are about one
+  matchup: choosing another opponent removes them with the series, and Undo brings them back.
+- **Comparing two plans** puts next to each other how many options every role has in each game. It does not say which
+  plan is better.
 
 ## Vision map
 

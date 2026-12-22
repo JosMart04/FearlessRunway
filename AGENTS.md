@@ -21,7 +21,8 @@ If `MASTER.md` exists locally, it is the source of truth: read the sections rele
 - `uv sync`: install dependencies.
 - `uv run python -m ingest`: build `derived/runway.duckdb` from the data clone and export `derived/web/*.json`.
 - `uv run python -m ingest.export`: repeat only the export for the web app.
-- `uv run python -m ingest.parity`: write the local file that `npm test` compares the web engine with.
+- `uv run python -m ingest.parity`: write the local files that `npm test` compares the web engine with.
+- `uv run python -m ingest.ghost test`: repeat the test of Ghost Draft. Its rule and numbers are fixed: do not tune them.
 - `uv run python -m ingest.report`: compare the database with the reference numbers.
 - `uv run pytest` and `uv run ruff check .`: run before every commit.
 
@@ -38,7 +39,8 @@ To publish, from `web/`, and only when the developer says so. The repository is 
 - `vercel deploy --prebuilt --prod`: upload that output and nothing else. Set `GIT_DIR` to a folder that
   does not exist, so the CLI attaches no commit data.
 - `npm run check:live -- <url>`: open the published app without a session and compare it with the build.
-  Run it first thing after publishing: it writes the times of every file of every visit to `node_modules/.tmp/live`.
+  Run it first thing after publishing: it writes the times of every file of every visit, and the network log of the
+  first one, to `node_modules/.tmp/live`. That log has addresses of this computer: never commit or publish it.
 
 `STL_DATA_DIR` defaults to `../stl-hackathon-2026-grid-starter`. Set it explicitly when
 working from a git worktree, where that relative path does not resolve.

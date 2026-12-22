@@ -75,7 +75,7 @@ function Compare({ plan, lineups, planner, onDrop, onClose }: CompareProps & { o
       <h2 id="compare-title">
         {different === 0
           ? 'Both plans leave the same options.'
-          : `${number(different)} of ${number(total)} numbers change from one plan to the other.`}
+          : `${number(different)} of ${number(total)} numbers ${different === 1 ? 'changes' : 'change'} from one plan to the other.`}
       </h2>
       <p>
         Comfort picks each role can choose from, game by game. Plan A has {alertsCopy(alerts.a)}, Plan B{' '}
@@ -91,7 +91,8 @@ function Compare({ plan, lineups, planner, onDrop, onClose }: CompareProps & { o
               </th>
               {a!.games.map((_, game) => (
                 <th key={game} scope="col">
-                  Game {game + 1}
+                  <span className="compare__word">Game </span>
+                  {game + 1}
                 </th>
               ))}
               <th scope="col">League median</th>

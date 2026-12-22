@@ -381,6 +381,10 @@ export function refusalCopy(reason: Refusal, player: string): string {
       return `${player} has already picked in another turn of this game.`
     case 'draft-full':
       return 'No turns left for that team in this game.'
+    case 'wrong-turn':
+      return 'That turn of the draft is for something else.'
+    case 'no-role':
+      return 'A pick needs the role that plays it.'
   }
 }
 

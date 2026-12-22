@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { chanceAt, type CurveRange } from './curve.ts'
 import { apply, contested, costOf, painOf } from './decision.ts'
 import { lineups, play, starter } from './fixtures.ts'
-import { createSeries } from './series.ts'
+import { createSeries, place } from './series.ts'
 
 /** Invented curve: 10 points per light up to 5, flat from there. */
 const curve: CurveRange[] = [
@@ -89,6 +89,39 @@ describe('cost before deciding', () => {
 
   it('uses the turn the coach chose', () => {
     expect(apply(createSeries(), 0, { ...action, slot: 17 })).toMatchObject({ ok: true, slot: 17 })
+  })
+})
+
+describe('a turn that is not the one of the action', () => {
+  const refused = (reason: string) => ({ ok: false, reason })
+  // Our team picks first: turns 0 and 1 are bans, ours and theirs, and turns 6 and 7 are picks.
+  const pick = { kind: 'pick', side: 'us', championId: 'A', role: 'mid' } as const
+  const ban = { kind: 'ban', side: 'us', championId: 'A', role: null } as const
+
+  it('refuses a ban in the turn of a pick, and a pick in the turn of a ban', () => {
+    expect(apply(createSeries(), 0, { ...ban, slot: 6 })).toEqual(refused('wrong-turn'))
+    expect(apply(createSeries(), 0, { ...pick, slot: 0 })).toEqual(refused('wrong-turn'))
+  })
+
+  it('refuses the turn of the other team, whoever picks first', () => {
+    expect(apply(createSeries(), 0, { ...ban, slot: 1 })).toEqual(refused('wrong-turn'))
+    expect(apply(createSeries(), 0, { ...pick, slot: 7 })).toEqual(refused('wrong-turn'))
+    // The other team picks first in Game 2, so the same turns change hands.
+    expect(apply(createSeries(), 1, { ...ban, slot: 1 })).toMatchObject({ ok: true, slot: 1 })
+    expect(apply(createSeries(), 1, { ...pick, slot: 6 })).toEqual(refused('wrong-turn'))
+  })
+
+  it.each([-1, 20, 1.5])('refuses turn %d, which no draft has', (slot) => {
+    expect(apply(createSeries(), 0, { ...pick, slot })).toEqual(refused('wrong-turn'))
+  })
+
+  it('refuses a pick that nobody plays', () => {
+    expect(apply(createSeries(), 0, { ...pick, role: null })).toEqual(refused('no-role'))
+    expect(place(createSeries(), 0, 6, { championId: 'A', role: null })).toEqual(refused('no-role'))
+  })
+
+  it('has no cost to show', () => {
+    expect(costOf(createSeries(), teams, 0, { ...ban, slot: 6 })).toEqual([])
   })
 })
 

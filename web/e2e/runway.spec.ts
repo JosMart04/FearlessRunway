@@ -183,6 +183,36 @@ test('a ban that no longer holds can be removed from its panel', async ({ runway
   await expect(runway.light('us-jungle', 'Vi')).toHaveAccessibleName(/picked in this game/)
 })
 
+test('a dialog holds the shortcuts back, and Escape only closes it', async ({ runway }) => {
+  const { page } = runway
+  const { keyboard } = page
+  await runway.play('us-mid', 'Orianna', 'Play it with Ternby')
+  await runway.button('+ Plan B').click()
+  await runway.play('us-mid', 'Syndra', 'Play it instead of Orianna')
+  await runway.light('us-mid', 'Azir').click()
+  const options = await runway.options('us-mid')
+  const saved = () => page.evaluate(() => localStorage.getItem('fearlessrunway-example'))
+  const before = await saved()
+
+  await runway.button('Compare').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  for (const key of ['Control+z', 'Control+y', 'Control+Shift+z', '3', '/']) await keyboard.press(key)
+  expect(await saved()).toBe(before)
+  await expect(page.locator('.games__game').first()).toHaveAttribute('aria-current', 'step')
+  await expect(dialog.locator(':focus')).toHaveCount(1)
+
+  await keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  // What was open under it stays, and the next Escape is for it.
+  await expect(page.getByRole('complementary').getByRole('heading', { name: 'Azir' })).toBeVisible()
+  await keyboard.press('Escape')
+  await expect(page.getByRole('complementary').getByRole('heading', { name: 'Azir' })).toHaveCount(0)
+  await keyboard.press('Control+z')
+  expect(await saved()).not.toBe(before)
+  expect(await runway.options('us-mid')).toEqual(options)
+})
+
 test('a role without a record is not judged', async ({ runway }) => {
   await runway.page.getByLabel('Search champion').fill('Camille')
   await runway.page.keyboard.press('Enter')

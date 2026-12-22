@@ -12,6 +12,9 @@ export interface Shortcuts {
 const isTyping = (target: EventTarget | null) =>
   (target instanceof HTMLInputElement && target.value !== '') || target instanceof HTMLSelectElement
 
+/** A dialog covers the plan: no key may change what is under it, and Escape belongs to the dialog. */
+const isCovered = () => document.querySelector('dialog[open]') !== null
+
 /** 1 to 5 change game, / searches, Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes. */
 export function useShortcuts(current: Shortcuts) {
   const latest = useRef(current)
@@ -20,6 +23,7 @@ export function useShortcuts(current: Shortcuts) {
   })
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (isCovered()) return
       const shortcuts = latest.current
       if (event.key === 'Escape') return shortcuts.escape()
       if (isTyping(event.target)) return

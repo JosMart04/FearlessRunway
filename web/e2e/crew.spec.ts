@@ -341,6 +341,20 @@ test('a champion without games in the data is written, picked and banned, and sa
 const choose = (page: Page, text: string) =>
   page.getByLabel('File to open').setInputFiles({ name: 'work.json', mimeType: 'application/json', buffer: Buffer.from(text) })
 
+test('Undo waits while the app asks something', async ({ app }) => {
+  await openCrew(app)
+  await add(app, 'Camille', 'Gnar')
+  const before = await saved(app)
+  await app.locator('.kept').getByRole('button', { name: 'Back to the original data' }).click()
+  await expect(app.getByRole('dialog')).toBeVisible()
+  await app.keyboard.press('Control+z')
+  expect(await saved(app)).toEqual(before)
+  await app.keyboard.press('Escape')
+  await expect(app.getByRole('dialog')).toHaveCount(0)
+  await app.keyboard.press('Control+z')
+  expect(await saved(app)).not.toEqual(before)
+})
+
 test('a file takes the work to another browser, and Undo brings back what was there', async ({ app }) => {
   await button(app, 'Add champions').last().click()
   await add(app, 'Camille', 'Kayle')

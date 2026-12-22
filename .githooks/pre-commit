@@ -1,0 +1,73 @@
+#!/bin/sh
+# Blocks licensed match data and private files from entering git history.
+#
+# .gitignore is the first net, but `git add -f` walks through it. This hook looks
+# at what is actually staged: the path, the extension, the size and the content,
+# so a renamed data file is caught as well.
+#
+# Enable once per clone: git config core.hooksPath .githooks
+
+max_bytes=1048576
+newline='
+'
+blocked=''
+
+block() {
+  blocked="${blocked}  - $1: $2${newline}"
+}
+
+check_path() {
+  lower=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+  case "/$lower" in
+    */master.md) echo 'private strategy notes' ;;
+    */stl-hackathon-2026-grid-starter | */stl-hackathon-2026-grid-starter/*) echo 'copy of the licensed dataset' ;;
+    /derived/*) echo 'derived match data' ;;
+    /web/public/data/*) echo 'generated demo data' ;;
+    */dist/* | */.vercel/*) echo 'build output, may bundle demo data' ;;
+    /tests/local/*) echo 'local-only fixtures with real data' ;;
+    */.env.example) ;;
+    */.env*) echo 'possible secrets' ;;
+    *.zst | *.jsonl | *.csv | *.parquet | *.sqlite | *.duckdb*) echo 'data file extension' ;;
+  esac
+}
+
+check_content() {
+  # File signatures: zstd, Parquet and DuckDB (the latter at byte 8).
+  signature=$(git cat-file blob "$1" | head -c 12 | od -An -tx1 | tr -d ' \n')
+  case "$signature" in
+    28b52ffd*) echo 'zstd-compressed content'; return ;;
+    50415231*) echo 'Parquet content'; return ;;
+    ????????????????4455434b*) echo 'DuckDB database content'; return ;;
+  esac
+  # First line of a decompressed GRID feed or of a copy of the index tables.
+  first_line=$(git cat-file blob "$1" | head -c 4096 | tr -d '\000' | head -n 1)
+  case "$first_line" in
+    '{'*'"correlationId"'*) echo 'GRID event feed content' ;;
+    'title,'*'_id,'* | 'series_id,event,'*) echo 'copy of a dataset index table' ;;
+  esac
+}
+
+# Keep paths with spaces and non-ASCII names intact.
+IFS=$newline
+set -f
+for path in $(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMRT); do
+  reason=$(check_path "$path")
+  if [ -z "$reason" ]; then
+    blob=$(git rev-parse --verify --quiet ":$path") || continue
+    size=$(git cat-file -s "$blob" 2>/dev/null) || continue
+    if [ "$size" -gt "$max_bytes" ]; then
+      reason="larger than 1 MB ($size bytes)"
+    else
+      reason=$(check_content "$blob")
+    fi
+  fi
+  [ -n "$reason" ] && block "$path" "$reason"
+done
+
+if [ -n "$blocked" ]; then
+  printf '\nCommit blocked: these staged files must not enter the repository.\n\n%s\n' "$blocked" >&2
+  printf 'Match data is licensed by Cloud9, GRID and Riot Games. Unstage with:\n' >&2
+  printf '  git rm --cached <file>\n\n' >&2
+  exit 1
+fi
+exit 0

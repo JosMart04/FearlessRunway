@@ -1,0 +1,29 @@
+# Private strategy notes
+MASTER.md
+
+# Sky's The Limit 2026 hackathon data: licensed, must never be committed.
+# This covers the originals and anything derived that still contains them.
+stl-hackathon-2026-grid-starter/
+derived/
+web/public/data/
+tests/local/
+*.zst
+*.jsonl
+*.csv
+*.parquet
+*.sqlite
+*.duckdb*
+
+# Secrets and personal settings
+.env*
+!.env.example
+.claude/settings.local.json
+
+# Tooling
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+.vercel/

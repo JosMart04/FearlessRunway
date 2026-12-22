@@ -21,18 +21,22 @@ import {
   type Series,
 } from '../../engine/series.ts'
 import type { Role, Side } from '../../engine/types.ts'
-import { exampleState, startPlan, type Plan } from '../runway/plan.ts'
+import { exampleState, startPlan, versionOf, type Plan } from '../runway/plan.ts'
 
 /**
  * What the coach did, as text: for the storage of the browser and for a file. It holds IDs and
  * choices, never a statistic, so nothing written in it can pass for the record.
  */
-export const VERSION = 1
+export const VERSION = 2
+/** The one of before the notes and the second plan. What somebody saved with it still opens. */
+const FIRST = 1
 const APP = 'FearlessRunway'
 /** Far more than anybody can write by hand here. */
 export const MAX_LENGTH = 64 * 1024
 /** Champions that the coach can add to one player. */
 export const MAX_ADDED = 20
+/** What fits on the sheet of the staff. */
+export const NOTES = { characters: 600, lines: 8 }
 
 export interface Work {
   plan: Plan
@@ -52,6 +56,9 @@ export type Problem =
   /** Everybody in the lineups is known, but somebody is in two spots. */
   | 'two-spots'
   | 'pools'
+  /** The plan that was not open. */
+  | 'other-plan'
+  | 'notes'
 
 export type Double = ReturnType<typeof inTwoSpots>[number]
 
@@ -62,21 +69,25 @@ export interface Known {
 }
 
 export function write({ plan, game }: Work, { teams }: Planner): string {
-  const { series, crew } = plan
+  const { crew, twin } = plan
+  const seriesOf = (one: Pick<Plan, 'series' | 'example'>, open: number) => ({
+    format: one.series.format,
+    games: one.series.games.map(({ firstPick, firstPickAssumed, slots }) => ({
+      firstPick,
+      assumed: firstPickAssumed,
+      turns: slots.map((placement) => placement && [placement.championId, placement.role]),
+    })),
+    example: exampleState(one),
+    open,
+  })
   return JSON.stringify({
     app: APP,
     version: VERSION,
     matchup: [teams[plan.teams.us]!.name, teams[plan.teams.them]!.name],
-    series: {
-      format: series.format,
-      games: series.games.map(({ firstPick, firstPickAssumed, slots }) => ({
-        firstPick,
-        assumed: firstPickAssumed,
-        turns: slots.map((placement) => placement && [placement.championId, placement.role]),
-      })),
-      example: exampleState(plan),
-      open: game,
-    },
+    series: seriesOf(plan, game),
+    plan: versionOf(plan),
+    other: twin ? seriesOf(twin, 0) : null,
+    notes: plan.notes ?? '',
     lineups: crew.seats,
     pools: Object.fromEntries(
       Object.entries(crew.notes).map(([key, notes]) => [
@@ -122,8 +133,10 @@ export function read(
     return nothing('damaged')
   }
   if (!isFields(file) || file['app'] !== APP) return nothing('other-app')
-  if (file['version'] !== VERSION) return nothing('version')
-  if (!hasOnly(file, ['app', 'version', 'matchup', 'series', 'lineups', 'pools'])) return nothing('damaged')
+  const isFirst = file['version'] === FIRST
+  if (!isFirst && file['version'] !== VERSION) return nothing('version')
+  const fields = ['app', 'version', 'matchup', 'series', 'lineups', 'pools']
+  if (!hasOnly(file, isFirst ? fields : [...fields, 'plan', 'other', 'notes'])) return nothing('damaged')
 
   const problems: Problem[] = []
   const championOf = championIds(known.planner.champions)
@@ -133,6 +146,10 @@ export function read(
   // The picks belong to those two teams: without them they say nothing.
   const series = teams && readSeries(file['series'], championOf)
   if (teams && !series) problems.push('series')
+  const second = !series || isFirst ? {} : readTwin(file, series.series.format, championOf)
+  if (!second) problems.push('other-plan')
+  const written = !teams || isFirst ? '' : readStaffNotes(file['notes'])
+  if (written === null) problems.push('notes')
   let seats = readSeats(file['lineups'], known)
   if (!seats) problems.push('lineups')
   const doubles = seats ? inTwoSpots(known.planner.teams, seats) : []
@@ -154,6 +171,8 @@ export function read(
       series: series?.series ?? start.series,
       example: series?.example ?? null,
       crew: empty ? UNCHANGED : crew,
+      ...(written && { notes: written }),
+      ...second,
     },
     game: series?.open ?? 0,
     problems,
@@ -183,6 +202,41 @@ function readSeries(value: unknown, championOf: ChampionOf) {
   // Of an edited example only that it was one matters, not what the rule had filled in.
   const from = example === 'none' ? null : example === 'original' ? series : createSeries(series.format)
   return { series, example: from, open: open as number }
+}
+
+/** The plan that was not open. It has to be of the same series: as many games as the other one. */
+function readTwin(file: Fields, format: Format, championOf: ChampionOf): Pick<Plan, 'twin'> | null {
+  const { plan: open, other } = file
+  if (open !== 'a' && open !== 'b') return null
+  if (other === null) return open === 'a' ? {} : null
+  const twin = readSeries(other, championOf)
+  if (!twin || twin.series.format !== format) return null
+  return { twin: { series: twin.series, example: twin.example, open } }
+}
+
+/**
+ * What could hide text, or turn it around, on the screen or on paper. Line breaks stay, and so does
+ * what joins two emojis in one.
+ */
+const HIDDEN = /(?![\n\u200d])[\p{Cc}\p{Cf}\u2028\u2029]/u
+
+function readStaffNotes(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length > NOTES.characters || HIDDEN.test(value)) return null
+  return value.split('\n').length > NOTES.lines ? null : value
+}
+
+/** What somebody types or pastes, as a note that can be saved: plain text that fits. */
+export function toNotes(text: string): string {
+  return text
+    .replaceAll(/\r\n?|[\u2028\u2029]/g, '\n')
+    .replaceAll('\t', ' ')
+    .replaceAll(new RegExp(HIDDEN, 'gu'), '')
+    .split('\n')
+    .slice(0, NOTES.lines)
+    .join('\n')
+    .slice(0, NOTES.characters)
+    // Cut in the middle of an emoji, half of it would be left.
+    .replace(/[\ud800-\udbff]$/, '')
 }
 
 function readGame(value: unknown, championOf: ChampionOf): GameDraft | null {

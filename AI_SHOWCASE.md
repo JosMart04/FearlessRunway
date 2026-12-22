@@ -264,8 +264,10 @@ the coach says, and the percentage only ever describes the record. The slowest a
   well, to know about a new field and a new part of the screen. None of them expects a different result.
 - The first visits after a deployment took 9 and 16 seconds, and nobody knows why. The check now times every
   file of every visit. In its first local run the first visit was the slow one again, 1.8 seconds, while all the
-  files had arrived in 60 ms: that time was the browser of the check starting, not the server. The next
-  deployment will tell if it explains the others.
+  files had arrived in 60 ms: that time was the browser of the check starting, not the server. The deployment
+  of this phase did not explain the others. Its first visit took 9.3 seconds: connecting and the answer of the
+  server took about 0.3, and some 7.3 went by inside the browser before it sent the request. The cause is still
+  not known.
 
 **Screenshot,** with the real teams. The champions are examples, not what Frog plays:
 
@@ -276,3 +278,55 @@ the coach says, and the percentage only ever describes the record. The slowest a
 The developer corrected this log: it credited them with what the advisor had found. Resolved in `14f13f8`:
 
 ![Air Code Review comment on AI_SHOWCASE.md line 245: the advisor session found this while reviewing, not the developer, who decided to ask for the change, with a request to fix who found what there and in the next two points and to check phases 1 to 4 the same way](docs/showcase/phase-5-review-comment-credit.png)
+
+## Phase 6 · Replay, Flight Plan and Ghost Draft (December 22, 2026)
+
+**Tools:** JetBrains Air running Claude Code, DuckDB, Playwright.
+
+**Delegated:** check the idea of the app on a real series, turn by turn, with only what was known on that day; a sheet
+that the staff can hold; and a list of likely picks of the opponent, measured before trusting it. Also keeping two
+plans of the same series.
+
+**Result:** Replay gives the 40 numbers of the reference table of Cloud9 against LYON, in the database, in the file that
+would be published and in the web engine. The plan of a coach fits on one page of A4 or Letter with letters of 8
+points or more. In 2,120 real picks, Ghost Draft had the right champion among five 852 times, about 2 of 5.
+
+**Directed by the developer,** with a plan and two stops:
+
+- The developer moved the default series from Cloud9 against LYON to Team Liquid against LYON.
+- The advisor, while reviewing the plan, found the pace too fast for somebody who sees it for the first time. It
+  proposed 0.6 seconds to read each pick, with double speed for the video, and the developer approved it.
+- The agent committed the rule of the Ghost Draft test, then its numbers, and only then ran it. The mix of players and
+  league was 1.3 points ahead, with an interval that reached zero. By the rule, the app uses the league alone.
+- With that result, the advisor proposed to say on the screen that the list does not depend on the opponent, and to
+  show what luck would give next to the hit rate. The developer approved both.
+- The advisor also proposed that fitting on one page should not cost legibility: 8 points as the smallest letter, and
+  a second page in order for what does not fit. The developer approved it.
+
+**What went wrong:**
+
+- The brief said that the real pick is in the list "about 2 of 3 times". While planning, the agent estimated it on
+  older games and saw that this needs knowing which player picks, and at that turn nobody does.
+- The rule said that nothing had been measured before on that season. The advisor pointed out, while reviewing, that
+  the brief had an earlier trial, with a leak, and proposed to correct it. The developer approved it: the text and the
+  methodology now tell it, and the git history was left as it was.
+- The browser tests found two mistakes of the agent in Replay: Space did nothing after a click on a button, and a key
+  could get lost when pressing fast.
+- The first sheet went 6 mm over the page on Letter, and on a phone it was wider than the screen. The new buttons
+  made Runway 29 pixels taller than the screen of a laptop. The captures and measurements showed the three.
+- An emptier plan always looked better in the comparison, because fewer picks spend fewer champions. The review of the
+  second stop found it. The screen now counts the picks and bans of both, and warns when they do not match.
+- The first example of the sheet was not believable for a coach: bans in alphabetical order, and a note that denied
+  the plan. The same review found it. The one below was written again from the real pools and from Scout.
+- Saving two plans and the notes changed the format of the saved work. The plan announced one test to update, and
+  there were two. What was saved before still opens, and a test holds that.
+
+**Screenshots,** with real data. The end of the series, where the number is what each player had left before the game:
+
+![Replay at the end of Team Liquid against LYON, May 24, 2026: a table with the ten players and the five games, how many comfort picks each one had left, the champion picked and whether it was a comfort pick, with who won each game and the note that one does not explain the other](docs/showcase/phase-6-replay-end.png)
+
+The sheet of the staff, with an example plan and not a real one. The picks come from the real pools, and the bans of
+LYON are the ones that Scout shows most over the league. Frog and Impact have no record in their role, so their
+champions are examples too, and the sheet says who added them:
+
+![Flight Plan for Cloud9 against LYON on white paper: options and planned picks of each role in five games, the last two only for Cloud9, bans, alerts, three tendencies of LYON with their sample and the league, and four lines of staff notes](docs/showcase/phase-6-flight-plan.png)

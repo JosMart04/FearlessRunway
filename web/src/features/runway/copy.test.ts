@@ -211,6 +211,12 @@ describe('work that a change throws away', () => {
   })
 
   it('is not mentioned when there was none', () => {
+    expect(removedCopy('New matchup', { pick: 2, ban: 0 }, { notes: true, twin: true })).toBe(
+      'New matchup: 2 picks, your second plan, and your staff notes removed. Undo brings them back.',
+    )
+    expect(removedCopy('New matchup', { pick: 0, ban: 0 }, { notes: true })).toBe(
+      'New matchup: your staff notes removed. Undo brings them back.',
+    )
     expect(removedCopy('Games 4 and 5 are gone', { pick: 0, ban: 0 })).toBeNull()
   })
 })

@@ -1,0 +1,8 @@
+{
+  "note": "Real series for the Replay screen, in the order of the screen. The first one opens by default. `us` is the GRID ID of the team shown as ours. The export stops if a series lacks a draft action, a result, or 15 games on record for each of its ten players.",
+  "series": [
+    { "series_id": "2953534", "us": "47363" },
+    { "series_id": "3000378", "us": "47351" },
+    { "series_id": "2958255", "us": "340" }
+  ]
+}

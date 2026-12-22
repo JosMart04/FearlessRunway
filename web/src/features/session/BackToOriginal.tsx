@@ -21,14 +21,14 @@ export const matchupOf = ({ teams }: Plan, planner: Planner): string | null =>
 /** The only action that takes everything: pools, lineups and series. It says what before doing it. */
 export function BackToOriginal({ session, planner, className = 'link' }: Props) {
   const [asking, setAsking] = useState(false)
-  const { crew, series } = session.history.present
-  const matchup = matchupOf(session.history.present, planner)
+  const plan = session.history.present
+  const matchup = matchupOf(plan, planner)
   return (
     <>
       <button
         type="button"
         className={className}
-        disabled={isOriginal(session.history.present, planner)}
+        disabled={isOriginal(plan, planner)}
         onClick={() => setAsking(true)}
       >
         Back to the original data
@@ -47,7 +47,7 @@ export function BackToOriginal({ session, planner, className = 'link' }: Props) 
           }}
         >
           <p>
-            <strong>{lossCopy(crew, series, matchup)}</strong> It also erases what this browser had saved.
+            <strong>{lossCopy(plan.crew, plan.series, matchup, plan)}</strong> It also erases what this browser had saved.
           </p>
           <p>Undo brings it back for as long as this page stays open.</p>
         </Confirm>

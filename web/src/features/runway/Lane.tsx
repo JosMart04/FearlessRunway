@@ -37,12 +37,14 @@ interface Props {
   preview: { runway: Runway; games: Runway[] } | null
   /** The same runway before the last action, while the change is being shown. */
   wave: { id: number; runway: Runway; games: Runway[]; delay: number } | null
-  onHover: (focus: Focus | null) => void
+  onHover?: (focus: Focus | null) => void
   /** Click, or Enter with the keyboard. */
   onActivate: (focus: Focus) => void
-  onDragStart: (event: PointerEvent, dragged: Dragged) => void
-  /** Opens the pool of an empty runway, to write in it. */
-  onFill: () => void
+  onDragStart?: (event: PointerEvent, dragged: Dragged) => void
+  /** Said next to a pick from outside the pool, where the usual words do not fit. */
+  outsideText?: string
+  /** Opens the pool of an empty runway, to write in it. Not where pools are only read. */
+  onFill?: () => void
 }
 
 /** Rows that fit between the near end and the games. A longer pool stands closer together. */
@@ -60,7 +62,7 @@ interface Item {
 
 export function Lane(props: Props) {
   const { runway, games, game, index, contested, planner, championName } = props
-  const { selected, preview, wave, onHover, onActivate, onDragStart, onFill } = props
+  const { selected, preview, wave, onHover, onActivate, onDragStart, onFill, outsideText } = props
   const { side, starter, lights, options, picked, record, level } = runway
   const { role } = starter
   const list = useRef<HTMLUListElement>(null)
@@ -217,16 +219,16 @@ export function Lane(props: Props) {
                     onKeyDown={onArrow}
                     onPointerEnter={(event) =>
                       event.pointerType !== 'touch' &&
-                      onHover({ kind: 'champion', championId, side, role })
+                      onHover?.({ kind: 'champion', championId, side, role })
                     }
-                    onPointerLeave={() => onHover(null)}
+                    onPointerLeave={() => onHover?.(null)}
                     onFocus={(event) =>
                       event.currentTarget.matches(':focus-visible') &&
-                      onHover({ kind: 'champion', championId, side, role })
+                      onHover?.({ kind: 'champion', championId, side, role })
                     }
-                    onBlur={() => onHover(null)}
+                    onBlur={() => onHover?.(null)}
                     onPointerDown={(event) =>
-                      state.kind === 'available' && !isOut && onDragStart(event, { championId, side, role })
+                      state.kind === 'available' && !isOut && onDragStart?.(event, { championId, side, role })
                     }
                   >
                     <LightMark
@@ -242,7 +244,7 @@ export function Lane(props: Props) {
                     />
                     <span className="light__name">
                       {championName(championId)}
-                      {isOutside && <small>{outsideNote(runway, championId)}</small>}
+                      {isOutside && <small>{outsideText ?? outsideNote(runway, championId)}</small>}
                     </span>
                   </button>
                 </li>
@@ -260,9 +262,11 @@ export function Lane(props: Props) {
         {!counted && (
           <div className="lane__note">
             <p>{recordNote(record, starter)}</p>
-            <button type="button" className="button lane__fill" onClick={onFill}>
-              Add champions
-            </button>
+            {onFill && (
+              <button type="button" className="button lane__fill" onClick={onFill}>
+                Add champions
+              </button>
+            )}
           </div>
         )}
       </div>

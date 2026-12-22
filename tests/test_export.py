@@ -11,9 +11,11 @@ import pytest
 
 from ingest.comfort import MINIMUM_GAMES
 from ingest.database import SCHEMA, load_lineups
-from ingest.export import CURVE_RANGES, NO_GAMES, ROLES, every_champion, export
+from ingest.export import export
 from ingest.players import DUO_GAMES
+from ingest.record import CURVE_RANGES, NO_GAMES, every_champion
 from ingest.reference import curve
+from ingest.roles import ROLES
 
 DATE = datetime(2030, 1, 20)
 
@@ -21,7 +23,20 @@ DATE = datetime(2030, 1, 20)
 PUBLISHED = json.loads(
     (Path(__file__).parents[1] / "config" / "published-fields.json").read_text(encoding="utf-8")
 )
-NAMES = ("planner", "evidence", "players", "players-evidence", "scout", "vision")
+NAMES = (
+    "planner",
+    "evidence",
+    "players",
+    "players-evidence",
+    "scout",
+    "vision",
+    "replay",
+    "replay-evidence",
+    "ghost",
+)
+GHOST = PUBLISHED["ghost"] | {
+    "ghost": [field for field in PUBLISHED["ghost"]["ghost"] if field != "once"]
+}
 ALLOWED = {group: set(fields) for group, fields in PUBLISHED["planner"].items()}
 
 
@@ -31,12 +46,23 @@ def assert_fields(value, allowed, group):
         for item in value:
             assert_fields(item, allowed, group)
     elif isinstance(value, dict):
-        assert set(value) == set(allowed[group]), group
+        fields = allowed.get(group) or allowed[f"{group.rpartition('.')[0]}.*"]
+        assert set(value) == set(fields), group
         for key, child in value.items():
             assert_fields(child, allowed, f"{group}.{key}")
 
 
-def assert_only_allowed_fields(planner, evidence, players, others, scout, vision):
+def assert_only_allowed_fields(
+    planner, evidence, players, others, scout, vision, replay, replay_evidence, ghost
+):
+    once = ghost["once"]
+    assert_fields({key: value for key, value in ghost.items() if key != "once"}, GHOST, "ghost")
+    # By player, and only the ID of a champion.
+    assert all(isinstance(one, str) for champions in once.values() for one in champions)
+    assert_fields(replay, PUBLISHED["replay"], "replay")
+    for one in replay["series"]:
+        for game in one["games"]:
+            assert all(len(turn) == len(PUBLISHED["replayTurn"]) for turn in game["turns"])
     assert_fields(players, PUBLISHED["players"], "players")
     assert_fields(vision, PUBLISHED["vision"], "vision")
     assert_fields(scout, PUBLISHED["scout"], "scout")
@@ -55,7 +81,8 @@ def assert_only_allowed_fields(planner, evidence, players, others, scout, vision
             for light in starter["lights"]:
                 assert set(light) == ALLOWED["planner.teams.starters.lights"]
     assert PUBLISHED["evidenceRow"] == ["day", "event", "game"]
-    for champions in (*evidence.values(), *others.values()):
+    replayed = (champions for one in replay_evidence for champions in one.values())
+    for champions in (*evidence.values(), *others.values(), *replayed):
         for games in champions.values():
             for day, event, number in games:  # three values, no more
                 assert datetime.strptime(day, "%Y-%m-%d")
@@ -64,8 +91,12 @@ def assert_only_allowed_fields(planner, evidence, players, others, scout, vision
 
 
 @pytest.fixture
-def con(tmp_path):
+def con(tmp_path, monkeypatch):
     """Ana plays A, B and C; Ben has a record in another role; the mid starter has none."""
+    # The real series of the replays are not in an invented database.
+    replays = tmp_path / "replays.json"
+    replays.write_text('{"series": []}', encoding="utf-8")
+    monkeypatch.setattr("ingest.replay.REPLAYS", replays)
     lineup = {
         "top": {"name": "Ana", "player_id": "ana"},
         "jungle": {"name": "Cleo", "player_id": "cleo"},

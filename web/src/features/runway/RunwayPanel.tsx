@@ -10,8 +10,8 @@ interface Props {
   chance: (options: number) => Chance | null
   planner: Planner
   championName: (id: string) => string
-  /** Opens the pool, to add, remove or mark champions. */
-  onPool: () => void
+  /** Opens the pool, to add, remove or mark champions. Not where pools are only read. */
+  onPool?: () => void
   onClose: () => void
 }
 
@@ -51,11 +51,13 @@ export function RunwayPanel(props: Props) {
           It takes {planner.minimumGames} games to raise an alert or give a chance.
         </p>
       )}
-      <div className="card__actions">
-        <button type="button" className="button" onClick={onPool}>
-          {lights.length > 0 || edited ? 'Edit this pool' : 'Add champions'}
-        </button>
-      </div>
+      {onPool && (
+        <div className="card__actions">
+          <button type="button" className="button" onClick={onPool}>
+            {lights.length > 0 || edited ? 'Edit this pool' : 'Add champions'}
+          </button>
+        </div>
+      )}
     </section>
   )
 }

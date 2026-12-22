@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { recordOf } from '../engine/runway.ts'
+import { exampleReplayGames, exampleReplays } from './example-replay.ts'
 import { exampleScout } from './example-scout.ts'
 import { exampleVision } from './example-vision.ts'
 import { exampleEvidence, examplePlanner } from './example.ts'
@@ -61,6 +62,48 @@ describe('the data of Scout', () => {
       await expect(dataset.loadScout()).rejects.toThrow(DamagedDataError)
       await expect(dataset.loadVision()).rejects.toThrow(DamagedDataError)
     }
+  })
+})
+
+describe('the data of Replay', () => {
+  const files = (bodies: Record<string, unknown>, asked: string[] = []) =>
+    ((address: string) => {
+      const name = address.split('/').pop()!
+      asked.push(name)
+      const body = { 'planner.json': examplePlanner, ...bodies }[name]
+      return body === undefined ? answer('', 404)('') : answer(JSON.stringify(body))('')
+    }) as typeof fetch
+
+  it('is not asked for before the screen opens, and then only once', async () => {
+    const asked: string[] = []
+    const bodies = { 'replay.json': exampleReplays, 'replay-evidence.json': exampleReplayGames }
+    const dataset = await loadDataset(files(bodies, asked))
+    expect(asked).toEqual(['planner.json'])
+    expect(await dataset.loadReplays()).toEqual(exampleReplays)
+    await dataset.loadReplays()
+    expect(await dataset.loadReplayGames()).toEqual(exampleReplayGames)
+    expect(asked).toEqual(['planner.json', 'replay.json', 'replay-evidence.json'])
+  })
+
+  it('is not used when it is missing or a draft is not whole', async () => {
+    const short = structuredClone(exampleReplays)
+    short.series[0]!.games[0]!.turns.pop()
+    for (const bodies of [{}, { 'replay.json': short }, { 'replay.json': { ...exampleReplays, series: [] } }]) {
+      await expect((await loadDataset(files(bodies))).loadReplays()).rejects.toThrow(DamagedDataError)
+    }
+  })
+
+  it('backs every light with its games, all before the day of the series', () => {
+    exampleReplays.series.forEach(({ day, teams }, index) => {
+      for (const { playerId, windowGames, lights } of teams.flatMap((team) => team.starters)) {
+        expect(windowGames).toBeGreaterThanOrEqual(examplePlanner.minimumGames)
+        for (const light of lights) {
+          const games = exampleReplayGames[index]![playerId!]![light.championId]!
+          expect(games).toHaveLength(light.games)
+          expect(games.every(([played]) => played < day)).toBe(true)
+        }
+      }
+    })
   })
 })
 

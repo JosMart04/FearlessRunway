@@ -60,10 +60,10 @@ export function WorkFile({ session, planner }: { session: Session; planner: Plan
     return `${seat.slice(0, cut)} ${ROLE_NAMES[seat.slice(cut + 1) as Role]}`
   }
   const describe = ({ plan }: Work) =>
-    workCopy(plan.crew, plan.series, matchupOf(plan, planner)) ?? 'nothing but the original data'
+    workCopy(plan.crew, plan.series, matchupOf(plan, planner), plan) ?? 'nothing but the original data'
   const now = isOriginal(mine, planner)
     ? null
-    : workCopy(mine.crew, mine.series, matchupOf(mine, planner))
+    : workCopy(mine.crew, mine.series, matchupOf(mine, planner), mine)
 
   return (
     <div>

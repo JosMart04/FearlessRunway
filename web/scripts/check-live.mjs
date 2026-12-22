@@ -1,7 +1,9 @@
 // Opens the published app like a visitor without a session: `npm run check:live -- <url>`.
 // Useful after publishing, and every day while the demo has to stay online.
 // The first visit after a deployment has been slow before, so every visit leaves its times, file by
-// file, in node_modules/.tmp/live: run it first thing after publishing.
+// file, in node_modules/.tmp/live: run it first thing after publishing. The first visit has a browser of
+// its own, which also keeps its network log there: it tells what happens before a page is even asked for.
+// That log has addresses of this computer and its network. It stays in that folder, which git ignores.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -95,10 +97,41 @@ const visitLine = ({ firstLights, page, files }) => {
     .join(', ')
 }
 
+/** How long something existed, not how long anybody waited for it. */
+const LIFETIMES = /ALIVE$|IN_USE$|_ENTRY_IMPL$/
+
+/**
+ * What took longest in the network log of the browser, by name: looking for a proxy, a name or a
+ * connection. Only names and times: the addresses stay in the file.
+ */
+function slowest(path) {
+  const { constants, events } = JSON.parse(readFileSync(path, 'utf8'))
+  const nameOf = new Map(Object.entries(constants.logEventTypes).map(([name, id]) => [id, name]))
+  const { PHASE_BEGIN, PHASE_END } = constants.logEventPhase
+  const began = new Map()
+  const longest = new Map()
+  for (const { phase, source, time, type } of events) {
+    const key = `${type} ${source.id}`
+    if (phase === PHASE_BEGIN) began.set(key, Number(time))
+    if (phase !== PHASE_END || !began.has(key)) continue
+    const name = nameOf.get(type)
+    if (LIFETIMES.test(name)) continue
+    longest.set(name, Math.max(longest.get(name) ?? 0, Number(time) - began.get(key)))
+  }
+  const first = Math.min(...events.map(({ time }) => Number(time)))
+  const asked = events.find(({ type }) => nameOf.get(type)?.startsWith('HTTP_TRANSACTION_') && nameOf.get(type).endsWith('SEND_REQUEST'))
+  return {
+    asked: asked ? Number(asked.time) - first : null,
+    longest: [...longest].toSorted((a, b) => b[1] - a[1]).slice(0, 6),
+  }
+}
+
 mkdirSync(shots, { recursive: true })
 const started = new Date()
+const stamp = started.toISOString().slice(0, 19).replaceAll(':', '-')
 const visits = []
-const browser = await chromium.launch()
+const netlog = join(shots, `first-visit-${stamp}.netlog.json`)
+let browser = await chromium.launch({ args: [`--log-net-log=${netlog}`, '--net-log-capture-mode=Default'] })
 for (const [name, viewport] of Object.entries(SIZES)) {
   const times = []
   let bytes = 0
@@ -154,6 +187,21 @@ for (const [name, viewport] of Object.entries(SIZES)) {
       await nav.getByRole('link', { name: 'Crew' }).click()
       await page.getByText('They have played together').first().waitFor()
       await page.screenshot({ path: join(shots, `${name}-crew.png`), fullPage: true })
+      await nav.getByRole('link', { name: 'Replay' }).click()
+      await page.locator('.transport').waitFor()
+      await page.keyboard.press('5')
+      for (let turn = 0; turn < 21; turn++) await page.keyboard.press('ArrowRight')
+      await page.locator('.recap').waitFor()
+      await page.screenshot({ path: join(shots, `${name}-replay.png`), fullPage: true })
+      await nav.getByRole('link', { name: 'Runway' }).click()
+      await page.getByRole('button', { name: 'Ghost Draft' }).click()
+      await page.locator('.ghost-draft__rate').waitFor()
+      await page.getByRole('button', { name: 'Turn Ghost Draft off' }).click()
+      await page.getByRole('link', { name: 'Flight Plan' }).click()
+      await page.locator('.sheet__repeats li').first().waitFor()
+      await page.screenshot({ path: join(shots, `${name}-flight-plan.png`), fullPage: true })
+      await nav.getByRole('link', { name: 'Crew' }).click()
+      await page.getByText('They have played together').first().waitFor()
       await checkKept(context, page, name, [])
 
       // One change in this browser of the check, and only here: it is kept, comes back and goes away.
@@ -176,6 +224,11 @@ for (const [name, viewport] of Object.entries(SIZES)) {
       check(request.method() === 'GET' && !request.postData(), `${name}: sends data with ${request.method()}`)
     }
     await context.close()
+    if (visits.length === 1) {
+      // Closing it finishes the log. One browser at a time: the other visits use a new one.
+      await browser.close()
+      browser = await chromium.launch()
+    }
   }
   const median = times.toSorted((a, b) => a - b)[Math.floor(LOADS / 2)]
   check(median < 2000, `${name}: first lights after ${ms(median)}`)
@@ -184,7 +237,7 @@ for (const [name, viewport] of Object.entries(SIZES)) {
 }
 await browser.close()
 
-const log = join(shots, `visits-${started.toISOString().slice(0, 19).replaceAll(':', '-')}.json`)
+const log = join(shots, `visits-${stamp}.json`)
 writeFileSync(log, `${JSON.stringify({ site: site.origin, started: started.toISOString(), visits }, null, 1)}\n`)
 
 await Promise.all(
@@ -208,6 +261,14 @@ if (existsSync(built)) {
   console.log(`${files.length} files compared with the last local build`)
 }
 
+if (existsSync(netlog)) {
+  const { asked, longest } = slowest(netlog)
+  console.log(`First visit, in the log of the browser: ${asked === null ? 'no request found' : `first request sent after ${ms(asked)}`}`)
+  for (const [name, time] of longest) console.log(`  ${ms(time).padStart(9)}  ${name}`)
+} else {
+  check(false, 'the browser left no network log of the first visit')
+}
+console.log(`Network log of the first visit in ${netlog}. Do not publish it.`)
 console.log(`Screenshots in ${shots}\nTimes of every file of every visit in ${log}`)
 if (problems.length > 0) {
   console.error(`Problems found:\n  ${[...new Set(problems)].join('\n  ')}`)

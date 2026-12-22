@@ -152,12 +152,21 @@ export function exampleCopy(state: Exclude<ExampleState, 'none'>): HeadlineCopy 
       }
 }
 
-/** Said when a change throws picks or bans away. Null when there was nothing to lose. */
-export function removedCopy(what: string, { pick, ban }: Record<ActionKind, number>) {
-  if (pick + ban === 0) return null
-  const parts = [pick > 0 && plural(pick, 'pick'), ban > 0 && plural(ban, 'ban')]
-  const removed = list.format(parts.filter((part) => part !== false))
-  return `${what}: ${removed} removed. Undo brings ${pick + ban === 1 ? 'it' : 'them'} back.`
+/** Said when a change throws work away. Null when there was nothing to lose. */
+export function removedCopy(
+  what: string,
+  { pick, ban }: Record<ActionKind, number>,
+  { notes = false, twin = false } = {},
+) {
+  const parts = [
+    pick > 0 && plural(pick, 'pick'),
+    ban > 0 && plural(ban, 'ban'),
+    twin && 'your second plan',
+    notes && 'your staff notes',
+  ].filter((part) => part !== false)
+  if (parts.length === 0) return null
+  const one = pick + ban + Number(twin) === 1 && !notes
+  return `${what}: ${list.format(parts)} removed. Undo brings ${one ? 'it' : 'them'} back.`
 }
 
 export interface HeadlineCopy {
@@ -165,8 +174,9 @@ export interface HeadlineCopy {
   detail: string
 }
 
-const nameOf = (side: Side, role: Role, lineups: Lineups) =>
-  side === 'us' ? ROLE_NAMES[role] : `${lineups.them.name}'s ${ROLE_NAMES[role]}`
+/** Our own team goes without its name, except where neither of the two is ours. */
+const nameOf = (side: Side, role: Role, lineups: Lineups, both: boolean) =>
+  side === 'us' && !both ? ROLE_NAMES[role] : `${lineups[side].name}'s ${ROLE_NAMES[role]}`
 
 /** The end of "Mid is Cloud9's shortest runway", when not every number was compared. */
 export const BASIS: Record<Comparison['basis'], string> = {
@@ -193,6 +203,7 @@ export function headlineCopy(
   lineups: Lineups,
   planner: Planner,
   chance: (options: number) => Chance | null,
+  { nameBoth = false } = {},
 ): HeadlineCopy {
   if (result.kind === 'no-data') {
     return {
@@ -214,7 +225,7 @@ export function headlineCopy(
         .join(' '),
     }
   }
-  const name = nameOf(runway.side, role, lineups)
+  const name = nameOf(runway.side, role, lineups, nameBoth)
   const verb =
     result.kind === 'low'
       ? 'is running short'

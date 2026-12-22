@@ -3,6 +3,7 @@ import type { Conflict } from '../../engine/editing.ts'
 import { slotsOf, TURNS } from '../../engine/draft.ts'
 import { nextTurn, type GameDraft } from '../../engine/series.ts'
 import { SIDES, type Lineups, type Side } from '../../engine/types.ts'
+import { LightMark } from '../../ui/LightMark.tsx'
 import { ROLE_NAMES } from './copy.ts'
 import './DraftBoard.css'
 
@@ -13,15 +14,27 @@ interface Props {
   conflicts: Conflict[]
   championName: (id: string) => string
   /** Turn chosen by the coach. Without one, the board points at the next empty turn. */
-  chosen: number | null
-  dragging: boolean
-  over: number | null
-  onFirstPick: (side: Side) => void
+  chosen?: number | null
+  dragging?: boolean
+  over?: number | null
   onTurn: (slot: number) => void
-  onRemove: (slot: number) => void
-  onReset: () => void
   message: string | null
-  search: ReactNode
+  /** What changes the draft. Without it, the board can only be read. */
+  edit?: {
+    /** Left out when who picked first is a fact. */
+    onFirstPick?: (side: Side) => void
+    /** Where the app says whether the order matters. */
+    more?: string
+    onRemove: (slot: number) => void
+    onReset: () => void
+    search: ReactNode
+  }
+  /** For a real draft: whether each pick was a comfort champion of who played it. */
+  comfort?: ReadonlyMap<number, boolean>
+  /** The turn that has just happened. */
+  latest?: number | null
+  /** Next to the title, in the place of the edit tools. */
+  children?: ReactNode
 }
 
 /** Bans and picks in the four phases of the draft. Each phase takes the next ones in order. */
@@ -33,8 +46,8 @@ const PHASES = [
 ] as const
 
 export function DraftBoard(props: Props) {
-  const { game, draft, lineups, conflicts, championName, chosen, dragging, over } = props
-  const { onFirstPick, onTurn, onRemove, onReset, message, search } = props
+  const { game, draft, lineups, conflicts, championName, chosen = null, dragging, over = null } = props
+  const { onTurn, message, edit, comfort, latest = null, children } = props
   const next = chosen ?? nextTurn(draft)
   const empty = draft.slots.every((placement) => !placement)
 
@@ -44,6 +57,8 @@ export function DraftBoard(props: Props) {
     const conflict = conflicts.find((c) => c.game === game && c.slot === slot)
     const champion = placement && championName(placement.championId)
     const where = `Turn ${slot + 1}, ${lineups[side].name} ${kind}`
+    const isComfort = comfort?.get(slot)
+    const said = isComfort === undefined ? '' : isComfort ? ', comfort pick' : ', not a comfort pick'
     const classes = [
       'turn',
       `turn--${kind}`,
@@ -53,6 +68,7 @@ export function DraftBoard(props: Props) {
       slot === next && 'turn--next',
       slot === chosen && 'turn--chosen',
       slot === over && 'turn--over',
+      slot === latest && 'turn--latest',
     ]
     return (
       <div
@@ -66,28 +82,37 @@ export function DraftBoard(props: Props) {
           className="turn__main"
           aria-label={
             champion
-              ? `${where}: ${champion}${placement.role ? `, ${ROLE_NAMES[placement.role]}` : ''}${conflict ? `. Played in Game ${conflict.playedIn + 1}: no longer valid` : ''}`
+              ? `${where}: ${champion}${placement.role ? `, ${ROLE_NAMES[placement.role]}` : ''}${said}${conflict ? `. Played in Game ${conflict.playedIn + 1}: no longer valid` : ''}`
               : `${where}: empty${slot === next ? ', next' : ''}`
           }
-          aria-pressed={slot === chosen}
+          aria-pressed={edit ? slot === chosen : undefined}
+          disabled={!edit && !placement}
           title={conflict ? `Played in Game ${conflict.playedIn + 1}: no longer valid` : undefined}
           onClick={() => onTurn(slot)}
         >
-          <span className="turn__number">{conflict ? '!' : slot + 1}</span>
+          {isComfort === undefined ? (
+            <span className="turn__number">{conflict ? '!' : slot + 1}</span>
+          ) : (
+            <LightMark state={{ kind: 'picked' }} outside={!isComfort} />
+          )}
           {champion && <span className="turn__champion">{champion}</span>}
           {placement?.role && (
             <span className="turn__role">
-              {placement.role === 'support' ? 'Supp' : ROLE_NAMES[placement.role]}
+              {isComfort === undefined
+                ? placement.role === 'support'
+                  ? 'Supp'
+                  : ROLE_NAMES[placement.role]
+                : `${ROLE_NAMES[placement.role]}, ${isComfort ? 'comfort' : 'not comfort'}`}
             </span>
           )}
           {!champion && slot === next && <span className="turn__role">Next</span>}
         </button>
-        {champion && (
+        {champion && edit && (
           <button
             type="button"
             className="turn__remove"
             aria-label={`Remove ${champion} from Game ${game + 1}`}
-            onClick={() => onRemove(slot)}
+            onClick={() => edit.onRemove(slot)}
           >
             ×
           </button>
@@ -97,36 +122,47 @@ export function DraftBoard(props: Props) {
   }
 
   return (
-    <section className={`draft ${dragging ? 'draft--dragging' : ''}`} aria-labelledby="draft-title">
+    <section className={`draft ${dragging ? 'draft--dragging' : ''} ${edit ? '' : 'draft--played'}`} aria-labelledby="draft-title">
       <header className="draft__head">
         <h2 id="draft-title">Draft, Game {game + 1}</h2>
-        <fieldset className="first-pick">
-          <legend>First pick</legend>
-          {SIDES.map((side) => (
-            <button
-              key={side}
-              type="button"
-              className={`first-pick__team first-pick__team--${side}`}
-              aria-pressed={draft.firstPick === side}
-              onClick={() => onFirstPick(side)}
-            >
-              {lineups[side].name}
-            </button>
-          ))}
-          <span className={draft.firstPickAssumed ? 'first-pick__assumed' : 'first-pick__set'}>
-            {draft.firstPickAssumed ? 'Assumed: it alternates. Choose to set it.' : 'Set by you'}
-          </span>
-          <a className="first-pick__more" href="#first-selection">
-            Does it matter?
-          </a>
-        </fieldset>
+        {edit?.onFirstPick ? (
+          <fieldset className="first-pick">
+            <legend>First pick</legend>
+            {SIDES.map((side) => (
+              <button
+                key={side}
+                type="button"
+                className={`first-pick__team first-pick__team--${side}`}
+                aria-pressed={draft.firstPick === side}
+                onClick={() => edit.onFirstPick!(side)}
+              >
+                {lineups[side].name}
+              </button>
+            ))}
+            <span className={draft.firstPickAssumed ? 'first-pick__assumed' : 'first-pick__set'}>
+              {draft.firstPickAssumed ? 'Assumed: it alternates. Choose to set it.' : 'Set by you'}
+            </span>
+            {edit.more && (
+              <a className="first-pick__more" href={edit.more}>
+                Does it matter?
+              </a>
+            )}
+          </fieldset>
+        ) : (
+          <p className="first-pick">
+            First pick <strong>{lineups[draft.firstPick].name}</strong>
+          </p>
+        )}
+        {children}
         <p className="draft__message" role="status">
           {message}
         </p>
-        {search}
-        <button type="button" className="button button--small" disabled={empty} onClick={onReset}>
-          Reset game
-        </button>
+        {edit?.search}
+        {edit && (
+          <button type="button" className="button button--small" disabled={empty} onClick={edit.onReset}>
+            Reset game
+          </button>
+        )}
       </header>
 
       <div className="draft__board">

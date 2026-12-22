@@ -6,6 +6,16 @@ import { commit, redo, startHistory, undo, type History } from '../../engine/his
 import { createSeries, type Format, type Series } from '../../engine/series.ts'
 import type { Lineups, RecordLight, Side, Team } from '../../engine/types.ts'
 
+export type Version = 'a' | 'b'
+
+/** The plan that is not open, once the coach has made two of the same series. */
+export interface Twin {
+  series: Series
+  example: Series | null
+  /** Which of the two is open: the one in `Plan.series`. */
+  open: Version
+}
+
 export interface Plan {
   /** Position of each lineup in the list of teams. */
   teams: Record<Side, number>
@@ -14,6 +24,10 @@ export interface Plan {
   example: Series | null
   /** What the coach changed about the players. No change of the series touches it. */
   crew: Crew
+  /** For the staff, about this matchup. Plain text, and missing when there is none. */
+  notes?: string
+  /** Missing while there is only one plan. */
+  twin?: Twin
 }
 
 export type PlanAction =
@@ -23,6 +37,12 @@ export type PlanAction =
   | { type: 'example' }
   | { type: 'team'; side: Side; index: number }
   | { type: 'crew'; crew: Crew }
+  /** Going on writing is the same step, so Undo takes the whole note back. */
+  | { type: 'notes'; text: string }
+  /** Opens the other plan. The first time, it starts as a copy of this one. */
+  | { type: 'version'; to: Version }
+  /** Only the plan that is open stays, as Plan A. */
+  | { type: 'drop-twin' }
   /** What a file holds takes the place of everything, in one step. */
   | { type: 'open'; plan: Plan }
   /** Everything the coach did goes away: series, pools and lineups. */
@@ -33,7 +53,7 @@ export type PlanAction =
 /** An example stops being what the rule filled in with the first change of the series. */
 export type ExampleState = 'none' | 'original' | 'edited'
 
-export const exampleState = ({ example, series }: Plan): ExampleState => {
+export const exampleState = ({ example, series }: Pick<Plan, 'example' | 'series'>): ExampleState => {
   if (!example) return 'none'
   return example === series ? 'original' : 'edited'
 }
@@ -55,6 +75,28 @@ export const lineupsOf = (teams: Team[], plan: Pick<Plan, 'teams'>): Lineups => 
   them: teams[plan.teams.them]!,
 })
 
+export const versionOf = ({ twin }: Pick<Plan, 'twin'>): Version => twin?.open ?? 'a'
+
+/** The two plans in their order. The second is null while there is only one. */
+export function versionsOf({ series, twin }: Plan): Record<Version, Series | null> {
+  if (!twin) return { a: series, b: null }
+  return twin.open === 'a' ? { a: series, b: twin.series } : { a: twin.series, b: series }
+}
+
+/** The same plan with other notes. An empty note is no note. */
+export function withStaffNotes(plan: Plan, text: string): Plan {
+  const { notes: _, ...others } = plan
+  return text === '' ? others : { ...others, notes: text }
+}
+
+/** The last step was only writing notes. */
+const wasWriting = ({ past, present }: History<Plan>) => {
+  const before = past.at(-1)
+  if (!before || before.notes === present.notes) return false
+  const keys = ['teams', 'series', 'example', 'crew', 'twin'] as const
+  return keys.every((key) => before[key] === present[key])
+}
+
 export const planReducer =
   (teams: Team<RecordLight>[], players: ReadonlyMap<string, Player> | null = null) =>
   (history: History<Plan>, action: PlanAction): History<Plan> => {
@@ -71,7 +113,14 @@ export const planReducer =
       case 'format':
         return action.format === plan.series.format
           ? history
-          : commit(history, { ...plan, series: setFormat(plan.series, action.format) })
+          : commit(history, {
+              ...plan,
+              series: setFormat(plan.series, action.format),
+              // Two plans of the same series have the same games.
+              ...(plan.twin && {
+                twin: { ...plan.twin, series: setFormat(plan.twin.series, action.format) },
+              }),
+            })
       case 'reset-series':
         return commit(history, { ...plan, series: createSeries(plan.series.format), example: null })
       case 'example': {
@@ -84,15 +133,37 @@ export const planReducer =
         const other = action.side === 'us' ? 'them' : 'us'
         const swapped = plan.teams[other] === action.index ? plan.teams[action.side] : plan.teams[other]
         const next = { [action.side]: action.index, [other]: swapped } as Plan['teams']
+        // Both plans and the notes were about the other matchup.
         return commit(history, {
-          ...plan,
           teams: next,
           series: createSeries(plan.series.format),
           example: null,
+          crew: plan.crew,
         })
       }
       case 'crew':
         return action.crew === plan.crew ? history : commit(history, { ...plan, crew: action.crew })
+      case 'notes': {
+        if (action.text === (plan.notes ?? '')) return history
+        const next = withStaffNotes(plan, action.text)
+        if (!wasWriting(history)) return commit(history, next)
+        // Back to the text of before: the step is not one any more.
+        const same = (history.past.at(-1)!.notes ?? '') === action.text
+        return same ? undo(history) : { ...history, present: next, future: [] }
+      }
+      case 'version': {
+        if (action.to === versionOf(plan)) return history
+        const { series, example, twin } = plan
+        return commit(history, {
+          ...plan,
+          ...(twin && { series: twin.series, example: twin.example }),
+          twin: { series, example, open: action.to },
+        })
+      }
+      case 'drop-twin': {
+        const { twin, ...alone } = plan
+        return twin ? commit(history, alone) : history
+      }
       case 'open':
         return commit(history, action.plan)
       case 'original':

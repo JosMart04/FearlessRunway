@@ -15,6 +15,9 @@ const files = [
   'players-evidence.json',
   'scout.json',
   'vision.json',
+  'replay.json',
+  'replay-evidence.json',
+  'ghost.json',
 ]
 
 const exists = (path) =>

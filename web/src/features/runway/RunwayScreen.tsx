@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Dataset } from '../../data/load.ts'
 import { hasGames, NO_GAMES_COPY } from '../../engine/champions.ts'
 import { chanceAt } from '../../engine/curve.ts'
@@ -16,8 +16,9 @@ import {
   resetGame,
   setFirstPick,
 } from '../../engine/editing.ts'
+import { candidates, drawOne, ghostTurn } from '../../engine/ghost.ts'
 import { headline } from '../../engine/headline.ts'
-import { draftStates, teamRunways, type LightState, type Runway } from '../../engine/runway.ts'
+import { draftStates, type LightState, type Runway } from '../../engine/runway.ts'
 import {
   clearSlot,
   GAMES,
@@ -25,12 +26,12 @@ import {
   pickSlot,
   playedBefore,
   type Format,
-  type Series,
 } from '../../engine/series.ts'
-import { ROLES, type Lineups, type Role, type Side } from '../../engine/types.ts'
+import { ROLES, type Role, type Side } from '../../engine/types.ts'
 import { Credits } from '../../ui/Credits.tsx'
 import { pointerPlace } from '../../ui/pointer.ts'
 import { TopBar } from '../../ui/TopBar.tsx'
+import { drawnCopy, GhostPanel } from '../ghost/GhostPanel.tsx'
 import { PoolEditor } from '../pool/PoolEditor.tsx'
 import { SavedNotice } from '../session/SavedNotice.tsx'
 import { ChampionPanel } from './ChampionPanel.tsx'
@@ -45,14 +46,15 @@ import {
 } from './copy.ts'
 import { DraftBoard } from './DraftBoard.tsx'
 import { sameFocus, type Focus } from './focus.ts'
-import { Lane } from './Lane.tsx'
 import { Legend } from './Legend.tsx'
-import { exampleState, lineupsOf, type PlanAction } from './plan.ts'
+import { exampleState, lineupsOf, versionOf, type PlanAction, type Version } from './plan.ts'
 import { RunwayPanel } from './RunwayPanel.tsx'
+import { Stage } from './Stage.tsx'
 import { useDrag } from './useDrag.ts'
 import type { Session } from './useSession.ts'
 import { useShortcuts } from './useShortcuts.ts'
-import { STEP, WAVE_LENGTH, waveOn, type GameViews, type Wave } from './wave.ts'
+import { CompareButton, VersionChoice } from './Versions.tsx'
+import { allRunways, STEP, WAVE_LENGTH, waveOn, type GameViews, type Wave } from './wave.ts'
 import './RunwayScreen.css'
 
 const FORMATS: Record<Format, string> = { bo3: 'Bo3', bo5: 'Bo5' }
@@ -63,13 +65,17 @@ const hasSidePanel = () => window.matchMedia('(width >= 1200px)').matches
 /** Long enough to cross the runways without lighting up everything on the way. */
 const HOVER_DELAY = 70
 
-const allRunways = (series: Series, lineups: Lineups): GameViews[] =>
-  series.games.map((_, game) => ({
-    us: teamRunways(series, game, 'us', lineups),
-    them: teamRunways(series, game, 'them', lineups),
-  }))
+interface Props {
+  dataset: Dataset
+  session: Session
+  /**
+   * A copy of a real series to try other picks in, apart from the plan: its teams, format and pools are
+   * the ones of that day, and the banner says where it comes from and how to leave.
+   */
+  practice?: { banner: ReactNode; game: number }
+}
 
-export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: Session }) {
+export function RunwayScreen({ dataset, session, practice }: Props) {
   const { planner, invented } = dataset
   const { history, dispatch, focus, setFocus, pool } = session
   const { game: selectedGame, setGame: setSelectedGame } = session
@@ -165,9 +171,21 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
   const step = (type: 'undo' | 'redo') => change({ type }, focus?.kind === 'pool' ? focus : null)
 
   /** A change that throws picks or bans away says how many, and how to get them back. */
-  const discard = (action: PlanAction, what: string, games = series.games) => {
+  const discard = (
+    action: PlanAction,
+    what: string,
+    games = series.games,
+    also?: { notes: boolean; twin: boolean },
+  ) => {
     change(action)
-    setMessage(removedCopy(what, countPlaced(games)))
+    setMessage(removedCopy(what, countPlaced(games), also))
+  }
+
+  const openVersion = (to: Version) => {
+    if (to === versionOf(plan)) return
+    change({ type: 'version', to })
+    const name = `Plan ${to.toUpperCase()}`
+    setMessage(plan.twin ? `${name} is open.` : `${name} is open. It starts as a copy of Plan A.`)
   }
 
   const goTo = (index: number) => {
@@ -298,6 +316,29 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
     },
   })
 
+  /** The list for a pick of the rival. A practice copy has the pools of another day, so not there. */
+  const { ghost } = session
+  const ghostIsOn = ghost.on && !practice
+  const waiting = useMemo(() => ghostTurn(series, game, 'them', chosenTurn), [series, game, chosenTurn])
+  const likely = useMemo(
+    () =>
+      ghostIsOn && ghost.data && waiting.kind === 'pick'
+        ? candidates(waiting.open, waiting.gone, ghost.data.roles)
+        : [],
+    [ghostIsOn, ghost.data, waiting],
+  )
+  const letThemPick = () => {
+    const drawn = drawOne(likely, Math.random())
+    if (!drawn || waiting.kind !== 'pick') return
+    const { championId, roles } = drawn
+    const { role } = roles[0]!
+    const result = apply(series, game, { kind: 'pick', side: 'them', role, championId, slot: waiting.slot })
+    if (!result.ok) return
+    change({ type: 'series', series: result.series }, null, { side: 'them', role })
+    const { player } = viewOf('them', role).starter
+    setMessage(drawnCopy(lineups.them.name, championName(championId), player, role))
+  }
+
   // Looking is enough to see the cost. Only where the panel fits next to the runways.
   // Not while a pool is being written: the box would go away with what was typed.
   const writing = focus?.kind === 'pool' ? focus : null
@@ -317,10 +358,16 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
     side === writing?.side && starter.role === writing.role && record !== 'known'
   const calm = (view: Runway): Runway =>
     isQuiet(view) && view.level !== 'unknown' ? { ...view, level: 'clear' } : view
-  const title = headlineCopy(headline(series, lineups, isQuiet), lineups, planner, chance)
+  const title = headlineCopy(headline(series, lineups, isQuiet), lineups, planner, chance, {
+    nameBoth: practice !== undefined,
+  })
   const conflict = conflicts[0]
   const example = exampleState(plan)
   const exampleNotice = example === 'none' ? null : exampleCopy(example)
+
+  const shown = writing
+    ? views.map((view): GameViews => ({ us: view.us.map(calm), them: view.them.map(calm) }))
+    : views
 
   /** The wave leaves the runway that acted and reaches the others lane by lane. */
   const delayOf = (side: Side, index: number) => {
@@ -330,52 +377,23 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
     return STEP * (distance + (side === origin.side ? 0 : 1))
   }
 
-  const block = (side: Side) => (
-    <div className={`block block--${side}`}>
-      <h2 className="block__team">{lineups[side].name}</h2>
-      <div className="block__lanes">
-        {views[game]![side].map((runway, index) => (
-          <Lane
-            key={runway.starter.role}
-            runway={calm(runway)}
-            games={views.map((view) => calm(view[side][index]!))}
-            game={game}
-            index={index}
-            contested={contested}
-            planner={planner}
-            championName={championName}
-            selected={focus}
-            onActivate={activate}
-            onDragStart={start}
-            onHover={hover}
-            onFill={() => setFocus({ kind: 'pool', side, role: runway.starter.role })}
-            preview={
-              previews && {
-                runway: previews[game]![side][index]!,
-                games: previews.map((view) => view[side][index]!),
-              }
-            }
-            wave={
-              wave && {
-                id: wave.id,
-                runway: wave.before[game]![side][index]!,
-                games: wave.before.map((view) => view[side][index]!),
-                delay: delayOf(side, index),
-              }
-            }
-          />
-        ))}
-      </div>
-    </div>
-  )
-
   return (
-    <div className="screen">
+    <div className={`screen ${practice ? 'screen--practice' : ''}`}>
       <TopBar
-        screen="runway"
-        teams={roster}
-        selected={plan.teams}
-        onTeam={(side, index) => discard({ type: 'team', side, index }, 'New matchup')}
+        screen={practice ? 'replay' : 'runway'}
+        matchup={
+          practice
+            ? undefined
+            : {
+                teams: roster,
+                selected: plan.teams,
+                onTeam: (side, index) =>
+                  discard({ type: 'team', side, index }, 'New matchup', series.games, {
+                    notes: plan.notes !== undefined,
+                    twin: plan.twin !== undefined,
+                  }),
+              }
+        }
         tools={
           <>
             <button
@@ -396,53 +414,60 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
             >
               Redo
             </button>
-            <button
-              type="button"
-              className="button"
-              title="Picks and bans only. Your pools and lineups stay."
-              disabled={series.games.every((other) => other.slots.every((slot) => !slot))}
-              onClick={() => discard({ type: 'reset-series' }, 'The series is empty')}
-            >
-              Reset series
-            </button>
-            <button
-              type="button"
-              className="button"
-              onClick={() =>
-                discard(
-                  { type: 'example' },
-                  'The example took the place of your series',
-                  example === 'original' ? [] : series.games,
-                )
-              }
-            >
-              Load example series
-            </button>
+            {!practice && (
+              <>
+                <button
+                  type="button"
+                  className="button"
+                  title="Picks and bans only. Your pools and lineups stay."
+                  disabled={series.games.every((other) => other.slots.every((slot) => !slot))}
+                  onClick={() => discard({ type: 'reset-series' }, 'The series is empty')}
+                >
+                  Reset series
+                </button>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() =>
+                    discard(
+                      { type: 'example' },
+                      'The example took the place of your series',
+                      example === 'original' ? [] : series.games,
+                    )
+                  }
+                >
+                  Load example series
+                </button>
+              </>
+            )}
           </>
         }
       >
-        <div className="bar__format" role="group" aria-label="Series format">
-          {(['bo3', 'bo5'] as const).map((format) => (
-            <button
-              key={format}
-              type="button"
-              aria-pressed={series.format === format}
-              onClick={() =>
-                discard(
-                  { type: 'format', format },
-                  'Games 4 and 5 are gone',
-                  series.games.slice(GAMES[format]),
-                )
-              }
-            >
-              {FORMATS[format]}
-            </button>
-          ))}
-        </div>
+        {!practice && (
+          <div className="bar__format" role="group" aria-label="Series format">
+            {(['bo3', 'bo5'] as const).map((format) => (
+              <button
+                key={format}
+                type="button"
+                aria-pressed={series.format === format}
+                onClick={() =>
+                  discard(
+                    { type: 'format', format },
+                    'Games 4 and 5 are gone',
+                    series.games.slice(GAMES[format]),
+                  )
+                }
+              >
+                {FORMATS[format]}
+              </button>
+            ))}
+          </div>
+        )}
       </TopBar>
 
       <div className="notices">
-        {invented && (
+        {practice?.banner}
+        {invented && !practice && (
           <p className="notice">
             <strong>Invented data.</strong>{' '}
             {exampleNotice || conflict
@@ -450,7 +475,7 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
               : 'These teams, players and numbers are made up. To see real ones, build them from your own copy of the match data, as the README explains.'}
           </p>
         )}
-        <SavedNotice {...{ session, planner }} />
+        {!practice && <SavedNotice {...{ session, planner }} />}
         {exampleNotice && (
           <p className="notice notice--example" role="status">
             <strong>{exampleNotice.title}</strong> {exampleNotice.detail}
@@ -477,34 +502,60 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
         <p>{title.detail}</p>
       </div>
 
-      <main className="stage">
-        {block('them')}
-        <div className="games">
-          <nav className="games__list" aria-label="Games of the series">
-            {series.games.map((_, index) => {
-              const broken = conflicts.some((other) => other.game === index)
-              return (
-                <button
-                  key={index}
-                  type="button"
-                  className={`games__game ${broken ? 'games__game--conflict' : ''}`}
-                  aria-current={index === game ? 'step' : undefined}
-                  title={`Press ${index + 1}`}
-                  onClick={() => goTo(index)}
-                >
-                  Game {index + 1}
-                  {broken && <span aria-label=", a pick or ban no longer holds">!</span>}
-                </button>
-              )
-            })}
-          </nav>
-          {/* The draft says it too, but on small screens the draft is far below. */}
-          <p className="games__message" aria-hidden="true">
-            {message}
-          </p>
-        </div>
-        {block('us')}
-      </main>
+      <Stage
+        {...{ lineups, planner, game, contested, championName, previews, message }}
+        views={shown}
+        selected={focus}
+        broken={new Set(conflicts.map((other) => other.game))}
+        waveOf={(side, index) =>
+          wave && {
+            id: wave.id,
+            runway: wave.before[game]![side][index]!,
+            games: wave.before.map((view) => view[side][index]!),
+            delay: delayOf(side, index),
+          }
+        }
+        before={
+          !practice && (
+            <>
+              <VersionChoice plan={plan} onOpen={openVersion} />
+              <button
+                type="button"
+                className="button button--small"
+                aria-pressed={ghost.on}
+                title="Likely picks of the rival, and a way to practice against them"
+                onClick={() => {
+                  setFocus(null)
+                  ghost.toggle()
+                }}
+              >
+                Ghost Draft
+              </button>
+            </>
+          )
+        }
+        after={
+          !practice && (
+            <>
+              <CompareButton
+                {...{ plan, lineups, planner }}
+                onDrop={() => {
+                  change({ type: 'drop-twin' })
+                  setMessage('Only this plan is left. Undo brings the other one back.')
+                }}
+              />
+              <a className="button button--small" href="#flight-plan">
+                Flight Plan
+              </a>
+            </>
+          )
+        }
+        onGame={goTo}
+        onActivate={activate}
+        onDragStart={start}
+        onHover={hover}
+        onFill={practice ? undefined : (side, role) => setFocus({ kind: 'pool', side, role })}
+      />
 
       <aside className={`panel ${focus ? 'panel--open' : ''} ${writing ? 'panel--pool' : ''}`}>
         {champion ? (
@@ -582,8 +633,24 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
             chance={chance}
             planner={planner}
             championName={championName}
-            onPool={() => setFocus({ ...focus, kind: 'pool' })}
+            onPool={practice ? undefined : () => setFocus({ ...focus, kind: 'pool' })}
             onClose={() => setFocus(null)}
+          />
+        ) : ghostIsOn ? (
+          <GhostPanel
+            {...{ lineups, championName }}
+            ghost={ghost.data}
+            failed={ghost.failed}
+            turn={waiting}
+            list={likely}
+            onLook={({ championId, roles }) => {
+              if (waiting.kind === 'pick') setChosenTurn(waiting.slot)
+              setFocus({ kind: 'champion', championId, side: 'them', role: roles[0]!.role })
+            }}
+            onDraw={letThemPick}
+            onNext={setChosenTurn}
+            onRetry={ghost.retry}
+            onClose={ghost.toggle}
           />
         ) : (
           <Legend />
@@ -599,36 +666,40 @@ export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: 
         chosen={chosenTurn}
         dragging={drag !== null}
         over={drag?.over ?? null}
-        onFirstPick={(side) =>
-          change({ type: 'series', series: setFirstPick(series, game, side) }, focus)
-        }
         onTurn={onTurn}
-        onRemove={remove}
-        onReset={() =>
-          discard(
-            { type: 'series', series: resetGame(series, game) },
-            `Game ${game + 1} is empty`,
-            [draft],
-          )
-        }
         message={message}
-        search={
-          <ChampionSearch
-            ref={search}
-            champions={planner.champions}
-            unavailable={(championId) => {
-              const state = stateOf(championId)
-              if (state.kind === 'used') return `Played in Game ${state.game + 1}`
-              if (state.kind === 'banned') return 'Banned'
-              if (state.kind === 'picked') return 'Picked'
-              return hasGames(championId) ? null : NO_GAMES_COPY
-            }}
-            onChoose={choose}
-            placeholder={
-              chosenTurn === null ? 'Search champion' : `Champion for turn ${chosenTurn + 1}`
-            }
-          />
-        }
+        edit={{
+          // Who picked first in a game that was played is a fact.
+          onFirstPick:
+            practice && game <= practice.game
+              ? undefined
+              : (side) => change({ type: 'series', series: setFirstPick(series, game, side) }, focus),
+          more: practice ? undefined : '#first-selection',
+          onRemove: remove,
+          onReset: () =>
+            discard(
+              { type: 'series', series: resetGame(series, game) },
+              `Game ${game + 1} is empty`,
+              [draft],
+            ),
+          search: (
+            <ChampionSearch
+              ref={search}
+              champions={planner.champions}
+              unavailable={(championId) => {
+                const state = stateOf(championId)
+                if (state.kind === 'used') return `Played in Game ${state.game + 1}`
+                if (state.kind === 'banned') return 'Banned'
+                if (state.kind === 'picked') return 'Picked'
+                return hasGames(championId) ? null : NO_GAMES_COPY
+              }}
+              onChoose={choose}
+              placeholder={
+                chosenTurn === null ? 'Search champion' : `Champion for turn ${chosenTurn + 1}`
+              }
+            />
+          ),
+        }}
       />
 
       <Credits />

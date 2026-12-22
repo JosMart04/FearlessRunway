@@ -1,0 +1,72 @@
+/* A frame around everything, always in view: nobody should take this for their plan. */
+.screen--practice::after {
+  content: '';
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  border: 3px dashed var(--lamp);
+  pointer-events: none;
+}
+
+.practice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-items: center;
+  border: 0;
+  padding: 0 4px 0 2px;
+}
+
+.practice__name {
+  padding: 0 10px;
+  border-radius: 4px;
+  background: var(--lamp);
+  font: 600 17px/24px var(--sign);
+}
+
+.notice .practice__name {
+  color: var(--night);
+}
+
+.practice .button {
+  min-height: 26px;
+  margin-left: auto;
+}
+
+@media (width < 760px) {
+  .screen--practice .bar__tools {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .screen--practice .bar__tools .button:last-child {
+    grid-column: auto;
+  }
+
+  .screen--practice .notices {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    margin: 0 -16px;
+  }
+
+  .practice {
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--lamp);
+  }
+
+  .practice span {
+    order: 4;
+  }
+
+  .practice .button {
+    min-height: 40px;
+    margin: 0;
+    width: 100%;
+    order: 5;
+  }
+
+  /* The banner is already there: the games go under it, not over it. */
+  .screen--practice .games {
+    position: static;
+  }
+}

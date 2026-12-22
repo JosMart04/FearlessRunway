@@ -11,7 +11,10 @@ export function MatchupNotice({ session }: { session: Session }) {
   if (before === undefined || before.teams === plan.teams || wasErased(history) || justOpened) return null
   return (
     <p className="notice notice--example" role="status">
-      {matchupCopy(lineupsOf(teams, plan), countPlaced(before.series.games))}{' '}
+      {matchupCopy(lineupsOf(teams, plan), countPlaced(before.series.games), {
+        notes: before.notes !== undefined,
+        twin: before.twin !== undefined,
+      })}{' '}
       <button type="button" className="link" onClick={() => dispatch({ type: 'undo' })}>
         Undo
       </button>

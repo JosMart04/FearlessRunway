@@ -1,5 +1,7 @@
+import { isGhost, type Ghost } from './ghost.ts'
 import { isPlanner, type Evidence, type PlayedGame, type Planner } from './planner.ts'
 import { isPlayers, type Players } from './players.ts'
+import { isReplays, type ReplayEvidence, type Replays } from './replay.ts'
 import { isScout, type Scout } from './scout.ts'
 import { isVision, type Vision } from './vision.ts'
 
@@ -11,10 +13,16 @@ export interface Dataset {
   loadGames: (playerId: string, championId: string) => Promise<PlayedGame[]>
   /** Everybody else in the dataset. Crew needs it, and a saved lineup with one of them. */
   loadPlayers: () => Promise<Players>
-  /** Only the Scout screen needs it, so nothing asks for it before that screen opens. */
+  /** Scout and the sheet of the staff need it, so nothing asks for it before one of them opens. */
   loadScout: () => Promise<Scout>
   /** Asked for when the map opens. */
   loadVision: () => Promise<Vision>
+  /** Real series, for the Replay screen. */
+  loadReplays: () => Promise<Replays>
+  /** The games behind the lights of each one, asked for with the first light. */
+  loadReplayGames: () => Promise<ReplayEvidence>
+  /** What pros picked in each role, asked for when Ghost Draft is turned on. */
+  loadGhost: () => Promise<Ghost>
 }
 
 /** The file is there, but it cannot be used. */
@@ -70,6 +78,9 @@ export async function loadDataset(get: typeof fetch = fetch): Promise<Dataset> {
       loadPlayers: async () => (await import('./example-players.ts')).examplePlayers,
       loadScout: async () => (await import('./example-scout.ts')).exampleScout,
       loadVision: async () => (await import('./example-vision.ts')).exampleVision,
+      loadReplays: async () => (await import('./example-replay.ts')).exampleReplays,
+      loadReplayGames: async () => (await import('./example-replay.ts')).exampleReplayGames,
+      loadGhost: async () => (await import('./example-ghost.ts')).exampleGhost,
     }
   }
   if (!isPlanner(planner)) throw new DamagedDataError('The file does not have the expected shape')
@@ -85,15 +96,28 @@ export async function loadDataset(get: typeof fetch = fetch): Promise<Dataset> {
       if (!isPlayers(players)) throw new DamagedDataError('The players do not have the expected shape')
       return players
     }),
-    loadScout: async () => {
+    loadScout: once(async () => {
       const scout = await readJson(await get(url('scout.json')))
       if (!isScout(scout, names)) throw new DamagedDataError('The report does not match the teams')
       return scout
-    },
+    }),
     loadVision: async () => {
       const vision = await readJson(await get(url('vision.json')))
       if (!isVision(vision, names)) throw new DamagedDataError('The map does not match the teams')
       return vision
     },
+    loadReplays: once(async () => {
+      const replays = await readJson(await get(url('replay.json')))
+      if (!isReplays(replays)) throw new DamagedDataError('The replays do not have the expected shape')
+      return replays
+    }),
+    loadGhost: once(async () => {
+      const ghost = await readJson(await get(url('ghost.json')))
+      if (!isGhost(ghost)) throw new DamagedDataError('The picks of the league do not have the expected shape')
+      return ghost
+    }),
+    loadReplayGames: once(
+      async () => ((await readJson(await get(url('replay-evidence.json')))) ?? []) as ReplayEvidence,
+    ),
   }
 }

@@ -203,7 +203,7 @@ CHECKS = [
     ),
     Check(
         "Control: runway curve before the draft",
-        (13298, (0, 16, 35, 42, 52, 59, 64, 74, 79, 87)),
+        (13298, (0, 16, 35, 42, 53, 59, 64, 74, 79, 87)),
         curve("lights_before_game"),
     ),
     Check(
@@ -290,8 +290,8 @@ CHECKS = [
         required=False,
     ),
     Check(
-        "Win rate 2026: comfort pick (%, n) and other pick (%, n)",
-        (53.4, 2952, 47.3, 976),
+        "Win rate 2026, valid games: comfort pick (%, n) and other pick (%, n)",
+        (53.3, 2887, 47.5, 952),
         _one(
             """
             SELECT

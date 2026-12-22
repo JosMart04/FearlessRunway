@@ -53,9 +53,10 @@ analysis, so the match is an independent check. In the 22 series that reached Ga
 - One draft belongs to a game that was rolled back and replayed, so no calculation uses it.
 - PyCharm's DuckDB driver cannot open the 2.0 file format. The database is written in the 1.5
   format and was opened with DuckDB 1.5.2 to confirm it.
-- LYON's 2027 support, Impact, has 99 games on record, all of them as a top laner. Those comfort
-  champions say nothing about the new role, so the developer decided that this runway starts
-  empty until a coach fills it. The history stays on record, labelled as top.
+- LYON's 2027 support, Impact, has 99 games on record and top as the usual role: the per-game
+  rule says top in 86 of them. Those comfort champions say nothing about the new role, so the
+  developer decided that this runway starts empty until a coach fills it. The history stays on
+  record, labelled as top.
 
 **What went wrong:** four figures did not match at first. Two were counting a slightly different
 set of games than the reference and were aligned with its documented meaning. One reference

@@ -1,0 +1,100 @@
+:root {
+  --night: #070b14;
+  --surface: #0e1524;
+  --line: #1e2a40;
+  --line-strong: #33445f;
+  --text: #eaf2fb;
+  --text-2: #93a4ba;
+  --lamp: #fff3d0;
+  --us: #35c3ff;
+  --them: #b9a5ff;
+  --low: #ffb020;
+  --critical: #ff5a4f;
+  --off: #71829a;
+
+  --sign: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --body: 'Inter Variable', system-ui, sans-serif;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--text);
+  font: 400 16px/1.5 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+button,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  border-color: var(--text-2);
+  background: var(--surface);
+}
+
+.button:disabled {
+  color: var(--off);
+  cursor: default;
+}
+
+.button--main {
+  border-color: var(--lamp);
+  background: var(--lamp);
+  color: var(--night);
+}
+
+.button--main:hover:not(:disabled) {
+  border-color: #fff;
+  background: #fff;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

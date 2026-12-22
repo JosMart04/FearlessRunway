@@ -1,0 +1,272 @@
+.screen {
+  display: grid;
+  grid-template:
+    'bar bar' auto
+    'notices notices' auto
+    'headline headline' auto
+    'stage panel' 1fr
+    'credits credits' auto / minmax(0, 1fr) 280px;
+  gap: 0 28px;
+  max-width: 1720px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.bar {
+  grid-area: bar;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  padding: 12px 0;
+}
+
+.bar__brand {
+  font: 600 22px/1 var(--sign);
+}
+
+.bar__matchup {
+  display: flex;
+  gap: 16px;
+  margin-right: auto;
+}
+
+.bar__team {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.bar__team select {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 18px var(--sign);
+}
+
+.bar__team--us select {
+  border-bottom: 2px solid var(--us);
+}
+
+.bar__team--them select {
+  border-bottom: 2px solid var(--them);
+}
+
+.notice {
+  grid-column: 1 / 3;
+  padding: 7px 12px;
+  border-left: 3px solid var(--text-2);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.notice + .notice {
+  margin-top: 6px;
+}
+
+.notice strong {
+  color: var(--text);
+}
+
+.notice--example {
+  border-color: var(--lamp);
+}
+
+.headline {
+  grid-area: headline;
+  display: grid;
+  grid-template-columns: auto minmax(0, 560px);
+  gap: 2px 24px;
+  align-items: center;
+  justify-content: start;
+  padding: 6px 0 12px;
+}
+
+.headline h1 {
+  font: 600 40px/1.1 var(--sign);
+  text-wrap: balance;
+}
+
+.headline p {
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.stage {
+  grid-area: stage;
+  display: grid;
+  grid-template-rows: minmax(290px, 1fr) auto minmax(290px, 1fr);
+}
+
+.block {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+}
+
+.block__team {
+  align-self: center;
+  justify-self: start;
+  color: var(--us);
+  font: 600 24px/1 var(--sign);
+  writing-mode: sideways-lr;
+}
+
+.block--them .block__team {
+  color: var(--them);
+}
+
+.block__lanes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.games {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  margin-left: 34px;
+  padding: 6px 0;
+}
+
+.games__game {
+  flex: 0 1 130px;
+  min-height: 36px;
+  border: 0;
+  border-bottom: 3px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-2);
+  font: 600 20px/1 var(--sign);
+  cursor: pointer;
+}
+
+.games__game:hover {
+  color: var(--text);
+}
+
+.games__game[aria-current] {
+  border-color: var(--lamp);
+  color: var(--text);
+}
+
+.panel {
+  grid-area: panel;
+  padding-top: 4px;
+}
+
+.credits {
+  grid-area: credits;
+  display: flex;
+  gap: 4px 24px;
+  padding: 14px 0;
+  color: var(--off);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.credits p:first-child {
+  flex: none;
+}
+
+@media (width < 1200px) {
+  .screen {
+    grid-template:
+      'bar' auto
+      'notices' auto
+      'headline' auto
+      'stage' auto
+      'panel' auto
+      'credits' auto / minmax(0, 1fr);
+  }
+
+  .notice {
+    grid-column: 1;
+  }
+
+  .panel {
+    padding-top: 24px;
+  }
+}
+
+@media (width < 1000px) {
+  .headline {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 760px) {
+  .screen {
+    padding: 0 16px;
+  }
+
+  .bar__matchup {
+    order: 3;
+    width: 100%;
+  }
+
+  .bar__brand {
+    margin-right: auto;
+  }
+
+  .bar__team {
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    align-items: stretch;
+  }
+
+  .headline h1 {
+    font-size: 32px;
+  }
+
+  .stage {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Our team first. The games stay in view while scrolling through both. */
+  .games {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    order: -2;
+    margin: 0 -16px;
+    padding: 6px 16px;
+    background: var(--night);
+  }
+
+  .games__game {
+    min-height: 44px;
+    font-size: 18px;
+  }
+
+  .block {
+    display: block;
+    padding-top: 14px;
+  }
+
+  .block--us {
+    order: -1;
+  }
+
+  .block__team {
+    margin-bottom: 8px;
+    writing-mode: horizontal-tb;
+  }
+
+  .block__lanes {
+    display: block;
+  }
+
+  .credits {
+    flex-direction: column;
+  }
+}

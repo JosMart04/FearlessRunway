@@ -1,0 +1,55 @@
+/* The halo takes the color of the runway: its team, or the alert level. */
+.mark {
+  position: relative;
+  flex: none;
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+}
+
+.mark svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.mark::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--halo, var(--us)) 0%, transparent 68%);
+  opacity: 0;
+}
+
+.mark--available::before,
+.mark--contested::before {
+  opacity: 0.62;
+}
+
+.mark__lamp {
+  fill: var(--lamp);
+}
+
+.mark__ring {
+  fill: none;
+  stroke: var(--off);
+  stroke-width: 1.5;
+}
+
+.mark--contested .mark__ring {
+  stroke: var(--lamp);
+  stroke-width: 1.6;
+}
+
+.mark--banned .mark__ring {
+  stroke-width: 1.8;
+}
+
+.mark__game {
+  fill: var(--text-2);
+  font: 600 14px var(--sign);
+  text-anchor: middle;
+}

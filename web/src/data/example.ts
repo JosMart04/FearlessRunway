@@ -57,7 +57,7 @@ const CURVE: CurveRange[] = [
   { from: 11, to: null, picks: 100, comfort: 90 },
 ]
 
-const idOf = (name: string) => `example-${name.toLowerCase().replaceAll(/[^a-z]/g, '')}`
+export const idOf = (name: string) => `example-${name.toLowerCase().replaceAll(/[^a-z]/g, '')}`
 
 const evidence: Evidence = {}
 const names = new Set(OTHERS)

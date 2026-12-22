@@ -1,7 +1,8 @@
 """Writes the JSON files the web app reads: `uv run python -m ingest.export`.
 
-The demo is public, so only counts and draft records leave the database: never raw events,
-timings or coordinates. `config/published-fields.json` holds the full list of allowed fields.
+The demo is public, so only counts and draft records leave the database: never raw events or
+coordinates, and no timing but the average minute of three early objectives.
+`config/published-fields.json` holds the full list of allowed fields.
 """
 
 import json
@@ -15,8 +16,9 @@ from ingest.comfort import COMFORT_GAMES, MINIMUM_GAMES, WINDOW, History, comfor
 from ingest.database import load_history, starting_pools
 from ingest.paths import DATABASE, WEB_DATA
 from ingest.reference import LOCK_IN
-
-ROLES = ("top", "jungle", "mid", "bot", "support")
+from ingest.roles import ROLES
+from ingest.scout_report import build_scout
+from ingest.vision import build_vision
 
 CURVE_RANGES = ((0, 0), (1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6), (7, 8), (9, 10), (11, None))
 """Comfort champions left, from and to. The last range has no upper end."""
@@ -26,7 +28,12 @@ def export(con: duckdb.DuckDBPyConnection, target: Path = WEB_DATA, date: dateti
     """Write every file into `target` and return their paths."""
     history = load_history(con)
     planner = build_planner(con, history, date)
-    files = {"planner.json": planner, "evidence.json": build_evidence(con, planner, date)}
+    files = {
+        "planner.json": planner,
+        "evidence.json": build_evidence(con, planner, date),
+        "scout.json": build_scout(con, date),
+        "vision.json": build_vision(con, date),
+    }
 
     target.mkdir(parents=True, exist_ok=True)
     paths = []

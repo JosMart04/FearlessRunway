@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 const web = join(dirname(fileURLToPath(import.meta.url)), '..')
 const source = join(web, '..', 'derived', 'web')
 const target = join(web, 'public', 'data')
-const files = ['planner.json', 'evidence.json']
+const files = ['planner.json', 'evidence.json', 'scout.json', 'vision.json']
 
 const exists = (path) =>
   stat(path).then(

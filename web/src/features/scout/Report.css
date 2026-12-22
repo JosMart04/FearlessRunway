@@ -1,0 +1,712 @@
+/* The lights of the opponent, as in Runway. */
+.report {
+  --halo: var(--them);
+  --analyzed: var(--them);
+  /* Shared by the table of stages and the chart that stands on it. */
+  --measures: 31%;
+}
+
+.report small {
+  display: block;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.report__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  align-items: baseline;
+  padding: 6px 0 10px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.report__head h1 {
+  color: var(--them);
+  font: 600 24px/1.2 var(--sign);
+}
+
+.report__questions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 64px;
+}
+
+.question__title {
+  color: var(--text-2);
+  font: 600 24px/1.2 var(--sign);
+}
+
+.answer {
+  margin-top: 4px;
+  font: 600 clamp(36px, 2.9vw, 52px) / 1.08 var(--sign);
+  text-wrap: balance;
+}
+
+.sample {
+  margin-top: 10px;
+  color: var(--text-2);
+  font-size: 17px;
+}
+
+.caution {
+  width: fit-content;
+  margin-top: 10px;
+  padding-left: 12px;
+  border-left: 3px solid var(--low);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.one-opponent {
+  display: block;
+  width: 100%;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* The number opens its list, and its button covers the line it belongs to. */
+.stretched {
+  position: relative;
+}
+
+.proof {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.proof:disabled {
+  color: inherit;
+  text-decoration: none;
+  cursor: default;
+}
+
+.stretched .proof::after {
+  content: '';
+  position: absolute;
+  inset: -8px -14px;
+  border-radius: 8px;
+}
+
+.stretched:hover .proof::after {
+  background: color-mix(in srgb, var(--analyzed) 9%, transparent);
+}
+
+.stretched .proof:focus-visible {
+  outline: none;
+}
+
+.stretched .proof:focus-visible::after {
+  outline: 2px solid var(--text);
+}
+
+.lead .season {
+  --light: 15px;
+  margin-top: 18px;
+}
+
+.halves {
+  display: flex;
+  gap: 18px;
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.halves > span {
+  flex: 1 1 0;
+}
+
+.halves strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.runway-link {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  width: fit-content;
+  margin-top: 12px;
+  padding-left: 12px;
+  border-left: 3px solid var(--us);
+  font-size: 16px;
+}
+
+.runway-link--them {
+  border-color: var(--them);
+}
+
+.report__us .lights li {
+  box-shadow: inset 3px 0 var(--them);
+}
+
+.repeats {
+  display: grid;
+  gap: 18px;
+  margin-top: 26px;
+}
+
+.repeat {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.repeat__rate {
+  font: 600 38px/1 var(--sign);
+}
+
+.repeat__body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  align-items: baseline;
+}
+
+.repeat__title {
+  margin-right: auto;
+  font: 600 24px/1.2 var(--sign);
+}
+
+.repeat__sample {
+  color: var(--text-2);
+  font-size: 16px;
+}
+
+.repeat .season {
+  margin-top: 8px;
+}
+
+.repeat .halves {
+  width: 100%;
+}
+
+.repeat .runway-link {
+  margin-top: 8px;
+}
+
+.luck {
+  max-width: 72ch;
+  margin-top: 20px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.weaker {
+  margin-top: 24px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.weaker__name {
+  color: var(--text-2);
+  font: 600 20px/1.2 var(--sign);
+}
+
+.weaker ul {
+  margin-top: 8px;
+}
+
+.weaker li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px 200px;
+  gap: 0 16px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.weaker .proof {
+  color: inherit;
+  font-weight: 400;
+}
+
+.weaker .stretched .proof::after {
+  inset: 0 -14px;
+}
+
+.stages {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-size: 16px;
+  table-layout: fixed;
+}
+
+.stages th,
+.stages td {
+  padding: 7px 0 7px 12px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  vertical-align: top;
+}
+
+.stages th:first-child,
+.stages td:first-child {
+  width: var(--measures);
+  padding-left: 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+.stages thead th,
+.stages thead td {
+  border-top: 0;
+  font: 600 18px/1.2 var(--sign);
+}
+
+.stages thead th:first-child {
+  font: 600 18px/1.2 var(--sign);
+}
+
+.stages__league {
+  color: var(--text-2);
+  font: 400 15px/1.4 var(--body);
+}
+
+.roles {
+  margin-top: 12px;
+}
+
+.roles summary {
+  width: fit-content;
+  color: var(--text-2);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.part {
+  margin-top: 56px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.part__head {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 8px 28px;
+  align-items: center;
+}
+
+.part__title {
+  font: 600 clamp(32px, 2.6vw, 46px) / 1.08 var(--sign);
+}
+
+.part__head p {
+  max-width: 78ch;
+  grid-column: -2 / -1;
+  color: var(--text-2);
+  font-size: 16px;
+}
+
+.who {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin-top: 20px;
+}
+
+.who li {
+  display: grid;
+  align-content: start;
+  color: var(--text-2);
+  font: 600 18px/1.3 var(--sign);
+}
+
+.who strong {
+  color: var(--text);
+  font: 600 26px/1.2 var(--sign);
+}
+
+.who small {
+  margin-top: 2px;
+  font-family: var(--body);
+}
+
+.who__stays small {
+  color: var(--text);
+}
+
+.lights {
+  margin-top: 32px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.lights__title {
+  color: var(--text);
+  font: 600 24px/1.2 var(--sign);
+}
+
+.lights ul {
+  margin-top: 8px;
+}
+
+.lights li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px 146px 40px;
+  gap: 0 16px;
+  align-items: baseline;
+  padding: 7px 0 7px 12px;
+  border-top: 1px solid var(--line);
+  box-shadow: inset 3px 0 var(--us);
+}
+
+.lights .lights__who strong {
+  margin-right: 6px;
+  color: var(--text);
+  font: 600 20px/1.2 var(--sign);
+}
+
+.lights small {
+  grid-column: 1 / -1;
+}
+
+.lights__open {
+  position: relative;
+  z-index: 1;
+  min-height: 28px;
+  font-size: 15px;
+}
+
+.lights .stretched .proof::after {
+  inset: 0;
+}
+
+.fold {
+  padding-bottom: 4px;
+}
+
+.fold > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 28px;
+  align-items: center;
+  border-radius: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold__title {
+  font: 600 clamp(28px, 2.1vw, 36px) / 1.12 var(--sign);
+}
+
+.fold__detail {
+  grid-column: 1;
+  color: var(--text-2);
+}
+
+.fold__action {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  padding: 7px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.fold > summary:hover .fold__action {
+  border-color: var(--text-2);
+  background: var(--surface);
+}
+
+.fold[open] .fold__action {
+  display: none;
+}
+
+.fold__body {
+  margin-top: 26px;
+}
+
+/* Our own report wears our lights. */
+.report__us {
+  --halo: var(--us);
+  --analyzed: var(--us);
+}
+
+.stay {
+  display: flex;
+  gap: 10px;
+}
+
+.stay i {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--off);
+  border-radius: 50%;
+}
+
+.stay .stay__lit {
+  border-color: var(--lamp);
+  background: var(--lamp);
+  box-shadow: 0 0 14px 4px color-mix(in srgb, var(--halo) 65%, transparent);
+}
+
+.players {
+  margin-top: 20px;
+}
+
+.players li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(150px, 14%));
+  gap: 0 24px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.players .players__names {
+  border-top: 0;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.players__names span[aria-hidden] {
+  color: var(--text);
+  font: 600 18px/1.2 var(--sign);
+}
+
+.players__who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: baseline;
+}
+
+.players__role {
+  width: 68px;
+  color: var(--text-2);
+  font: 600 20px/1.2 var(--sign);
+}
+
+.players__who strong {
+  min-width: 130px;
+  font: 600 26px/1.2 var(--sign);
+}
+
+.players__status {
+  color: var(--text-2);
+}
+
+.players__stays .players__status {
+  color: var(--text);
+}
+
+.players__cell {
+  font-weight: 500;
+}
+
+.players__none {
+  grid-column: 2 / -1;
+  color: var(--text-2);
+}
+
+.objectives {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 56px;
+  margin-top: 24px;
+  color: var(--text-2);
+}
+
+.objectives__name {
+  color: var(--text);
+  font: 600 24px/1.2 var(--sign);
+}
+
+.objectives__rate {
+  color: var(--text);
+  font: 600 52px/1.1 var(--sign);
+}
+
+/* A bar with a mark where the league is: half of the games. */
+.meter {
+  position: relative;
+  display: block;
+  height: 8px;
+  margin: 6px 0 12px;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--analyzed);
+}
+
+.meter::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: 50%;
+  width: 2px;
+  background: var(--text);
+}
+
+@media (width < 1200px) {
+  .report__questions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 56px;
+  }
+
+  .part__head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .part__head p {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width < 760px) {
+  .report {
+    --measures: 25%;
+  }
+
+  .answer {
+    font-size: 34px;
+  }
+
+  .halves {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .halves > span {
+    flex: none;
+  }
+
+  .repeat {
+    grid-template-columns: 58px minmax(0, 1fr);
+  }
+
+  .repeat__rate {
+    font-size: 32px;
+  }
+
+  .weaker li {
+    grid-template-columns: 1fr 1.15fr;
+    gap: 0 8px;
+  }
+
+  .weaker__title {
+    grid-column: 1 / -1;
+    color: var(--text);
+  }
+
+  .stages {
+    font-size: 15px;
+  }
+
+  .stages th,
+  .stages td {
+    padding-left: 4px;
+  }
+
+  .stages thead th {
+    font-size: 17px;
+  }
+
+  .players li {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 12px;
+  }
+
+  .players__who,
+  .players__none,
+  .players__names > span:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .players__status {
+    width: 100%;
+  }
+
+  .objectives {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  .objectives li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+
+  .objectives li > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+
+  .objectives__rate {
+    font-size: 32px;
+  }
+
+  .part__head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .who {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .who li {
+    grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1.4fr);
+    align-items: baseline;
+  }
+
+  .lights li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .lights li > span:nth-of-type(2) {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .lights li > span:nth-of-type(3) {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
+  .lights__open {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .fold > summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fold__action {
+    grid-row: auto;
+    grid-column: 1;
+    width: fit-content;
+    margin-top: 6px;
+  }
+}

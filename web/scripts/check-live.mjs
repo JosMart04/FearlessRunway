@@ -59,12 +59,19 @@ for (const [name, viewport] of Object.entries(SIZES)) {
       const text = await page.locator('body').innerText()
       const options = await page.locator('option').allTextContents()
       for (const team of lineups.teams) check(options.includes(team.name), `${name}: no ${team.name}`)
+      await page.screenshot({ path: join(shots, `${name}.png`), fullPage: true })
       check(!text.includes('Invented data'), `${name}: shows the invented example`)
       for (const notice of NOTICES) check(text.includes(notice), `${name}: no notice "${notice}"`)
+      // The report has its own code and data: a visitor has to be able to open it too.
+      await page.getByRole('link', { name: 'Scout' }).click()
+      await page.locator('.answer').first().waitFor({ timeout: 15_000 })
+      await page.screenshot({ path: join(shots, `${name}-scout.png`), fullPage: true })
+      await page.getByText('Open the map').click()
+      await page.locator('.rift').waitFor({ timeout: 15_000 })
+
       check((await context.cookies()).length === 0, `${name}: sets cookies`)
       const stored = await page.evaluate(() => localStorage.length + sessionStorage.length)
       check(stored === 0, `${name}: stores data in the browser`)
-      await page.screenshot({ path: join(shots, `${name}.png`), fullPage: true })
     }
     for (const request of requests) {
       const { origin } = new URL(request.url())

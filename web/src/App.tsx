@@ -1,7 +1,11 @@
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { loadDataset, type Dataset } from './data/load.ts'
 import { RunwayScreen } from './features/runway/RunwayScreen.tsx'
+import { useSession } from './features/runway/useSession.ts'
+import { ScoutPage } from './features/scout/ScoutPage.tsx'
+import { useReport } from './features/scout/useReport.ts'
+import { SCREENS, useScreen } from './ui/useScreen.ts'
 import './App.css'
 
 type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; dataset: Dataset }
@@ -28,7 +32,7 @@ export function App() {
     return (
       <LazyMotion features={domAnimation} strict>
         <MotionConfig reducedMotion="user">
-          <RunwayScreen dataset={state.dataset} />
+          <Screens dataset={state.dataset} />
         </MotionConfig>
       </LazyMotion>
     )
@@ -58,5 +62,28 @@ export function App() {
         Try again
       </button>
     </div>
+  )
+}
+
+/** The series belongs to no screen, so going from one to another never touches it. */
+function Screens({ dataset }: { dataset: Dataset }) {
+  const session = useSession(dataset.planner.teams)
+  const report = useReport(dataset)
+  const screen = useScreen()
+
+  const shown = useRef(screen)
+  useEffect(() => {
+    document.title = screen === 'runway' ? 'FearlessRunway' : `${SCREENS[screen]} | FearlessRunway`
+    if (shown.current === screen) return
+    shown.current = screen
+    window.scrollTo(0, 0)
+    // The link that was used is gone with the other screen.
+    document.querySelector<HTMLElement>('.bar__screens [aria-current]')?.focus({ preventScroll: true })
+  }, [screen])
+
+  return screen === 'scout' ? (
+    <ScoutPage dataset={dataset} session={session} report={report} />
+  ) : (
+    <RunwayScreen dataset={dataset} session={session} />
   )
 }

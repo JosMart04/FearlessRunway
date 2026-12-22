@@ -1,0 +1,146 @@
+import { useMemo } from 'react'
+import type { Planner } from '../../data/planner.ts'
+import type { Series } from '../../engine/series.ts'
+import { costGroups, squeezeOf, type SqueezedRunway } from '../../engine/squeeze.ts'
+import type { Lineups } from '../../engine/types.ts'
+import { plural, ROLE_NAMES } from '../../ui/format.ts'
+import { LightMark } from '../../ui/LightMark.tsx'
+import { Term } from '../../ui/Term.tsx'
+import {
+  squeezeAnswerCopy,
+  squeezeCostCopy,
+  squeezeCurveCopy,
+  starterList,
+  type NameOf,
+} from './copy.ts'
+import type { BanToOpen } from './opening.ts'
+import './Squeeze.css'
+
+interface Props {
+  series: Series
+  lineups: Lineups
+  planner: Planner
+  /** The game of the series shown here and in Runway. */
+  game: number
+  onGame: (game: number) => void
+  nameOf: NameOf
+  onOpen: (ban: BanToOpen) => void
+}
+
+/** The rest of the runways wait in a fold: the short ones are where an option weighs more. */
+const OPEN = 2
+
+/** What every champion would take from the opponent in one game, and what it costs us. */
+export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen }: Props) {
+  const report = useMemo(
+    () => squeezeOf(series, lineups, game, planner.curve),
+    [series, lineups, game, planner],
+  )
+  const { runways, unknown, decided, costUnknown } = report
+  const { us, them } = lineups
+  const rows = (list: SqueezedRunway[]) => (
+    <ul className="squeeze">
+      {list.map((one) => {
+        const { starter, left } = one.runway
+        return (
+          <li key={starter.role}>
+            <p className="squeeze__left">{left}</p>
+            <div className="squeeze__runway">
+              <h3>
+                {ROLE_NAMES[starter.role]} {starter.player}
+              </h3>
+              <p>
+                {squeezeCurveCopy(one)} Pool from {plural(starter.windowGames, 'game')}.
+              </p>
+            </div>
+            <div className="squeeze__groups">
+              {costGroups(one.squeezes).map(({ costs, squeezes }) => (
+                <div key={costs.join()} className="squeeze__group">
+                  <h4>{squeezeCostCopy(costs)}</h4>
+                  <ul>
+                    {squeezes.map(({ championId, takes }) => (
+                      <li key={championId}>
+                        <button
+                          type="button"
+                          className={`squeeze__champion ${takes.length > 1 ? 'squeeze__champion--more' : ''}`}
+                          onClick={() =>
+                            onOpen({ ban: 'us', championId, side: 'them', role: starter.role })
+                          }
+                        >
+                          <LightMark state={{ kind: 'available' }} contested={costs.length > 0} />
+                          <span>{nameOf(championId)}</span>
+                          {takes.length > 1 && (
+                            <small>
+                              takes {takes.length}: {takes.map((role) => ROLE_NAMES[role]).join(', ')}
+                            </small>
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+  const longer = runways.slice(OPEN)
+
+  return (
+    <section className="part" aria-labelledby="squeeze-title">
+      <div className="squeeze__head">
+        <h2 id="squeeze-title" className="question__title">
+          Where can we squeeze them?
+        </h2>
+        <div className="squeeze__games" role="group" aria-label="Game of your series">
+          {series.games.map((_, index) => (
+            <button
+              key={index}
+              type="button"
+              className="chip"
+              aria-pressed={index === game}
+              onClick={() => onGame(index)}
+            >
+              Game {index + 1}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="answer">{squeezeAnswerCopy(report, them.name, game)}</p>
+      <p className="sample">
+        {runways.length > 0 && (
+          <>
+            Each champion here takes one of {them.name}'s <Term id="comfort">comfort picks</Term> out of
+            Game {game + 1}, from the ones that cost {us.name} least. The percentage is how often pros
+            picked a comfort champion with that many left.{' '}
+          </>
+        )}
+        It counts your series as it is now, and it is not advice.
+      </p>
+      {rows(runways.slice(0, OPEN))}
+      {longer.length > 0 && (
+        <details className="roles">
+          <summary>
+            {plural(longer.length, 'longer runway')}: {starterList(longer.map(({ runway }) => runway))}
+          </summary>
+          {rows(longer)}
+        </details>
+      )}
+      {(unknown.length > 0 || costUnknown.length > 0) && (
+        <p className="luck">
+          {unknown.length > 0 && `Not enough games to measure for ${them.name}: ${starterList(unknown)}. `}
+          {costUnknown.length > 0 &&
+            runways.length > 0 &&
+            `What it would cost ${us.name} is not known for ${starterList(costUnknown)}: not enough games.`}
+        </p>
+      )}
+      {decided.length > 0 && (
+        <p className="luck">
+          Already picked in Game {game + 1}: {starterList(decided)}.
+        </p>
+      )}
+    </section>
+  )
+}

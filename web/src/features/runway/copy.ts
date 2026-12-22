@@ -18,15 +18,10 @@ import {
   type Starter,
 } from '../../engine/types.ts'
 import type { Planner } from '../../data/planner.ts'
+import { number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import type { ExampleState } from './plan.ts'
 
-export const ROLE_NAMES: Record<Role, string> = {
-  top: 'Top',
-  jungle: 'Jungle',
-  mid: 'Mid',
-  bot: 'Bot',
-  support: 'Support',
-}
+export { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 
 export const LEVEL_NAMES: Record<Level, string | null> = {
   clear: null,
@@ -34,19 +29,6 @@ export const LEVEL_NAMES: Record<Level, string | null> = {
   critical: 'Critical',
   unknown: null,
 }
-
-export const number = (value: number) => value.toLocaleString('en-US')
-export const percent = (rate: number) => `${Math.round(rate * 100)}%`
-export const plural = (count: number, one: string, many = `${one}s`) =>
-  `${number(count)} ${count === 1 ? one : many}`
-
-export const date = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
 
 const list = new Intl.ListFormat('en-US')
 
@@ -251,6 +233,13 @@ export function refusalCopy(reason: Refusal, player: string): string {
     case 'draft-full':
       return 'No turns left for that team in this game.'
   }
+}
+
+/** Why a ban that Scout asked for cannot be made in this game. */
+export function banRefusedCopy(reason: Refusal, team: string, name: string, game: number): string {
+  if (reason === 'draft-full') return `${team} has no bans left in Game ${game + 1}.`
+  const why = reason === 'played-earlier' ? 'was played in an earlier game' : 'is already in this draft'
+  return `${team} cannot ban ${name} in Game ${game + 1}: it ${why}.`
 }
 
 /** What an action costs the runway that makes it, said before deciding. */

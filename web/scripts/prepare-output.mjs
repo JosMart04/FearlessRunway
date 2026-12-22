@@ -10,10 +10,14 @@ const EXPECTED = [
   /^(config|builds)\.json$/,
   /^static\/(index\.html|favicon\.svg)$/,
   /^static\/riot\.txt$/, // the public code that proves to Riot who owns the address
-  /^static\/data\/(planner|evidence)\.json$/,
+  /^static\/data\/(planner|evidence|scout|vision)\.json$/,
   /^static\/assets\/[\w.-]+\.(js|css|woff2?)$/,
 ]
-const REQUIRED = ['config.json', 'static/index.html', 'static/data/planner.json', 'static/data/evidence.json']
+const DATA = ['planner.json', 'evidence.json', 'scout.json', 'vision.json']
+const REQUIRED = ['config.json', 'static/index.html', ...DATA.map((name) => `static/data/${name}`)]
+
+/** The only timing that is published: an average, never the moment of a game. */
+const MINUTES = { from: 3, to: 30, games: 20 }
 
 const FORBIDDEN = [
   ['source map reference', /sourceMappingURL=/],
@@ -68,7 +72,7 @@ export function inspect(output, { published, teams, secrets }) {
   }
   const planner = data('planner.json')
   if (planner) {
-    problems.push(...plannerProblems(planner, published.planner).map((text) => `planner.json: ${text}`))
+    problems.push(...fieldProblems(planner, published.planner, 'planner').map((text) => `planner.json: ${text}`))
     const names = planner.teams?.map((team) => team.name).join()
     if (names !== teams.join()) problems.push('planner.json: not the teams of lineups-2027.json')
   }
@@ -80,12 +84,97 @@ export function inspect(output, { published, teams, secrets }) {
       problems.push(`evidence.json: a row is not [${published.evidenceRow.join(', ')}]`)
     }
   }
+  const scout = data('scout.json')
+  if (scout) {
+    const found = [...fieldProblems(scout, published.scout, 'scout'), ...scoutProblems(scout, published.scoutGameRow)]
+    problems.push(...found.map((text) => `scout.json: ${text}`))
+    const names = scout.teams?.map((team) => team.name).join()
+    if (names !== teams.join()) problems.push('scout.json: not the teams of lineups-2027.json')
+  }
+  const vision = data('vision.json')
+  if (vision) {
+    const found = [...fieldProblems(vision, published.vision, 'vision'), ...visionProblems(vision)]
+    problems.push(...found.map((text) => `vision.json: ${text}`))
+    const names = vision.teams?.map((team) => team.name).join()
+    if (names !== teams.join()) problems.push('vision.json: not the teams of lineups-2027.json')
+  }
   return { files, problems: [...new Set(problems)] }
 }
 
+/** Coarse squares and wide stretches only: a finer grid would come close to a list of positions. */
+const SQUARES = 100
+const GRIDS = 6 // two sides, three stretches of the game
+const BANDS = [[0, 10], [10, 20], [20, null]]
+
+function visionProblems({ bands, roles = [], teams = [] }) {
+  const problems = []
+  if (JSON.stringify(bands) !== JSON.stringify(BANDS)) problems.push('other stretches of the game')
+  const views = teams.flatMap(({ team, players = [] }) => [team, team?.league, ...players])
+  for (const { squares = [], wards, games = [], more = [], fewer = [] } of [...roles, ...views].filter(Boolean)) {
+    const whole = [...squares.flat(), wards, ...games].every((count) => Number.isInteger(count) && count >= 0)
+    if (squares.length !== GRIDS || !squares.every((grid) => grid.length === SQUARES) || !whole) {
+      problems.push(`a map is not ${GRIDS} grids of ${SQUARES} counts`)
+    } else if (squares.flat().reduce((sum, count) => sum + count, 0) !== wards) {
+      problems.push('a map does not add up to its wards')
+    }
+    const marked = [...more, ...fewer].flat()
+    if (!marked.every((square) => Number.isInteger(square) && square > 0 && square < SQUARES)) {
+      problems.push('a mark is not a square of the map')
+    }
+  }
+  return problems
+}
+
+/** Every rate is a list of games: they have to exist, count once and carry nothing else. */
+function scoutProblems(scout, row) {
+  const problems = []
+  for (const team of scout.teams ?? []) {
+    const games = team.games ?? []
+    if (!games.every((game) => isGameRow(game, row, scout.opponents ?? []))) {
+      problems.push(`a game is not [${row.join(', ')}]`)
+    }
+    const objectives = team.objectives ?? []
+    for (const { seen = [], rest = [] } of [...(team.tendencies ?? []), ...(team.bans ?? []), ...objectives]) {
+      const listed = [...seen, ...rest]
+      const known = listed.every((index) => Number.isInteger(index) && index in games)
+      if (!known || new Set(listed).size !== listed.length) problems.push('a rate does not match its games')
+    }
+    for (const { seen = [], averageMinute = null, leagueAverageMinute = null } of objectives) {
+      if (averageMinute !== null && seen.length < MINUTES.games) problems.push('an average minute of too few games')
+      for (const minute of [averageMinute, leagueAverageMinute]) {
+        const fits = minute === null || (minute >= MINUTES.from && minute <= MINUTES.to)
+        if (!fits) problems.push('an average minute out of range')
+      }
+    }
+  }
+  return problems
+}
+
+const ROLES = ['top', 'jungle', 'mid', 'bot', 'support', null]
+
+function isGameRow(game, fields, opponents) {
+  const [day, opponent, number, won, series, comfort, picks, firstPick, lastPick] = game
+  return (
+    game.length === fields.length &&
+    /^\d{4}-\d\d-\d\d$/.test(day) &&
+    Number.isInteger(opponent) &&
+    opponent in opponents &&
+    [1, 2, 3, 4, 5].includes(number) &&
+    typeof won === 'boolean' &&
+    Number.isInteger(series) &&
+    series >= 0 &&
+    series < 100 &&
+    [0, 1, 2, 3, 4, 5].includes(picks) &&
+    [0, 1, 2, 3, 4, 5].includes(comfort) &&
+    comfort <= picks &&
+    ROLES.includes(firstPick) &&
+    ROLES.includes(lastPick)
+  )
+}
+
 /** Walks the whole file: every object needs a list of allowed fields, and has no others. */
-function plannerProblems(value, allowed, group = 'planner') {
-  if (Array.isArray(value)) return value.flatMap((item) => plannerProblems(item, allowed, group))
+function fieldProblems(value, allowed, group) {
+  if (Array.isArray(value)) return value.flatMap((item) => fieldProblems(item, allowed, group))
   if (typeof value === 'string') return hasTime(value) ? [`time of day in ${group}`] : []
   // Counts are whole and medians end in .5 at most. Coordinates and seconds are neither.
   if (typeof value === 'number') return Number.isInteger(value * 2) ? [] : [`decimals in ${group}`]
@@ -93,7 +182,7 @@ function plannerProblems(value, allowed, group = 'planner') {
   const fields = allowed[group] ?? allowed[group.replace(/[^.]+$/, '*')] ?? []
   return Object.entries(value).flatMap(([key, child]) =>
     fields.includes(key)
-      ? plannerProblems(child, allowed, `${group}.${key}`)
+      ? fieldProblems(child, allowed, `${group}.${key}`)
       : [`field not allowed in ${group}`],
   )
 }

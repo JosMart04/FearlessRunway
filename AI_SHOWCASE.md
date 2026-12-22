@@ -181,3 +181,45 @@ days, and added conditions to the plan:
 **Screenshot** of the public address, in a browser without a session:
 
 ![The published app at 1440 px: Cloud9 against LYON, each role with its lit comfort champions and sample size, the draft below, and the GRID and Riot Games notices at the bottom](docs/showcase/phase-3-live.png)
+
+## Phase 4 · Scout, the opponent report (December 22, 2026)
+
+**Tools:** JetBrains Air running Claude Code, PyCharm with its database console, DuckDB, Playwright.
+
+**Delegated:** a report that answers two questions about the opponent, *Which tendencies repeat most?*
+and *How does their draft change in Games 3, 4 and 5?*, with the games behind each number one click
+away. Also who remains from 2026, first objectives, a vision map, and a way back to the series.
+
+**Result:** 124 patterns are checked for every team with a fixed rule. Each tendency is a row of lights,
+one per game, lit where it happened, so the sample, the rate and a change during the season show before
+reading. A number is the length of its list of games, so they cannot disagree. A ban of the opponent
+opens in Runway ready to confirm, with what it would cost.
+
+**Directed by the developer,** with a plan and three stops, one of them only for data:
+
+- The rule was fixed before the full table was reviewed, and the league base stayed as approved even
+  after seeing that it decides five labels.
+- The screen had to say how many patterns would pass by luck alone, and only a strong one may be the
+  answer.
+- After seeing the data and the design, the developer asked for what a coach would miss: when a habit
+  changed during the season, when it was against a single opponent (FlyQuest banned Ziggs 13 times, all
+  against Cloud9), and a warning next to the answer when nobody from that team is left.
+
+**A query by the developer** confirms that Team Liquid took the first Rift Herald in 42 of 56 games (75%):
+
+![PyCharm with a SQL query by the developer and its result, which confirms that Team Liquid took the first Rift Herald in 42 of 56 games, 75%](docs/showcase/phase-4-database-herald.png)
+
+**What went wrong:**
+
+- The first rule called "Team Liquid bans Lux" strong after 1 of 57 games, because nobody else banned her.
+  The agent found it while planning. The methodology tells what changed and when.
+- One of the agent's checks did not match its calculation. It traced the games by hand: the calculation
+  was right and the check was wrong. Nothing in the rule was touched.
+- The plan turned the map around for red side. With the data in view, the agent saw that this would move
+  the top lane to the bottom and the dragon to Baron, and mirrored it across the river instead.
+- "Open in Runway" showed another champion when the pointer came to rest on its light. The first fix broke
+  the next real movement of the mouse. A browser test, seen to fail without the fix, now covers both.
+- The league figures in the plan included the team itself. The report uses the approved base, and the
+  agent said so when the numbers changed.
+- A champion was called free for us when one of our players had no games on record. Its cost was unknown,
+  and the screen now says that.

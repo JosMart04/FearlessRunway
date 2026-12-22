@@ -1,0 +1,22 @@
+import type { Role } from '../engine/types.ts'
+
+export const ROLE_NAMES: Record<Role, string> = {
+  top: 'Top',
+  jungle: 'Jungle',
+  mid: 'Mid',
+  bot: 'Bot',
+  support: 'Support',
+}
+
+export const number = (value: number) => value.toLocaleString('en-US')
+export const percent = (rate: number) => `${Math.round(rate * 100)}%`
+export const plural = (count: number, one: string, many = `${one}s`) =>
+  `${number(count)} ${count === 1 ? one : many}`
+
+export const date = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })

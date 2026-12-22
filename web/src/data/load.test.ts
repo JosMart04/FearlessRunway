@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { recordOf } from '../engine/runway.ts'
+import { exampleScout } from './example-scout.ts'
+import { exampleVision } from './example-vision.ts'
 import { exampleEvidence, examplePlanner } from './example.ts'
 import { DamagedDataError, loadDataset } from './load.ts'
 import { isPlanner } from './planner.ts'
@@ -32,6 +34,33 @@ describe('with a file that cannot be used', () => {
     ['a server error', answer('oops', 500, 'text/plain')],
   ])('reports it instead of showing the example: %s', async (_, get) => {
     await expect(loadDataset(get)).rejects.toThrow(DamagedDataError)
+  })
+})
+
+describe('the data of Scout', () => {
+  const files = (scout: unknown, vision: unknown) =>
+    ((address: string) => {
+      const name = address.split('/').pop()
+      const body = name === 'planner.json' ? examplePlanner : name === 'scout.json' ? scout : vision
+      return body === null ? answer('', 404)('') : answer(JSON.stringify(body))('')
+    }) as typeof fetch
+
+  it('comes from its own files, or from the example', async () => {
+    const real = await loadDataset(files(exampleScout, exampleVision))
+    expect(await real.loadScout()).toEqual(exampleScout)
+    expect(await real.loadVision()).toEqual(exampleVision)
+    const example = await loadDataset(answer('', 404))
+    expect(await example.loadScout()).toBe(exampleScout)
+    expect(await example.loadVision()).toBe(exampleVision)
+  })
+
+  it('is not used when it is missing or belongs to other teams', async () => {
+    const other = { ...exampleScout, teams: exampleScout.teams.toReversed() }
+    for (const [scout, vision] of [[null, null], [other, { ...exampleVision, teams: [] }]]) {
+      const dataset = await loadDataset(files(scout, vision))
+      await expect(dataset.loadScout()).rejects.toThrow(DamagedDataError)
+      await expect(dataset.loadVision()).rejects.toThrow(DamagedDataError)
+    }
   })
 })
 

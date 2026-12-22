@@ -1,0 +1,25 @@
+.scout {
+  max-width: 1720px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.scout .notices:not(:empty) {
+  padding: 2px 0 4px;
+}
+
+.scout .message {
+  min-height: 70vh;
+}
+
+.scout .credits {
+  margin-top: 56px;
+  border-top: 1px solid var(--line);
+}
+
+@media (width < 760px) {
+  .scout {
+    padding: 0 16px;
+  }
+}

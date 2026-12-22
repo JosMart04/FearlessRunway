@@ -9,6 +9,8 @@ WEB_DATA = ROOT / "derived" / "web"
 """Files for the web app. Everything in this folder may be published with the demo."""
 PARITY = ROOT / "derived" / "parity" / "lcs-2026.json"
 """Local check only: never copied to the web app."""
+SCOUT_TABLE = ROOT / "derived" / "scout" / "tendencies.md"
+"""Every pattern checked, for review. Never copied to the web app."""
 LINEUPS = ROOT / "config" / "lineups-2027.json"
 
 DATASET_NAME = "stl-hackathon-2026-grid-starter"

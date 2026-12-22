@@ -1,10 +1,16 @@
 import { isPlanner, type Evidence, type Planner } from './planner.ts'
+import { isScout, type Scout } from './scout.ts'
+import { isVision, type Vision } from './vision.ts'
 
 export interface Dataset {
   planner: Planner
   /** Invented teams and numbers, shown when there is no match data. */
   invented: boolean
   loadEvidence: () => Promise<Evidence>
+  /** Only the Scout screen needs it, so nothing asks for it before that screen opens. */
+  loadScout: () => Promise<Scout>
+  /** Asked for when the map opens. */
+  loadVision: () => Promise<Vision>
 }
 
 /** The file is there, but it cannot be used. */
@@ -40,12 +46,25 @@ export async function loadDataset(get: typeof fetch = fetch): Promise<Dataset> {
       planner: examplePlanner,
       invented: true,
       loadEvidence: () => Promise.resolve(exampleEvidence),
+      loadScout: async () => (await import('./example-scout.ts')).exampleScout,
+      loadVision: async () => (await import('./example-vision.ts')).exampleVision,
     }
   }
   if (!isPlanner(planner)) throw new DamagedDataError('The file does not have the expected shape')
+  const names = planner.teams.map((team) => team.name)
   return {
     planner,
     invented: false,
     loadEvidence: async () => ((await readJson(await get(url('evidence.json')))) ?? {}) as Evidence,
+    loadScout: async () => {
+      const scout = await readJson(await get(url('scout.json')))
+      if (!isScout(scout, names)) throw new DamagedDataError('The report does not match the teams')
+      return scout
+    },
+    loadVision: async () => {
+      const vision = await readJson(await get(url('vision.json')))
+      if (!isVision(vision, names)) throw new DamagedDataError('The map does not match the teams')
+      return vision
+    },
   }
 }

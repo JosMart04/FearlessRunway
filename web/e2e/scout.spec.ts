@@ -1,0 +1,260 @@
+/**
+ * Scout in a real browser, always on the invented teams: Summit has a full season and Harbor only a
+ * few games.
+ */
+import { expect, test as base, type Page } from '@playwright/test'
+
+const test = base.extend<{ scout: Page }>({
+  scout: async ({ page }, provide) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('console', (entry) => entry.type() === 'error' && errors.push(entry.text()))
+    await page.route('**/data/*.json', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }),
+    )
+    await page.goto('/')
+    await expect(page.locator('[data-lane]').first()).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    await provide(page)
+    expect(errors).toEqual([])
+  },
+})
+
+const open = async (page: Page) => {
+  await page.getByRole('link', { name: 'Scout' }).click()
+  await expect(page.getByRole('heading', { name: 'Which tendencies repeat most?' })).toBeVisible()
+}
+const picks = (page: Page) => page.locator('.turn--filled').allTextContents()
+
+test('going to Scout and back keeps the series, the game and what was open', async ({ scout }) => {
+  await scout.getByRole('button', { name: 'Load example series' }).click()
+  await scout.getByRole('button', { name: 'Game 3', exact: true }).click()
+  const before = await picks(scout)
+  expect(before.length).toBeGreaterThan(0)
+
+  await open(scout)
+  await scout.goBack()
+  await expect(scout.getByRole('button', { name: 'Game 3', exact: true })).toHaveAttribute('aria-current', 'step')
+  expect(await picks(scout)).toEqual(before)
+  await expect(scout.locator('.notice--example')).toContainText('Example series.')
+})
+
+test('nothing of Scout is asked for before it opens', async ({ page }) => {
+  const asked: string[] = []
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname))
+  await page.goto('/')
+  await expect(page.locator('[data-lane]').first()).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  const files = (name: RegExp) => asked.filter((path) => name.test(path)).length
+  expect(files(/scout|Report|vision/)).toBe(0)
+  await open(page)
+  expect(files(/scout|Report/)).toBeGreaterThan(0)
+  // The map waits until somebody opens it.
+  await page.waitForLoadState('networkidle')
+  expect(files(/vision/)).toBe(0)
+  await page.getByText('Open the map').click()
+  await expect(page.locator('.rift')).toBeVisible()
+  expect(files(/vision/)).toBeGreaterThan(0)
+})
+
+test('every number has as many games in its list', async ({ scout }) => {
+  await open(scout)
+  const numbers = scout.locator('.proof')
+  const total = await numbers.count()
+  // Three tendencies, two lights they may ban, three stages and three objectives.
+  expect(total).toBe(11)
+  for (let index = 0; index < total; index++) {
+    const said = Number.parseInt(await numbers.nth(index).innerText())
+    await numbers.nth(index).click()
+    const list = scout.getByRole('dialog').getByRole('list').first()
+    await expect(list.getByRole('listitem')).toHaveCount(said)
+    await scout.keyboard.press('Escape')
+    await expect(scout.getByRole('dialog')).toHaveCount(0)
+  }
+})
+
+test('the evidence names the date, the opponent, the game and the result', async ({ scout }) => {
+  await open(scout)
+  await scout.locator('.lead .proof').click()
+  const proof = scout.getByRole('dialog')
+  await expect(proof.getByRole('heading', { name: 'Bans Nautilus' })).toBeVisible()
+  await expect(proof.getByText(/games count\. In the other \d+, Nautilus was already gone/)).toBeVisible()
+  await expect(proof.getByText(/^\d+ times, in \d+ series against \d opponents\. Against Harbor: \d+ of \d+ games\.$/)).toBeVisible()
+  await expect(proof.getByRole('listitem').first()).toHaveText(/^\w{3} \d+, 2029(Harbor|Lantern|Orchard|Quarry)Game \d(Won|Lost)$/)
+})
+
+test('a ban of theirs opens ready to confirm, with its cost, and places nothing', async ({ scout }) => {
+  await open(scout)
+  await scout.locator('.lead').getByRole('button', { name: 'Open in Runway' }).click()
+  const panel = scout.getByRole('complementary')
+  await expect(panel.getByRole('heading', { name: 'Nautilus' })).toBeVisible()
+  await expect(panel.getByText('Banning Nautilus turns off a light in Game 1 only.')).toBeVisible()
+  await expect(panel.getByText('Support Junipry 8 to 7 in Game 1')).toBeVisible()
+  const ban = panel.getByRole('button', { name: 'Summit bans it' })
+  await expect(ban).toHaveClass(/button--main/)
+  await expect(scout.locator('.turn--filled')).toHaveCount(0)
+
+  await ban.click()
+  await expect(scout.locator('.turn--filled')).toHaveCount(1)
+  await expect(scout.locator('.turn--filled')).toContainText('Nautilus')
+})
+
+test('a ban that is not possible in the current game says why', async ({ scout }) => {
+  await scout.getByRole('button', { name: /^Nautilus,/ }).first().click()
+  await scout.getByRole('button', { name: 'Play it with Junipry' }).click()
+  await scout.getByRole('button', { name: 'Game 2', exact: true }).click()
+  await open(scout)
+  await scout.locator('.lead').getByRole('button', { name: 'Open in Runway' }).click()
+  const panel = scout.getByRole('complementary')
+  await expect(panel.getByText('Summit cannot ban Nautilus in Game 2: it was played in an earlier game.')).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Summit bans it' })).toHaveCount(0)
+})
+
+test('squeeze follows the series, and a champion opens with our ban', async ({ scout }) => {
+  await open(scout)
+  const block = scout.getByRole('region', { name: 'Where can we squeeze them?' })
+  await expect(block.getByText("Summit's shortest runway in Game 1 is Top: 7 comfort picks.")).toBeVisible()
+  await expect(block.getByText(/Not enough games to measure for Summit: Jungle Reedmoor and Support Otterby/)).toBeVisible()
+  await expect(block.getByText(/What it would cost Harbor is not known for Top Quillon/)).toBeVisible()
+
+  await block.getByRole('button', { name: 'Gnar' }).click()
+  const panel = scout.getByRole('complementary')
+  await expect(panel.getByRole('heading', { name: 'Gnar' })).toBeVisible()
+  await expect(panel.getByText('Top Basaltine 7 to 6 in Game 1')).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Harbor bans it' })).toHaveClass(/button--main/)
+  await panel.getByRole('button', { name: 'Play it with Basaltine' }).click()
+
+  await open(scout)
+  await expect(block.getByText(/Already picked in Game 1: Top Basaltine/)).toBeVisible()
+  await block.getByRole('button', { name: 'Game 2' }).click()
+  await expect(block.getByText("Summit's shortest runway in Game 2 is Top: 6 comfort picks.")).toBeVisible()
+  await expect(block.getByRole('button', { name: 'Gnar' })).toHaveCount(0)
+  // The game chosen here is the one that Runway shows.
+  await scout.getByRole('link', { name: 'Runway' }).click()
+  await expect(scout.getByRole('button', { name: 'Game 2', exact: true })).toHaveAttribute('aria-current', 'step')
+})
+
+test('the map says what it counts, and follows its filters', async ({ scout }) => {
+  await open(scout)
+  await expect(scout.getByRole('heading', { name: 'Summit wards one place more than the league: river at mid lane.' })).toBeVisible()
+  await scout.getByText('Open the map').click()
+  await expect(scout.getByText('Each ward counts where the player stood when placing it, not where the ward is.')).toBeVisible()
+  await expect(scout.getByText('Control Wards only: trinket wards are not included.')).toBeVisible()
+  const sample = scout.locator('.vision__sample')
+  await expect(sample).toContainText('in 40 games')
+  await scout.getByRole('button', { name: 'Blue side' }).click()
+  await expect(sample).toContainText('in 20 games')
+  await scout.getByRole('button', { name: 'Difference with the league' }).click()
+  await expect(scout.locator('.vision__list').getByRole('listitem')).toHaveCount(1)
+  await scout.getByRole('button', { name: 'Vespery' }).click()
+  await expect(sample).toContainText('the other players who usually play Mid')
+  await expect(scout.getByText('No square is clearly different from the league with these games.')).toBeVisible()
+})
+
+test('our own report opens under what they see in us, with its evidence', async ({ scout }) => {
+  await open(scout)
+  await scout.getByRole('combobox').first().selectOption({ label: 'Summit' })
+  await scout.getByText('Open our report').click()
+  const ours = scout.locator('.report__us')
+  await expect(ours.getByText(/^Summit bans Nautilus \d+% of the time\.$/)).toBeVisible()
+  await expect(ours.getByRole('heading', { name: 'How does our draft change in Games 3, 4 and 5?' })).toBeVisible()
+  await expect(ours.getByRole('heading', { name: 'Lights of theirs we ban' })).toBeVisible()
+  await ours.locator('.lead .proof').click()
+  await expect(scout.getByRole('dialog').getByRole('heading', { name: 'Bans Nautilus' })).toBeVisible()
+})
+
+test('a new opponent says what it took, and Undo brings back both', async ({ scout }) => {
+  await scout.getByRole('button', { name: 'Load example series' }).click()
+  const before = await picks(scout)
+  await open(scout)
+  await scout.getByLabel('Opponent').selectOption({ label: 'Harbor' })
+  const notice = scout.locator('.notice--example')
+  await expect(notice).toHaveText(/^Now Summit against Harbor: \d+ picks removed\. Undo brings them back\. Undo$/)
+  await expect(notice).toBeInViewport({ ratio: 1 })
+
+  await notice.getByRole('button', { name: 'Undo' }).click()
+  await expect(scout.getByLabel('Opponent').locator('option:checked')).toHaveText('Summit')
+  await expect(notice).toHaveCount(0)
+  await scout.getByRole('link', { name: 'Runway' }).click()
+  await expect(scout.locator('.turn--filled').first()).toBeVisible()
+  expect(await picks(scout)).toEqual(before)
+})
+
+test('a team with few games gets an answer, never a tendency', async ({ scout }) => {
+  await open(scout)
+  await scout.getByLabel('Opponent').selectOption({ label: 'Harbor' })
+  await expect(scout.getByText('Not enough games to call anything a habit.')).toBeVisible()
+  await expect(scout.getByText('Only 2 games from Game 3 on: too few to compare.')).toBeVisible()
+  await expect(scout.locator('.lead, .repeat, .weaker')).toHaveCount(0)
+})
+
+test('nothing is wider than the screen', async ({ scout }) => {
+  await open(scout)
+  // Not innerWidth: a phone makes the page wider, and innerWidth with it, until everything fits.
+  const { width } = scout.viewportSize()!
+  const extra = () =>
+    scout.evaluate((screen) => document.documentElement.scrollWidth - screen, width)
+  expect(await extra()).toBe(0)
+  // With everything open, also what waits folded.
+  for (const summary of await scout.locator('summary').all()) await summary.click()
+  await expect(scout.locator('.rift')).toBeVisible()
+  expect(await extra()).toBe(0)
+  await scout.locator('.stages .proof').nth(2).click()
+  const proof = scout.getByRole('dialog')
+  expect(await proof.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+})
+
+test.describe('on a computer', () => {
+  test.skip(({ isMobile }) => isMobile)
+
+  for (const size of [{ width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
+    test(`both answers are there at ${size.width} x ${size.height} without scrolling`, async ({ scout }) => {
+      await scout.setViewportSize(size)
+      await open(scout)
+      for (const question of ['Which tendencies repeat most?', 'How does their draft change in Games 3, 4 and 5?']) {
+        const block = scout.getByRole('region', { name: question })
+        await expect(block.getByRole('heading', { name: question })).toBeInViewport({ ratio: 1 })
+        await expect(block.locator('.answer')).toBeInViewport({ ratio: 1 })
+        await expect(block.locator('.sample')).toBeInViewport({ ratio: 1 })
+        await expect(block.locator('.sample')).toContainText(/\d+ of (the )?\d+.*League/)
+      }
+    })
+  }
+
+  test('the light that was opened stays, even with the pointer resting on another one', async ({ scout }) => {
+    const light = (await scout.getByRole('button', { name: /^Azir,/ }).first().boundingBox())!
+    await open(scout)
+    // The link stands where the light will be, so the click leaves the pointer on it.
+    const link = scout.locator('.lead').getByRole('button', { name: 'Open in Runway' })
+    await link.evaluate((element, { x, y }) => {
+      element.style.cssText = `position: fixed; left: ${x}px; top: ${y}px; z-index: 9`
+    }, light)
+    await link.click({ position: { x: 20, y: 10 } })
+    const title = scout.getByRole('complementary').getByRole('heading', { level: 2 })
+    await expect(title).toHaveText('Nautilus')
+    await scout.waitForTimeout(250) // longer than the delay of a hover
+    await expect(title).toHaveText('Nautilus')
+    // Moving it to a light works as always.
+    await scout.getByRole('button', { name: /^Orianna,/ }).first().hover()
+    await expect(title).toHaveText('Orianna')
+  })
+
+  test('the keyboard is enough, and terms explain themselves', async ({ scout }) => {
+    await open(scout)
+    const { keyboard } = scout
+    const number = scout.locator('.lead .proof')
+    await number.focus()
+    await keyboard.press('Enter')
+    await expect(scout.getByRole('dialog')).toBeVisible()
+    await keyboard.press('Escape')
+    await expect(number).toBeFocused()
+
+    await keyboard.press('Tab')
+    await expect(scout.getByRole('tooltip')).toContainText('Only games where the champion could still be banned')
+    await keyboard.press('Escape')
+    await expect(scout.getByRole('tooltip')).toHaveCount(0)
+    // Far below: the page scrolls to the word, and the explanation stays with it.
+    await scout.getByRole('button', { name: 'Void Grubs' }).focus()
+    await expect(scout.getByRole('tooltip')).toBeInViewport({ ratio: 1 })
+  })
+})

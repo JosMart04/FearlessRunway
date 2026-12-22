@@ -1,5 +1,5 @@
 import { chanceAt, type CurveRange } from './curve.ts'
-import { nextSlot, place, type Placement, type Refusal, type Series } from './series.ts'
+import { nextSlot, pickSlot, place, type Refusal, type Series } from './series.ts'
 import { runway, teamRunways, type Level, type Runway } from './runway.ts'
 import { SIDES, type ActionKind, type Lineups, type Role, type Side } from './types.ts'
 
@@ -8,18 +8,22 @@ export interface Action {
   side: Side
   championId: string
   role: Role | null
+  /** A turn chosen by the coach. By default, the next free one of that team. */
+  slot?: number
 }
 
-/** The turn an action would take: the next free one of that team. */
-export function apply(
-  series: Series,
-  game: number,
-  { kind, side, championId, role }: Action,
-): { ok: true; series: Series; slot: number } | { ok: false; reason: Refusal } {
-  const slot = nextSlot(series.games[game]!, kind, side)
+export type Applied =
+  | { ok: true; series: Series; slot: number }
+  | { ok: false; reason: Refusal }
+
+/** Places a champion. A role that has already picked changes its pick in the same turn. */
+export function apply(series: Series, game: number, action: Action): Applied {
+  const { kind, side, championId, role } = action
+  const draft = series.games[game]!
+  const current = kind === 'pick' && role ? pickSlot(draft, side, role) : null
+  const slot = action.slot ?? current ?? nextSlot(draft, kind, side)
   if (slot === null) return { ok: false, reason: 'draft-full' }
-  const placement: Placement = { championId, role }
-  const result = place(series, game, slot, placement)
+  const result = place(series, game, slot, { championId, role })
   return result.ok ? { ...result, slot } : result
 }
 

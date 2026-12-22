@@ -59,7 +59,20 @@ describe('changing who picks first', () => {
     expect(placed('ban', 'us')[0]).toBe('X')
     expect(placed('pick', 'us')[0]).toBe('A')
     expect(placed('pick', 'them').slice(0, 2)).toEqual(['B', 'C'])
-    expect(setFirstPick(flipped, 0, 'us')).toEqual(series)
+    expect(setFirstPick(flipped, 0, 'us').games[0]!.slots).toEqual(series.games[0]!.slots)
+  })
+
+  it('is an assumption until the coach sets it, game by game', () => {
+    const assumed = (series: ReturnType<typeof createSeries>) =>
+      series.games.map((game) => game.firstPickAssumed)
+    const start = createSeries('bo3')
+    expect(start.games.map((game) => game.firstPick)).toEqual(['us', 'them', 'us'])
+    expect(assumed(start)).toEqual([true, true, true])
+    expect(assumed(setFirstPick(start, 1, 'us'))).toEqual([true, false, true])
+    // Confirming the value on screen also counts.
+    const confirmed = setFirstPick(start, 0, 'us')
+    expect(assumed(confirmed)).toEqual([false, true, true])
+    expect(setFirstPick(confirmed, 0, 'us')).toBe(confirmed)
   })
 
   it('changes the options a role had, because the turns moved', () => {

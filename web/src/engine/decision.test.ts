@@ -54,10 +54,24 @@ describe('cost before deciding', () => {
     expect(new Set(costs.map((cost) => cost.game))).toEqual(new Set([1]))
   })
 
-  it('refuses a sixth pick', () => {
-    const roles = ['top', 'jungle', 'mid', 'bot', 'support'] as const
-    const full = play(roles.map((role, index) => [1, 'us', 'pick', `${index}`, role]))
-    expect(apply(full, 0, action)).toEqual({ ok: false, reason: 'draft-full' })
+  it('refuses a sixth ban', () => {
+    const full = play(['1', '2', '3', '4', '5'].map((id) => [1, 'us', 'ban', id]))
+    expect(apply(full, 0, { ...action, kind: 'ban', role: null })).toEqual({
+      ok: false,
+      reason: 'draft-full',
+    })
+  })
+
+  it('changes the pick of a role in the same turn', () => {
+    const series = play([[1, 'us', 'pick', 'B', 'mid']])
+    const changed = apply(series, 0, action)
+    const turn = series.games[0]!.slots.findIndex(Boolean)
+    expect(changed).toMatchObject({ ok: true, slot: turn })
+    expect(changed.ok && changed.series.games[0]!.slots.filter(Boolean)).toHaveLength(1)
+  })
+
+  it('uses the turn the coach chose', () => {
+    expect(apply(createSeries(), 0, { ...action, slot: 17 })).toMatchObject({ ok: true, slot: 17 })
   })
 })
 

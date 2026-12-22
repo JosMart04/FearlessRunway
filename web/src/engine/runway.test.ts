@@ -33,6 +33,33 @@ describe('lights when the role picks', () => {
   })
 })
 
+describe('the pick of a role', () => {
+  const both = lineups({ mid: 'AB', bot: 'AC' }, { mid: 'AD' })
+  const series = play([[2, 'us', 'pick', 'A', 'mid']])
+  const stateOfA = (game: number, side: 'us' | 'them', role: 'mid' | 'bot') =>
+    runway(series, game, side, starterOf(both, side, role)).lights[0]!.state
+
+  it('is told apart from champions spent before, only on the runway that picked it', () => {
+    expect(stateOfA(1, 'us', 'mid')).toEqual({ kind: 'picked' })
+    expect(stateOfA(1, 'us', 'bot')).toEqual({ kind: 'used', game: 1 })
+    expect(stateOfA(1, 'them', 'mid')).toEqual({ kind: 'used', game: 1 })
+    expect(stateOfA(2, 'us', 'mid')).toEqual({ kind: 'used', game: 1 })
+  })
+
+  it('stops counting as a pick when an earlier game locks it', () => {
+    const edited = play([[1, 'them', 'pick', 'A', 'mid']], series)
+    const view = runway(edited, 1, 'us', starterOf(both, 'us', 'mid'))
+    expect(view).toMatchObject({ picked: 'A', pickedBefore: 0 })
+    expect(view.lights[0]!.state).toEqual({ kind: 'used', game: 0 })
+  })
+
+  it('can be a champion outside the comfort pool', () => {
+    const odd = play([[1, 'us', 'pick', 'Z', 'mid']])
+    const view = runway(odd, 0, 'us', starterOf(both, 'us', 'mid'))
+    expect(view).toMatchObject({ picked: 'Z', pickedBefore: null, options: 2, left: 2 })
+  })
+})
+
 describe('levels', () => {
   it('turns amber at 4 and red at 2', () => {
     expect([5, 4, 3, 2, 0].map((left) => levelOf(left, 'known'))).toEqual([

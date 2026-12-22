@@ -12,6 +12,8 @@ export interface Placement {
 
 export interface GameDraft {
   firstPick: Side
+  /** Nobody has confirmed who picks first in this game. */
+  firstPickAssumed: boolean
   /** One entry per turn. The order guides, it does not force: any turn can stay empty. */
   slots: readonly (Placement | null)[]
 }
@@ -25,9 +27,10 @@ export type Refusal = 'played-earlier' | 'already-in-draft' | 'role-taken' | 'dr
 
 export type Placed = { ok: true; series: Series } | { ok: false; reason: Refusal }
 
-/** First pick alternates by default. The coach can change it game by game. */
+/** First pick alternates until the coach says otherwise, game by game. */
 const emptyGame = (index: number): GameDraft => ({
   firstPick: index % 2 === 0 ? 'us' : 'them',
+  firstPickAssumed: true,
   slots: TURNS.map(() => null),
 })
 

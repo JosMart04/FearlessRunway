@@ -14,6 +14,12 @@ export function LightMark({ state, contested = false }: { state: LightState; con
             <circle className="mark__ring" cx="10" cy="10" r="8" />
           </>
         )}
+        {kind === 'picked' && (
+          <>
+            <circle className="mark__lamp" cx="10" cy="10" r="8.6" />
+            <path className="mark__check" d="m5.9 10.4 2.9 2.9 5.4-6.2" />
+          </>
+        )}
         {state.kind === 'used' && (
           <>
             <circle className="mark__ring" cx="10" cy="10" r="8.6" />

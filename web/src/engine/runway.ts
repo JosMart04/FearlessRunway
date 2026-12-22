@@ -7,6 +7,8 @@ export const MINIMUM_GAMES = 15
 
 export type LightState =
   | { kind: 'available' }
+  /** This role's pick in this game. */
+  | { kind: 'picked' }
   /** Played in this game or an earlier one: dark for the rest of the series. */
   | { kind: 'used'; game: number }
   /** Banned in this game only. */
@@ -34,6 +36,8 @@ export interface Runway {
   left: number
   /** Champion this role has already picked in this game. */
   picked: string | null
+  /** Earlier game where the picked champion was already played: the pick no longer holds. */
+  pickedBefore: number | null
   /** Comfort champions the role has to choose from: when it picked, or now if it has not. */
   options: number
   record: RecordStatus
@@ -90,16 +94,23 @@ export function runway(series: Series, game: number, side: Side, starter: Starte
   const options =
     slot === null ? left : countLeft(pool, draftStates(draft, game, played, slot))
   const record = recordOf(starter)
+  const picked = slot === null ? null : draft.slots[slot]!.championId
+  const pickedBefore = picked === null ? null : (played.get(picked) ?? null)
+  const stateOf = (championId: string): LightState =>
+    championId === picked && pickedBefore === null
+      ? { kind: 'picked' }
+      : (states.get(championId) ?? { kind: 'available' })
 
   return {
     side,
     starter,
     lights: starter.lights.map((light) => ({
       ...light,
-      state: states.get(light.championId) ?? { kind: 'available' },
+      state: stateOf(light.championId),
     })),
     left,
-    picked: slot === null ? null : draft.slots[slot]!.championId,
+    picked,
+    pickedBefore,
     options,
     record,
     level: levelOf(options, record),

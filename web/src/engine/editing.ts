@@ -24,10 +24,17 @@ export function conflicts(series: Series): Conflict[] {
   })
 }
 
-/** Moves every pick and ban to the same turn of its own team under the new order. */
+/**
+ * Records who picks first, which stops being an assumption. Every pick and ban moves to the
+ * same turn of its own team under the new order.
+ */
 export function setFirstPick(series: Series, game: number, firstPick: Side): Series {
   const draft = series.games[game]!
-  if (draft.firstPick === firstPick) return series
+  if (draft.firstPick === firstPick) {
+    return draft.firstPickAssumed
+      ? withGame(series, game, { ...draft, firstPickAssumed: false })
+      : series
+  }
   const slots = [...draft.slots]
   for (const side of SIDES) {
     for (const kind of ['pick', 'ban'] as const) {
@@ -37,7 +44,7 @@ export function setFirstPick(series: Series, game: number, firstPick: Side): Ser
       })
     }
   }
-  return withGame(series, game, { firstPick, slots })
+  return withGame(series, game, { firstPick, firstPickAssumed: false, slots })
 }
 
 export const resetGame = (series: Series, game: number): Series =>

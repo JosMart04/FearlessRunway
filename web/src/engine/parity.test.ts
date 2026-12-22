@@ -59,7 +59,7 @@ it.skipIf(!existsSync(FILE))('matches the Python pipeline on every LCS 2026 pick
     }
     const series: Series = {
       format: 'bo5',
-      games: slots.map((game) => ({ firstPick: 'us', slots: game! })),
+      games: slots.map((game) => ({ firstPick: 'us', firstPickAssumed: false, slots: game! })),
     }
     expect(conflicts(series)).toEqual([])
     compared.series++

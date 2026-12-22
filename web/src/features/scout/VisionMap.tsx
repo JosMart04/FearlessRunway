@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { Planner } from '../../data/planner.ts'
 import type { Vision } from '../../data/vision.ts'
 import type { Team } from '../../engine/types.ts'
@@ -14,6 +14,7 @@ import {
 import { number, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { perGameCopy } from './copy.ts'
 import { RiftMap } from './RiftMap.tsx'
+import { SquareTable } from './SquareTable.tsx'
 import './VisionMap.css'
 
 interface Props {
@@ -38,6 +39,8 @@ export function VisionMap({ load, index, team, planner, league }: Props) {
   const [filter, setFilter] = useState<WardFilter>({ side: 'both', band: null })
   const [difference, setDifference] = useState(false)
   const [pointed, setPointed] = useState<number[]>([])
+  const [inTable, setInTable] = useState(false)
+  const tableId = useId()
 
   useEffect(() => {
     let current = true
@@ -99,6 +102,7 @@ export function VisionMap({ load, index, team, planner, league }: Props) {
   const line = (squares: number[]) =>
     `${perGameCopy(perGame(view.own, squares))} per game, league ${perGameCopy(perGame(view.league, squares))}`
   const upper = (text: string) => text[0]!.toUpperCase() + text.slice(1)
+  const lower = (text: string) => text[0]!.toLowerCase() + text.slice(1)
   const minutes = ([from, to]: Vision['bands'][number]) => (to === null ? `Minute ${from} on` : `Minutes ${from} to ${to}`)
   const chip = (key: string, text: string, pressed: boolean, onClick: () => void, disabled = false) => (
     <button key={key} type="button" className="chip" aria-pressed={pressed} disabled={disabled} onClick={onClick}>
@@ -108,13 +112,32 @@ export function VisionMap({ load, index, team, planner, league }: Props) {
 
   return (
     <div className="vision">
-      <figure className="vision__map">
-        <RiftMap view={view} difference={difference} pointed={pointed} onPoint={setPointed} />
-        <figcaption>
-          <strong>Each ward counts where the player stood when placing it, not where the ward is.</strong>{' '}
-          Control Wards only: trinket wards are not included.
-        </figcaption>
-      </figure>
+      <div className="vision__map">
+        <figure>
+          <RiftMap view={view} difference={difference} pointed={pointed} onPoint={setPointed} />
+          <figcaption>
+            <strong>Each ward counts where the player stood when placing it, not where the ward is.</strong>{' '}
+            Control Wards only: trinket wards are not included.
+          </figcaption>
+        </figure>
+        {/* The drawing says nothing to a keyboard or a screen reader. This does, with the same numbers. */}
+        <button
+          type="button"
+          className="button button--small vision__toggle"
+          aria-expanded={inTable}
+          aria-controls={inTable ? tableId : undefined}
+          onClick={() => setInTable(!inTable)}
+        >
+          Read every square in a table
+        </button>
+        {inTable && (
+          <SquareTable
+            id={tableId}
+            {...{ view, name }}
+            filters={`${lower(SIDES[filter.side])}, ${filter.band === null ? 'whole game' : lower(minutes(vision.bands[filter.band]!))}`}
+          />
+        )}
+      </div>
       <div className="vision__side">
         <div className="vision__filters">
           <div role="group" aria-label="Who places them">
@@ -180,7 +203,7 @@ export function VisionMap({ load, index, team, planner, league }: Props) {
             : `${upper(placeOf(pointed[0]!))}, ${plural(pointed.length, 'square')}: ${line(pointed)}.`}
         </p>
         <p className="luck">
-          {difference &&
+          {(difference || inTable) &&
             `A square is marked only with ${vision.minimumWards} wards or more, and when the gap is larger than what luck gives 99% of the time. `}
           {team.name} always starts at the bottom left: red side is mirrored across the river.
           {atBase > 0 &&

@@ -1,10 +1,24 @@
 import type { Chance } from '../../engine/curve.ts'
 import type { Action, Cost, Pain } from '../../engine/decision.ts'
 import type { Headline } from '../../engine/headline.ts'
-import type { Level, LightState, RecordStatus, Runway } from '../../engine/runway.ts'
+import {
+  recordOf,
+  type Level,
+  type LightState,
+  type RecordStatus,
+  type Runway,
+} from '../../engine/runway.ts'
 import type { Refusal } from '../../engine/series.ts'
-import type { Lineups, Role, Side, Starter } from '../../engine/types.ts'
+import {
+  SIDES,
+  type ActionKind,
+  type Lineups,
+  type Role,
+  type Side,
+  type Starter,
+} from '../../engine/types.ts'
 import type { Planner } from '../../data/planner.ts'
+import type { ExampleState } from './plan.ts'
 
 export const ROLE_NAMES: Record<Role, string> = {
   top: 'Top',
@@ -56,6 +70,52 @@ export function recordNote(record: RecordStatus, starter: Starter): string | nul
     case 'small-sample':
       return `Not enough games: ${number(windowGames)} in the last 365 days.`
   }
+}
+
+/** What to say of a pick from outside the known comfort picks. Never more than the record holds. */
+export function outsideCopy(record: RecordStatus): string {
+  switch (record) {
+    case 'known':
+      return 'not a comfort pick'
+    case 'small-sample':
+      return 'not enough games'
+    case 'no-recent-games':
+      return 'no recent games'
+    default:
+      return 'no record in this role'
+  }
+}
+
+/** Nobody has the champion as a comfort pick, or nobody that the record can speak for. */
+export function nobodyCopy(lineups: Lineups): string {
+  const unknown = SIDES.flatMap((side) => lineups[side].starters)
+    .filter((starter) => recordOf(starter) !== 'known')
+    .map(({ player, role }) => player ?? `the open ${ROLE_NAMES[role]} spot`)
+  return unknown.length === 0
+    ? 'Not a comfort pick for anyone in this matchup.'
+    : `Not a comfort pick for any player with enough games on record. Unknown for ${list.format(unknown)}.`
+}
+
+export function exampleCopy(state: Exclude<ExampleState, 'none'>): HeadlineCopy {
+  return state === 'original'
+    ? {
+        title: 'Example series.',
+        detail:
+          'Filled by one rule: each player takes their most-played comfort champion still free. Not a prediction or a recommendation.',
+      }
+    : {
+        title: 'Edited example.',
+        detail:
+          'It started as the example series and was edited. Not a prediction or a recommendation.',
+      }
+}
+
+/** Said when a change throws picks or bans away. Null when there was nothing to lose. */
+export function removedCopy(what: string, { pick, ban }: Record<ActionKind, number>) {
+  if (pick + ban === 0) return null
+  const parts = [pick > 0 && plural(pick, 'pick'), ban > 0 && plural(ban, 'ban')]
+  const removed = list.format(parts.filter((part) => part !== false))
+  return `${what}: ${removed} removed. Undo brings ${pick + ban === 1 ? 'it' : 'them'} back.`
 }
 
 export interface HeadlineCopy {
@@ -144,8 +204,11 @@ export function optionsCopy(runway: Runway, game: number, championName: (id: str
   }
   const name = championName(picked)
   if (pickedBefore !== null) {
-    return `${name} was played in Game ${pickedBefore + 1}, so this pick no longer holds. ${plural(left, 'comfort pick')} left to replace it.`
+    const broken = `${name} was played in Game ${pickedBefore + 1}, so this pick no longer holds.`
+    return lights.length === 0 ? broken : `${broken} ${plural(left, 'comfort pick')} left to replace it.`
   }
+  // Without a single light there is nothing to compare the pick with.
+  if (lights.length === 0) return `${player} picked ${name}.`
   const comfort = lights.some((light) => light.championId === picked)
   const had = `${player} had ${plural(options, 'comfort pick')} to choose from when picking ${name}`
   const later = options - left - (comfort ? 1 : 0)
@@ -162,8 +225,9 @@ export function lightCopy(
   state: LightState,
   contested: boolean,
   games: number | null,
+  record: RecordStatus,
 ): string {
-  const played = games === null ? 'not a comfort pick' : plural(games, 'game')
+  const played = games === null ? outsideCopy(record) : plural(games, 'game')
   switch (state.kind) {
     case 'available':
       return `${name}, available, ${played}${contested ? ', contested' : ''}`
@@ -190,7 +254,14 @@ export function refusalCopy(reason: Refusal, player: string): string {
 }
 
 /** What an action costs the runway that makes it, said before deciding. */
-export function costCopy(action: Action, costs: Cost[], game: number, last: number, name: string) {
+export function costCopy(
+  action: Action,
+  costs: Cost[],
+  game: number,
+  last: number,
+  name: string,
+  picker: Runway,
+) {
   if (action.kind === 'ban') {
     return costs.length > 0
       ? `Banning ${name} turns off a light in Game ${game + 1} only.`
@@ -198,6 +269,9 @@ export function costCopy(action: Action, costs: Cost[], game: number, last: numb
   }
   const role = ROLE_NAMES[action.role!]
   if (game === last) return `Game ${game + 1} is the last one: playing ${name} costs nothing later.`
+  if (picker.lights.length === 0) {
+    return `What playing ${name} costs ${role} later is unknown: its runway has no games to count.`
+  }
   const next = costs.find(
     (cost) => cost.side === action.side && cost.role === action.role && cost.game === game + 1,
   )
@@ -214,24 +288,40 @@ export interface CostLine {
   alert: { level: 'low' | 'critical'; text: string } | null
 }
 
-/** One line per runway that loses or gains options. */
-export function costLines(costs: Cost[]): CostLine[] {
-  const lanes = new Map<string, Cost[]>()
+/**
+ * What an action takes away, apart from what it gives back. One line per runway and stretch of
+ * games, with the numbers of the first one.
+ */
+export function costLines(costs: Cost[], last: number): Record<'lost' | 'regained', CostLine[]> {
+  const loses = (cost: Cost) => cost.to < cost.from
+  const stretches: Cost[][] = []
   for (const cost of costs) {
-    const key = `${cost.side}-${cost.role}`
-    lanes.set(key, [...(lanes.get(key) ?? []), cost])
+    const stretch = stretches.at(-1)
+    const before = stretch?.at(-1)
+    const goesOn =
+      before?.side === cost.side &&
+      before.role === cost.role &&
+      before.game === cost.game - 1 &&
+      loses(before) === loses(cost)
+    if (goesOn) stretch!.push(cost)
+    else stretches.push([cost])
   }
-  return [...lanes].map(([key, lane]) => {
-    const { side, role, player, from, to, game } = lane[0]!
-    const turn = lane.find(
+  const line = (stretch: Cost[]): CostLine => {
+    const { side, role, player, from, to, game } = stretch[0]!
+    const end = stretch.at(-1)!.game
+    const until = end === last ? '' : ` until Game ${end + 1}`
+    const when = end === game ? `in Game ${game + 1}` : `from Game ${game + 1}${until}`
+    const turn = stretch.find(
       (cost) =>
-        cost.level !== cost.levelBefore && (cost.level === 'low' || cost.level === 'critical'),
+        loses(cost) &&
+        cost.level !== cost.levelBefore &&
+        (cost.level === 'low' || cost.level === 'critical'),
     )
     return {
-      key,
+      key: `${side}-${role}-${game}`,
       side,
       runway: `${ROLE_NAMES[role]} ${player ?? ''}`,
-      change: `${from} to ${to} from Game ${game + 1}`,
+      change: `${from} to ${to} ${when}`,
       alert: turn
         ? {
             level: turn.level as 'low' | 'critical',
@@ -239,16 +329,56 @@ export function costLines(costs: Cost[]): CostLine[] {
           }
         : null,
     }
-  })
+  }
+  return {
+    lost: stretches.filter((stretch) => loses(stretch[0]!)).map(line),
+    regained: stretches.filter((stretch) => !loses(stretch[0]!)).map(line),
+  }
 }
 
-/** Who loses more if a contested champion disappears, in points of the runway curve. */
-export function painCopy({ total, hurtsMore }: Pain, lineups: Lineups): string {
-  if (hurtsMore === null) return 'Not enough games to say which team loses more without it.'
-  const points = (side: Side) => Math.round((total[side] ?? 0) * 100)
-  if (hurtsMore === 'even') {
-    return `Losing it costs both teams the same: ${plural(points('us'), 'point')} of comfort chance.`
+export interface PainCopy {
+  intro: string
+  lines: { key: string; side: Side; runway: string; change: string }[]
+  /** Which team moves further down the curve. It compares, it does not explain. */
+  summary: string
+  source: string
+}
+
+/**
+ * What the runway curve says of both teams with a contested champion and without it: the chance
+ * of a comfort pick before and after, with the picks behind each one.
+ */
+export function painCopy({ losses, total, hurtsMore }: Pain, lineups: Lineups, name: string): PainCopy | null {
+  const lines = SIDES.flatMap((side) =>
+    losses[side].map(({ runway, now, without, drop }) => {
+      const { role, player } = runway.starter
+      const { left } = runway
+      return {
+        key: `${side}-${role}`,
+        side,
+        runway: `${ROLE_NAMES[role]} ${player ?? ''}`,
+        change:
+          drop === null || !now || !without
+            ? 'not enough games to give a chance'
+            : drop === 0
+              ? `stays at ${percent(now.rate)} with ${left} or ${left - 1} left (${number(now.picks)} picks)`
+              : `${percent(now.rate)} with ${left} left (${number(now.picks)} picks), ${percent(without.rate)} with ${left - 1} (${number(without.picks)} picks)`,
+      }
+    }),
+  )
+  if (lines.length === 0) return null
+  const summary =
+    hurtsMore === null
+      ? 'Not enough games to compare both teams.'
+      : hurtsMore !== 'even'
+        ? `The drop is larger for ${lineups[hurtsMore].name}.`
+        : total.us === 0 && total.them === 0
+          ? 'No drop for either team.'
+          : 'The drop is the same for both teams.'
+  return {
+    intro: `Chance of picking a comfort champion, now and if ${name} leaves this game:`,
+    lines,
+    summary,
+    source: 'Each chance is the share of past pro picks with that many left. It describes them, not a cause.',
   }
-  const other = hurtsMore === 'us' ? 'them' : 'us'
-  return `Losing it costs ${lineups[hurtsMore].name} more: ${plural(points(hurtsMore), 'point')} of comfort chance, against ${points(other)} for ${lineups[other].name}.`
 }

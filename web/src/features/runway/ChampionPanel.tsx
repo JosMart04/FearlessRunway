@@ -1,7 +1,7 @@
 import type { Ref } from 'react'
 import type { Evidence as EvidenceData } from '../../data/planner.ts'
 import type { Chance } from '../../engine/curve.ts'
-import type { Action, Applied, Cost, Pain } from '../../engine/decision.ts'
+import type { Action, Applied, Cost } from '../../engine/decision.ts'
 import type { LightState, Runway } from '../../engine/runway.ts'
 import { ROLES, SIDES, type Lineups, type Role, type Side } from '../../engine/types.ts'
 import {
@@ -9,10 +9,11 @@ import {
   costCopy,
   costLines,
   date,
-  painCopy,
+  nobodyCopy,
   plural,
   refusalCopy,
   ROLE_NAMES,
+  type PainCopy,
 } from './copy.ts'
 import { Evidence } from './Evidence.tsx'
 import type { Focus } from './focus.ts'
@@ -40,8 +41,8 @@ interface Props {
   lastGame: number
   /** Chance of a comfort pick with some options left, for players with enough games. */
   chance: (options: number) => Chance | null
-  /** Null when only one team is comfortable with it. */
-  pain: Pain | null
+  /** Null when only one team is comfortable with it, or nobody is left to pick it. */
+  pain: PainCopy | null
   loadEvidence: () => Promise<EvidenceData>
   onTarget: (side: Side, role: Role) => void
   onPlay: () => void
@@ -72,6 +73,11 @@ export function ChampionPanel(props: Props) {
   const own = costs.find(
     (cost) => cost.side === side && cost.role === role && cost.game === game + 1,
   )
+  const { lost, regained } = costLines(costs, lastGame)
+  const costLists = [
+    { title: 'Options lost', lines: lost },
+    { title: 'Options regained', lines: regained },
+  ].filter(({ lines }) => lines.length > 0)
   const holderList = holders.length > 0 && (
     <div className="card__part">
       <h3>Who is comfortable on it</h3>
@@ -110,12 +116,12 @@ export function ChampionPanel(props: Props) {
       {state.kind === 'picked' && <p className="card__state">Picked in Game {game + 1}.</p>}
 
       {holders.length === 0 && (
-        <p className="card__text">Not a comfort pick for anyone in this matchup.</p>
+        <p className="card__text">{nobodyCopy(lineups)}</p>
       )}
 
       {state.kind === 'available' && (
         <>
-          <p className="card__cost">{costCopy(action, costs, game, lastGame, name)}</p>
+          <p className="card__cost">{costCopy(action, costs, game, lastGame, name, target)}</p>
           {own && target.record === 'known' && (
             <p className="card__text">{chanceCopy(own.to, chance(own.to))}</p>
           )}
@@ -171,11 +177,11 @@ export function ChampionPanel(props: Props) {
             ))}
           </div>
 
-          {costs.length > 0 && (
-            <div className="card__part">
-              <h3>Options lost</h3>
+          {costLists.map(({ title, lines }) => (
+            <div key={title} className="card__part">
+              <h3>{title}</h3>
               <ul>
-                {costLines(costs).map((line) => (
+                {lines.map((line) => (
                   <li key={line.key} className={`card__holder card__holder--${line.side}`}>
                     <strong>{line.runway}</strong> {line.change}
                     {line.alert && (
@@ -187,11 +193,21 @@ export function ChampionPanel(props: Props) {
                 ))}
               </ul>
             </div>
-          )}
+          ))}
           {pain && (
             <div className="card__part">
               <h3>Contested</h3>
-              <p>{painCopy(pain, lineups)}</p>
+              <p>{pain.intro}</p>
+              <ul className="card__chances">
+                {pain.lines.map((line) => (
+                  <li key={line.key} className={`card__holder card__holder--${line.side}`}>
+                    <strong>{line.runway}</strong> {line.change}
+                  </li>
+                ))}
+              </ul>
+              <p>
+                <strong>{pain.summary}</strong> {pain.source}
+              </p>
             </div>
           )}
         </>

@@ -4,7 +4,14 @@ import type { LightState, Runway } from '../../engine/runway.ts'
 import type { Planner } from '../../data/planner.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
 import { Changing } from './Changing.tsx'
-import { laneCopy, LEVEL_NAMES, lightCopy, recordNote, ROLE_NAMES } from './copy.ts'
+import {
+  laneCopy,
+  LEVEL_NAMES,
+  lightCopy,
+  outsideCopy,
+  recordNote,
+  ROLE_NAMES,
+} from './copy.ts'
 import type { Focus } from './focus.ts'
 import type { Dragged } from './useDrag.ts'
 import { STEP } from './wave.ts'
@@ -158,7 +165,13 @@ export function Lane(props: Props) {
                     className="light__button"
                     tabIndex={position === stop ? 0 : -1}
                     aria-pressed={championId === chosen}
-                    aria-label={lightCopy(championName(championId), state, isContested, played)}
+                    aria-label={lightCopy(
+                      championName(championId),
+                      state,
+                      isContested,
+                      played,
+                      record,
+                    )}
                     onClick={() => onActivate({ kind: 'champion', championId, side, role })}
                     onKeyDown={onArrow}
                     onPointerEnter={(event) =>
@@ -185,7 +198,7 @@ export function Lane(props: Props) {
                     />
                     <span className="light__name">
                       {championName(championId)}
-                      {isOutside && <small>not a comfort pick</small>}
+                      {isOutside && <small>{outsideCopy(record)}</small>}
                     </span>
                   </button>
                 </li>

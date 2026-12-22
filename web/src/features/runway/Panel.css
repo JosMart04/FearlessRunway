@@ -51,6 +51,15 @@
   color: var(--text-2);
 }
 
+.card__chances {
+  margin: 6px 0;
+}
+
+.card__part > p strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .card__part h3 {
   margin-bottom: 4px;
   color: var(--text);

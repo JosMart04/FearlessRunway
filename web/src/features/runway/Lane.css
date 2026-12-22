@@ -214,7 +214,7 @@
 
 .light__button {
   /* On small screens the panel covers the bottom of the page and the games stick to the top. */
-  scroll-margin: 70px 0 58vh;
+  scroll-margin: 92px 0 58vh;
   display: flex;
   gap: 5px;
   align-items: center;

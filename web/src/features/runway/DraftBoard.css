@@ -23,7 +23,7 @@
 .draft__message {
   flex: 1;
   min-width: 0;
-  color: var(--text-2);
+  color: var(--text);
   font-size: 14px;
   line-height: 1.25;
   text-align: right;
@@ -266,10 +266,6 @@
   .draft__message {
     flex: 1 0 100%;
     text-align: left;
-  }
-
-  .draft__message:empty {
-    display: none;
   }
 
   .first-pick {

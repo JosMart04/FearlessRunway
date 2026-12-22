@@ -102,12 +102,13 @@
 }
 
 .notice {
-  flex: 1 1 440px;
-  padding: 5px 12px;
+  flex: 1 1 auto;
+  padding: 3px 12px;
   border-left: 3px solid var(--text-2);
   background: var(--surface);
   color: var(--text-2);
-  font-size: 15px;
+  font-size: 14px;
+  line-height: 1.4;
 }
 
 .notice strong {
@@ -125,7 +126,7 @@
 .headline {
   grid-area: headline;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 2px 24px;
   align-items: center;
   padding: 2px 0 6px;
@@ -141,13 +142,6 @@
   color: var(--text-2);
   font-size: 15px;
   line-height: 1.4;
-}
-
-/* Beside the headline, so that it never pushes the draft off the screen. */
-.headline .notice {
-  max-width: 280px;
-  padding-block: 2px;
-  font-size: 14px;
 }
 
 .stage {
@@ -181,11 +175,19 @@
 }
 
 .games {
+  margin-left: 34px;
+  padding: 3px 0 4px;
+}
+
+.games__list {
   display: flex;
   gap: 4px;
   justify-content: center;
-  margin-left: 34px;
-  padding: 3px 0 4px;
+}
+
+/* Wide screens show the draft, and its message, next to the runways. */
+.games__message {
+  display: none;
 }
 
 .games__game {
@@ -231,6 +233,8 @@
   inset: 0 -8px 8px;
   padding: 0 8px;
   overflow-y: auto;
+  /* At its end, the wheel does not go on to move the page. */
+  overscroll-behavior: contain;
   scrollbar-width: thin;
 }
 
@@ -265,7 +269,39 @@
   flex: none;
 }
 
+/* A laptop: runways, games, draft and credits fit in 900 px, also with a row of notices. */
+@media (width >= 1200px) and (height < 960px) {
+  .bar {
+    padding: 3px 0;
+  }
+
+  .headline {
+    padding: 0 0 2px;
+  }
+
+  .stage {
+    padding-bottom: 3px;
+  }
+
+  .games {
+    padding: 2px 0;
+  }
+
+  .credits {
+    padding: 4px 0 2px;
+  }
+}
+
 @media (width < 1200px) {
+  /* The line keeps its place while it is empty, so that a message never covers a light. */
+  .games__message {
+    display: block;
+    min-height: 22px;
+    padding-top: 2px;
+    font: 500 17px/20px var(--sign);
+    text-align: center;
+  }
+
   .screen {
     grid-template:
       'bar' auto
@@ -297,6 +333,7 @@
     max-height: 62vh;
     padding: 14px 16px 18px;
     overflow-y: auto;
+    overscroll-behavior: contain;
     border: 1px solid var(--line-strong);
     border-radius: 12px 12px 0 0;
     background: var(--surface);
@@ -308,10 +345,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .headline .notice {
-    max-width: none;
-    margin-top: 6px;
-  }
 }
 
 @media (width < 760px) {
@@ -354,6 +387,10 @@
     flex-direction: column;
     gap: 2px;
     align-items: stretch;
+  }
+
+  .headline {
+    padding-top: 8px;
   }
 
   .headline h1 {

@@ -9,11 +9,17 @@ import {
   type Action,
 } from '../../engine/decision.ts'
 import { TURNS, turnSide } from '../../engine/draft.ts'
-import { conflicts as conflictsOf, resetGame, setFirstPick } from '../../engine/editing.ts'
+import {
+  conflicts as conflictsOf,
+  countPlaced,
+  resetGame,
+  setFirstPick,
+} from '../../engine/editing.ts'
 import { headline } from '../../engine/headline.ts'
 import { draftStates, teamRunways, type LightState } from '../../engine/runway.ts'
 import {
   clearSlot,
+  GAMES,
   nextTurn,
   pickSlot,
   playedBefore,
@@ -23,16 +29,24 @@ import {
 import { ROLES, SIDES, type Lineups, type Role, type Side } from '../../engine/types.ts'
 import { ChampionPanel } from './ChampionPanel.tsx'
 import { ChampionSearch } from './ChampionSearch.tsx'
-import { headlineCopy, refusalCopy, ROLE_NAMES } from './copy.ts'
+import {
+  exampleCopy,
+  headlineCopy,
+  painCopy,
+  refusalCopy,
+  removedCopy,
+  ROLE_NAMES,
+} from './copy.ts'
 import { DraftBoard } from './DraftBoard.tsx'
 import { sameFocus, type Focus } from './focus.ts'
 import { Lane } from './Lane.tsx'
 import { Legend } from './Legend.tsx'
+import { exampleState, lineupsOf, type PlanAction } from './plan.ts'
 import { RunwayPanel } from './RunwayPanel.tsx'
 import { useDrag } from './useDrag.ts'
-import { lineupsOf, usePlan, type PlanAction } from './usePlan.ts'
+import { usePlan } from './usePlan.ts'
 import { useShortcuts } from './useShortcuts.ts'
-import { STEP, WAVE_LENGTH, type GameViews, type Wave } from './wave.ts'
+import { STEP, WAVE_LENGTH, waveOn, type GameViews, type Wave } from './wave.ts'
 import './RunwayScreen.css'
 
 const FORMATS: Record<Format, string> = { bo3: 'Bo3', bo5: 'Bo5' }
@@ -57,7 +71,7 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
   const [chosenTurn, setChosenTurn] = useState<number | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [hovered, setHovered] = useState<Focus | null>(null)
-  const [wave, setWave] = useState<Wave | null>(null)
+  const [lastWave, setWave] = useState<Wave | null>(null)
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const search = useRef<HTMLInputElement>(null)
   const mainAction = useRef<HTMLButtonElement>(null)
@@ -76,7 +90,8 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
   }, [focus])
 
   const plan = history.present
-  const { series } = plan
+  const { series, teams } = plan
+  const wave = waveOn(lastWave, plan)
   const game = Math.min(selectedGame, series.games.length - 1)
   const draft = series.games[game]!
   const lineups = useMemo(() => lineupsOf(planner.teams, plan), [planner, plan])
@@ -106,10 +121,10 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
   const banTurn = chosen?.kind === 'ban' ? chosenSide : null
 
   useEffect(() => {
-    if (!wave) return
+    if (!lastWave) return
     const timer = setTimeout(() => setWave(null), WAVE_LENGTH)
     return () => clearTimeout(timer)
-  }, [wave])
+  }, [lastWave])
 
   const hover = (next: Focus | null) => {
     clearTimeout(hoverTimer.current)
@@ -124,13 +139,17 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
   ) => {
     clearTimeout(hoverTimer.current)
     setHovered(null)
-    // Other teams or fewer games are another picture, not lights that change.
-    const sameRunways = action.type !== 'team' && action.type !== 'format'
-    setWave(sameRunways ? { id: (wave?.id ?? 0) + 1, before: views, origin } : null)
+    setWave({ id: (lastWave?.id ?? 0) + 1, before: views, teams, origin })
     setChosenTurn(null)
     setMessage(null)
     setFocus(next)
     dispatch(action)
+  }
+
+  /** A change that throws picks or bans away says how many, and how to get them back. */
+  const discard = (action: PlanAction, what: string, games = series.games) => {
+    change(action)
+    setMessage(removedCopy(what, countPlaced(games)))
   }
 
   const goTo = (index: number) => {
@@ -275,6 +294,8 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
 
   const title = headlineCopy(headline(series, lineups), lineups, planner, chance)
   const conflict = conflicts[0]
+  const example = exampleState(plan)
+  const exampleNotice = example === 'none' ? null : exampleCopy(example)
 
   /** The wave leaves the runway that acted and reaches the others lane by lane. */
   const delayOf = (side: Side, index: number) => {
@@ -333,7 +354,7 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
               <select
                 value={plan.teams[side]}
                 onChange={(event) =>
-                  change({ type: 'team', side, index: Number(event.target.value) })
+                  discard({ type: 'team', side, index: Number(event.target.value) }, 'New matchup')
                 }
               >
                 {planner.teams.map((team, index) => (
@@ -350,7 +371,13 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
                 key={format}
                 type="button"
                 aria-pressed={series.format === format}
-                onClick={() => change({ type: 'format', format })}
+                onClick={() =>
+                  discard(
+                    { type: 'format', format },
+                    'Games 4 and 5 are gone',
+                    series.games.slice(GAMES[format]),
+                  )
+                }
               >
                 {FORMATS[format]}
               </button>
@@ -380,11 +407,21 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
             type="button"
             className="button"
             disabled={series.games.every((other) => other.slots.every((slot) => !slot))}
-            onClick={() => change({ type: 'reset-series' })}
+            onClick={() => discard({ type: 'reset-series' }, 'The series is empty')}
           >
             Reset series
           </button>
-          <button type="button" className="button" onClick={() => change({ type: 'example' })}>
+          <button
+            type="button"
+            className="button"
+            onClick={() =>
+              discard(
+                { type: 'example' },
+                'The example took the place of your series',
+                example === 'original' ? [] : series.games,
+              )
+            }
+          >
             Load example series
           </button>
         </div>
@@ -393,28 +430,24 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
       <div className="notices">
         {invented && (
           <p className="notice">
-            <strong>Invented data.</strong> These teams, players and numbers are made up. To see
-            real ones, build them from your own copy of the match data, as the README explains.
+            <strong>Invented data.</strong>{' '}
+            {exampleNotice || conflict
+              ? 'Not real.'
+              : 'These teams, players and numbers are made up. To see real ones, build them from your own copy of the match data, as the README explains.'}
           </p>
         )}
-        {plan.example && (
+        {exampleNotice && (
           <p className="notice notice--example" role="status">
-            <strong>Example series.</strong> Filled by one rule: each player takes their most-played
-            comfort champion still free. Not a prediction or a recommendation.
+            <strong>{exampleNotice.title}</strong> {exampleNotice.detail}
           </p>
         )}
-      </div>
-
-      <div className="headline">
-        <h1>{title.title}</h1>
-        <p>{title.detail}</p>
         {conflict && (
           <p className="notice notice--conflict" role="status">
             <strong>
-              {championName(conflict.championId)} in Game {conflict.game + 1} no longer holds.
+              {championName(conflict.championId)} in Game {conflict.game + 1} no longer holds:
             </strong>{' '}
-            It is played in Game {conflict.playedIn + 1}.
-            {conflicts.length > 1 && ` ${conflicts.length - 1} more like this.`}{' '}
+            played in Game {conflict.playedIn + 1}.
+            {conflicts.length > 1 && ` And ${conflicts.length - 1} more.`}{' '}
             {conflict.game !== game && (
               <button type="button" className="link" onClick={() => goTo(conflict.game)}>
                 Go to Game {conflict.game + 1}
@@ -424,26 +457,37 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
         )}
       </div>
 
+      <div className="headline">
+        <h1>{title.title}</h1>
+        <p>{title.detail}</p>
+      </div>
+
       <main className="stage">
         {block('them')}
-        <nav className="games" aria-label="Games of the series">
-          {series.games.map((_, index) => {
-            const broken = conflicts.some((other) => other.game === index)
-            return (
-              <button
-                key={index}
-                type="button"
-                className={`games__game ${broken ? 'games__game--conflict' : ''}`}
-                aria-current={index === game ? 'step' : undefined}
-                title={`Press ${index + 1}`}
-                onClick={() => goTo(index)}
-              >
-                Game {index + 1}
-                {broken && <span aria-label=", a pick or ban no longer holds">!</span>}
-              </button>
-            )
-          })}
-        </nav>
+        <div className="games">
+          <nav className="games__list" aria-label="Games of the series">
+            {series.games.map((_, index) => {
+              const broken = conflicts.some((other) => other.game === index)
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  className={`games__game ${broken ? 'games__game--conflict' : ''}`}
+                  aria-current={index === game ? 'step' : undefined}
+                  title={`Press ${index + 1}`}
+                  onClick={() => goTo(index)}
+                >
+                  Game {index + 1}
+                  {broken && <span aria-label=", a pick or ban no longer holds">!</span>}
+                </button>
+              )
+            })}
+          </nav>
+          {/* The draft says it too, but on small screens the draft is far below. */}
+          <p className="games__message" aria-hidden="true">
+            {message}
+          </p>
+        </div>
         {block('us')}
       </main>
 
@@ -459,7 +503,11 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
             chance={chance}
             pain={
               contested.has(champion.championId)
-                ? painOf(series, lineups, game, champion.championId, planner.curve)
+                ? painCopy(
+                    painOf(series, lineups, game, champion.championId, planner.curve),
+                    lineups,
+                    championName(champion.championId),
+                  )
                 : null
             }
             loadEvidence={dataset.loadEvidence}
@@ -521,7 +569,13 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
         }
         onTurn={onTurn}
         onRemove={remove}
-        onReset={() => change({ type: 'series', series: resetGame(series, game) })}
+        onReset={() =>
+          discard(
+            { type: 'series', series: resetGame(series, game) },
+            `Game ${game + 1} is empty`,
+            [draft],
+          )
+        }
         message={message}
         search={
           <ChampionSearch

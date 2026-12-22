@@ -3,6 +3,7 @@
 import gzip
 import json
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import duckdb
 import pytest
@@ -14,50 +15,26 @@ from ingest.reference import curve
 
 DATE = datetime(2030, 1, 20)
 
-# Every field that may be published. Anything else is a leak until someone decides otherwise.
-ALLOWED = {
-    "": {
-        "schema",
-        "referenceDate",
-        "windowDays",
-        "comfortGames",
-        "minimumGames",
-        "leagues",
-        "champions",
-        "curve",
-        "baselines",
-        "teams",
-    },
-    "champions": {"id", "name"},
-    "curve": {"from", "to", "picks", "comfort"},
-    "baselines": set(ROLES),
-    "baselines.role": {"players", "medianLights"},
-    "teams": {"name", "starters"},
-    "teams.starters": {
-        "role",
-        "player",
-        "playerId",
-        "manualPool",
-        "recordedGames",
-        "recordedRole",
-        "windowGames",
-        "lights",
-    },
-    "teams.starters.lights": {"championId", "games", "lastPlayed"},
-}
+# The list lives in one file, because the check before publishing the web app reads it too.
+PUBLISHED = json.loads(
+    (Path(__file__).parents[1] / "config" / "published-fields.json").read_text(encoding="utf-8")
+)
+ALLOWED = {group: set(fields) for group, fields in PUBLISHED["planner"].items()}
 
 
 def assert_only_allowed_fields(planner, evidence):
-    assert set(planner) == ALLOWED[""]
-    assert all(set(row) == ALLOWED["champions"] for row in planner["champions"])
-    assert all(set(row) == ALLOWED["curve"] for row in planner["curve"])
-    assert set(planner["baselines"]) == ALLOWED["baselines"]
-    assert all(set(row) == ALLOWED["baselines.role"] for row in planner["baselines"].values())
+    assert set(planner) == ALLOWED["planner"]
+    assert all(set(row) == ALLOWED["planner.champions"] for row in planner["champions"])
+    assert all(set(row) == ALLOWED["planner.curve"] for row in planner["curve"])
+    assert set(planner["baselines"]) == ALLOWED["planner.baselines"]
+    assert all(set(row) == ALLOWED["planner.baselines.*"] for row in planner["baselines"].values())
     for team in planner["teams"]:
-        assert set(team) == ALLOWED["teams"]
+        assert set(team) == ALLOWED["planner.teams"]
         for starter in team["starters"]:
-            assert set(starter) == ALLOWED["teams.starters"]
-            assert all(set(row) == ALLOWED["teams.starters.lights"] for row in starter["lights"])
+            assert set(starter) == ALLOWED["planner.teams.starters"]
+            for light in starter["lights"]:
+                assert set(light) == ALLOWED["planner.teams.starters.lights"]
+    assert PUBLISHED["evidenceRow"] == ["day", "event", "game"]
     for champions in evidence.values():
         for games in champions.values():
             for day, event, number in games:  # three values, no more

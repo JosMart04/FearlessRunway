@@ -142,3 +142,42 @@ turns her light off on both sides. The animation was slowed down to capture it:
 The developer asked for this log to mention the second session. Resolved in `9eb1b61`:
 
 ![Air Code Review comment on AI_SHOWCASE.md line 3: a second Claude Code session, limited to reading, advises the developer, reviews plans, diffs and screenshots, tries the running app and drafts review messages, and the developer decides what to send](docs/showcase/phase-2-review-comment-advisor.png)
+
+## Phase 3 · First public deployment (December 22, 2026)
+
+**Tools:** JetBrains Air running Claude Code, Vercel CLI, Playwright.
+
+**Delegated:** publishing the app with the real data, without the data passing through Git, and
+checking the public address the way a visitor opens it.
+
+**Result:** <https://fearlessrunway.vercel.app> opens without a session. The build runs on the
+developer's computer and only its output is uploaded: 28 files, 868 KB. In a clean browser at 1440 and
+390 px it shows the real teams, with no console errors, cookies, browser storage or requests to other
+sites, and the files it serves are identical to the ones reviewed. In 26 cold visits the first lights
+appeared after 0.6 to 1.8 seconds. The first screen downloads 230 KB.
+
+**Directed by the developer:** the agent presented a plan before building anything, and stopped again
+with the list of files and fields before publishing. The developer moved this phase forward by five
+days, and added conditions to the plan:
+
+- The fields that may be published live in one file, read by the Python test and by the check before
+  publishing, so two lists cannot disagree.
+- The scripts are public, so they hold no personal value. They read it from the system when they run,
+  and report the file and the kind of problem, never the value.
+- The approval covered one deployment. The access settings of the host were not to be touched.
+
+**What went wrong:**
+
+- The build tool writes full paths of the computer, with the user name, into its output, and the
+  upload would have included them. The agent found one place by reading the code of the tool. The
+  first real build showed a second one, and a folder of traces that was not in the plan. All of them
+  are now removed, and the check stops if a path is left.
+- Without the match data the app shows invented teams. That helps in a fresh clone and would be wrong
+  on the public address, so the build for publishing now fails instead. It was tried in a clone
+  without data, and the host's own tool then refused to deploy.
+- One of the first visits took 16 seconds. It did not happen again in 26 more, and its cause is not
+  known: the check had only kept the median and the slowest time. It now prints every visit.
+
+**Screenshot** of the public address, in a browser without a session:
+
+![The published app at 1440 px: Cloud9 against LYON, each role with its lit comfort champions and sample size, the draft below, and the GRID and Riot Games notices at the bottom](docs/showcase/phase-3-live.png)

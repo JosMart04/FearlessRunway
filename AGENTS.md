@@ -31,6 +31,14 @@ In `web/`:
 - `npm run typecheck`, `npm run lint` and `npm test`: run before every commit.
 - `npm run test:e2e`: main path in a browser at 1440 and 390 px, always on the invented teams.
 
+To publish, from `web/`, and only when the developer says so. The repository is not connected to Vercel:
+- `vercel build --prod`: build locally. It fails without the match data.
+- `npm run deploy:check`: remove local paths from the output, list every file and field, and stop on a leak.
+  `config/published-fields.json` is the only list of fields that may be published.
+- `vercel deploy --prebuilt --prod`: upload that output and nothing else. Set `GIT_DIR` to a folder that
+  does not exist, so the CLI attaches no commit data.
+- `npm run check:live -- <url>`: open the published app without a session and compare it with the build.
+
 `STL_DATA_DIR` defaults to `../stl-hackathon-2026-grid-starter`. Set it explicitly when
 working from a git worktree, where that relative path does not resolve.
 

@@ -317,7 +317,11 @@ export const squeezeOthersCopy = (report: SqueezeReport): string =>
 /** How the chance of a comfort pick moves with one option fewer, with the picks behind each. */
 export function squeezeCurveCopy({ runway, now, without }: SqueezedRunway): string {
   const { record, edited } = runway
-  if (record !== 'known' && runway.left > 0) return 'No percentage: part of this pool is your list.'
+  if (record !== 'known' && runway.left > 0) {
+    return runway.starter.lights.every((light) => light.added)
+      ? 'No percentage: you wrote this pool.'
+      : 'No percentage: part of this pool is your list.'
+  }
   if (!now || !without) return 'Nothing left to take.'
   const { left } = edited ? runway.recorded : runway
   const text =
@@ -331,8 +335,7 @@ export function squeezeCurveCopy({ runway, now, without }: SqueezedRunway): stri
 export function squeezePoolCopy({ starter, record, edited }: Runway): string {
   const games = `Pool from ${plural(starter.windowGames, 'game')}.`
   if (!edited) return games
-  const fromRecord = record === 'known' || record === 'small-sample'
-  return fromRecord ? `${games} You changed it.` : 'You wrote this pool.'
+  return record === 'known' || record === 'small-sample' ? `${games} You changed it.` : ''
 }
 
 /** With pools that the coach changed, "on record" would be false: a light they removed is still there. */

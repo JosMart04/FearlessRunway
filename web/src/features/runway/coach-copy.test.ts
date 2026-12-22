@@ -179,6 +179,8 @@ describe('a headline that compares runways', () => {
     expect(squeezeOthersCopy(report)).toBe('Support has 4, from your list.')
     expect(report.runways.map(({ runway }) => runway.starter.role)).toEqual(['mid'])
     expect(report.lists.map(({ runway }) => runway.starter.role)).toEqual(['support'])
+    expect(squeezeCurveCopy(report.lists[0]!)).toBe('No percentage: you wrote this pool.')
+    expect(squeezePoolCopy(report.lists[0]!.runway)).toBe('')
     const alone = squeezeOf(createSeries(), lineups({ mid: 'M' }, { support: list }), 0, planner.curve)
     expect(squeezeAnswerCopy(alone, 'Summit', 0)).toBe(
       "Not enough games on record to measure Summit's runways in Game 1.",

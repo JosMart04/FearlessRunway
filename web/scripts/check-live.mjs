@@ -171,7 +171,7 @@ for (const [name, viewport] of Object.entries(SIZES)) {
     }
     for (const request of requests) {
       const { origin } = new URL(request.url())
-      check(origin === site.origin || origin === 'null', `${name}: asks ${origin}`)
+      check(origin === site.origin, `${name}: asks ${origin}`)
       // Reading our own files is all it does: whatever the coach writes has no way out.
       check(request.method() === 'GET' && !request.postData(), `${name}: sends data with ${request.method()}`)
     }

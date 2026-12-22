@@ -122,7 +122,7 @@ export function Dossier(props: Props) {
       </div>
       {lights.length + removed.length > 0 && (
         <ul className="record">
-          {head}
+          {[...lights, ...removed].some((light) => light.games !== null) && head}
           {lights.map((light) => row(light, 'pool'))}
           {removed.map((light) => row(light, 'removed'))}
         </ul>

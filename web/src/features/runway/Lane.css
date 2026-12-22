@@ -2,8 +2,8 @@
   --halo: var(--us);
   --ink: var(--text);
   /* Pixels without a unit, so the perspective can divide them. */
-  --row-height: 25;
-  --lane-height: 290;
+  --row-height: 24;
+  --lane-height: 284;
   position: relative;
   display: flex;
   min-width: 0;
@@ -79,12 +79,24 @@
   position: relative;
   flex: none;
   display: grid;
+  grid-template-rows: 18px 16px 16px;
   grid-template-columns: auto 1fr auto;
   column-gap: 8px;
+  align-content: center;
   align-items: center;
   height: 58px;
   padding: 0 10px;
-  border-block: 0 solid var(--line-strong);
+  border: 0 solid var(--line-strong);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lane__threshold:hover .lane__who,
+.lane__threshold[aria-pressed='true'] .lane__who {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .lane--us .lane__threshold {
@@ -96,7 +108,7 @@
 }
 
 .lane__number {
-  grid-row: 1 / 3;
+  grid-row: 1 / 4;
   color: var(--ink);
   font: 600 48px/1 var(--sign);
   font-variant-numeric: tabular-nums;
@@ -107,7 +119,6 @@
 }
 
 .lane__who {
-  align-self: end;
   overflow: hidden;
   font: 500 18px/1.15 var(--sign);
   text-overflow: ellipsis;
@@ -119,7 +130,6 @@
 }
 
 .lane__status {
-  align-self: end;
   padding: 0 6px;
   border-radius: 3px;
   background: var(--ink);
@@ -127,25 +137,40 @@
   font: 600 14px/18px var(--sign);
 }
 
-.lane__sample {
+.lane__line {
   grid-column: 2 / 4;
-  align-self: start;
   overflow: hidden;
   color: var(--text-2);
-  font: 500 15px/1.2 var(--sign);
+  font: 500 15px/16px var(--sign);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .lane__number:empty ~ .lane__who {
-  grid-row: 1 / 3;
+  grid-row: 1 / 4;
   grid-column: 1 / 4;
-  align-self: center;
+}
+
+.lane__number:empty ~ .lane__who:not(:last-child) {
+  grid-row: 1;
+}
+
+.lane__number:empty ~ .lane__line {
+  grid-column: 1 / 4;
+}
+
+.lane__body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.lane--us .lane__body {
+  flex-direction: column-reverse;
 }
 
 .lane__lights {
-  position: relative;
-  flex: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-auto-rows: calc(var(--row-height) * 1px);
@@ -166,13 +191,63 @@
   /* 0 at the near end, 1 at the horizon. */
   --t: calc((58 + var(--row-height) * (var(--row) + 0.5)) / var(--lane-height));
   display: flex;
-  gap: 5px;
   align-items: center;
   min-width: 0;
   /* Percentages here refer to half a lane, so they count twice. */
   padding-left: calc(var(--t) * (var(--narrow) + var(--lean)) * 2 + 5px);
   font: 500 16px/1 var(--sign);
   white-space: nowrap;
+}
+
+.light__button {
+  /* On small screens the panel covers the bottom of the page and the games stick to the top. */
+  scroll-margin: 70px 0 58vh;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  height: 100%;
+  padding: 0 3px 0 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font: inherit;
+  text-align: inherit;
+  white-space: inherit;
+  cursor: pointer;
+}
+
+.light--available .light__button {
+  cursor: grab;
+}
+
+.light__button:hover .light__name,
+.light__button[aria-pressed='true'] .light__name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.light__button[aria-pressed='true'] {
+  background: var(--line);
+}
+
+.light--picked .light__name {
+  font-weight: 600;
+}
+
+.light--outside {
+  grid-column: 1 / 3;
+}
+
+.light__name small {
+  margin-left: 6px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.light:nth-child(even) .light__button {
+  flex-direction: row-reverse;
+  padding: 0 0 0 3px;
 }
 
 .light:nth-child(even) {
@@ -192,18 +267,14 @@
 }
 
 .lane__note {
-  position: relative;
-  flex: 1;
-  padding: 16px 14% 0;
+  padding: 12px 14% 0;
   color: var(--text-2);
   font-size: 15px;
   text-wrap: balance;
 }
 
 .lane--us .lane__note {
-  display: flex;
-  align-items: flex-end;
-  padding: 0 10% 16px;
+  padding: 0 10% 12px;
 }
 
 .lane__games {
@@ -249,8 +320,8 @@
 
 @media (width >= 1600px) and (height >= 1000px) {
   .lane {
-    --row-height: 34;
-    --lane-height: 390;
+    --row-height: 32;
+    --lane-height: 370;
   }
 
   .light {
@@ -263,7 +334,7 @@
 }
 
 @media (width < 1200px) {
-  .lane__sample {
+  .lane__line {
     font-size: 14px;
   }
 }
@@ -296,6 +367,11 @@
     height: auto;
     padding: 0;
     border: 0;
+    text-align: left;
+  }
+
+  .lane__body {
+    display: contents;
   }
 
   .lane__number {
@@ -313,7 +389,7 @@
   .lane--us .lane__lights {
     grid-column: 1 / 3;
     grid-template-columns: repeat(3, 1fr);
-    grid-auto-rows: 30px;
+    grid-auto-rows: 32px;
     transform: none;
   }
 
@@ -325,6 +401,16 @@
     padding: 0;
     transform: none;
     text-align: left;
+  }
+
+  .light:nth-child(even) .light__button {
+    flex-direction: row;
+    padding: 0 3px 0 0;
+  }
+
+  .light--outside,
+  .lane--us .light--outside {
+    grid-column: 1 / 4;
   }
 
   .lane__note,

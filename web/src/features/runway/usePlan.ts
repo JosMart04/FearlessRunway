@@ -1,7 +1,8 @@
 import { useReducer } from 'react'
+import { setFormat } from '../../engine/editing.ts'
 import { exampleSeries } from '../../engine/example.ts'
 import { commit, redo, startHistory, undo, type History } from '../../engine/history.ts'
-import { createSeries, type Series } from '../../engine/series.ts'
+import { createSeries, type Format, type Series } from '../../engine/series.ts'
 import type { Lineups, Side, Team } from '../../engine/types.ts'
 
 export interface Plan {
@@ -14,6 +15,7 @@ export interface Plan {
 
 export type PlanAction =
   | { type: 'series'; series: Series }
+  | { type: 'format'; format: Format }
   | { type: 'reset-series' }
   | { type: 'example' }
   | { type: 'team'; side: Side; index: number }
@@ -38,6 +40,10 @@ const reducer =
         return action.series === plan.series
           ? history
           : commit(history, { ...plan, series: action.series })
+      case 'format':
+        return action.format === plan.series.format
+          ? history
+          : commit(history, { ...plan, series: setFormat(plan.series, action.format) })
       case 'reset-series':
         return commit(history, {
           ...plan,

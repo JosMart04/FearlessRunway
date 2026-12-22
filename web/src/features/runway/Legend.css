@@ -1,6 +1,6 @@
 .legend {
   font-size: 15px;
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 .legend h2 {
@@ -11,7 +11,7 @@
 .legend__row {
   display: grid;
   grid-template-columns: 28px 1fr;
-  padding: 7px 0;
+  padding: 5px 0;
 }
 
 .legend__row .mark {

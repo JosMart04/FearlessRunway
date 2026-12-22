@@ -5,7 +5,7 @@ const STATES = [
   {
     mark: <LightMark state={{ kind: 'available' }} />,
     name: 'Available',
-    meaning: 'A comfort pick: played in 2 or more pro games in the last 365 days.',
+    meaning: 'A comfort pick: 2 or more pro games on it in the last 365 days.',
   },
   {
     mark: <LightMark state={{ kind: 'available' }} contested />,
@@ -13,9 +13,14 @@ const STATES = [
     meaning: 'Available, and a comfort pick for both teams.',
   },
   {
+    mark: <LightMark state={{ kind: 'picked' }} />,
+    name: 'Picked',
+    meaning: "This player's pick in this game.",
+  },
+  {
     mark: <LightMark state={{ kind: 'used', game: 0 }} />,
     name: 'Used',
-    meaning: 'Played in the game shown inside. Gone for both teams for the rest of the series.',
+    meaning: 'Played in the game shown inside. Gone for both teams from then on.',
   },
   {
     mark: <LightMark state={{ kind: 'banned' }} />,
@@ -38,9 +43,10 @@ export function Legend() {
         ))}
       </dl>
       <p>
-        The big number is how many comfort picks a role can choose from in this game. The row of
-        numbers near the center follows it from game to game: <span className="legend__low">3 or 4</span>{' '}
-        is low, <span className="legend__critical">0 to 2</span> is critical.
+        The big number is how many comfort picks a role can choose from. Once it picks, the number
+        stays at what it had. The small row follows it from game to game:{' '}
+        <span className="legend__low">3 or 4</span> is low,{' '}
+        <span className="legend__critical">0 to 2</span> is critical.
       </p>
     </section>
   )

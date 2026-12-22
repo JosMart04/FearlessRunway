@@ -1,0 +1,104 @@
+import { useId, useState, type KeyboardEvent, type Ref } from 'react'
+import './ChampionSearch.css'
+
+interface Champion {
+  id: string
+  name: string
+}
+
+interface Props {
+  champions: Champion[]
+  /** Why a champion cannot be used in this game, or null. */
+  unavailable: (championId: string) => string | null
+  onChoose: (championId: string) => void
+  placeholder: string
+  ref: Ref<HTMLInputElement>
+}
+
+const LIMIT = 7
+const plain = (text: string) => text.toLowerCase().replaceAll(/[^a-z]/g, '')
+
+function matches(champions: Champion[], query: string): Champion[] {
+  const text = plain(query)
+  if (!text) return []
+  const found = champions.filter(({ name }) => plain(name).includes(text))
+  const starts = (champion: Champion) => (plain(champion.name).startsWith(text) ? 0 : 1)
+  return found.toSorted((a, b) => starts(a) - starts(b)).slice(0, LIMIT)
+}
+
+export function ChampionSearch({ champions, unavailable, onChoose, placeholder, ref }: Props) {
+  const [query, setQuery] = useState('')
+  const [active, setActive] = useState(0)
+  const list = useId()
+  const results = matches(champions, query)
+  const current = Math.min(active, results.length - 1)
+
+  const choose = (champion: Champion) => {
+    setQuery('')
+    onChoose(champion.id)
+  }
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      setQuery('')
+    } else if (event.key === 'Enter' && results[current]) {
+      event.preventDefault()
+      choose(results[current])
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      setActive((current + step + results.length) % Math.max(results.length, 1))
+    }
+  }
+
+  return (
+    <div className="search">
+      <input
+        ref={ref}
+        type="text"
+        role="combobox"
+        aria-label="Search champion"
+        aria-expanded={query !== ''}
+        aria-controls={list}
+        aria-activedescendant={results[current] ? `${list}-${current}` : undefined}
+        aria-autocomplete="list"
+        autoComplete="off"
+        spellCheck={false}
+        placeholder={placeholder}
+        value={query}
+        onChange={(event) => {
+          setQuery(event.target.value)
+          setActive(0)
+        }}
+        onKeyDown={onKeyDown}
+        onBlur={() => setQuery('')}
+      />
+      <kbd className="search__key" aria-hidden="true">
+        /
+      </kbd>
+      <div id={list} role="listbox" aria-label="Champions" className="search__results" hidden={!query}>
+        {results.map((champion, index) => (
+          <div
+            key={champion.id}
+            id={`${list}-${index}`}
+            role="option"
+            tabIndex={-1}
+            aria-selected={index === current}
+            className="search__result"
+            // Before the blur of the input, which closes the list.
+            onPointerDown={(event) => {
+              event.preventDefault()
+              choose(champion)
+            }}
+          >
+            {champion.name}
+            <span>{unavailable(champion.id)}</span>
+          </div>
+        ))}
+        {query && results.length === 0 && (
+          <p className="search__empty">No champion matches "{query}".</p>
+        )}
+      </div>
+    </div>
+  )
+}

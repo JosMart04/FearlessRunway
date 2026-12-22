@@ -79,6 +79,21 @@ select {
   cursor: default;
 }
 
+.button--small {
+  min-height: 32px;
+  padding: 0 12px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .button--main {
   border-color: var(--lamp);
   background: var(--lamp);

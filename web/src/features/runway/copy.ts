@@ -1,6 +1,7 @@
 import type { Chance } from '../../engine/curve.ts'
 import type { Headline } from '../../engine/headline.ts'
-import type { Level, RecordStatus, Runway } from '../../engine/runway.ts'
+import type { Level, LightState, RecordStatus, Runway } from '../../engine/runway.ts'
+import type { Refusal } from '../../engine/series.ts'
 import type { Lineups, Role, Side, Starter } from '../../engine/types.ts'
 import type { Planner } from '../../data/planner.ts'
 
@@ -109,11 +110,80 @@ export function baselineCopy(role: Role, { baselines, leagues }: Planner): strin
   return `League median for ${ROLE_NAMES[role]}: ${medianLights} (${plural(players, 'player')}, ${list.format(leagues)}).`
 }
 
-/** Second line of a runway with lights: its sample and the league median, or the pick made. */
-export function sampleCopy(runway: Runway, planner: Planner, championName: (id: string) => string) {
-  const { starter, record, picked, options } = runway
-  if (record === 'small-sample') return 'Not enough games'
-  if (picked) return `picked ${championName(picked)} from ${options}`
-  const median = planner.baselines[starter.role].medianLights
-  return `${plural(starter.windowGames, 'game')}, median ${median}`
+/** The two lines next to the big number: what it counts, then its sample and league median. */
+export function laneCopy(
+  runway: Runway,
+  { baselines }: Planner,
+  championName: (id: string) => string,
+): [string | null, string | null] {
+  const { starter, record, picked, pickedBefore, options, left, lights } = runway
+  if (picked && pickedBefore !== null) {
+    return [`${championName(picked)} is gone:`, `played in Game ${pickedBefore + 1}`]
+  }
+  if (lights.length === 0) return [null, null]
+  if (record === 'small-sample') {
+    return [
+      'Not enough games',
+      picked ? `at pick, ${left} left now` : `from ${plural(starter.windowGames, 'game')}`,
+    ]
+  }
+  if (picked) return [options === 1 ? 'option at pick' : 'options at pick', `${left} left now`]
+  return [
+    `from ${plural(starter.windowGames, 'game')}`,
+    `league median ${baselines[starter.role].medianLights}`,
+  ]
+}
+
+/** The same in full: the number at the pick, what the pick spent and what went out later. */
+export function optionsCopy(runway: Runway, game: number, championName: (id: string) => string) {
+  const { starter, picked, pickedBefore, options, left, lights } = runway
+  const player = starter.player ?? ROLE_NAMES[starter.role]
+  if (!picked) {
+    return `${player} has ${plural(options, 'comfort pick')} to choose from in Game ${game + 1}.`
+  }
+  const name = championName(picked)
+  if (pickedBefore !== null) {
+    return `${name} was played in Game ${pickedBefore + 1}, so this pick no longer holds. ${plural(left, 'comfort pick')} left to replace it.`
+  }
+  const comfort = lights.some((light) => light.championId === picked)
+  const had = `${player} had ${plural(options, 'comfort pick')} to choose from when picking ${name}`
+  const later = options - left - (comfort ? 1 : 0)
+  const rest = `${number(left)} ${left === 1 ? 'is' : 'are'} left now`
+  const outside = comfort ? '' : ', which is not one of them'
+  return later > 0
+    ? `${had}${outside}. Later turns took ${number(later)} more: ${rest}.`
+    : `${had}${outside}. ${rest[0]!.toUpperCase()}${rest.slice(1)}.`
+}
+
+/** A light for screen readers. */
+export function lightCopy(
+  name: string,
+  state: LightState,
+  contested: boolean,
+  games: number | null,
+): string {
+  const played = games === null ? 'not a comfort pick' : plural(games, 'game')
+  switch (state.kind) {
+    case 'available':
+      return `${name}, available, ${played}${contested ? ', contested' : ''}`
+    case 'picked':
+      return `${name}, picked in this game, ${played}`
+    case 'used':
+      return `${name}, played in Game ${state.game + 1}`
+    case 'banned':
+      return `${name}, banned in this game`
+  }
+}
+
+export function refusalCopy(reason: Refusal, player: string): string {
+  switch (reason) {
+    case 'played-earlier':
+      return 'Already played in an earlier game.'
+    case 'already-in-draft':
+      return 'Already in the draft of this game.'
+    case 'role-taken':
+      return `${player} has already picked in another turn of this game.`
+    case 'draft-full':
+      return 'No turns left for that team in this game.'
+  }
 }

@@ -1,8 +1,10 @@
-import type { CSSProperties } from 'react'
-import type { Runway } from '../../engine/runway.ts'
+import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import type { LightState, Runway } from '../../engine/runway.ts'
 import type { Planner } from '../../data/planner.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
-import { LEVEL_NAMES, recordNote, ROLE_NAMES, sampleCopy } from './copy.ts'
+import { laneCopy, LEVEL_NAMES, lightCopy, recordNote, ROLE_NAMES } from './copy.ts'
+import type { Focus } from './focus.ts'
+import type { Dragged } from './useDrag.ts'
 import './Lane.css'
 
 /** How much each lane narrows and leans at the horizon, in percent of its width. */
@@ -19,53 +21,110 @@ interface Props {
   contested: ReadonlySet<string>
   planner: Planner
   championName: (id: string) => string
+  selected: Focus | null
+  /** Click, or Enter with the keyboard. */
+  onActivate: (focus: Focus) => void
+  onDragStart: (event: PointerEvent, dragged: Dragged) => void
 }
 
-export function Lane({ runway, games, game, index, contested, planner, championName }: Props) {
-  const { side, starter, lights, options, record, level } = runway
-  const note = recordNote(record, starter)
-  const role = ROLE_NAMES[starter.role]
+export function Lane(props: Props) {
+  const { runway, games, game, index, contested, planner, championName } = props
+  const { selected, onActivate, onDragStart } = props
+  const { side, starter, lights, options, picked, record, level } = runway
+  const { role } = starter
+  const list = useRef<HTMLUListElement>(null)
+
   const status = LEVEL_NAMES[level]
+  const [first, second] = laneCopy(runway, planner, championName)
+  const here = selected?.side === side && selected.role === role ? selected : null
+  const chosen = here?.kind === 'champion' ? here.championId : null
+  // A pick from outside the comfort pool has no light, but it has to be seen.
+  const outside = picked && !lights.some((light) => light.championId === picked) ? picked : null
+  const items: { championId: string; state: LightState; games: number | null }[] = [
+    ...lights,
+    ...(outside
+      ? [{ championId: outside, state: outsideState(runway), games: null }]
+      : []),
+  ]
+  // One stop for the Tab key per runway. The arrows move inside it.
+  const stop = Math.max(0, items.findIndex((light) => light.championId === chosen))
+
+  const onArrow = (event: KeyboardEvent) => {
+    const away = side === 'us' ? 'ArrowUp' : 'ArrowDown'
+    const back = side === 'us' ? 'ArrowDown' : 'ArrowUp'
+    const steps: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, [away]: 2, [back]: -2 }
+    const step = steps[event.key]
+    if (!step) return
+    event.preventDefault()
+    const buttons = [...list.current!.querySelectorAll('button')]
+    buttons[buttons.indexOf(event.target as HTMLButtonElement) + step]?.focus()
+  }
 
   return (
     <section
       className={`lane lane--${side} lane--${level}`}
+      data-lane={`${side}-${role}`}
       style={
         { '--narrow': `${NARROW}%`, '--lean': `${(2 - index) * LEAN}%` } as CSSProperties
       }
-      aria-label={`${role}, ${starter.player ?? 'open spot'}`}
+      aria-label={`${ROLE_NAMES[role]}, ${starter.player ?? 'open spot'}`}
     >
       <svg className="lane__edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <Edges lean={(2 - index) * LEAN} />
       </svg>
 
-      <header className="lane__threshold">
+      <button
+        type="button"
+        className="lane__threshold"
+        aria-pressed={here?.kind === 'runway'}
+        onClick={() => onActivate({ kind: 'runway', side, role })}
+      >
         <span className="lane__number">{lights.length > 0 ? options : ''}</span>
         <span className="lane__who">
-          <strong>{role}</strong> {starter.player ?? 'Open spot'}
+          <strong>{ROLE_NAMES[role]}</strong> {starter.player ?? 'Open spot'}
         </span>
         {status && <span className="lane__status">{status}</span>}
-        {lights.length > 0 && (
-          <span className="lane__sample">{sampleCopy(runway, planner, championName)}</span>
-        )}
-      </header>
+        {first && <span className="lane__line">{first}</span>}
+        {second && <span className="lane__line">{second}</span>}
+      </button>
 
-      {lights.length > 0 ? (
-        <ul className="lane__lights">
-          {lights.map((light, position) => (
-            <li
-              key={light.championId}
-              className={`light light--${light.state.kind}`}
-              style={{ '--row': Math.floor(position / 2) } as CSSProperties}
-            >
-              <LightMark state={light.state} contested={contested.has(light.championId)} />
-              <span className="light__name">{championName(light.championId)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="lane__note">{note}</p>
-      )}
+      <div className="lane__body">
+        {lights.length === 0 && <p className="lane__note">{recordNote(record, starter)}</p>}
+        {items.length > 0 && (
+          <ul className="lane__lights" ref={list}>
+            {items.map(({ championId, state, games: played }, position) => {
+              const isContested = contested.has(championId) && state.kind === 'available'
+              const isOutside = championId === outside
+              return (
+                <li
+                  key={championId}
+                  className={`light light--${state.kind} ${isOutside ? 'light--outside' : ''}`}
+                  style={{ '--row': Math.floor(position / 2) } as CSSProperties}
+                >
+                  <button
+                    type="button"
+                    className="light__button"
+                    tabIndex={position === stop ? 0 : -1}
+                    aria-pressed={championId === chosen}
+                    aria-label={lightCopy(championName(championId), state, isContested, played)}
+                    onClick={() => onActivate({ kind: 'champion', championId, side, role })}
+                    onKeyDown={onArrow}
+                    onPointerDown={(event) =>
+                      state.kind === 'available' && onDragStart(event, { championId, side, role })
+                    }
+                  >
+                    <LightMark state={state} contested={isContested} outside={isOutside} />
+                    <span className="light__name">
+                      {championName(championId)}
+                      {isOutside && <small>not a comfort pick</small>}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
 
       {lights.length > 0 && (
         <ol className="lane__games" aria-label="Comfort picks to choose from in each game">
@@ -84,6 +143,9 @@ export function Lane({ runway, games, game, index, contested, planner, championN
     </section>
   )
 }
+
+const outsideState = ({ pickedBefore }: Runway): LightState =>
+  pickedBefore === null ? { kind: 'picked' } : { kind: 'used', game: pickedBefore }
 
 /** Runway outline, drawn for the near end at the bottom. The rival's block flips it. */
 function Edges({ lean }: { lean: number }) {

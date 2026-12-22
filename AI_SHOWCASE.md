@@ -266,8 +266,8 @@ the coach says, and the percentage only ever describes the record. The slowest a
   file of every visit. In its first local run the first visit was the slow one again, 1.8 seconds, while all the
   files had arrived in 60 ms: that time was the browser of the check starting, not the server. The deployment
   of this phase did not explain the others. Its first visit took 9.3 seconds: connecting and the answer of the
-  server took about 0.3, and some 7.3 went by inside the browser before it sent the request. The cause is still
-  not known.
+  server took about 0.3, and some 7.3 went by inside the browser before it sent the request. Phase 6 tells what
+  the next deployment showed.
 
 **Screenshot,** with the real teams. The champions are examples, not what Frog plays:
 
@@ -314,12 +314,18 @@ points or more. In 2,120 real picks, Ghost Draft had the right champion among fi
   could get lost when pressing fast.
 - The first sheet went 6 mm over the page on Letter, and on a phone it was wider than the screen. The new buttons
   made Runway 29 pixels taller than the screen of a laptop. The captures and measurements showed the three.
-- An emptier plan always looked better in the comparison, because fewer picks spend fewer champions. The review of the
-  second stop found it. The screen now counts the picks and bans of both, and warns when they do not match.
+- An emptier plan always looked better in the comparison, because fewer picks spend fewer champions. The advisor
+  found it while reviewing the second stop. The screen now counts the picks and bans of both, and warns when they do
+  not match.
 - The first example of the sheet was not believable for a coach: bans in alphabetical order, and a note that denied
-  the plan. The same review found it. The one below was written again from the real pools and from Scout.
+  the plan. The advisor found it in the same review. The one below was written again from the real pools and from Scout.
 - Saving two plans and the notes changed the format of the saved work. The plan announced one test to update, and
   there were two. What was saved before still opens, and a test holds that.
+- The first visit after this deployment was slow again: 8.4 seconds. This time the check kept the network log of the
+  browser. It shows that 7.26 of them were the browser looking for a proxy on this computer, before it sent the
+  request: that wait was not the server. Minutes later, two new browsers got their first answer in about 0.3 seconds,
+  and nobody knows why it does not happen every time. The slow first visits of earlier deployments have no such log,
+  so this may not be what happened then.
 
 **Screenshots,** with real data. The end of the series, where the number is what each player had left before the game:
 

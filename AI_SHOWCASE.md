@@ -74,8 +74,9 @@ The debugger stopped inside the reader. The capture is cropped to leave out raw 
 
 ![PyCharm debugger paused in read_events, with the path of a compressed match file, the session number and the open Zstandard stream](docs/showcase/phase-1-debugger.png)
 
-An aggregate query in PyCharm's Database tool. Mid is the role that leaves its comfort zone the
-most as a series goes on:
+An aggregate query in PyCharm's Database tool: comfort picks by role in Game 1 and in Games 4 and
+5. It counts every series, and only some reach Games 4 and 5, so the two columns do not compare
+the same players. The wider drop for mid is a hint to look into, not a headline:
 
 ![PyCharm Database console with a query and its result: comfort picks by role in Game 1 and in Games 4 and 5, with mid falling from 86 to 56 percent](docs/showcase/phase-1-database-query.png)
 

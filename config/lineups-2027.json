@@ -1,5 +1,5 @@
 {
-  "note": "Projected 2027 LCS starters from press reports, Nov 30 to Dec 14, 2026. Edit freely. A null player_id means the player has no games in the dataset; a null team_id, that the team has none.",
+  "note": "Projected 2027 LCS starters from press reports, Nov 30 to Dec 14, 2026. Edit freely. A null player_id means the player has no games in the dataset; a null team_id, that the team has none. manual_pool means the recorded champions belong to another role: the runway starts empty until a coach fills it.",
   "checked_on": "2026-12-21",
   "teams": [
     {
@@ -21,7 +21,7 @@
         "jungle": { "name": "Inspired", "player_id": "20697" },
         "mid": { "name": "Saint", "player_id": "26878" },
         "bot": { "name": "Berserker", "player_id": "24292" },
-        "support": { "name": "Impact", "player_id": "26791" }
+        "support": { "name": "Impact", "player_id": "26791", "manual_pool": true }
       }
     },
     {

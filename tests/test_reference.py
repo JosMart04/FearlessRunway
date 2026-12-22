@@ -36,3 +36,15 @@ def test_replay_series_matches_the_reference_table(database):
     for player, *pick in rows:
         obtained.setdefault(player, []).append(pick)
     assert obtained == json.loads(REPLAY.read_text(encoding="utf-8"))
+
+
+def test_starters_changing_roles_are_marked_as_manual(database):
+    """If the lineups change, nobody lights a runway with champions from another role."""
+    unmarked = database.execute(
+        """
+        SELECT l.team, l.player, l.role, p.role AS recorded_role
+        FROM lineups_2027 AS l JOIN players AS p USING (player_id)
+        WHERE l.role <> p.role AND NOT l.manual_pool
+        """
+    ).fetchall()
+    assert unmarked == []

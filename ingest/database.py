@@ -5,11 +5,20 @@ import os
 from collections import defaultdict
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
+from datetime import datetime
 from pathlib import Path
 
 import duckdb
 
-from ingest.comfort import Appearance, DraftAction, Game, History, Pick, series_context
+from ingest.comfort import (
+    Appearance,
+    DraftAction,
+    Game,
+    History,
+    Pick,
+    comfort_pool,
+    series_context,
+)
 from ingest.extract import SeriesExtract, extract_series
 from ingest.paths import LINEUPS
 from ingest.reader import read_events
@@ -169,8 +178,15 @@ def load_lineups(con: duckdb.DuckDBPyConnection, path: Path = LINEUPS) -> None:
     for team in json.loads(path.read_text(encoding="utf-8"))["teams"]:
         for role, starter in team["starters"].items():
             con.execute(
-                "INSERT INTO lineups_2027 VALUES (?, ?, ?, ?, ?)",
-                [team["name"], team["team_id"], role, starter["name"], starter["player_id"]],
+                "INSERT INTO lineups_2027 VALUES (?, ?, ?, ?, ?, ?)",
+                [
+                    team["name"],
+                    team["team_id"],
+                    role,
+                    starter["name"],
+                    starter["player_id"],
+                    starter.get("manual_pool", False),
+                ],
             )
 
 
@@ -239,6 +255,26 @@ def load_history(con: duckdb.DuckDBPyConnection) -> History:
         """
     ).fetchall()
     return History(Appearance(*row) for row in rows)
+
+
+def starting_pools(
+    con: duckdb.DuckDBPyConnection, team: str, date: datetime
+) -> dict[str, frozenset[str]]:
+    """Comfort champions that light each 2027 runway on `date`, by role.
+
+    A runway starts empty when the player has no games on record, or when their games were
+    played in another role. In both cases a coach fills it by hand.
+    """
+    history = load_history(con)
+    starters = con.execute(
+        "SELECT role, player_id, manual_pool FROM lineups_2027 WHERE team = ?", [team]
+    ).fetchall()
+    return {
+        role: frozenset()
+        if manual or player_id is None
+        else comfort_pool(history.champion_games(player_id, date))
+        for role, player_id, manual in starters
+    }
 
 
 def add_pick_context(con: duckdb.DuckDBPyConnection) -> None:

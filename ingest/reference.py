@@ -12,12 +12,12 @@ from datetime import datetime
 import duckdb
 
 from ingest.comfort import comfort_pool
-from ingest.database import load_history
+from ingest.database import load_history, starting_pools
 
 LOCK_IN = datetime(2027, 1, 23)
 """Reference date for 2027 planning: the first tournament of the season."""
 
-BLABER, LOKI, COREJJ = "24165", "21565", "24153"
+BLABER, LOKI, COREJJ, IMPACT = "24165", "21565", "24153", "26791"
 LYON, TEAM_LIQUID, CLOUD9 = "54198", "47363", "47351"
 
 CURVE_BUCKETS = ("0", "1", "2", "3", "4", "5", "6", "7-8", "9-10", "11+")
@@ -130,7 +130,7 @@ def curve(column: str) -> Callable:
 
 
 def pool_sizes(team: str) -> Callable:
-    """Comfort champions per starter on the eve of the 2027 season, in map order."""
+    """Comfort champions on record per starter, in whatever role they were played."""
 
     def measure(con):
         history = load_history(con)
@@ -144,6 +144,13 @@ def pool_sizes(team: str) -> Callable:
         }
 
     return measure
+
+
+def starting_lights(team: str) -> Callable:
+    """Lights each runway starts the 2027 season with. Manual runways start empty."""
+    return lambda con: {
+        role: len(pool) for role, pool in starting_pools(con, team, LOCK_IN).items()
+    }
 
 
 LCS_2026 = "SELECT series_id FROM series WHERE league = 'LCS' AND season = 2026"
@@ -230,6 +237,12 @@ CHECKS = [
             WHERE $team IN (blue_team_id, red_team_id) AND series_id IN ({LCS_2026})
             """.replace("$team", f"'{TEAM_LIQUID}'")
         ),
+    ),
+    Check("Impact: games and role on record", (99, "top"), _player(IMPACT)),
+    Check(
+        "LYON's starting runways for 2027: support is manual",
+        {"top": 7, "jungle": 12, "mid": 14, "bot": 13, "support": 0},
+        starting_lights("LYON"),
     ),
     # Context: reported, but they do not gate the phase.
     Check(

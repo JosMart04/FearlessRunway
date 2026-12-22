@@ -103,6 +103,8 @@ CREATE TABLE lineups_2027 (
     role VARCHAR NOT NULL,
     player VARCHAR,
     player_id VARCHAR,  -- NULL when the player has no games on record
+    -- The player is changing roles: keep their history, but do not light the runway with it.
+    manual_pool BOOLEAN NOT NULL,
     PRIMARY KEY (team, role)
 );
 

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 const EXPECTED = [
   /^(config|builds)\.json$/,
   /^static\/(index\.html|favicon\.svg)$/,
+  /^static\/riot\.txt$/, // the public code that proves to Riot who owns the address
   /^static\/data\/(planner|evidence)\.json$/,
   /^static\/assets\/[\w.-]+\.(js|css|woff2?)$/,
 ]

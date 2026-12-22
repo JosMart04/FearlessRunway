@@ -32,6 +32,19 @@ afterEach(() => rmSync(output, { recursive: true }))
 
 it('accepts a good build', () => expect(problems()).toEqual([]))
 
+it('accepts the verification file of Riot, and no other text file', () => {
+  write('static/riot.txt', 'an-invented-code')
+  expect(problems()).toEqual([])
+  write('static/notes.txt', 'an-invented-code')
+  write('static/data/riot.txt', 'an-invented-code')
+  expect(problems()).toEqual(['static/data/riot.txt: unexpected file', 'static/notes.txt: unexpected file'])
+})
+
+it('stops with an API key in the verification file', () => {
+  write('static/riot.txt', `RGAPI${'-'}an-invented-key`)
+  expect(problems()).toEqual(['static/riot.txt: key or token'])
+})
+
 it('drops the traces and the folders of this computer, and keeps the command', () => {
   write('diagnostics/cli_traces.json', [{ tags: { path: 'D:\\tools\\vercel' } }])
   write('builds.json', {

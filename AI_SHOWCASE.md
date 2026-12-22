@@ -136,3 +136,9 @@ to wait for a review of the screenshots. Some of the decisions that came from th
 turns her light off on both sides. The animation was slowed down to capture it:
 
 ![Seven steps of the same two runways: Orianna lit for both mids, the cost shown before deciding, four moments of the light going out and spreading to the later games, and the final state with one option fewer from Game 2 for one team and from Game 1 for the other](docs/showcase/phase-2-light-goes-out.png)
+
+**A review comment in Air, and the commit that resolved it:**
+
+The developer asked for this log to mention the second session. Resolved in `9eb1b61`:
+
+![Air Code Review comment on AI_SHOWCASE.md line 3: a second Claude Code session, limited to reading, advises the developer, reviews plans, diffs and screenshots, tries the running app and drafts review messages, and the developer decides what to send](docs/showcase/phase-2-review-comment-advisor.png)

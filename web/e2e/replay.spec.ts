@@ -187,6 +187,114 @@ test('the plan waits as it was, and so does the replay', async ({ replay }) => {
   await expect(replay.filled()).toHaveCount(9)
 })
 
+test.describe('trying a different pick', () => {
+  const plan = async (replay: Replay) => {
+    const { page } = replay
+    const nav = page.getByRole('navigation', { name: 'Screens' })
+    await nav.getByRole('link', { name: 'Runway' }).click()
+    await replay.light('us-mid', 'Orianna').click()
+    await replay.button('Play it with Ternby').click()
+    await replay.game(2).click()
+    await replay.light('us-mid', 'Azir').click()
+    await replay.button('Play it with Ternby').click()
+    await nav.getByRole('link', { name: 'Replay' }).click()
+    await expect(replay.button('Play')).toBeVisible()
+  }
+  const saved = (page: Page) => page.evaluate(() => JSON.stringify(Object.entries(localStorage).toSorted()))
+
+  test('opens a copy of that moment, and says that it is one', async ({ replay }) => {
+    const { page } = replay
+    await replay.press('2')
+    // Turn 9 of Game 2: Syndra for the mid of Harbor would come later, Kai'Sa has just been picked.
+    await replay.press('ArrowRight', 9)
+    const last = (await replay.message().textContent())!
+    await replay.button('Try a different pick').click()
+    const banner = page.locator('.practice')
+    await expect(banner).toContainText('Practice copy')
+    await expect(banner).toContainText('Your plan is not touched.')
+    await expect(banner).toContainText(/Game 2 of Harbor against Summit, Sep 15, 2029, just before \w+ picked/)
+    // The eight turns of before are there, and nothing of what came later.
+    await expect(replay.filled()).toHaveCount(8)
+    await expect(replay.game(5)).toBeVisible()
+    await expect(page.locator('.turn--chosen')).toHaveAttribute('data-slot', '8')
+    expect(last).toContain('picks')
+
+    // It is the simulator with the teams and pools of that day, and without what belongs to the plan.
+    for (const name of ['Reset series', 'Load example series', 'Bo3', 'Edit this pool']) {
+      await expect(replay.button(name)).toHaveCount(0)
+    }
+    await expect(page.getByLabel('Opponent')).toHaveCount(0)
+    await expect(page.getByText('Does it matter?')).toHaveCount(0)
+    await expect(replay.lane('us-top')).toContainText('Dunmore')
+  })
+
+  test('never touches the plan: what is saved, its Undo, its game and its panel', async ({ replay }) => {
+    const { page } = replay
+    await plan(replay)
+    const before = await saved(page)
+    expect(before).toContain('azir')
+    await replay.press('3')
+    await replay.press('ArrowRight', 12)
+    const message = (await replay.message().textContent())!
+    await replay.button('Try a different pick').click()
+
+    // Three changes in the copy, one of them undone.
+    const free = replay.page.locator('.lane--us .light--available button')
+    for (let time = 0; time < 2; time++) {
+      await free.first().click()
+      await page.locator('.card__actions .button').first().click()
+    }
+    await replay.button('Undo').click()
+    expect(await saved(page)).toBe(before)
+
+    await replay.button('Back to the replay').click()
+    await expect(replay.message()).toHaveText(message)
+    await expect(replay.button('Play')).toBeVisible()
+    await expect(replay.filled()).toHaveCount(12)
+    expect(await saved(page)).toBe(before)
+
+    await page.getByRole('navigation', { name: 'Screens' }).getByRole('link', { name: 'Runway' }).click()
+    await expect(replay.game(2)).toHaveAttribute('aria-current', 'step')
+    await expect(replay.light('us-mid', 'Azir')).toHaveAccessibleName(/picked in this game/)
+    await expect(replay.light('us-mid', 'Orianna')).toHaveAccessibleName('Orianna, played in Game 1')
+    // Its two steps are still there to undo, and only those.
+    await replay.button('Undo').click()
+    await replay.button('Undo').click()
+    await expect(replay.button('Undo')).toBeDisabled()
+    await expect(replay.light('us-mid', 'Orianna')).toHaveAccessibleName(/^Orianna, available/)
+  })
+
+  test('is remembered while another screen is open', async ({ replay }) => {
+    const { page } = replay
+    await replay.press('ArrowRight', 7)
+    await replay.button('Try a different pick').click()
+    await replay.light('us-jungle', 'Sejuani').click()
+    await replay.button('Play it with Mosswick').click()
+    const nav = page.getByRole('navigation', { name: 'Screens' })
+    await nav.getByRole('link', { name: 'Crew' }).click()
+    await expect(page.locator('.crew')).toBeVisible()
+    await nav.getByRole('link', { name: 'Replay' }).click()
+    await expect(replay.light('us-jungle', 'Sejuani')).toHaveAccessibleName(/picked in this game/)
+    await replay.button('Back to the replay').click()
+    await expect(replay.message()).toContainText('Mosswick picks Vi')
+  })
+
+  test('a damaged or blocked storage makes no difference: the copy does not look at it', async ({ replay }) => {
+    const { page } = replay
+    await page.evaluate(() => {
+      Storage.prototype.setItem = () => {
+        throw new Error('nobody should write here')
+      }
+    })
+    await replay.press('ArrowRight', 7)
+    await replay.button('Try a different pick').click()
+    await replay.light('us-jungle', 'Sejuani').click()
+    await replay.button('Play it with Mosswick').click()
+    await expect(replay.light('us-jungle', 'Sejuani')).toHaveAccessibleName(/picked in this game/)
+    await expect(page.getByText('This browser does not let the app save.')).toHaveCount(0)
+  })
+})
+
 test('without movement it plays the same, and no light flickers', async ({ replay }) => {
   await replay.page.emulateMedia({ reducedMotion: 'reduce' })
   await replay.button('Play').click()

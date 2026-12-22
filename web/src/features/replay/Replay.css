@@ -574,7 +574,6 @@
     background: var(--night);
   }
 
-  .screen--replay .draft__head h2,
   .screen--replay .draft__head .first-pick strong {
     font-size: 16px;
   }
@@ -597,7 +596,19 @@
   }
 
   .screen--replay .transport {
+    order: 2;
     width: 100%;
+  }
+
+  /* The games on top say which one it is. Its line holds the way to try something else. */
+  .screen--replay .draft__head h2 {
+    display: none;
+  }
+
+  .screen--replay .draft__head .try {
+    order: 1;
+    min-height: 36px;
+    margin-left: auto;
   }
 
   .screen--replay .transport__step {

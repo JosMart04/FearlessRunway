@@ -23,7 +23,7 @@ import {
 import type { History } from '../../engine/history.ts'
 import type { Role, Side, Team } from '../../engine/types.ts'
 import { isOriginal, write, type Problem, type Work } from '../session/saved.ts'
-import { createKeeper, keyOf, type KeeperState, type Opened } from '../session/store.ts'
+import { createKeeper, keyOf, NO_KEEPER, type KeeperState, type Opened } from '../session/store.ts'
 import type { Focus } from './focus.ts'
 import { lineupsOf, planReducer, startPlan, type Plan, type PlanAction } from './plan.ts'
 
@@ -65,15 +65,26 @@ export interface Session {
   justOpened: boolean
 }
 
-export function useSession(dataset: Dataset, opened: Opened): Session {
+interface Start {
+  /** Off: nothing is ever written in the browser. A practice copy lives only on the screen. */
+  keep?: boolean
+  focus?: Focus | null
+  turn?: number | null
+}
+
+export function useSession(
+  dataset: Dataset,
+  opened: Opened,
+  { keep = true, focus: firstFocus = null, turn: firstTurn = null }: Start = {},
+): Session {
   const { planner } = dataset
   const [data, setPlayers] = useState(opened.players)
   const [failed, setFailed] = useState(opened.playersMissing)
   const byId = useMemo(() => data && playersById(data), [data])
   const [history, dispatch] = useReducer(planReducer(planner.teams, byId), opened.plan, startPlan)
   const [game, setGame] = useState(opened.game)
-  const [focus, setFocus] = useState<Focus | null>(null)
-  const [turn, setTurn] = useState<number | null>(null)
+  const [focus, setFocus] = useState(firstFocus)
+  const [turn, setTurn] = useState(firstTurn)
   const [fromFile, setFromFile] = useState<Plan | null>(null)
 
   const plan = history.present
@@ -114,7 +125,7 @@ export function useSession(dataset: Dataset, opened: Opened): Session {
     setFocus,
     turn,
     setTurn,
-    saving: useSaving(dataset, opened, plan, game),
+    saving: useSaving(dataset, opened, plan, game, keep),
     open: (work) => {
       setFocus(null)
       setTurn(null)
@@ -127,8 +138,8 @@ export function useSession(dataset: Dataset, opened: Opened): Session {
 }
 
 /** Saves after every change, and never before the first one: a visit alone leaves nothing behind. */
-function useSaving(dataset: Dataset, opened: Opened, plan: Plan, game: number): Saving {
-  const [keeper] = useState(() => createKeeper(keyOf(dataset), opened.blocked))
+function useSaving(dataset: Dataset, opened: Opened, plan: Plan, game: number, keep: boolean): Saving {
+  const [keeper] = useState(() => (keep ? createKeeper(keyOf(dataset), opened.blocked) : NO_KEEPER))
   const state = useSyncExternalStore(keeper.subscribe, keeper.state)
   const [dismissed, setDismissed] = useState(false)
   const touched = useRef(false)

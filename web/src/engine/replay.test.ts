@@ -6,6 +6,7 @@ import type { Replay, Replays } from '../data/replay.ts'
 import { TURNS, turnSide } from './draft.ts'
 import { conflicts, countPlaced } from './editing.ts'
 import {
+  branchAt,
   endOf,
   isEnd,
   LAST_TURN,
@@ -19,6 +20,7 @@ import {
   seriesAt,
   START,
   tally,
+  turnToTry,
   type Moment,
 } from './replay.ts'
 import { runway } from './runway.ts'
@@ -70,6 +72,30 @@ describe('the board at a moment', () => {
     expect(at(START)).toMatchObject({ left: 5, picked: null })
     // Game 1 took Orianna and Azir from this pool.
     expect(at({ game: 1, turns: 0 }).left).toBe(3)
+  })
+})
+
+describe('trying another pick', () => {
+  it('is about the last pick on the board, or the first one to come', () => {
+    expect(turnToTry({ game: 0, turns: 20 })).toBe(19)
+    // Turns 13 to 16 are bans: the last pick was turn 12.
+    expect(turnToTry({ game: 0, turns: 15 })).toBe(11)
+    expect(turnToTry({ game: 0, turns: 3 })).toBe(6)
+  })
+
+  it('keeps what came before that turn and nothing of what came later', () => {
+    const series = branchAt(final, 1, 9)
+    expect(series.games).toHaveLength(5)
+    expect(countPlaced(series.games.slice(0, 1))).toEqual({ pick: 10, ban: 10 })
+    expect(series.games[1]!.slots.map((slot) => slot !== null)).toEqual(TURNS.map((_, turn) => turn < 9))
+    expect(countPlaced(series.games.slice(2))).toEqual({ pick: 0, ban: 0 })
+    // Who picked first is known up to that game, and only assumed after it.
+    expect(series.games.map((game) => game.firstPickAssumed)).toEqual([false, false, true, true, true])
+    expect(branchAt(short, 1, 9).games).toHaveLength(3)
+  })
+
+  it('does not bring bans that had not happened', () => {
+    expect(countPlaced(branchAt(final, 0, 6, 3).games)).toEqual({ pick: 0, ban: 3 })
   })
 })
 

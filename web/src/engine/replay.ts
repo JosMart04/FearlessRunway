@@ -1,7 +1,7 @@
 import type { PlayedDraft, Replay } from '../data/replay.ts'
 import { TURNS } from './draft.ts'
 import { runway, teamRunways, type Runway } from './runway.ts'
-import type { GameDraft, Placement, Series } from './series.ts'
+import { createSeries, type GameDraft, type Placement, type Series } from './series.ts'
 import { SIDES, type Lineups, type Side } from './types.ts'
 
 /** A moment of a replay: how many turns of a game are on the board. */
@@ -76,6 +76,25 @@ export const seriesAt = (replay: Replay, { game, turns }: Moment): Series => ({
     toDraft(played, index < game ? LAST_TURN : index === game ? turns : 0),
   ),
 })
+
+/** The turn to try again at a moment: the last pick on the board, or the first one still to come. */
+export function turnToTry({ turns }: Moment): number {
+  const made = TURNS.findLastIndex(({ kind }, slot) => kind === 'pick' && slot < turns)
+  return made >= 0 ? made : TURNS.findIndex(({ kind }) => kind === 'pick')
+}
+
+/**
+ * The series just before a turn, to go on from there by hand. What was played later has not happened:
+ * the rest of that draft is empty, and so are the games that the format still allows.
+ */
+export function branchAt(replay: Replay, game: number, slot: number, turns = slot): Series {
+  const before = seriesAt(replay, { game, turns: Math.min(slot, turns) })
+  const empty = createSeries(replay.format).games
+  return {
+    ...before,
+    games: empty.map((later, index) => (index <= game ? before.games[index]! : later)),
+  }
+}
 
 /** Whether what a role picked in a game was one of its comfort champions of that day. */
 export const isComfort = ({ starter, picked }: Runway): boolean =>

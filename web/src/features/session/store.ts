@@ -19,7 +19,7 @@ export interface Opened extends Work {
   playersMissing: boolean
 }
 
-const NOTHING: Opened = {
+export const NOTHING: Opened = {
   plan: startPlan().present,
   game: 0,
   restored: false,
@@ -62,8 +62,18 @@ export async function openSaved(dataset: Dataset): Promise<Opened> {
 /** 'blocked': the browser refuses. 'other-tab': another one saved, and this one stopped. */
 export type KeeperState = 'on' | 'blocked' | 'other-tab'
 
+export interface Keeper {
+  state: () => KeeperState
+  subscribe: (listener: () => void) => () => void
+  /** Null erases it: there is nothing to keep. */
+  keep: (text: string | null) => void
+}
+
+/** For what must leave no trace. It does not even look at the storage. */
+export const NO_KEEPER: Keeper = { state: () => 'on', subscribe: () => () => {}, keep: () => {} }
+
 /** Writes the work of the coach in the browser, and knows when it cannot. */
-export function createKeeper(key: string, blocked: boolean) {
+export function createKeeper(key: string, blocked: boolean): Keeper {
   let state: KeeperState = blocked ? 'blocked' : 'on'
   const listeners = new Set<() => void>()
   const become = (next: KeeperState) => {
@@ -84,7 +94,6 @@ export function createKeeper(key: string, blocked: boolean) {
         if (listeners.size === 0) window.removeEventListener('storage', onStorage)
       }
     },
-    /** Null erases it: there is nothing to keep. */
     keep(text: string | null) {
       if (state !== 'on') return
       try {

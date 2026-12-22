@@ -48,6 +48,19 @@ export function momentCopy(
 const leftCopy = (options: number) =>
   options === 0 ? 'None was left to choose from.' : `${options} ${options === 1 ? 'was' : 'were'} left to choose from.`
 
+/** Where a practice copy starts, and what really happened there. */
+export function branchCopy(
+  replay: Replay,
+  { game, slot }: { game: number; slot: number },
+  championName: (id: string) => string,
+): string {
+  const [championId, role] = replay.games[game]!.turns[slot]!
+  const side = turnSide(slot, replay.games[game]!.firstPick)
+  const team = replay.teams[side === 'us' ? 0 : 1]
+  const player = team.starters.find((starter) => starter.role === role)!.player
+  return `Game ${game + 1} of ${titleOf(replay)}, ${date(replay.day)}, just before ${player} picked ${championName(championId)}.`
+}
+
 /** Comfort picks over every pick on record before a day: the league next to a count of five. */
 export function leagueSoFar(curve: readonly CurveRange[]): string {
   const comfort = curve.reduce((sum, range) => sum + range.comfort, 0)

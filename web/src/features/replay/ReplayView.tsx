@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Dataset } from '../../data/load.ts'
-import type { Replays } from '../../data/replay.ts'
+import type { Planner } from '../../data/planner.ts'
+import type { Replay, Replays } from '../../data/replay.ts'
 import { chanceAt } from '../../engine/curve.ts'
 import { contested as contestedOf } from '../../engine/decision.ts'
 import { turnSide } from '../../engine/draft.ts'
 import { headline } from '../../engine/headline.ts'
-import { lineupsOfReplay, recapOf, seriesAt, START, type Moment } from '../../engine/replay.ts'
+import { branchAt, lineupsOfReplay, recapOf, seriesAt, START, turnToTry, type Moment } from '../../engine/replay.ts'
 import { draftStates } from '../../engine/runway.ts'
 import { playedBefore } from '../../engine/series.ts'
 import type { Side } from '../../engine/types.ts'
@@ -15,11 +16,13 @@ import { TopBar } from '../../ui/TopBar.tsx'
 import { headlineCopy } from '../runway/copy.ts'
 import { DraftBoard } from '../runway/DraftBoard.tsx'
 import { sameFocus, type Focus } from '../runway/focus.ts'
+import { startPlan } from '../runway/plan.ts'
 import { RunwayPanel } from '../runway/RunwayPanel.tsx'
 import { Stage } from '../runway/Stage.tsx'
 import { allRunways } from '../runway/wave.ts'
 import { comfortBySlot, eventOf, momentCopy, plannerOf, recapCopy, titleOf } from './copy.ts'
-import type { Place } from './place.ts'
+import type { Place, Practice } from './place.ts'
+import { PracticeScreen } from './PracticeScreen.tsx'
 import { Recap } from './Recap.tsx'
 import { PlayedChampion, RecapNotes, Tally } from './ReplayPanel.tsx'
 import { Transport } from './Transport.tsx'
@@ -39,10 +42,42 @@ export interface ReplayProps {
 const STILL: Waves = new Map()
 
 /** A real series, turn by turn, on the same runways. It knows only what was known that day. */
-export function ReplayView({ dataset, replays, place, setPlace }: ReplayProps) {
-  const { moment } = place
+export function ReplayView(props: ReplayProps) {
+  const { dataset, replays, place, setPlace } = props
+  const { practice } = place
   const replay = replays.series[place.series]!
   const planner = useMemo(() => plannerOf(dataset.planner, replay), [dataset, replay])
+  /** The games behind a light, only the ones of before that day. */
+  const loadGames: Dataset['loadGames'] = useCallback(
+    async (player, champion) =>
+      (await dataset.loadReplayGames())[place.series]?.[player]?.[champion] ?? [],
+    [dataset, place.series],
+  )
+  const keep = useCallback((next: Practice) => setPlace({ ...place, practice: next }), [place, setPlace])
+
+  if (practice) {
+    return (
+      <PracticeScreen
+        {...{ dataset, planner, replay, practice, loadGames }}
+        onChange={keep}
+        onLeave={() => {
+          setPlace({ ...place, practice: null })
+          window.scrollTo(0, 0)
+        }}
+      />
+    )
+  }
+  return <Playing {...props} {...{ replay, planner, loadGames }} />
+}
+
+interface PlayingProps extends ReplayProps {
+  replay: Replay
+  planner: Planner
+  loadGames: Dataset['loadGames']
+}
+
+function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames }: PlayingProps) {
+  const { moment } = place
   const lineups = useMemo(() => lineupsOfReplay(replay), [replay])
   const contested = useMemo(() => contestedOf(lineups), [lineups])
   const names = useMemo(
@@ -52,13 +87,6 @@ export function ReplayView({ dataset, replays, place, setPlace }: ReplayProps) {
   const championName = (id: string) => names.get(id) ?? 'Unknown champion'
 
   const viewsAt = useCallback((at: Moment) => allRunways(seriesAt(replay, at), lineups), [replay, lineups])
-
-  /** The games behind a light, only the ones of before that day. */
-  const loadGames: Dataset['loadGames'] = useCallback(
-    async (player, champion) =>
-      (await dataset.loadReplayGames())[place.series]?.[player]?.[champion] ?? [],
-    [dataset, place.series],
-  )
 
   const [focus, setFocus] = useState<Focus | null>(null)
   const [waves, setWaves] = useState<Waves>(STILL)
@@ -82,12 +110,23 @@ export function ReplayView({ dataset, replays, place, setPlace }: ReplayProps) {
     playback.stop()
     setWaves(STILL)
     setFocus(null)
-    setPlace({ ...place, series, moment: START, recap: false })
+    setPlace({ ...place, series, moment: START, recap: false, practice: null })
   }
   /** Looking at a light or a pick stops the series: it would move under the reader. */
   const look = (next: Focus) => {
     playback.stop()
     setFocus(sameFocus(focus, next) ? null : next)
+  }
+  /** Opens the simulator just before a pick of this game: the one being looked at, or the last one. */
+  const tryAgain = () => {
+    const { game, turns } = moment
+    const looked = replay.games[game]!.turns.findIndex(
+      ([id, role], slot) => role !== null && slot < turns && focus?.kind === 'champion' && focus.championId === id,
+    )
+    const slot = looked >= 0 ? looked : turnToTry(moment)
+    const plan = { ...startPlan().present, series: branchAt(replay, game, slot, turns) }
+    playback.stop()
+    setPlace({ ...place, practice: { game, slot, work: { plan, game } } })
   }
   usePlaybackKeys({ ...playback, game: goTo, escape: () => setFocus(null) })
 
@@ -201,6 +240,9 @@ export function ReplayView({ dataset, replays, place, setPlace }: ReplayProps) {
         latest={turns > 0 && !place.recap ? turns - 1 : null}
       >
         <Transport {...{ playback, moment }} speed={place.speed} games={replay.games.length} />
+        <button type="button" className="button try" onClick={tryAgain}>
+          Try a different pick
+        </button>
       </DraftBoard>
 
       <Credits />

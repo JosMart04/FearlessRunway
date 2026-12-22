@@ -21,7 +21,10 @@ interface Props {
   message: string | null
   /** What changes the draft. Without it, the board can only be read. */
   edit?: {
-    onFirstPick: (side: Side) => void
+    /** Left out when who picked first is a fact. */
+    onFirstPick?: (side: Side) => void
+    /** Where the app says whether the order matters. */
+    more?: string
     onRemove: (slot: number) => void
     onReset: () => void
     search: ReactNode
@@ -122,7 +125,7 @@ export function DraftBoard(props: Props) {
     <section className={`draft ${dragging ? 'draft--dragging' : ''} ${edit ? '' : 'draft--played'}`} aria-labelledby="draft-title">
       <header className="draft__head">
         <h2 id="draft-title">Draft, Game {game + 1}</h2>
-        {edit ? (
+        {edit?.onFirstPick ? (
           <fieldset className="first-pick">
             <legend>First pick</legend>
             {SIDES.map((side) => (
@@ -131,7 +134,7 @@ export function DraftBoard(props: Props) {
                 type="button"
                 className={`first-pick__team first-pick__team--${side}`}
                 aria-pressed={draft.firstPick === side}
-                onClick={() => edit.onFirstPick(side)}
+                onClick={() => edit.onFirstPick!(side)}
               >
                 {lineups[side].name}
               </button>
@@ -139,9 +142,11 @@ export function DraftBoard(props: Props) {
             <span className={draft.firstPickAssumed ? 'first-pick__assumed' : 'first-pick__set'}>
               {draft.firstPickAssumed ? 'Assumed: it alternates. Choose to set it.' : 'Set by you'}
             </span>
-            <a className="first-pick__more" href="#first-selection">
-              Does it matter?
-            </a>
+            {edit.more && (
+              <a className="first-pick__more" href={edit.more}>
+                Does it matter?
+              </a>
+            )}
           </fieldset>
         ) : (
           <p className="first-pick">

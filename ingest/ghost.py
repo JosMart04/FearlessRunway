@@ -410,9 +410,13 @@ def best(results: list[tuple[Model, int]], kind: str) -> tuple[Model, int]:
     return max((one for one in results if one[0].kind == kind), key=lambda one: one[1])
 
 
-CHOSEN: dict[str, Model] = {}
-"""The numbers of each way, from the tuning months. Empty until `tune` has run."""
-BASE = ""
+CHOSEN = {
+    "history": Model("history", half_life=30),
+    "league": Model("league", games=100),
+    "mix": Model("mix", half_life=30, games=100, weight=64),
+}
+"""The numbers of each way, from the tuning months: 1,560, 1,990 and 2,008 hits in 4,430 picks."""
+BASE = "league"
 """The base with more hits in the tuning months."""
 
 
@@ -483,8 +487,6 @@ def main() -> None:
                 model, hits = best(results, kind)
                 print(f"  {kind:<8}{hits:>6} hits, {100 * hits / turns:.1f}%  {model}")
             return
-        if not CHOSEN:
-            raise SystemExit("Nothing chosen yet. Run first: python -m ingest.ghost tune")
         report = test(con)
     print(f"{report.turns:,} picks in {report.series} series of the LCS 2026")
     print(f"Roles still to pick, inferred right: {report.inferred} of {report.turns}")

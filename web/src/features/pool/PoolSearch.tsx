@@ -24,7 +24,7 @@ export function PoolSearch({ starter, champions, onEdit, ref }: Props) {
     const name = champions.find(({ id }) => id === championId)!.name
     const reason = cannotAdd(starter, championId, name)
     if (!reason) onEdit(championId, 'add')
-    setMessage(reason ?? `${name} is on for ${nameOfStarter(starter)}.`)
+    setMessage(reason ?? `${name} added for ${nameOfStarter(starter)}.`)
   }
   return (
     <div className="pool__add">

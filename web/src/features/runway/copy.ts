@@ -99,8 +99,14 @@ export function nobodyCopy(lineups: Lineups): string {
     .join(' ')
 }
 
-const changesIn = ({ lights, removed = [] }: Starter) =>
-  lights.filter((light) => light.added).length + removed.length
+/**
+ * Said wherever a percentage goes with a pool that the coach changed: its count is the one from
+ * before, so it does not match the number on the screen. Null when nothing was added or removed.
+ */
+export function beforeCopy({ lights, removed = [] }: Starter): string | null {
+  const changes = lights.filter((light) => light.added).length + removed.length
+  return changes === 0 ? null : `before your ${changes === 1 ? 'change' : 'changes'}`
+}
 
 /** Where the options of an edited pool come from: "7 on record, and you removed 1". */
 export function sourcesCopy({ options, recorded, changes: { added, removed } }: Runway): string {
@@ -125,10 +131,9 @@ export function curveCopy(
     return hasList(starter) ? 'No percentage: it only describes champions with pro games.' : ''
   }
   const text = chanceCopy(options, chance(options))
-  const changes = changesIn(starter)
-  if (changes === 0 || text === '') return text
-  const before = `On record, before your ${changes === 1 ? 'change' : 'changes'}`
-  return `${before}: ${text[0]!.toLowerCase()}${text.slice(1)}`
+  const before = beforeCopy(starter)
+  if (before === null || text === '') return text
+  return `On record, ${before}: ${text[0]!.toLowerCase()}${text.slice(1)}`
 }
 
 export function exampleCopy(state: Exclude<ExampleState, 'none'>): HeadlineCopy {
@@ -452,7 +457,8 @@ export function painCopy({ losses, total, hurtsMore }: Pain, lineups: Lineups, n
     losses[side].map(({ runway, added, now, without, drop }) => {
       const { role, player } = runway.starter
       const { left } = runway.recorded
-      const where = runway.edited ? 'left on record' : 'left'
+      const before = beforeCopy(runway.starter)
+      const where = before === null ? 'left' : `left on record, ${before}`
       return {
         key: `${side}-${role}`,
         side,

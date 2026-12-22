@@ -1,0 +1,210 @@
+/** What the screen says about pools that the coach changed. The champions are examples. */
+import { describe, expect, it } from 'vitest'
+import { examplePlanner as planner } from '../../data/example.ts'
+import { applyNotes, editNotes, type Edit, type Note } from '../../engine/crew.ts'
+import { chanceAt } from '../../engine/curve.ts'
+import { costOf, painOf } from '../../engine/decision.ts'
+import { lineups, play, starter } from '../../engine/fixtures.ts'
+import { headline } from '../../engine/headline.ts'
+import { runway } from '../../engine/runway.ts'
+import { createSeries } from '../../engine/series.ts'
+import { squeezeOf } from '../../engine/squeeze.ts'
+import type { RecordLight, Starter } from '../../engine/types.ts'
+import { costUnknownCopy, holderCopy, holdersOf, squeezeCurveCopy, squeezePoolCopy } from '../scout/copy.ts'
+import {
+  curveCopy,
+  headlineCopy,
+  laneCopy,
+  lightCopy,
+  nobodyCopy,
+  optionsCopy,
+  outsideNote,
+  painCopy,
+  recordNote,
+} from './copy.ts'
+
+const same = (id: string) => id
+const chance = (options: number) => chanceAt(planner.curve, options)
+const loki = starter('mid', 'ABCDEFG', { player: 'Loki', windowGames: 32 }) as Starter<RecordLight>
+const frog = starter('top', '', {
+  player: 'Frog',
+  playerId: null,
+  recordedGames: 0,
+  windowGames: 0,
+}) as Starter<RecordLight>
+const impact = starter('support', '', {
+  player: 'Impact',
+  manualPool: true,
+  recordedGames: 99,
+  recordedRole: 'top',
+}) as Starter<RecordLight>
+
+const write = (who: Starter<RecordLight>, edit: Edit, ids: string) =>
+  applyNotes(
+    who,
+    [...ids].reduce<readonly Note[]>(
+      (notes, id) => editNotes(notes, who.lights.some((light) => light.championId === id), id, edit),
+      [],
+    ),
+  )
+const at = (who: Starter, game = 0, series = createSeries()) => runway(series, game, 'us', who)
+const lane = (view: ReturnType<typeof at>) => laneCopy(view, planner, same)
+
+describe('Frog, with a list of the coach', () => {
+  const three = at(write(frog, 'add', 'XYZ'))
+
+  it('says whose champions they are, and gives no percentage, sample or median', () => {
+    expect(lane(three)).toEqual(['3 added by you', 'no pro games on record'])
+    expect(optionsCopy(three, 0, same)).toBe(
+      'Frog has 3 champions to choose from in Game 1: all 3 added by you.',
+    )
+    expect(curveCopy(three, chance)).toBe('No percentage: it only describes champions with pro games.')
+    expect(recordNote(three.record, three.starter)).toBe(
+      'No pro games on record for Frog. These lights are your list.',
+    )
+  })
+
+  it('raises the alert in the headline without a number that does not exist', () => {
+    const teams = lineups({ top: three.starter, mid: loki })
+    const { title, detail } = headlineCopy(headline(createSeries(), teams), teams, planner, chance)
+    expect(title).toBe('Top is running short in Game 1.')
+    expect(detail).toBe(
+      'Frog has 3 champions to choose from: all 3 added by you. No percentage: it only describes champions with pro games.',
+    )
+  })
+
+  it('has no alert with six, and is not the shortest runway: a list is not a record', () => {
+    const six = write(frog, 'add', 'UVWXYZ')
+    expect(at(six).level).toBe('clear')
+    const teams = lineups({ top: six, mid: loki })
+    expect(headlineCopy(headline(createSeries(), teams), teams, planner, chance).title).toBe(
+      "Mid is Harbor's shortest runway.",
+    )
+  })
+
+  it('keeps the alert quiet while the list is being written', () => {
+    const teams = lineups({ top: three.starter, mid: loki })
+    expect(headline(createSeries(), teams, (view) => view.starter.role === 'top').kind).toBe('shortest')
+  })
+})
+
+describe('Loki, with one light removed', () => {
+  const six = at(write(loki, 'remove', 'B'))
+
+  it('has a smaller number, and says that the curve is the one from before', () => {
+    expect(six.options).toBe(6)
+    expect(lane(six)).toEqual(['7 on record, 1 removed', 'league median 9'])
+    expect(optionsCopy(six, 0, same)).toBe(
+      'Loki has 6 champions to choose from in Game 1: 7 on record, and you removed 1.',
+    )
+    // The invented curve gives 80% to 7 and 75% to 6: the record still has 7.
+    expect(curveCopy(six, chance)).toBe(
+      'On record, before your change: with 7 left, pros picked a comfort champion 80% of the time (200 picks).',
+    )
+  })
+
+  it('says it next to every percentage: headline, contested and squeeze', () => {
+    const teams = lineups({ mid: six.starter }, { mid: six.starter })
+    const pain = painCopy(painOf(createSeries(), teams, 0, 'A', planner.curve), teams, 'A')!
+    expect(pain.lines[0]!.change).toMatch(/^80% with 7 left on record, before your change \(200 picks\), 75% with 6/)
+    const [squeezed] = squeezeOf(createSeries(), teams, 0, planner.curve).runways
+    expect(squeezed!.runway.left).toBe(6)
+    expect(squeezeCurveCopy(squeezed!)).toBe(
+      'On record, before your change. One fewer: 80% (200 picks) to 75% (100 picks).',
+    )
+    expect(squeezePoolCopy(squeezed!.runway)).toBe('Pool from 32 games. You changed it.')
+    const short = write(loki, 'remove', 'ABCD')
+    const alone = lineups({ mid: short })
+    expect(headlineCopy(headline(createSeries(), alone), alone, planner, chance).detail).toBe(
+      'Loki has 3 champions to choose from: 7 on record, and you removed 4. On record, before your changes: with 7 left, pros picked a comfort champion 80% of the time (200 picks).',
+    )
+  })
+
+  it('tells what was removed from what was never there', () => {
+    expect(outsideNote(six, 'B')).toBe('removed by you')
+    expect(outsideNote(six, 'Z')).toBe('not a comfort pick')
+    expect(outsideNote(at(write(frog, 'add', 'X')), 'Z')).toBe('not on your list')
+  })
+
+  it('counts the cost on its own options, and the curve on the record', () => {
+    const teams = lineups({ mid: six.starter })
+    const [cost] = costOf(createSeries(), teams, 0, { kind: 'pick', side: 'us', role: 'mid', championId: 'A' })
+    expect(cost).toMatchObject({ from: 6, to: 5, recorded: 6, edited: true })
+  })
+})
+
+describe('Loki, with one light added', () => {
+  const plus = write(loki, 'add', 'X')
+
+  it('says how many are on record and how many are not', () => {
+    expect(lane(at(plus))).toEqual(['7 on record + 1 yours', 'league median 9'])
+    expect(curveCopy(at(plus), chance)).toMatch(/^On record, before your change: with 7 left/)
+  })
+
+  it('shows when the note alone keeps the alert away', () => {
+    const series = play([...'ABC'].map((id, game) => [game + 1, 'us', 'pick', id, 'mid']))
+    const view = at(plus, 3, series)
+    expect([view.options, view.level]).toEqual([5, 'clear'])
+    expect(lane(view)).toEqual(['4 on record + 1 yours', 'on record: low'])
+    expect(curveCopy(view, chance)).toMatch(/with 4 left, pros picked a comfort champion 60%/)
+  })
+
+  it('has no percentage for the champion that was added', () => {
+    const teams = lineups({ mid: plus }, { mid: 'XYZW' })
+    const pain = painCopy(painOf(createSeries(), teams, 0, 'X', planner.curve), teams, 'X')!
+    expect(pain.lines[0]!.change).toBe('on your list, so it has no percentage')
+    expect(pain.summary).toBe('Nothing to compare: your list has no percentages.')
+  })
+})
+
+describe('Impact, who has games in another role', () => {
+  it('is never called a player without games', () => {
+    expect(lane(at(write(impact, 'add', 'XY')))).toEqual(['2 added by you', 'record is as top'])
+    expect(recordNote('new-role', write(impact, 'add', 'X'))).toBe(
+      '99 pro games on record, usual role top. The role is new, so these lights are your list.',
+    )
+  })
+})
+
+describe('the rest of the app', () => {
+  it('names the hand of the coach to screen readers in every state', () => {
+    const label = (state: Parameters<typeof lightCopy>[1], coach: Parameters<typeof lightCopy>[5]) =>
+      lightCopy('Zed', state, false, null, 'no-games', coach)
+    expect(label({ kind: 'available' }, { added: true })).toBe('Zed, available, added by you')
+    expect(label({ kind: 'used', game: 1 }, { added: true })).toBe('Zed, played in Game 2, added by you')
+    expect(label({ kind: 'banned' }, { added: true, marked: true })).toBe(
+      'Zed, banned in this game, added by you, marked by you',
+    )
+    expect(lightCopy('Zed', { kind: 'available' }, false, 4, 'known', { note: 'removed by you' })).toBe(
+      'Zed, available, removed by you',
+    )
+  })
+
+  it('does not call unknown a player with a list', () => {
+    const full = { jungle: 'A', mid: 'A', bot: 'A', support: 'A' }
+    const teams = lineups({ ...full, top: write(frog, 'add', 'X') }, { ...full, top: 'A' })
+    expect(nobodyCopy(teams)).toBe(
+      'Not a comfort pick for any player with enough games on record. Not on your list for Frog.',
+    )
+  })
+
+  it('says whose cost is not known, and stops once the pool is written', () => {
+    const rest = { jungle: 'J', mid: 'M', bot: 'B', support: 'S' }
+    const cost = (top: Starter) =>
+      costUnknownCopy(squeezeOf(createSeries(), lineups({ ...rest, top }, { top: 'ABC' }), 0, planner.curve).costUnknown)
+    expect(cost(frog)).toBe('Not known for Top Frog')
+    expect(cost(write(frog, 'add', 'X'))).toBeNull()
+  })
+
+  it('finds the champions of the list among the bans of the opponent', () => {
+    const { us } = lineups({ top: write(frog, 'add', 'A'), mid: 'AB' })
+    expect(holdersOf('A', us).map((holder) => [holder.player, holder.games])).toEqual([
+      ['mid player', 2],
+      ['Frog', null],
+    ])
+    expect(holderCopy(holdersOf('A', us))).toBe('A comfort pick of mid player (2 games) and Frog (your list).')
+    expect(holderCopy([{ role: 'top', player: 'Frog', games: null, lastPlayed: null }])).toBe(
+      'On your list for Frog.',
+    )
+  })
+})

@@ -2,7 +2,7 @@ import { changesOf, type Crew } from '../../engine/crew.ts'
 import type { Series } from '../../engine/series.ts'
 import type { Light, Starter } from '../../engine/types.ts'
 import { countPlaced } from '../../engine/editing.ts'
-import { date, plural, ROLE_NAMES } from '../../ui/format.ts'
+import { plural, ROLE_NAMES } from '../../ui/format.ts'
 import { MAX_ADDED, type Problem } from '../session/saved.ts'
 
 const list = new Intl.ListFormat('en-US')
@@ -10,8 +10,7 @@ const list = new Intl.ListFormat('en-US')
 export const nameOfStarter = ({ player, role }: Starter) => player ?? `the open ${ROLE_NAMES[role]} spot`
 
 /** What the record holds for a champion, next to its light. */
-export const gamesCopy = ({ games, lastPlayed }: Light) =>
-  games === null || lastPlayed === null ? 'Added by you' : `${plural(games, 'game')}, last ${date(lastPlayed)}`
+export const gamesCopy = ({ games }: Light) => (games === null ? 'Added by you' : plural(games, 'game'))
 
 /** Why a champion was not added. Null when it can be. */
 export function cannotAdd(starter: Starter, championId: string, name: string): string | null {

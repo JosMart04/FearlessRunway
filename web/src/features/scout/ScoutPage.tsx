@@ -1,14 +1,13 @@
 import { useEffect, useMemo } from 'react'
 import type { Dataset } from '../../data/load.ts'
-import { countPlaced } from '../../engine/editing.ts'
 import type { Role, Side } from '../../engine/types.ts'
 import { Credits } from '../../ui/Credits.tsx'
 import { TopBar } from '../../ui/TopBar.tsx'
 import { openScreen } from '../../ui/useScreen.ts'
-import { lineupsOf, wasErased } from '../runway/plan.ts'
+import { lineupsOf } from '../runway/plan.ts'
 import type { Session } from '../runway/useSession.ts'
+import { MatchupNotice } from '../session/MatchupNotice.tsx'
 import { SavedNotice } from '../session/SavedNotice.tsx'
-import { matchupCopy } from './matchup.ts'
 import { openingOf, type BanToOpen } from './opening.ts'
 import type { useReport } from './useReport.ts'
 import './ScoutPage.css'
@@ -27,10 +26,6 @@ export function ScoutPage({ dataset, session, report: { state, load } }: Props) 
   const lineups = useMemo(() => lineupsOf(session.teams, plan), [session.teams, plan])
   const game = Math.min(session.game, plan.series.games.length - 1)
   useEffect(load, [load])
-
-  // The last step changed the teams, here or in Runway: that also emptied the series.
-  const before = history.past.at(-1)
-  const matchupChanged = before !== undefined && before.teams !== plan.teams
 
   const openInRunway = (ban: BanToOpen) => {
     const name = planner.champions.find(({ id }) => id === ban.championId)?.name ?? 'this champion'
@@ -60,14 +55,7 @@ export function ScoutPage({ dataset, session, report: { state, load } }: Props) 
           </p>
         )}
         <SavedNotice {...{ session, planner }} />
-        {matchupChanged && !wasErased(history) && (
-          <p className="notice notice--example" role="status">
-            {matchupCopy(lineups, countPlaced(before.series.games))}{' '}
-            <button type="button" className="link" onClick={() => dispatch({ type: 'undo' })}>
-              Undo
-            </button>
-          </p>
-        )}
+        <MatchupNotice session={session} />
       </div>
       {state.kind === 'ready' ? (
         <state.Report

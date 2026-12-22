@@ -1,6 +1,7 @@
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { loadDataset, type Dataset } from './data/load.ts'
+import { CrewPage } from './features/crew/CrewPage.tsx'
 import { RunwayScreen } from './features/runway/RunwayScreen.tsx'
 import { useSession } from './features/runway/useSession.ts'
 import { ScoutPage } from './features/scout/ScoutPage.tsx'
@@ -87,9 +88,12 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
     document.querySelector<HTMLElement>('.bar__screens [aria-current]')?.focus({ preventScroll: true })
   }, [screen])
 
-  return screen === 'scout' ? (
-    <ScoutPage dataset={dataset} session={session} report={report} />
-  ) : (
-    <RunwayScreen dataset={dataset} session={session} />
-  )
+  switch (screen) {
+    case 'scout':
+      return <ScoutPage dataset={dataset} session={session} report={report} />
+    case 'crew':
+      return <CrewPage dataset={dataset} session={session} />
+    case 'runway':
+      return <RunwayScreen dataset={dataset} session={session} />
+  }
 }

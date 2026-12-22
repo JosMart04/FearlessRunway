@@ -16,12 +16,15 @@ interface Props {
   label?: string
   /** At the top of a panel: the results open downwards, and Escape first clears what was typed. */
   inPanel?: boolean
+  /** What is searched, and what of its name counts when writing it. */
+  kind?: 'champion' | 'player'
+  plain?: (text: string) => string
 }
 
 const LIMIT = 7
-const plain = (text: string) => text.toLowerCase().replaceAll(/[^a-z]/g, '')
+const letters = (text: string) => text.toLowerCase().replaceAll(/[^a-z]/g, '')
 
-function matches(champions: Champion[], query: string): Champion[] {
+function matches(champions: Champion[], query: string, plain: (text: string) => string): Champion[] {
   const text = plain(query)
   if (!text) return []
   const found = champions.filter(({ name }) => plain(name).includes(text))
@@ -31,11 +34,11 @@ function matches(champions: Champion[], query: string): Champion[] {
 
 export function ChampionSearch(props: Props) {
   const { champions, unavailable, onChoose, placeholder, ref } = props
-  const { label = 'Search champion', inPanel = false } = props
+  const { label = 'Search champion', inPanel = false, kind = 'champion', plain = letters } = props
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const list = useId()
-  const results = matches(champions, query)
+  const results = matches(champions, query, plain)
   const current = Math.min(active, results.length - 1)
 
   const choose = (champion: Champion) => {
@@ -84,7 +87,7 @@ export function ChampionSearch(props: Props) {
           /
         </kbd>
       )}
-      <div id={list} role="listbox" aria-label="Champions" className="search__results" hidden={!query}>
+      <div id={list} role="listbox" aria-label={kind === 'player' ? 'Players' : 'Champions'} className="search__results" hidden={!query}>
         {results.map((champion, index) => (
           <div
             key={champion.id}
@@ -104,7 +107,7 @@ export function ChampionSearch(props: Props) {
           </div>
         ))}
         {query && results.length === 0 && (
-          <p className="search__empty">No champion matches "{query}".</p>
+          <p className="search__empty">No {kind} matches "{query}".</p>
         )}
       </div>
     </div>

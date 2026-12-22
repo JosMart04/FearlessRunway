@@ -15,6 +15,7 @@ import { ROLES, type Role, type Starter, type Team } from '../../engine/types.ts
 import { placeOf } from '../../engine/vision.ts'
 import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { textOf, type Part, type TermId } from '../../ui/glossary.ts'
+import { beforeCopy } from '../runway/copy.ts'
 
 export type NameOf = (championId: string) => string
 
@@ -314,7 +315,7 @@ export function squeezeCurveCopy({ runway, now, without }: SqueezedRunway): stri
     now.rate === without.rate
       ? `One fewer changes nothing: ${percent(now.rate)} with ${left} or ${left - 1} left (${number(now.picks)} picks).`
       : `One fewer: ${percent(now.rate)} (${number(now.picks)} picks) to ${percent(without.rate)} (${number(without.picks)} picks).`
-  return edited ? `On record, before your changes. ${text}` : text
+  return edited ? `On record, ${beforeCopy(runway.starter)}. ${text}` : text
 }
 
 /** The games behind a pool, and what the coach did to it. */

@@ -38,6 +38,7 @@ export function PoolActions({ light, removed, name, onEdit }: Props) {
         <svg viewBox="0 0 12 12" aria-hidden="true">
           <path d="M6 .8 11.2 6 6 11.2.8 6Z" />
         </svg>
+        {marked ? 'Marked' : 'Mark'}
       </button>
       <button
         type="button"

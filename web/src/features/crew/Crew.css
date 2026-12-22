@@ -1,0 +1,489 @@
+.crew {
+  display: grid;
+  grid-template:
+    'head head' auto
+    'teams player' 1fr
+    'kept kept' auto / minmax(0, 11fr) minmax(0, 13fr);
+  gap: 0 48px;
+}
+
+@media (width < 760px) {
+  .scout .bar__tools {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .scout .bar__tools .button:last-child {
+    grid-column: auto;
+  }
+}
+
+.crew__head {
+  grid-area: head;
+  padding: 6px 0 18px;
+}
+
+.crew__head h1 {
+  font: 600 clamp(34px, 2.9vw, 50px) / 1.08 var(--sign);
+  text-wrap: balance;
+}
+
+.crew__head p {
+  max-width: 90ch;
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 17px;
+}
+
+.crew__teams {
+  grid-area: teams;
+}
+
+.team {
+  --halo: var(--us);
+}
+
+.team--them {
+  --halo: var(--them);
+  margin-top: 22px;
+}
+
+.team h2 {
+  color: var(--halo);
+  font: 600 24px/1.2 var(--sign);
+}
+
+.team__player {
+  display: grid;
+  grid-template-columns: 62px 116px minmax(0, 1fr) 34px;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 4px 10px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.team__player:hover {
+  background: var(--surface);
+}
+
+/* The open player joins its page on the right. */
+.team__player[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: inset 3px 0 var(--halo);
+}
+
+.team__role {
+  color: var(--text-2);
+  font: 600 18px/1.2 var(--sign);
+}
+
+.team__player strong {
+  overflow: hidden;
+  font: 600 22px/1.2 var(--sign);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team__player b {
+  font: 600 28px/1 var(--sign);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.team__lights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 3px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.team__lights .mark {
+  zoom: 0.82;
+}
+
+.team__history {
+  padding: 8px 10px 0;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.team__history h3 {
+  color: var(--text-2);
+  font: 600 17px/1.4 var(--sign);
+}
+
+.team__history li {
+  line-height: 1.5;
+}
+
+.team__history strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.crew__player {
+  position: sticky;
+  top: 12px;
+  grid-area: player;
+  align-self: start;
+  scroll-margin-top: 12px;
+}
+
+.dossier {
+  --halo: var(--us);
+  padding: 18px 24px 22px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.dossier--them {
+  --halo: var(--them);
+}
+
+.dossier__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 12px 28px;
+  align-items: start;
+  color: var(--text-2);
+}
+
+.dossier__role {
+  color: var(--halo);
+  font: 600 20px/1.2 var(--sign);
+}
+
+.dossier__role span {
+  color: var(--text);
+}
+
+.dossier__head h2 {
+  color: var(--text);
+  font: 600 46px/1.05 var(--sign);
+}
+
+.change {
+  display: grid;
+  gap: 8px;
+}
+
+.change .search__results,
+.dossier .search__results {
+  background: var(--night);
+}
+
+.dossier__wait {
+  font-size: 15px;
+}
+
+/* It keeps its line, so that nothing moves when it speaks. */
+.dossier__message {
+  min-height: 24px;
+  margin: 4px 0;
+  font-weight: 500;
+}
+
+.dossier__pool {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 4px 28px;
+  align-items: start;
+}
+
+.dossier__pool h3 {
+  padding-top: 6px;
+  font: 600 26px/1.15 var(--sign);
+}
+
+.dossier__pool .pool__add {
+  margin-top: 0;
+}
+
+/* Without lights, writing the first one is the only thing to do here. */
+.dossier__pool--empty {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 10px;
+  padding: 18px 20px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+}
+
+.dossier__pool--empty h3 {
+  padding-top: 0;
+  font-size: 32px;
+}
+
+.dossier__pool--empty .search {
+  max-width: 420px;
+}
+
+.dossier__pool--empty .search input {
+  min-height: 48px;
+  border-color: var(--lamp);
+  font-size: 18px;
+}
+
+.dossier__empty {
+  max-width: 56ch;
+  margin-bottom: 12px;
+  color: var(--text-2);
+}
+
+.dossier__yours {
+  margin-top: 14px;
+  color: var(--text-2);
+}
+
+.dossier__note {
+  max-width: 78ch;
+  margin-top: 16px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.record {
+  margin-top: 6px;
+}
+
+.record li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1.4fr) 52px 60px 104px minmax(0, 1fr) 118px;
+  gap: 0 12px;
+  align-items: center;
+  min-height: 38px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.record .record__head {
+  min-height: 28px;
+  border-top: 0;
+  color: var(--text-2);
+  font: 600 16px/1 var(--sign);
+}
+
+.record strong {
+  font: 600 20px/1.2 var(--sign);
+}
+
+.record__yours {
+  grid-column: 3 / 7;
+  color: var(--text-2);
+}
+
+.record__actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.record .record__removed {
+  color: var(--text-2);
+}
+
+.record .record__removed .record__actions {
+  grid-column: 6 / 8;
+}
+
+.record .record__removed > span:nth-of-type(5) {
+  display: none;
+}
+
+.record__actions small {
+  font-size: 14px;
+}
+
+.record--dark li {
+  color: var(--text-2);
+}
+
+.record__games {
+  grid-column: 2 / -1;
+  padding: 4px 0 12px;
+}
+
+.record__games ul {
+  columns: 2;
+  column-gap: 28px;
+}
+
+.record__games .evidence li {
+  display: block;
+  min-height: 0;
+  border: 0;
+  break-inside: avoid;
+}
+
+.proof {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.dossier .roles {
+  margin-top: 14px;
+}
+
+.dossier .roles summary {
+  width: fit-content;
+  color: var(--text-2);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.kept {
+  grid-area: kept;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px 32px;
+  align-items: center;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-strong);
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.kept h2 {
+  max-width: 7em;
+  color: var(--text);
+  font: 600 24px/1.1 var(--sign);
+}
+
+@media (width < 1100px) {
+  .crew {
+    display: block;
+  }
+
+  .crew__player {
+    position: static;
+    margin-top: 28px;
+  }
+
+  .kept {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .kept h2 {
+    max-width: none;
+  }
+}
+
+@media (width < 760px) {
+  .crew__head h1 {
+    font-size: 34px;
+  }
+
+  .team__player {
+    grid-template-columns: 58px minmax(0, 1fr) 34px;
+    gap: 2px 8px;
+    padding: 6px 0 6px 10px;
+  }
+
+  .team__lights {
+    grid-row: 2;
+    grid-column: 1 / 4;
+  }
+
+  .dossier {
+    margin: 0 -16px;
+    padding: 16px;
+    border-radius: 0;
+  }
+
+  .dossier__head,
+  .dossier__pool {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dossier__pool--empty {
+    padding: 14px 14px 10px;
+  }
+
+  .record .record__head {
+    display: none;
+  }
+
+  /* The champion and what can be done with it, and under them the numbers. */
+  .record li {
+    grid-template-columns: 24px auto auto auto minmax(0, 1fr) auto;
+    gap: 0 10px;
+    padding: 6px 0;
+  }
+
+  .record li > strong {
+    grid-column: 2 / 6;
+  }
+
+  .record li > span:not(.record__actions) {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .record li > :nth-child(3) {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
+  .record li > :nth-child(4) {
+    grid-row: 2;
+    grid-column: 3;
+  }
+
+  .record li > :nth-child(5) {
+    grid-row: 2;
+    grid-column: 4;
+  }
+
+  .record li > :nth-child(6) {
+    grid-row: 2;
+    grid-column: 5 / 7;
+  }
+
+  .record li > .record__yours {
+    grid-column: 2 / 7;
+  }
+
+  .record li > .record__actions {
+    grid-row: 1;
+    grid-column: 6;
+  }
+
+  .record .record__removed .record__actions small {
+    display: none;
+  }
+
+  .record li > :nth-child(3) .proof::after {
+    content: ' games';
+  }
+
+  .record li > :nth-child(4):not(.record__actions, :empty)::after {
+    content: ' won';
+  }
+
+  .record li > .record__games {
+    grid-row: 3;
+    grid-column: 2 / -1;
+  }
+
+  .record__games ul {
+    columns: 1;
+  }
+}

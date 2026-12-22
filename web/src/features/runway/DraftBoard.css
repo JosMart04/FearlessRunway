@@ -88,6 +88,11 @@
   color: var(--text-2);
 }
 
+.first-pick__more {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+
 .draft__board {
   padding-top: 4px;
 }

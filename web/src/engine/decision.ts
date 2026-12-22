@@ -35,6 +35,9 @@ export interface Cost {
   game: number
   from: number
   to: number
+  /** Options after it with the record alone: what the curve can speak of. */
+  recorded: number
+  edited: boolean
   levelBefore: Level
   level: Level
 }
@@ -63,6 +66,8 @@ export function costOf(series: Series, lineups: Lineups, game: number, action: A
           game: current,
           from: before.options,
           to: after.options,
+          recorded: after.recorded.options,
+          edited: after.edited,
           levelBefore: before.level,
           level: after.level,
         })
@@ -82,7 +87,9 @@ export function contested(lineups: Lineups): Set<string> {
 
 export interface Loss {
   runway: Runway
-  /** Chance of a comfort pick with the options left now, and with one fewer. */
+  /** Only the coach says that this player can take it: the record has no chance to give. */
+  added: boolean
+  /** Chance of a comfort pick with what the record has left now, and with one fewer. */
   now: Chance | null
   without: Chance | null
   /** Difference between both, from 0 to 1. Null without enough games on record. */
@@ -113,10 +120,11 @@ export function painOf(
       const light = view.lights.find((candidate) => candidate.championId === championId)
       const decided = view.picked !== null && view.pickedBefore === null
       if (light?.state.kind !== 'available' || decided) continue
-      const now = chanceAt(curve, view.left)
-      const without = chanceAt(curve, view.left - 1)
+      const added = light.added === true
+      const now = added ? null : chanceAt(curve, view.recorded.left)
+      const without = added ? null : chanceAt(curve, view.recorded.left - 1)
       const drop = view.record === 'known' && now && without ? now.rate - without.rate : null
-      losses[side].push({ runway: view, now, without, drop })
+      losses[side].push({ runway: view, added, now, without, drop })
     }
   }
   const total = { us: sum(losses.us), them: sum(losses.them) }

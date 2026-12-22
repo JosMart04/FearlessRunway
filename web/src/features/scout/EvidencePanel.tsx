@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { GameRow, Objective, Pattern, Scout, Tendency } from '../../data/scout.ts'
 import { countOf, halvesOf, rateOf, spreadOf, type Stage } from '../../engine/scout.ts'
+import { countTally, type Tally } from '../../engine/selection.ts'
 import type { Role } from '../../engine/types.ts'
 import { date, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { Copy, Term } from '../../ui/Term.tsx'
@@ -19,8 +20,16 @@ import { Season } from './Season.tsx'
 import type { Subject } from './subject.ts'
 import './EvidencePanel.css'
 
+/** Games of the league by position in `Scout.selection`: when it happened, and when it did not. */
+export interface SelectionAsked {
+  tally: Tally
+  title: string
+  groups: readonly [happened: string, not: string]
+}
+
 /** What the coach asked to see: the games of a rate, or those of a stage of the series. */
 export type Asked = { subject: Subject } & (
+  | ({ kind: 'selection' } & SelectionAsked)
   | { kind: 'tendency'; tendency: Tendency }
   | { kind: 'objective'; objective: Objective }
   | { kind: 'stage'; index: number; stage: Stage }
@@ -65,7 +74,9 @@ export function EvidencePanel({ asked, onClose, ...rest }: Props) {
           >
             ×
           </button>
-          {asked.kind === 'stage' ? (
+          {asked.kind === 'selection' ? (
+            <SelectionGames asked={asked} scout={rest.scout} />
+          ) : asked.kind === 'stage' ? (
             <StageGames index={asked.index} stage={asked.stage} subject={asked.subject} {...rest} />
           ) : asked.kind === 'tendency' ? (
             <RateGames
@@ -173,6 +184,45 @@ function RateGames({
             {title}: {plural(indexes.length, 'game')}
           </h3>
           <Games rows={indexes.map((index) => team.games[index]!)} {...{ scout, ours }} />
+        </section>
+      ))}
+    </>
+  )
+}
+
+/** Games of the league, whoever played them, with both sides and the first pick. */
+function SelectionGames({ asked, scout }: { asked: SelectionAsked; scout: Scout }) {
+  const { tally, title, groups } = asked
+  const count = countTally(tally)
+  const nameOf = (team: number) => scout.opponents[team]!.name
+  return (
+    <>
+      <h2 id="proofs-title">{title}</h2>
+      <p className="proofs__rate">
+        <b>{percent(rateOf(count))}</b> {count[0]} of {plural(count[1], 'game')}
+      </p>
+      {[tally.seen, tally.rest].map((indexes, index) => (
+        <section key={groups[index]} aria-label={groups[index]}>
+          <h3>
+            {groups[index]}: {plural(indexes.length, 'game')}
+          </h3>
+          <ul className="games-list games-list--league">
+            {indexes.toReversed().map((at) => {
+              const [day, blue, red, game, blueWon, blueFirst] = scout.selection[at]!
+              return (
+                <li key={at}>
+                  <span>{date(day)}</span>
+                  <span>
+                    {nameOf(blue)} (blue), {nameOf(red)} (red)
+                  </span>
+                  <span>Game {game}</span>
+                  <small>
+                    {nameOf(blueWon ? blue : red)} won. {nameOf(blueFirst ? blue : red)} picked first.
+                  </small>
+                </li>
+              )
+            })}
+          </ul>
         </section>
       ))}
     </>

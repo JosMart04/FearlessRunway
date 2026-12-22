@@ -6,11 +6,14 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import published from '../../config/published-fields.json'
 import { exampleScout } from '../src/data/example-scout.ts'
 import { exampleVision } from '../src/data/example-vision.ts'
+import { exampleOthers, examplePlayers } from '../src/data/example-players.ts'
 import { exampleEvidence, examplePlanner } from '../src/data/example.ts'
 import { cleanOutput, inspect } from './prepare-output.mjs'
 
 const PLANNER = 'static/data/planner.json'
 const EVIDENCE = 'static/data/evidence.json'
+const PLAYERS = 'static/data/players.json'
+const OTHERS = 'static/data/players-evidence.json'
 const SCOUT = 'static/data/scout.json'
 const VISION = 'static/data/vision.json'
 const teams = examplePlanner.teams.map((team) => team.name)
@@ -31,6 +34,8 @@ beforeEach(() => {
   write('static/assets/index-abc.js', 'console.log(1)')
   write(PLANNER, examplePlanner)
   write(EVIDENCE, exampleEvidence)
+  write(PLAYERS, examplePlayers)
+  write(OTHERS, exampleOthers)
   write(SCOUT, exampleScout)
   write(VISION, exampleVision)
 })
@@ -70,6 +75,42 @@ it('drops the traces and the folders of this computer, and keeps the command', (
     argv: ['node', 'vercel', 'build', '--prod'],
     builds: [{ use: '@vercel/static-build' }],
   })
+})
+
+it('stops with a player who carries anything else, or a result that does not add up', () => {
+  const [first, ...others] = examplePlayers.players
+  const [champion, ...pool] = first.champions
+  const withPlayer = (player) => write(PLAYERS, { ...examplePlayers, players: [player, ...others] })
+  withPlayer({ ...first, birthday: '2000-01-01' })
+  expect(problems()).toEqual(['players.json: field not allowed in players.players'])
+  withPlayer({ ...first, champions: [{ ...champion, wins: [9, 3] }, ...pool] })
+  expect(problems()).toEqual(['players.json: a result does not add up'])
+  withPlayer({ ...first, lastPlayed: 'yesterday' })
+  expect(problems()).toEqual(['players.json: a last day is not a day'])
+  withPlayer({ ...first, team: 99 })
+  expect(problems()).toEqual(['players.json: a team, league or player that is not in the file'])
+  write(OTHERS, { someone: { champion: [['2030-01-01', 'Example Cup', 1, 'a fourth value']] } })
+  expect(problems()).toContain('players-evidence.json: a row is not [day, event, game]')
+})
+
+it('stops with a game of the league that carries anything else, or is there twice', () => {
+  const [first, ...rest] = exampleScout.selection
+  const withGame = (game) => write(SCOUT, { ...exampleScout, selection: [game, ...rest] })
+  const row = 'scout.json: a game is not [day, blue, red, game, blueWon, blueFirst, series]'
+  withGame([...first, 1234.5])
+  expect(problems()).toContain(row)
+  withGame([`${first[0]} 18:30`, ...first.slice(1)])
+  expect(problems()).toContain(row)
+  withGame([first[0], 99, ...first.slice(2)])
+  expect(problems()).toEqual([row])
+  write(SCOUT, { ...exampleScout, selection: [first, first, ...rest] })
+  expect(problems()).toEqual(['scout.json: a game of the league is there twice'])
+})
+
+it('stops when a champion of the data is also there without games', () => {
+  const twice = { id: 'no-games:azir', name: 'Azir' }
+  write(PLANNER, { ...examplePlanner, champions: [...examplePlanner.champions, twice] })
+  expect(problems()).toEqual(['planner.json: a champion is there twice'])
 })
 
 it('stops without the match data', () => {

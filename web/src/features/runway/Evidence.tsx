@@ -1,33 +1,43 @@
-import { useState } from 'react'
-import type { Evidence as EvidenceData } from '../../data/planner.ts'
+import { useEffect, useState } from 'react'
+import type { Dataset } from '../../data/load.ts'
+import type { PlayedGame } from '../../data/planner.ts'
 import { date } from './copy.ts'
 
 interface Props {
-  load: () => Promise<EvidenceData>
+  load: Dataset['loadGames']
   playerId: string
   championId: string
 }
 
-type State = { kind: 'closed' | 'loading' | 'failed' } | { kind: 'ready'; games: Row[] }
-type Row = EvidenceData[string][string][number]
+type State = { kind: 'loading' | 'failed' } | { kind: 'ready'; games: PlayedGame[] }
 
-/** The games behind a light, one click away. */
-export function Evidence({ load, playerId, championId }: Props) {
-  const [state, setState] = useState<State>({ kind: 'closed' })
+/** The games behind a light, one click away. They are only asked for when it opens. */
+export function Evidence(props: Props) {
+  const [open, setOpen] = useState(false)
+  return (
+    <details className="evidence" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>See the games</summary>
+      {open && <GameList {...props} />}
+    </details>
+  )
+}
 
-  const open = () => {
-    if (state.kind === 'ready' || state.kind === 'loading') return
-    setState({ kind: 'loading' })
-    load().then(
-      (evidence) =>
-        setState({ kind: 'ready', games: evidence[playerId]?.[championId] ?? [] }),
-      () => setState({ kind: 'failed' }),
+/** The games of a player on a champion, newest first. */
+export function GameList({ load, playerId, championId }: Props) {
+  const [state, setState] = useState<State>({ kind: 'loading' })
+  useEffect(() => {
+    let current = true
+    load(playerId, championId).then(
+      (games) => current && setState({ kind: 'ready', games }),
+      () => current && setState({ kind: 'failed' }),
     )
-  }
+    return () => {
+      current = false
+    }
+  }, [load, playerId, championId])
 
   return (
-    <details className="evidence" onToggle={(event) => event.currentTarget.open && open()}>
-      <summary>See the games</summary>
+    <div className="evidence">
       {state.kind === 'loading' && <p>Loading the games…</p>}
       {state.kind === 'failed' && <p>The games could not be loaded. Close and open to try again.</p>}
       {state.kind === 'ready' && state.games.length === 0 && <p>No games found for this light.</p>}
@@ -43,6 +53,6 @@ export function Evidence({ load, playerId, championId }: Props) {
           ))}
         </ul>
       )}
-    </details>
+    </div>
   )
 }

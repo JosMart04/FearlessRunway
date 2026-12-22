@@ -90,7 +90,9 @@ export function Continuity({ scout, team, lineup, planner }: Props) {
                   ))
                 ) : (
                   <p className="players__none">
-                    {starter.player === null
+                    {starter.changed
+                      ? 'You put this player here. The report has no games by stage for this spot.'
+                      : starter.player === null
                       ? 'Nobody to report on yet.'
                       : starter.recordedGames === 0
                         ? 'No pro games on record.'

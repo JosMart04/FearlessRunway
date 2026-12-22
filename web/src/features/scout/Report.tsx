@@ -4,11 +4,12 @@ import type { Scout } from '../../data/scout.ts'
 import type { Vision } from '../../data/vision.ts'
 import { countOf, seriesOf, stagesOf } from '../../engine/scout.ts'
 import type { Series } from '../../engine/series.ts'
-import type { Lineups, Side } from '../../engine/types.ts'
+import type { Lineups, Role, Side } from '../../engine/types.ts'
 import { date, plural } from '../../ui/format.ts'
 import { Continuity } from './Continuity.tsx'
 import { answerCopy, continuityCopy, leagueCopy, noTendencyCopy, visionCopy } from './copy.ts'
 import { EvidencePanel, type Asked } from './EvidencePanel.tsx'
+import { FirstSelection, TeamPlaces } from './FirstSelection.tsx'
 import { Fold } from './Fold.tsx'
 import { Objectives } from './Objectives.tsx'
 import type { BanToOpen } from './opening.ts'
@@ -28,12 +29,13 @@ export interface ReportProps {
   game: number
   onGame: (game: number) => void
   onOpen: (ban: BanToOpen) => void
+  onFill: (role: Role) => void
   loadVision: () => Promise<Vision>
 }
 
 /** What a coach needs of the opponent: both questions answered first, and the detail under each. */
 export function Report(props: ReportProps) {
-  const { scout, planner, lineups, teams, series, game, onGame, onOpen, loadVision } = props
+  const { scout, planner, lineups, teams, series, game, onGame, onOpen, onFill, loadVision } = props
   const [them, us] = useMemo(
     () => [subjectOf('them', scout, lineups, teams), subjectOf('us', scout, lineups, teams)] as const,
     [scout, lineups, teams],
@@ -99,7 +101,12 @@ export function Report(props: ReportProps) {
         )}
       </header>
       {questions(them, false)}
-      <Squeeze {...{ series, lineups, planner, game, onGame, nameOf, onOpen }} />
+      <Squeeze {...{ series, lineups, planner, game, onGame, nameOf, onOpen, onFill }} />
+      <FirstSelection
+        {...{ scout }}
+        subject={them}
+        onEvidence={(one) => setAsked({ subject: them, kind: 'selection', ...one })}
+      />
       <Continuity scout={scout} team={team} lineup={lineups.them} planner={planner} />
       {objectives(them, false)}
       <Fold title={vision.title} detail={vision.detail} action="Open the map">
@@ -118,6 +125,14 @@ export function Report(props: ReportProps) {
           <div className="report__us">
             {questions(us, true)}
             {objectives(us, true)}
+            <div className="choice">
+              <h3 className="question__title">Where we end up: side and draft order</h3>
+              <TeamPlaces
+                {...{ scout }}
+                subject={us}
+                onEvidence={(one) => setAsked({ subject: us, kind: 'selection', ...one })}
+              />
+            </div>
           </div>
         )}
       </Fold>

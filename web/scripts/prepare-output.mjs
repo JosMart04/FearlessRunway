@@ -10,10 +10,17 @@ const EXPECTED = [
   /^(config|builds)\.json$/,
   /^static\/(index\.html|favicon\.svg)$/,
   /^static\/riot\.txt$/, // the public code that proves to Riot who owns the address
-  /^static\/data\/(planner|evidence|scout|vision)\.json$/,
+  /^static\/data\/(planner|evidence|players|players-evidence|scout|vision)\.json$/,
   /^static\/assets\/[\w.-]+\.(js|css|woff2?)$/,
 ]
-const DATA = ['planner.json', 'evidence.json', 'scout.json', 'vision.json']
+const DATA = [
+  'planner.json',
+  'evidence.json',
+  'players.json',
+  'players-evidence.json',
+  'scout.json',
+  'vision.json',
+]
 const REQUIRED = ['config.json', 'static/index.html', ...DATA.map((name) => `static/data/${name}`)]
 
 /** The only timing that is published: an average, never the moment of a game. */
@@ -75,18 +82,30 @@ export function inspect(output, { published, teams, secrets }) {
     problems.push(...fieldProblems(planner, published.planner, 'planner').map((text) => `planner.json: ${text}`))
     const names = planner.teams?.map((team) => team.name).join()
     if (names !== teams.join()) problems.push('planner.json: not the teams of lineups-2027.json')
+    const champions = (planner.champions ?? []).map(({ name }) => name.toLowerCase().replace(/[^a-z]/g, ''))
+    if (new Set(champions).size !== champions.length) problems.push('planner.json: a champion is there twice')
   }
-  const evidence = data('evidence.json')
-  if (evidence) {
+  for (const name of ['evidence.json', 'players-evidence.json']) {
+    const evidence = data(name)
+    if (!evidence) continue
     const games = Object.values(evidence).flatMap((champions) => Object.values(champions).flat())
-    if (games.length === 0) problems.push('evidence.json: empty')
+    if (games.length === 0) problems.push(`${name}: empty`)
     if (!games.every((game) => isEvidenceRow(game, published.evidenceRow))) {
-      problems.push(`evidence.json: a row is not [${published.evidenceRow.join(', ')}]`)
+      problems.push(`${name}: a row is not [${published.evidenceRow.join(', ')}]`)
     }
+  }
+  const players = data('players.json')
+  if (players) {
+    const found = [...fieldProblems(players, published.players, 'players'), ...playerProblems(players)]
+    problems.push(...found.map((text) => `players.json: ${text}`))
   }
   const scout = data('scout.json')
   if (scout) {
-    const found = [...fieldProblems(scout, published.scout, 'scout'), ...scoutProblems(scout, published.scoutGameRow)]
+    const found = [
+      ...fieldProblems(scout, published.scout, 'scout'),
+      ...scoutProblems(scout, published.scoutGameRow),
+      ...selectionProblems(scout, published.scoutSelectionRow),
+    ]
     problems.push(...found.map((text) => `scout.json: ${text}`))
     const names = scout.teams?.map((team) => team.name).join()
     if (names !== teams.join()) problems.push('scout.json: not the teams of lineups-2027.json')
@@ -125,6 +144,30 @@ function visionProblems({ bands, roles = [], teams = [] }) {
   return problems
 }
 
+const isDay = (day) => /^\d{4}-\d\d-\d\d$/.test(day)
+
+/** Counts and days of each player, and nothing that would tell one game from another. */
+function playerProblems({ players = [], duos = [], teams = [], leagues = [] }) {
+  const problems = []
+  const isCount = (count) => Number.isInteger(count) && count >= 0
+  const isResult = ({ games, wins = [] }) =>
+    wins.length === 2 && [...wins, games].every(isCount) && wins[0] <= wins[1] && wins[1] <= games
+  const champions = players.flatMap((player) => player.champions ?? [])
+  if (![...champions, ...duos].every(isResult)) problems.push('a result does not add up')
+  if (![...players, ...champions, ...duos].every(({ lastPlayed }) => isDay(lastPlayed))) {
+    problems.push('a last day is not a day')
+  }
+  const known = (list, indexes) => indexes.every((index) => isCount(index) && index < list.length)
+  if (
+    !players.every(({ team }) => known(teams, [team])) ||
+    !champions.every((one) => known(leagues, one.leagues)) ||
+    !duos.every((duo) => known(teams, duo.teams) && duo.players.length === 2 && known(players, duo.players))
+  ) {
+    problems.push('a team, league or player that is not in the file')
+  }
+  return problems
+}
+
 /** Every rate is a list of games: they have to exist, count once and carry nothing else. */
 function scoutProblems(scout, row) {
   const problems = []
@@ -148,6 +191,26 @@ function scoutProblems(scout, row) {
     }
   }
   return problems
+}
+
+/** One row per game of the league: who was on each side, who picked first and who won. */
+function selectionProblems({ selection = [], opponents = [] }, fields) {
+  const isTeam = (index) => Number.isInteger(index) && index in opponents
+  const fits = ([day, blue, red, number, blueWon, blueFirst, series], { length }) =>
+    length === fields.length &&
+    isDay(day) &&
+    isTeam(blue) &&
+    isTeam(red) &&
+    blue !== red &&
+    [1, 2, 3, 4, 5].includes(number) &&
+    typeof blueWon === 'boolean' &&
+    typeof blueFirst === 'boolean' &&
+    Number.isInteger(series) &&
+    series >= 0
+  if (selection.length === 0) return ['no games to compare the sides with']
+  if (!selection.every((row) => fits(row, row))) return [`a game is not [${fields.join(', ')}]`]
+  const games = new Set(selection.map((row) => `${row[6]} ${row[3]}`))
+  return games.size === selection.length ? [] : ['a game of the league is there twice']
 }
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support', null]
@@ -242,7 +305,7 @@ function main() {
   for (const { name, content } of files) console.log(`${String(content.length).padStart(8)}  ${name}`)
   console.log(`${files.length} files, ${files.reduce((sum, file) => sum + file.content.length, 0)} bytes\n`)
   for (const { name, content } of files.filter((file) => file.name.endsWith('.json'))) {
-    const fields = name.endsWith('evidence.json')
+    const fields = name.endsWith('evidence.json') // both files have the same rows
       ? [`<player>.<champion>[]: [${published.evidenceRow.join(', ')}]`]
       : [...new Set(fieldsOf(JSON.parse(content.toString('utf8'))))]
     console.log(`${name}\n  ${fields.join('\n  ')}\n`)

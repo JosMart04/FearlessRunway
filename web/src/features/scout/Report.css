@@ -438,6 +438,11 @@
   margin-top: 26px;
 }
 
+.report__us .choice {
+  max-width: 760px;
+  margin-top: 44px;
+}
+
 /* Our own report wears our lights. */
 .report__us {
   --halo: var(--us);

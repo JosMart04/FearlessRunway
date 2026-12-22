@@ -1,0 +1,107 @@
+.pool {
+  --halo: var(--us);
+}
+
+.pool--them {
+  --halo: var(--them);
+}
+
+.pool__add {
+  margin-top: 10px;
+}
+
+/* Keeps its place while it is empty: the list below never jumps. */
+.pool__message {
+  min-height: 21px;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.pool__list li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  border-top: 1px solid var(--line);
+}
+
+.pool__name {
+  font: 600 18px/1.15 var(--sign);
+}
+
+.pool__name small {
+  display: block;
+  color: var(--text-2);
+  font: 400 14px/1.3 var(--body);
+}
+
+.pool__removed .pool__name {
+  color: var(--text-2);
+}
+
+.pool__actions {
+  display: flex;
+  gap: 2px;
+}
+
+.pool__action {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font: 500 15px/1 var(--body);
+  cursor: pointer;
+}
+
+.pool__action:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.pool__action svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  overflow: visible;
+}
+
+.pool__action path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.4;
+}
+
+.pool__action[aria-pressed='true'] {
+  color: var(--lamp);
+}
+
+.pool__action[aria-pressed='true'] path {
+  fill: var(--lamp);
+}
+
+.pool__private {
+  font-size: 14px;
+}
+
+.pool__private a {
+  color: var(--text);
+}
+
+@media (width < 760px) {
+  .pool__list li {
+    min-height: 44px;
+  }
+
+  .pool__action {
+    min-width: 40px;
+    height: 40px;
+  }
+}

@@ -1,6 +1,7 @@
 # How FearlessRunway decides what to show
 
-This page explains the numbers of the Scout report. It grows with the project.
+This page explains the numbers of the Scout report, and what happens to them when a coach writes
+over the data. It grows with the project.
 
 ## What counts as a tendency
 
@@ -108,6 +109,64 @@ Two warnings go right under the main sentence, for any team that meets them:
   that could be found. The screen shows the league next to it and marks no difference with it, because
   games of one series depend on each other and the gaps are small for the games there are.
 
+## What a coach writes
+
+The data does not know everything: Frog has no pro games on record, and Impact has 99 but as a top
+player who will play support in 2027. A coach can add, remove and mark champions for any player, and change who
+plays in each spot. One rule keeps that apart from the record: **the number counts, the percentage only
+describes the record.**
+
+- **The big number and its alert** count every champion the player can take, whoever said so. An alert is a
+  count: 3 or 4 is low, 0 to 2 is critical. The runway says how many come from the coach.
+- **Percentages, samples and medians** come from the record as it was before any change. Adding or removing
+  a champion never moves them, and a test holds that. With a changed pool the text says "On record, before
+  your change", because its count is not the number on the screen.
+- **A list alone has no percentage.** The curve describes players with 15 games or more on record. It says
+  nothing about a list that somebody wrote.
+- **A removed champion** stays in sight with its games, and can come back. A mark changes no number.
+- **A headline that compares runways** compares records with records. When the coach has changed something it
+  says "on record", and names any smaller number on the screen: "Top has 6, from your list".
+- **A player who changes role** starts with an empty runway, because what somebody plays as top does not say
+  what they play as support.
+- **Nobody is in two spots.** Choosing a starter of any of the eight teams swaps both players, or does nothing.
+
+**Champions without games in the data.** The game has 173 champions and the data has games of 155. The other 18
+come by name from [Riot's own list](https://www.leagueoflegends.com/en-us/champions/), checked on December 22, 2026. A coach can add, pick and
+ban them, and the app always says "no games in the data". Their ID is ours and cannot be one of GRID.
+
+**Where it is kept.** Only in the browser of the coach, and in a file if they save one. Neither holds any
+statistic. A saved piece that cannot be read is left out, and the app says which.
+
+## First Selection
+
+Before a game, one team chooses its side or the draft order, and the other team gets the choice that is left.
+The data does not record who chose, or what. It has the side and the order each team ended up with.
+
+In the LCS 2026, blue side won 124 of 212 games (58%). That number cannot be read alone: **the team that won the
+previous game was on blue 120 of 137 times (88%)**, so from Game 2 on, blue is usually the team that won the game
+before. The app says that this happens. It does not say why, because the data does not.
+
+So each rate is counted three times:
+
+| LCS 2026 | Blue side wins | First pick wins |
+|---|---|---|
+| All games | 58%, 124 of 212 (52 to 65) | 48%, 101 of 212 (41 to 54) |
+| Game 1 only | 49%, 37 of 75 (38 to 60) | 51%, 38 of 75 (40 to 62) |
+| Series where it changed | 43%, 54 of 127 (34 to 51) | 54%, 81 of 150 (46 to 62) |
+
+- **Game 1** is the only game where nothing in the series came before.
+- **Series where the teams changed places** compare each team with itself, but they are not neutral either.
+  Sides changed 58 of 71 times after blue lost, and 4 of 66 after it won, so those series start with more
+  games that blue lost.
+- **A clear edge** needs the 95% Wilson interval of both all games and Game 1 on the same side of one half, and
+  the third count pointing the same way.
+- **For one team,** it needs two rates whose intervals do not touch, the same direction in Game 1, and 10 Game 1s
+  or more on each side. The league next to it is the games that team did not play.
+
+This rule was written on December 22, 2026, after seeing the first table of the league. The answer today is **no
+clear edge**, by side or by order, for the league and for LYON, Team Liquid and Cloud9. It means that these games are
+not enough to see one, not that the choice makes no difference.
+
 ## Lights they may ban
 
 These are comfort picks of our 2027 starters that the opponent banned more than the league in 2026. They
@@ -128,8 +187,9 @@ now comfortable on that champion joined the team.
 - The percentage is the curve of Runway: how often pros picked a comfort champion with that many left, and
   how many picks are behind it. It describes past picks. It is not a chance of winning, and the order is not
   advice.
-- Runways without enough games are listed apart. When one of ours has none, its cost is unknown, not zero,
-  and the screen says so.
+- Runways without enough games are listed apart, and so are the ones that only a list of the coach lights.
+- When one of our players has no games, their cost is unknown, not zero. The screen says it right next to
+  "Costs us nothing on record", until a coach writes that pool.
 
 ## Vision map
 

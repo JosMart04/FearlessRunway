@@ -1,4 +1,5 @@
-import { isPlanner, type Evidence, type Planner } from './planner.ts'
+import { isPlanner, type Evidence, type PlayedGame, type Planner } from './planner.ts'
+import { isPlayers, type Players } from './players.ts'
 import { isScout, type Scout } from './scout.ts'
 import { isVision, type Vision } from './vision.ts'
 
@@ -6,7 +7,10 @@ export interface Dataset {
   planner: Planner
   /** Invented teams and numbers, shown when there is no match data. */
   invented: boolean
-  loadEvidence: () => Promise<Evidence>
+  /** The games behind a comfort champion of a player, newest first. */
+  loadGames: (playerId: string, championId: string) => Promise<PlayedGame[]>
+  /** Everybody else in the dataset. Crew needs it, and a saved lineup with one of them. */
+  loadPlayers: () => Promise<Players>
   /** Only the Scout screen needs it, so nothing asks for it before that screen opens. */
   loadScout: () => Promise<Scout>
   /** Asked for when the map opens. */
@@ -15,6 +19,22 @@ export interface Dataset {
 
 /** The file is there, but it cannot be used. */
 export class DamagedDataError extends Error {}
+
+/** Asks once, and again only after a failure. */
+function once<T>(load: () => Promise<T>): () => Promise<T> {
+  let asked: Promise<T> | null = null
+  return () =>
+    (asked ??= load().catch((error: unknown) => {
+      asked = null
+      throw error
+    }))
+}
+
+/** The starters travel in one file, and the rest in another that few visits need. */
+const gamesFrom =
+  (starters: () => Promise<Evidence>, others: () => Promise<Evidence>): Dataset['loadGames'] =>
+  async (playerId, championId) =>
+    (await starters())[playerId]?.[championId] ?? (await others())[playerId]?.[championId] ?? []
 
 const url = (file: string) => `${import.meta.env.BASE_URL}data/${file}`
 
@@ -42,20 +62,29 @@ export async function loadDataset(get: typeof fetch = fetch): Promise<Dataset> {
   const planner = await readJson(await get(url('planner.json')))
   if (planner === null) {
     const { examplePlanner, exampleEvidence } = await import('./example.ts')
+    const evidence = () => Promise.resolve(exampleEvidence)
     return {
       planner: examplePlanner,
       invented: true,
-      loadEvidence: () => Promise.resolve(exampleEvidence),
+      loadGames: gamesFrom(evidence, async () => (await import('./example-players.ts')).exampleOthers),
+      loadPlayers: async () => (await import('./example-players.ts')).examplePlayers,
       loadScout: async () => (await import('./example-scout.ts')).exampleScout,
       loadVision: async () => (await import('./example-vision.ts')).exampleVision,
     }
   }
   if (!isPlanner(planner)) throw new DamagedDataError('The file does not have the expected shape')
   const names = planner.teams.map((team) => team.name)
+  const evidence = (file: string) =>
+    once(async () => ((await readJson(await get(url(file)))) ?? {}) as Evidence)
   return {
     planner,
     invented: false,
-    loadEvidence: async () => ((await readJson(await get(url('evidence.json')))) ?? {}) as Evidence,
+    loadGames: gamesFrom(evidence('evidence.json'), evidence('players-evidence.json')),
+    loadPlayers: once(async () => {
+      const players = await readJson(await get(url('players.json')))
+      if (!isPlayers(players)) throw new DamagedDataError('The players do not have the expected shape')
+      return players
+    }),
     loadScout: async () => {
       const scout = await readJson(await get(url('scout.json')))
       if (!isScout(scout, names)) throw new DamagedDataError('The report does not match the teams')

@@ -6,7 +6,7 @@ includes what went wrong.
 
 A second Claude Code session, limited to reading, advises the developer. It reviews plans, diffs
 and screenshots, tries the running app and drafts review messages. The developer decides what to
-send. In this log, "the agent" is the session that writes the code.
+send. In this log, "the agent" is the session that writes the code, and "the advisor" is this second one.
 
 In the screenshots, black boxes cover the developer's Windows user name.
 
@@ -201,9 +201,10 @@ opens in Runway ready to confirm, with what it would cost.
   after seeing that it decides five labels.
 - The screen had to say how many patterns would pass by luck alone, and only a strong one may be the
   answer.
-- After seeing the data and the design, the developer asked for what a coach would miss: when a habit
-  changed during the season, when it was against a single opponent (FlyQuest banned Ziggs 13 times, all
-  against Cloud9), and a warning next to the answer when nobody from that team is left.
+- With the data and the design in view, the review found what a coach would miss: when a habit changed
+  during the season, when it was against a single opponent (FlyQuest banned Ziggs 13 times, all against
+  Cloud9), and a warning next to the answer when nobody from that team is left. The developer asked for
+  the three.
 
 **A query by the developer** confirms that Team Liquid took the first Rift Herald in 42 of 56 games (75%):
 
@@ -223,3 +224,55 @@ opens in Runway ready to confirm, with what it would cost.
   agent said so when the numbers changed.
 - A champion was called free for us when one of our players had no games on record. Its cost was unknown,
   and the screen now says that.
+
+## Phase 5 · Crew and First Selection (December 22, 2026)
+
+**Tools:** JetBrains Air running Claude Code, DuckDB, Playwright.
+
+**Delegated:** let a coach correct what the data does not know. Frog, the new Cloud9 top, has no pro games on
+record: the coach adds the champions they know, and the lights of that runway turn on. Also saving the work
+in the browser and in a file, changing who plays in each spot, and what the data can say about First Selection.
+
+**Result:** writing a champion and pressing Enter lights a diamond on the runway, next to the box. A test at the
+pace of a person lights five in about five seconds. One rule holds everything together: the number counts what
+the coach says, and the percentage only ever describes the record. The slowest answer measured was 56 ms.
+
+**Directed by the developer,** with a plan and two stops:
+
+- The developer asked to compare the sides inside each series, to take the strength of the teams out. The agent
+  measured it while planning and found it biased: the team that won the previous game was on blue 120 of 137
+  times. The developer approved Game 1 as a third count, had that number put on the screen next to the total,
+  and asked for it without a reason, because the data has none.
+- With one champion removed from Loki, the number went down and the percentage did not. The advisor found, while
+  reviewing, that it would look like a mistake. The developer decided to ask for the change, and the text now
+  says "On record, before your change".
+- With 6 champions for Frog and 7 for Loki, the headline still called Mid the shortest runway. The advisor found
+  the contradiction, and the developer decided to ask for the change. It now says "on record" and names the
+  smaller number.
+- The advisor found that champions such as Kayle, Illaoi and Teemo were missing, because they have no games in the
+  data. The developer decided to ask for them. All 18 like them can now be added, checked against Riot's own list.
+
+**What went wrong:**
+
+- Squeeze said that a champion "costs us nothing on record" after the coach had taken it out of a pool. It was
+  still on record, so the sentence was false. The agent found it while going through its own screenshots.
+- A browser test with 25 champions found two real overflows: one pixel on a laptop, and a long league name on a
+  phone. The first fix for the phone was not enough, and the second, a guess, made it worse. The third one
+  changed the structure.
+- The file of the players weighs 188 KB, and the plan had said 120. It is only asked for when Crew opens.
+- The plan said that only the tests of published files and fields would change. Two of Scout had to change as
+  well, to know about a new field and a new part of the screen. None of them expects a different result.
+- The first visits after a deployment took 9 and 16 seconds, and nobody knows why. The check now times every
+  file of every visit. In its first local run the first visit was the slow one again, 1.8 seconds, while all the
+  files had arrived in 60 ms: that time was the browser of the check starting, not the server. The next
+  deployment will tell if it explains the others.
+
+**Screenshot,** with the real teams. The champions are examples, not what Frog plays:
+
+![Runway with Cloud9 against LYON while a coach writes the pool of Frog: the panel on the right has the champions added so far, and on the empty top runway a third diamond is turning on](docs/showcase/phase-5-frog-lights.png)
+
+**A review comment in Air, and the commit that resolved it:**
+
+The developer corrected this log: it credited them with what the advisor had found. Resolved in `14f13f8`:
+
+![Air Code Review comment on AI_SHOWCASE.md line 245: the advisor session found this while reviewing, not the developer, who decided to ask for the change, with a request to fix who found what there and in the next two points and to check phases 1 to 4 the same way](docs/showcase/phase-5-review-comment-credit.png)

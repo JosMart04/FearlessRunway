@@ -27,6 +27,11 @@ const STATES = [
     name: 'Banned',
     meaning: 'Out for this game only.',
   },
+  {
+    mark: <LightMark state={{ kind: 'available' }} added />,
+    name: 'Yours',
+    meaning: 'A champion you added. A small diamond is your mark; a hollow one, a light you removed.',
+  },
 ]
 
 export function Legend() {

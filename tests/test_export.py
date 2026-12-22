@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -10,7 +11,8 @@ import pytest
 
 from ingest.comfort import MINIMUM_GAMES
 from ingest.database import SCHEMA, load_lineups
-from ingest.export import CURVE_RANGES, ROLES, export
+from ingest.export import CURVE_RANGES, NO_GAMES, ROLES, every_champion, export
+from ingest.players import DUO_GAMES
 from ingest.reference import curve
 
 DATE = datetime(2030, 1, 20)
@@ -19,7 +21,7 @@ DATE = datetime(2030, 1, 20)
 PUBLISHED = json.loads(
     (Path(__file__).parents[1] / "config" / "published-fields.json").read_text(encoding="utf-8")
 )
-NAMES = ("planner", "evidence", "scout", "vision")
+NAMES = ("planner", "evidence", "players", "players-evidence", "scout", "vision")
 ALLOWED = {group: set(fields) for group, fields in PUBLISHED["planner"].items()}
 
 
@@ -34,11 +36,13 @@ def assert_fields(value, allowed, group):
             assert_fields(child, allowed, f"{group}.{key}")
 
 
-def assert_only_allowed_fields(planner, evidence, scout, vision):
+def assert_only_allowed_fields(planner, evidence, players, others, scout, vision):
+    assert_fields(players, PUBLISHED["players"], "players")
     assert_fields(vision, PUBLISHED["vision"], "vision")
     assert_fields(scout, PUBLISHED["scout"], "scout")
     for team in scout["teams"]:
         assert all(len(game) == len(PUBLISHED["scoutGameRow"]) for game in team["games"])
+    assert all(len(game) == len(PUBLISHED["scoutSelectionRow"]) for game in scout["selection"])
     assert set(planner) == ALLOWED["planner"]
     assert all(set(row) == ALLOWED["planner.champions"] for row in planner["champions"])
     assert all(set(row) == ALLOWED["planner.curve"] for row in planner["curve"])
@@ -51,7 +55,7 @@ def assert_only_allowed_fields(planner, evidence, scout, vision):
             for light in starter["lights"]:
                 assert set(light) == ALLOWED["planner.teams.starters.lights"]
     assert PUBLISHED["evidenceRow"] == ["day", "event", "game"]
-    for champions in evidence.values():
+    for champions in (*evidence.values(), *others.values()):
         for games in champions.values():
             for day, event, number in games:  # three values, no more
                 assert datetime.strptime(day, "%Y-%m-%d")
@@ -81,6 +85,7 @@ def con(tmp_path):
             "INSERT INTO players VALUES "
             "('ana','Ana','top'), ('ben','Ben','top'), ('cleo','Cleo','jungle')"
         )
+        con.execute("INSERT INTO teams VALUES ('1', 'Alpha '), ('2', 'Beta')")
         load_lineups(con, path)
         # Newest last. C only appears once and D is older than a year.
         for number, (champion, days) in enumerate(
@@ -92,8 +97,7 @@ def con(tmp_path):
                 [f"s{number}", played_at.year, played_at],
             )
             con.execute(
-                "INSERT INTO games VALUES "
-                "(?, 1, ?, 1, NULL, ?, true, true, '1', '2', '1', '1')",
+                "INSERT INTO games VALUES (?, 1, ?, 1, NULL, ?, true, true, '1', '2', '1', '1')",
                 [f"s{number}", f"g{number}", played_at + timedelta(hours=1)],
             )
             for player in ("ana", "ben"):
@@ -156,6 +160,95 @@ def test_every_light_has_as_much_evidence_as_games(files):
     assert evidence["b"][0] == ["2030-01-15", "LEAGUE - Cup", 1]
 
 
+def player(files, player_id):
+    return next(p for p in files["players.json"]["players"] if p["id"] == player_id)
+
+
+def test_players_have_their_pool_with_wins_day_and_league(files):
+    ana = player(files, "ana")
+    assert (ana["name"], ana["role"]) == ("Ana", "top")
+    assert (ana["recordedGames"], ana["windowGames"]) == (7, 5)
+    # C is not there: once is not a comfort pick. Neither is D, older than a year.
+    keys = ("championId", "games", "wins", "lastPlayed")
+    assert [tuple(one[key] for key in keys) for one in ana["champions"]] == [
+        ("b", 2, [2, 2], "2030-01-15"),
+        ("a", 2, [2, 2], "2029-12-31"),
+    ]
+    leagues = files["players.json"]["leagues"]
+    assert [[leagues[i] for i in one["leagues"]] for one in ana["champions"]] == [
+        ["LEAGUE 2030"],
+        ["LEAGUE 2029"],
+    ]
+    assert files["players.json"]["teams"] == ["Alpha"]
+
+
+def test_a_team_of_2027_has_its_short_name_joined_by_id(con, tmp_path):
+    con.execute("UPDATE teams SET name = 'Alpha Sponsor' WHERE team_id = '1'")
+    assert load(export(con, tmp_path / "web", DATE))["players.json"]["teams"] == ["Alpha"]
+    # Another ID is another team, whatever its name looks like.
+    con.execute("UPDATE lineups_2027 SET team_id = '2'")
+    assert load(export(con, tmp_path / "other", DATE))["players.json"]["teams"] == ["Alpha Sponsor"]
+
+
+def test_champions_without_games_are_there_with_an_id_of_our_own(files):
+    champions = files["planner.json"]["champions"]
+    own = [champion for champion in champions if champion["id"].startswith(NO_GAMES)]
+    assert {"id": "no-games:kayle", "name": "Kayle"} in own
+    assert {"id": "no-games:nunuwillump", "name": "Nunu & Willump"} in own
+    assert champions == sorted(champions, key=lambda champion: champion["name"])
+    assert len({champion["id"] for champion in champions}) == len(champions)
+
+
+def test_a_champion_that_appears_in_the_data_is_not_there_twice():
+    names = ["Kai'Sa", "Kayle", "Teemo"]
+    before = every_champion([("uuid-1", "Kai'Sa")], names)
+    assert [champion["id"] for champion in before] == ["uuid-1", "no-games:kayle", "no-games:teemo"]
+    after = every_champion([("uuid-1", "KaiSa"), ("uuid-2", " kayle ")], names)
+    assert sorted(champion["id"] for champion in after) == ["no-games:teemo", "uuid-1", "uuid-2"]
+
+
+def test_a_game_without_a_valid_result_is_played_but_not_won_or_lost(con, tmp_path):
+    con.execute("UPDATE games SET session_valid = false WHERE game_id = 'g7'")
+    con.execute("UPDATE games SET winner_team_id = '2' WHERE game_id = 'g6'")
+    champion = player(load(export(con, tmp_path / "web", DATE)), "ana")["champions"][0]
+    assert (champion["championId"], champion["games"], champion["wins"]) == ("b", 2, [0, 1])
+
+
+def test_the_record_in_another_role_can_be_read_with_its_games(files):
+    """Ben lights no runway, so his games are in the file that only a coach asks for."""
+    assert [one["championId"] for one in player(files, "ben")["champions"]] == ["b", "a"]
+    assert files["players-evidence.json"]["ben"]["b"][0] == ["2030-01-15", "LEAGUE - Cup", 1]
+    assert "ana" not in files["players-evidence.json"]
+
+
+def test_a_history_together_takes_twenty_games(con, tmp_path):
+    assert load(export(con, tmp_path / "few", DATE))["players.json"]["duos"] == []
+    for number in range(8, DUO_GAMES + 1):
+        played_at = DATE - timedelta(days=100 + number)
+        con.execute(
+            "INSERT INTO series VALUES (?, 'LEAGUE', 2029, 'LEAGUE - Cup', NULL, ?)",
+            [f"s{number}", played_at],
+        )
+        con.execute(
+            "INSERT INTO games VALUES (?, 1, ?, 1, NULL, ?, true, true, '1', '2', '2', '1')",
+            [f"s{number}", f"g{number}", played_at],
+        )
+        for one in ("ana", "ben"):
+            con.execute(
+                "INSERT INTO roster_entries VALUES "
+                "(?, 1, ?, ?, '1', 'blue', 'a', 0, 0, 1.0, 1.0, 'top')",
+                [f"s{number}", f"g{number}", one],
+            )
+    (duo,) = load(export(con, tmp_path / "enough", DATE))["players.json"]["duos"]
+    assert duo == {
+        "players": [0, 1],
+        "games": DUO_GAMES,
+        "wins": [7, DUO_GAMES],
+        "teams": [0],
+        "lastPlayed": "2030-01-15",
+    }
+
+
 def test_the_curve_keeps_its_sample_and_leaves_out_short_records(files):
     curve_rows = {row["from"]: row for row in files["planner.json"]["curve"]}
     assert curve_rows[7] == {"from": 7, "to": 8, "picks": 2, "comfort": 1}
@@ -193,6 +286,41 @@ def test_real_export(database, tmp_path):
     }
     for team, sizes in expected.items():
         assert tuple(lights[team, role] for role in ROLES) == sizes
+
+    # A runway says the same from the lineup and from the file of the players.
+    people = {p["id"]: p for p in files["players.json"]["players"]}
+    for team in planner["teams"]:
+        for s in team["starters"]:
+            if s["playerId"] is None or s["manualPool"]:
+                continue
+            person = people[s["playerId"]]
+            assert (person["role"], person["windowGames"]) == (s["role"], s["windowGames"])
+            assert [
+                {key: one[key] for key in ("championId", "games", "lastPlayed")}
+                for one in person["champions"]
+            ] == s["lights"]
+    games_of = files["evidence.json"], files["players-evidence.json"]
+    for person in people.values():
+        for one in person["champions"]:
+            found = [e.get(person["id"], {}).get(one["championId"], []) for e in games_of]
+            assert sum(len(games) for games in found) == one["games"]
+    assert not {"Cloud9 Kia", "Team Liquid Alienware"} & set(files["players.json"]["teams"])
+    assert {team["name"] for team in planner["teams"]} - {"OpTic Gaming"} <= set(
+        files["players.json"]["teams"]
+    )
+    uuid = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+    own = [c for c in planner["champions"] if c["id"].startswith(NO_GAMES)]
+    recorded = [c for c in planner["champions"] if uuid.fullmatch(c["id"])]
+    assert (len(recorded), len(own)) == (155, 18)
+    assert len(planner["champions"]) == 173
+    assert {"Kayle", "Illaoi", "Teemo"} <= {c["name"] for c in own}
+
+    duos = {
+        frozenset(files["players.json"]["players"][i]["name"] for i in duo["players"]): duo
+        for duo in files["players.json"]["duos"]
+    }
+    assert duos[frozenset({"Yeon", "CoreJJ"})]["games"] == 113
+    assert duos[frozenset({"Blaber", "Loki"})]["games"] == 96
 
     total, rates = curve("lights_at_pick")(database)
     assert sum(row["picks"] for row in planner["curve"]) == total

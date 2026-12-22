@@ -16,6 +16,18 @@ export type GameRow = [
   lastPick: Role | null,
 ]
 
+/** One game of the league, whoever played it. The teams are positions in `Scout.opponents`. */
+export type SelectionRow = [
+  day: string,
+  blue: number,
+  red: number,
+  game: number,
+  blueWon: boolean,
+  /** Blue side had the first pick of the draft. */
+  blueFirst: boolean,
+  series: number,
+]
+
 /** The games behind a rate, by position in `TeamReport.games`, and the league next to it. */
 export interface Counted {
   seen: number[]
@@ -83,7 +95,7 @@ export interface TeamReport {
   strong: { passed: number; byChance: number }
   lean: { passed: number; byChance: number }
   tendencies: Tendency[]
-  /** Bans on a champion that some 2027 starter is comfortable on, clearly over the league. */
+  /** Bans clearly over the league. The screen shows the ones on a light of the reader. */
   bans: Tendency[]
   objectives: Objective[]
   stages: LeagueStage[]
@@ -114,6 +126,8 @@ export interface Scout {
   }
   /** `lineup` is the position of its 2027 team in the planner, if it has one. */
   opponents: { name: string; lineup: number | null }[]
+  /** Every game of the league once, oldest first. */
+  selection: SelectionRow[]
   /** The same teams as the planner, in the same order. */
   teams: TeamReport[]
 }
@@ -124,6 +138,7 @@ export function isScout(value: unknown, teams: string[]): value is Scout {
   return (
     scout?.schema === 1 &&
     Array.isArray(scout.opponents) &&
+    Array.isArray(scout.selection) &&
     Array.isArray(scout.teams) &&
     scout.teams.length === teams.length &&
     scout.teams.every(

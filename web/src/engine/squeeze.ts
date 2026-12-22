@@ -1,7 +1,7 @@
 import type { Chance, CurveRange } from './curve.ts'
 import { chanceAt } from './curve.ts'
 import { painOf } from './decision.ts'
-import { teamRunways, type Runway } from './runway.ts'
+import { isCounted, teamRunways, type Runway } from './runway.ts'
 import type { Series } from './series.ts'
 import type { Lineups, Role } from './types.ts'
 
@@ -16,20 +16,22 @@ export interface Squeeze {
 
 export interface SqueezedRunway {
   runway: Runway
-  /** Chance of a comfort pick now, and with one option fewer. */
+  /** Chance of a comfort pick now, and with one option fewer. Null when only the coach's list counts. */
   now: Chance | null
   without: Chance | null
   squeezes: Squeeze[]
 }
 
 export interface SqueezeReport {
-  /** From the shortest runway to the longest. */
+  /** From the shortest record to the longest. */
   runways: SqueezedRunway[]
-  /** Not enough games on record: their number of options says nothing. */
+  /** Runways that only the list of the coach lights, apart: a list is not compared with a record. */
+  lists: SqueezedRunway[]
+  /** Not enough games on record, and no list of the coach: their number of options says nothing. */
   unknown: Runway[]
   /** Already picked in this game. */
   decided: Runway[]
-  /** Runways of ours without enough games: what a champion would cost them is not known. */
+  /** The same on our side: what a champion would cost them is not known. */
   costUnknown: Runway[]
 }
 
@@ -46,9 +48,9 @@ export function squeezeOf(
   const theirs = teamRunways(series, game, 'them', lineups)
   const decided = theirs.filter((view) => view.picked !== null && view.pickedBefore === null)
   const open = theirs.filter((view) => !decided.includes(view))
-  const runways = open
-    .filter((view) => view.record === 'known')
-    .toSorted((a, b) => a.left - b.left)
+  const measured = open
+    .filter(isCounted)
+    .toSorted((a, b) => a.recorded.left - b.recorded.left)
     .map((runway): SqueezedRunway => {
       const squeezes = runway.lights
         .filter((light) => light.state.kind === 'available')
@@ -62,19 +64,22 @@ export function squeezeOf(
         })
         // The sort keeps the order of the lights, by recent use, between equals.
         .toSorted((a, b) => a.costs.length - b.costs.length)
+      const { left } = runway.recorded
+      const known = runway.record === 'known'
       return {
         runway,
-        now: chanceAt(curve, runway.left),
-        without: runway.left > 0 ? chanceAt(curve, runway.left - 1) : null,
+        now: known ? chanceAt(curve, left) : null,
+        without: known && left > 0 ? chanceAt(curve, left - 1) : null,
         squeezes,
       }
     })
   return {
-    runways,
-    unknown: open.filter((view) => view.record !== 'known'),
+    runways: measured.filter(({ runway }) => runway.record === 'known'),
+    lists: measured.filter(({ runway }) => runway.record !== 'known'),
+    unknown: open.filter((view) => !isCounted(view)),
     decided,
     costUnknown: teamRunways(series, game, 'us', lineups).filter(
-      (view) => view.record !== 'known' && view.picked === null,
+      (view) => !isCounted(view) && view.picked === null,
     ),
   }
 }

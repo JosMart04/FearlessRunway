@@ -8,14 +8,25 @@ export type Side = (typeof SIDES)[number]
 
 export type ActionKind = 'pick' | 'ban'
 
-/** One comfort champion of one player. */
+/** One champion that a player can take, from the record or because the coach says so. */
 export interface Light {
   championId: string
+  /** Null when only the coach knows of it: a note has no games, and never becomes a statistic. */
+  games: number | null
+  lastPlayed: string | null
+  /** The coach added it: the record does not have it as a comfort pick. */
+  added?: true
+  /** The coach pointed at it. It changes no number. */
+  marked?: true
+}
+
+/** A comfort champion with its games behind. */
+export interface RecordLight extends Light {
   games: number
   lastPlayed: string
 }
 
-export interface Starter {
+export interface Starter<L extends Light = Light> {
   role: Role
   /** Null when the team has not confirmed the spot. */
   player: string | null
@@ -25,13 +36,17 @@ export interface Starter {
   recordedGames: number
   recordedRole: Role | null
   windowGames: number
-  /** Most recently used first. */
-  lights: Light[]
+  /** What the player can take. From the record, most recently used first; then what the coach added. */
+  lights: L[]
+  /** Comfort champions of the record that the coach took out. They do not count, and can come back. */
+  removed?: L[]
+  /** The coach put this player here: the projected lineup had another one. */
+  changed?: true
 }
 
-export interface Team {
+export interface Team<L extends Light = Light> {
   name: string
-  starters: Starter[]
+  starters: Starter<L>[]
 }
 
 export type Lineups = Record<Side, Team>

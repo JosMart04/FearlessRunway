@@ -6,6 +6,8 @@ coordinates, and no timing but the average minute of three early objectives.
 """
 
 import json
+import re
+from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 from statistics import median
@@ -14,7 +16,8 @@ import duckdb
 
 from ingest.comfort import COMFORT_GAMES, MINIMUM_GAMES, WINDOW, History, comfort_pool
 from ingest.database import load_history, starting_pools
-from ingest.paths import DATABASE, WEB_DATA
+from ingest.paths import CHAMPIONS, DATABASE, WEB_DATA
+from ingest.players import build_players
 from ingest.reference import LOCK_IN
 from ingest.roles import ROLES
 from ingest.scout_report import build_scout
@@ -22,15 +25,21 @@ from ingest.vision import build_vision
 
 CURVE_RANGES = ((0, 0), (1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6), (7, 8), (9, 10), (11, None))
 """Comfort champions left, from and to. The last range has no upper end."""
+NO_GAMES = "no-games:"
+"""Starts the ID of a champion without games in the data. GRID IDs are UUIDs: they have no colon."""
 
 
 def export(con: duckdb.DuckDBPyConnection, target: Path = WEB_DATA, date: datetime = LOCK_IN):
     """Write every file into `target` and return their paths."""
     history = load_history(con)
     planner = build_planner(con, history, date)
+    players = build_players(con, date)
+    evidence, others = build_evidence(con, planner, players, date)
     files = {
         "planner.json": planner,
-        "evidence.json": build_evidence(con, planner, date),
+        "evidence.json": evidence,
+        "players.json": players,
+        "players-evidence.json": others,
         "scout.json": build_scout(con, date),
         "vision.json": build_vision(con, date),
     }
@@ -53,16 +62,31 @@ def build_planner(con: duckdb.DuckDBPyConnection, history: History, date: dateti
         "comfortGames": COMFORT_GAMES,
         "minimumGames": MINIMUM_GAMES,
         "leagues": _leagues(con, date),
-        "champions": [
-            {"id": champion_id, "name": name}
-            for champion_id, name in con.execute(
-                "SELECT champion_id, name FROM champions ORDER BY name, champion_id"
-            ).fetchall()
-        ],
+        "champions": every_champion(
+            con.execute("SELECT champion_id, name FROM champions").fetchall(),
+            json.loads(CHAMPIONS.read_text(encoding="utf-8"))["names"],
+        ),
         "curve": _curve(con),
         "baselines": _baselines(con, history, date),
         "teams": _teams(con, history, date),
     }
+
+
+def slug(name: str) -> str:
+    """What two spellings of the same champion share."""
+    return re.sub("[^a-z]", "", name.lower())
+
+
+def every_champion(recorded: Iterable[tuple[str, str]], names: Iterable[str]) -> list[dict]:
+    """The champions of the data, and after them by name the ones it has no games of.
+
+    Those get an ID of our own, with a prefix that no GRID ID has. A champion that is in the data is
+    never listed twice, however its name is written.
+    """
+    known = [{"id": champion_id, "name": name.strip()} for champion_id, name in recorded]
+    taken = {slug(champion["name"]) for champion in known}
+    own = [{"id": NO_GAMES + slug(name), "name": name} for name in names if slug(name) not in taken]
+    return sorted(known + own, key=lambda champion: (champion["name"], champion["id"]))
 
 
 def _leagues(con: duckdb.DuckDBPyConnection, date: datetime) -> list[str]:
@@ -190,15 +214,22 @@ def _last_used(con: duckdb.DuckDBPyConnection, date: datetime) -> dict:
     }
 
 
-def build_evidence(con: duckdb.DuckDBPyConnection, planner: dict, date: datetime) -> dict:
-    """The games behind each light, newest first: player, champion, then [day, event, game]."""
+def build_evidence(
+    con: duckdb.DuckDBPyConnection, planner: dict, players: dict, date: datetime
+) -> tuple[dict, dict]:
+    """The games behind each light, newest first: player, champion, then [day, event, game].
+
+    First those of the 2027 runways. Then the rest of the comfort champions, which only a coach who
+    changes a lineup or reads a record in another role asks for.
+    """
     lit = {
         (starter["playerId"], light["championId"])
         for team in planner["teams"]
         for starter in team["starters"]
         for light in starter["lights"]
     }
-    evidence = {}
+    known = {(p["id"], one["championId"]) for p in players["players"] for one in p["champions"]}
+    evidence, others = {}, {}
     # The series date keeps games played past midnight UTC next to the rest of their series.
     for player_id, champion_id, day, event, number in con.execute(
         """
@@ -212,10 +243,12 @@ def build_evidence(con: duckdb.DuckDBPyConnection, planner: dict, date: datetime
         """,
         {"first": date - WINDOW, "date": date},
     ).fetchall():
-        if (player_id, champion_id) in lit:
-            games = evidence.setdefault(player_id, {}).setdefault(champion_id, [])
+        pair = player_id, champion_id
+        target = evidence if pair in lit else others if pair in known else None
+        if target is not None:
+            games = target.setdefault(player_id, {}).setdefault(champion_id, [])
             games.append([f"{day:%Y-%m-%d}", event, number])
-    return evidence
+    return evidence, others
 
 
 def main() -> None:

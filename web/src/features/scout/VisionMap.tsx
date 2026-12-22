@@ -73,7 +73,12 @@ export function VisionMap({ load, index, team, planner, league }: Props) {
   }
 
   const { vision } = state
-  const report = vision.teams[index]!
+  const { team: whole, players } = vision.teams[index]!
+  // The map of a spot belongs to its projected starter, not to somebody the coach put there.
+  const report = {
+    team: whole,
+    players: players.map((one, at) => (team.starters[at]!.changed ? null : one)),
+  }
   // A new lineup without games as a team still has its players.
   const first = report.team ? null : report.players.findIndex((one) => one !== null)
   const who = player ?? first

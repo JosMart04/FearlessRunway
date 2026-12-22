@@ -59,7 +59,8 @@ test('nothing of Scout is asked for before it opens', async ({ page }) => {
 
 test('every number has as many games in its list', async ({ scout }) => {
   await open(scout)
-  const numbers = scout.locator('.proof')
+  // Those of First Selection have a test of their own.
+  const numbers = scout.locator('.proof:not(#first-selection *)')
   const total = await numbers.count()
   // Three tendencies, two lights they may ban, three stages and three objectives.
   expect(total).toBe(11)
@@ -161,6 +162,30 @@ test('our own report opens under what they see in us, with its evidence', async 
   await expect(ours.getByRole('heading', { name: 'Lights of theirs we ban' })).toBeVisible()
   await ours.locator('.lead .proof').click()
   await expect(scout.getByRole('dialog').getByRole('heading', { name: 'Bans Nautilus' })).toBeVisible()
+})
+
+test('First Selection opens from the first pick, and every number has its games', async ({ scout }) => {
+  await scout.getByRole('link', { name: 'Does it matter?' }).click()
+  const block = scout.getByRole('region', { name: 'First Selection: the side or the draft order?' })
+  await expect(block.getByRole('heading', { level: 2 })).toBeInViewport()
+  await expect(block.locator('.answer')).toHaveText('No clear edge in either one.')
+  await expect(block.getByText('means that these games are not enough to see one. It does not mean that the choice makes no difference.')).toBeVisible()
+  await expect(block.getByText('The data does not say who chose, or what')).toBeVisible()
+  await expect(block.getByText(/^The team that won the previous game was on blue \d+ of \d+ times \(\d+%\)\.$/)).toBeVisible()
+
+  const numbers = block.locator('.proof:visible')
+  const total = await numbers.count()
+  // Six of the league, the fact between them, and eight of the opponent.
+  expect(total).toBe(15)
+  for (let index = 0; index < total; index++) {
+    const said = Number.parseInt(await numbers.nth(index).innerText())
+    await numbers.nth(index).click()
+    const first = scout.getByRole('dialog').getByRole('region').first()
+    await expect(first.getByRole('listitem')).toHaveCount(said)
+    await scout.keyboard.press('Escape')
+  }
+  await scout.goBack()
+  await expect(scout.locator('[data-lane]').first()).toBeVisible()
 })
 
 test('a new opponent says what it took, and Undo brings back both', async ({ scout }) => {

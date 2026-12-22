@@ -1,5 +1,6 @@
 import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import * as m from 'motion/react-m'
+import { hasGames, NO_GAMES_COPY } from '../../engine/champions.ts'
 import type { LightState, Runway } from '../../engine/runway.ts'
 import type { Planner } from '../../data/planner.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
@@ -8,7 +9,7 @@ import {
   laneCopy,
   LEVEL_NAMES,
   lightCopy,
-  outsideCopy,
+  outsideNote,
   recordNote,
   ROLE_NAMES,
 } from './copy.ts'
@@ -40,11 +41,26 @@ interface Props {
   /** Click, or Enter with the keyboard. */
   onActivate: (focus: Focus) => void
   onDragStart: (event: PointerEvent, dragged: Dragged) => void
+  /** Opens the pool of an empty runway, to write in it. */
+  onFill: () => void
+}
+
+/** Rows that fit between the near end and the games. A longer pool stands closer together. */
+const ROOMY = 16
+const DENSE = 20
+
+interface Item {
+  championId: string
+  state: LightState
+  games: number | null
+  added?: boolean
+  marked?: boolean
+  removed?: boolean
 }
 
 export function Lane(props: Props) {
   const { runway, games, game, index, contested, planner, championName } = props
-  const { selected, preview, wave, onHover, onActivate, onDragStart } = props
+  const { selected, preview, wave, onHover, onActivate, onDragStart, onFill } = props
   const { side, starter, lights, options, picked, record, level } = runway
   const { role } = starter
   const list = useRef<HTMLUListElement>(null)
@@ -56,12 +72,18 @@ export function Lane(props: Props) {
   const chosen = here?.kind === 'champion' ? here.championId : null
   // A pick from outside the comfort pool has no light, but it has to be seen.
   const outside = picked && !lights.some((light) => light.championId === picked) ? picked : null
-  const items: { championId: string; state: LightState; games: number | null }[] = [
+  const removed = (starter.removed ?? []).filter((light) => light.championId !== outside)
+  const all: Item[] = [
     ...lights,
+    ...removed.map((light) => ({ ...light, state: { kind: 'available' } as const, removed: true })),
     ...(outside
       ? [{ championId: outside, state: outsideState(runway), games: null }]
       : []),
   ]
+  // Every light counts, but not every one fits: the rest are one click away.
+  const items = all.length > DENSE ? all.slice(0, DENSE - 1) : all
+  const hidden = all.length - items.length
+  const counted = lights.length + removed.length > 0
   // One stop for the Tab key per runway. The arrows move inside it.
   const stop = Math.max(0, items.findIndex((light) => light.championId === chosen))
 
@@ -71,11 +93,24 @@ export function Lane(props: Props) {
       .map((light) => light.championId),
   )
   const before = new Map(wave?.runway.lights.map((light) => [light.championId, light.state]))
-  const wasAt = (championId: string, state: LightState) => {
+  const wasOut = new Set(wave?.runway.starter.removed?.map((light) => light.championId))
+  const wasAt = ({ championId, state, added, removed: isOut }: Item) => {
+    if (!wave) return undefined
     const was = before.get(championId)
-    return was && !sameState(was, state)
-      ? { state: was, contested: contested.has(championId) }
-      : undefined
+    if (was) {
+      return !sameState(was, state) || isOut
+        ? { state: was, contested: contested.has(championId), added }
+        : undefined
+    }
+    // Not there a moment ago: the coach has just turned it on, or put it back.
+    if (isOut || state.kind !== 'available') return undefined
+    return wasOut.has(championId) ? { state, removed: true } : { state, added, dark: true }
+  }
+  /** What the record cannot say of a light in games. */
+  const noteOf = ({ championId, added, removed: isOut }: Item) => {
+    if (isOut) return 'removed by you'
+    if (championId === outside) return outsideNote(runway, championId)
+    return added && !hasGames(championId) ? NO_GAMES_COPY : undefined
   }
   const turnsCritical = wave && level === 'critical' && wave.runway.level !== 'critical'
   const previewed = preview && preview.runway.options !== options ? preview.runway : null
@@ -119,7 +154,7 @@ export function Lane(props: Props) {
         aria-pressed={here?.kind === 'runway'}
         onClick={() => onActivate({ kind: 'runway', side, role })}
       >
-        {lights.length > 0 && (
+        {counted && (
           <span className={`lane__number ${previewed ? 'lane__number--preview' : ''}`}>
             {previewed ? (
               previewed.options
@@ -143,9 +178,13 @@ export function Lane(props: Props) {
 
       <div className="lane__body">
         {items.length > 0 && (
-          <ul className="lane__lights" ref={list}>
-            {items.map(({ championId, state, games: played }, position) => {
-              const isContested = contested.has(championId) && state.kind === 'available'
+          <ul
+            className={`lane__lights ${items.length + (hidden > 0 ? 1 : 0) > ROOMY ? 'lane__lights--dense' : ''}`}
+            ref={list}
+          >
+            {items.map((item, position) => {
+              const { championId, state, games: played, added, marked, removed: isOut } = item
+              const isContested = contested.has(championId) && state.kind === 'available' && !isOut
               const isOutside = championId === outside
               return (
                 <li
@@ -154,6 +193,7 @@ export function Lane(props: Props) {
                     'light',
                     `light--${state.kind}`,
                     isOutside && 'light--outside',
+                    isOut && 'light--removed',
                     state.kind === 'available' && goingOut.has(championId) && 'light--going-out',
                   ]
                     .filter(Boolean)
@@ -171,6 +211,7 @@ export function Lane(props: Props) {
                       isContested,
                       played,
                       record,
+                      { added, marked, note: noteOf(item) },
                     )}
                     onClick={() => onActivate({ kind: 'champion', championId, side, role })}
                     onKeyDown={onArrow}
@@ -185,7 +226,7 @@ export function Lane(props: Props) {
                     }
                     onBlur={() => onHover(null)}
                     onPointerDown={(event) =>
-                      state.kind === 'available' && onDragStart(event, { championId, side, role })
+                      state.kind === 'available' && !isOut && onDragStart(event, { championId, side, role })
                     }
                   >
                     <LightMark
@@ -193,23 +234,40 @@ export function Lane(props: Props) {
                       state={state}
                       contested={isContested}
                       outside={isOutside}
-                      was={wasAt(championId, state)}
+                      added={added}
+                      marked={marked}
+                      removed={isOut}
+                      was={wasAt(item)}
                       delay={wave?.delay}
                     />
                     <span className="light__name">
                       {championName(championId)}
-                      {isOutside && <small>{outsideCopy(record)}</small>}
+                      {isOutside && <small>{outsideNote(runway, championId)}</small>}
                     </span>
                   </button>
                 </li>
               )
             })}
+            {hidden > 0 && (
+              <li className="light light--more" style={{ '--row': Math.floor(items.length / 2) } as CSSProperties}>
+                <button type="button" className="light__button" tabIndex={-1} onClick={onFill}>
+                  {hidden} more
+                </button>
+              </li>
+            )}
           </ul>
         )}
-        {lights.length === 0 && <p className="lane__note">{recordNote(record, starter)}</p>}
+        {!counted && (
+          <div className="lane__note">
+            <p>{recordNote(record, starter)}</p>
+            <button type="button" className="button lane__fill" onClick={onFill}>
+              Add champions
+            </button>
+          </div>
+        )}
       </div>
 
-      {lights.length > 0 && (
+      {counted && (
         <ol className="lane__games" aria-label="Comfort picks to choose from in each game">
           {games.map((view, number) => {
             const next = preview?.games[number]

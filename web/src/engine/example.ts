@@ -6,7 +6,8 @@ import type { Lineups } from './types.ts'
 /**
  * A series filled by one rule: each player takes the comfort champion they have played most
  * among those still free. It is not a prediction. The shortest runway of the team picks first,
- * nobody bans, and players without comfort champions leave their turn empty.
+ * nobody bans, and players without comfort champions leave their turn empty. What the coach added has
+ * no games, so it goes after what the player has played, in the order it was written.
  */
 export function exampleSeries(lineups: Lineups, format: Format = 'bo5'): Series {
   let series = createSeries(format)
@@ -20,7 +21,7 @@ export function exampleSeries(lineups: Lineups, format: Format = 'bo5'): Series 
       if (!next) return
       const [favourite] = next.lights
         .filter((light) => light.state.kind === 'available')
-        .sort((a, b) => b.games - a.games)
+        .sort((a, b) => (b.games ?? 0) - (a.games ?? 0))
       const placement = { championId: favourite!.championId, role: next.starter.role }
       const result = place(series, game, slot, placement)
       if (result.ok) series = result.series

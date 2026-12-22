@@ -93,6 +93,18 @@
   stroke-width: 1.8;
 }
 
+/* The small diamond of a light that the coach marked, cut out from the light behind it. */
+.mark__flag {
+  fill: var(--lamp);
+  stroke: var(--night);
+  stroke-width: 1.8;
+  paint-order: stroke;
+}
+
+.mark--removed .mark__ring {
+  stroke-width: 1.6;
+}
+
 .mark__game {
   fill: var(--text-2);
   font: 600 14px var(--sign);

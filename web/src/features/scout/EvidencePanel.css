@@ -119,6 +119,10 @@
   color: var(--text);
 }
 
+.games-list--league li {
+  grid-template-columns: 112px minmax(0, 1fr) 68px;
+}
+
 .games-list small {
   grid-column: 2 / -1;
   color: var(--text-2);
@@ -138,6 +142,10 @@
     grid-template-columns: 104px minmax(0, 1fr) 60px 40px;
     gap: 0 8px;
     font-size: 15px;
+  }
+
+  .games-list--league li {
+    grid-template-columns: 104px minmax(0, 1fr) 60px;
   }
 }
 

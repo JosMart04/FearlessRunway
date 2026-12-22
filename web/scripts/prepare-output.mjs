@@ -1,7 +1,7 @@
 // Last step before publishing, after `vercel build --prod`: `npm run deploy:check`.
 // Removes what the build wrote about this computer, lists every file that would be uploaded and
 // stops if anything is unexpected. It names the file and the kind of problem, never the value.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, userInfo } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,20 +16,24 @@ const REQUIRED = ['config.json', 'static/index.html', 'static/data/planner.json'
 
 const FORBIDDEN = [
   ['source map reference', /sourceMappingURL=/],
-  ['local path', /\b[a-z]:[\\/]+users[\\/]|\/(home|users)\/\w+\//i],
+  ['local path', /["'`\s][a-z]:[\\/]+[\w .~-]+[\\/]|\/(home|users)\/\w+\//i],
   ['private notes', /master\.md/i],
   ['key or token', /-----BEGIN [A-Z ]*PRIVATE KEY|\bAKIA[0-9A-Z]{16}\b|\bgh[a-z]_\w{30,}|\bsk-[\w-]{20,}|RGAPI-|\beyJ[\w-]+\.eyJ/],
   ['analytics', /_vercel\/(insights|speed-insights)|vercel-scripts|google-analytics|googletagmanager/],
   ['cookies', /document\.cookie|cookieStore/],
 ]
 
-/** `vercel build` keeps the full paths of node and of the CLI. The command is enough. */
-export function cleanBuilds(output) {
+/**
+ * `vercel build` also writes traces and full paths of this computer, and `vercel deploy` would
+ * upload them. The deployment needs neither.
+ */
+export function cleanOutput(output) {
+  rmSync(join(output, 'diagnostics'), { recursive: true, force: true })
   const path = join(output, 'builds.json')
   if (!existsSync(path)) return
   const builds = JSON.parse(readFileSync(path, 'utf8'))
-  if (!builds.argv) return
-  builds.argv = ['node', 'vercel', ...builds.argv.slice(2)]
+  builds.argv = ['node', 'vercel', ...(builds.argv ?? []).slice(2)]
+  for (const build of builds.builds ?? []) delete build.requirePath
   writeFileSync(path, `${JSON.stringify(builds, null, 2)}\n`)
 }
 
@@ -138,7 +142,7 @@ function main() {
   const config = (name) => JSON.parse(readFileSync(join(web, '..', 'config', name), 'utf8'))
   const published = config('published-fields.json')
 
-  cleanBuilds(output)
+  cleanOutput(output)
   const { files, problems } = inspect(output, {
     published,
     teams: config('lineups-2027.json').teams.map((team) => team.name),

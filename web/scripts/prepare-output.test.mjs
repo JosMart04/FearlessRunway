@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import published from '../../config/published-fields.json'
 import { exampleEvidence, examplePlanner } from '../src/data/example.ts'
-import { cleanBuilds, inspect } from './prepare-output.mjs'
+import { cleanOutput, inspect } from './prepare-output.mjs'
 
 const PLANNER = 'static/data/planner.json'
 const EVIDENCE = 'static/data/evidence.json'
@@ -22,7 +22,7 @@ const problems = (options) => inspect(output, { published, teams, secrets, ...op
 beforeEach(() => {
   output = mkdtempSync(join(tmpdir(), 'output-'))
   write('config.json', { version: 3 })
-  write('builds.json', { target: 'production', argv: ['D:\\tools\\node.exe', 'D:\\tools\\vc.js', 'build', '--prod'] })
+  write('builds.json', { target: 'production' })
   write('static/index.html', '<!doctype html>')
   write('static/assets/index-abc.js', 'console.log(1)')
   write(PLANNER, examplePlanner)
@@ -32,10 +32,25 @@ afterEach(() => rmSync(output, { recursive: true }))
 
 it('accepts a good build', () => expect(problems()).toEqual([]))
 
-it('keeps the command and drops the folders', () => {
-  cleanBuilds(output)
-  const builds = JSON.parse(readFileSync(join(output, 'builds.json'), 'utf8'))
-  expect(builds).toEqual({ target: 'production', argv: ['node', 'vercel', 'build', '--prod'] })
+it('drops the traces and the folders of this computer, and keeps the command', () => {
+  write('diagnostics/cli_traces.json', [{ tags: { path: 'D:\\tools\\vercel' } }])
+  write('builds.json', {
+    target: 'production',
+    argv: ['D:\\tools\\node.exe', 'D:\\tools\\vc.js', 'build', '--prod'],
+    builds: [{ use: '@vercel/static-build', requirePath: 'D:\\tools\\static-build' }],
+  })
+  expect(problems()).toEqual([
+    'builds.json: local path',
+    'diagnostics/cli_traces.json: unexpected file',
+    'diagnostics/cli_traces.json: local path',
+  ])
+  cleanOutput(output)
+  expect(problems()).toEqual([])
+  expect(JSON.parse(readFileSync(join(output, 'builds.json'), 'utf8'))).toEqual({
+    target: 'production',
+    argv: ['node', 'vercel', 'build', '--prod'],
+    builds: [{ use: '@vercel/static-build' }],
+  })
 })
 
 it('stops without the match data', () => {
@@ -53,6 +68,7 @@ it.each([
   ['a source map', 'static/assets/index-abc.js.map', '{}', 'unexpected file'],
   ['its reference', 'static/assets/a.js', '//# sourceMappingURL=a.js.map', 'source map reference'],
   ['a Windows path', 'static/assets/a.js', String.raw`"C:\\Users\\nobody\\app"`, 'local path'],
+  ['a path with slashes', 'static/assets/a.js', '"D:/work/app"', 'local path'],
   ['a Unix path', 'static/assets/a.js', '"/home/nobody/app"', 'local path'],
   ['the private notes', 'static/assets/a.js', 'see MASTER.md', 'private notes'],
   ['a key', 'static/assets/a.js', `gh${'p_'}${'a'.repeat(36)}`, 'key or token'],

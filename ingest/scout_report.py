@@ -16,7 +16,6 @@ import duckdb
 
 from ingest.comfort import MINIMUM_GAMES as KNOWN_GAMES
 from ingest.comfort import WINDOW
-from ingest.database import starting_pools
 from ingest.reference import LCS_2026
 from ingest.roles import ROLES
 from ingest.scout import (
@@ -94,12 +93,6 @@ def build_scout(con: duckdb.DuckDBPyConnection, date: datetime) -> dict:
     everyone = sorted(load_team_games(con), key=lambda g: (g.series_start, g.series_id, g.number))
     opponents = _opponents(con, everyone, lineups)
     shared = everyone, list(opponents), _details(con), _first_minutes(con), _players(con, date)
-    lights = {
-        champion
-        for name in lineups
-        for pool in starting_pools(con, name, date).values()
-        for champion in pool
-    }
     wards = team_wards(con)
     return {
         "schema": 1,
@@ -115,16 +108,14 @@ def build_scout(con: duckdb.DuckDBPyConnection, date: datetime) -> dict:
         },
         "opponents": [{"name": name, "lineup": index} for name, index in opponents.values()],
         "teams": [
-            _team(con, name, team_id, starters, *shared, lights)
+            _team(con, name, team_id, starters, *shared)
             | {"vision": summary(*wards[team_id]) if team_id in wards else None}
             for name, (team_id, starters) in lineups.items()
         ],
     }
 
 
-def _team(
-    con, name, team_id, starters, everyone, opponents, details, minutes, players, lights
-) -> dict:
+def _team(con, name, team_id, starters, everyone, opponents, details, minutes, players) -> dict:
     own = [game for game in everyone if game.team_id == team_id]
     report = {
         "name": name,
@@ -172,14 +163,12 @@ def _team(
             for strength in ("strong", "lean")
             for finding in shown(findings, strength)
         ],
-        # Bans on a champion that some 2027 starter is comfortable on. They pass the rule except for
-        # the halves, so they may be recent: the screen says when they changed.
+        # Bans that pass the rule except for the halves, so they may be recent: the screen says when
+        # they changed. All of them: a coach can add any of these champions to a pool.
         "bans": [
             _pattern(finding, position)
             for finding in sorted(findings, key=lambda f: f.league.rate - f.team.rate)
-            if finding.pattern.kind == "ban"
-            and finding.pattern.subject in lights
-            and finding.verdict.strength
+            if finding.pattern.kind == "ban" and finding.verdict.strength
         ],
         "objectives": [
             {

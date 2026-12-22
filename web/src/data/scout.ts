@@ -83,7 +83,7 @@ export interface TeamReport {
   strong: { passed: number; byChance: number }
   lean: { passed: number; byChance: number }
   tendencies: Tendency[]
-  /** Bans on a champion that some 2027 starter is comfortable on, clearly over the league. */
+  /** Bans clearly over the league. The screen shows the ones on a light of the reader. */
   bans: Tendency[]
   objectives: Objective[]
   stages: LeagueStage[]

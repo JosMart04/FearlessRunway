@@ -31,6 +31,21 @@
     "planner.teams.starters.lights": ["championId", "games", "lastPlayed"]
   },
   "evidenceRow": ["day", "event", "game"],
+  "players": {
+    "players": ["schema", "duoGames", "leagues", "teams", "players", "duos"],
+    "players.players": [
+      "id",
+      "name",
+      "role",
+      "team",
+      "recordedGames",
+      "windowGames",
+      "lastPlayed",
+      "champions"
+    ],
+    "players.players.champions": ["championId", "games", "wins", "lastPlayed", "leagues"],
+    "players.duos": ["players", "games", "wins", "teams", "lastPlayed"]
+  },
   "scout": {
     "scout": ["schema", "league", "patterns", "rule", "opponents", "teams"],
     "scout.rule": ["games", "times", "points", "changePoints", "changeGames", "championGames"],

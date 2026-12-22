@@ -15,6 +15,7 @@ import duckdb
 from ingest.comfort import COMFORT_GAMES, MINIMUM_GAMES, WINDOW, History, comfort_pool
 from ingest.database import load_history, starting_pools
 from ingest.paths import DATABASE, WEB_DATA
+from ingest.players import build_players
 from ingest.reference import LOCK_IN
 from ingest.roles import ROLES
 from ingest.scout_report import build_scout
@@ -28,9 +29,13 @@ def export(con: duckdb.DuckDBPyConnection, target: Path = WEB_DATA, date: dateti
     """Write every file into `target` and return their paths."""
     history = load_history(con)
     planner = build_planner(con, history, date)
+    players = build_players(con, date)
+    evidence, others = build_evidence(con, planner, players, date)
     files = {
         "planner.json": planner,
-        "evidence.json": build_evidence(con, planner, date),
+        "evidence.json": evidence,
+        "players.json": players,
+        "players-evidence.json": others,
         "scout.json": build_scout(con, date),
         "vision.json": build_vision(con, date),
     }
@@ -190,15 +195,22 @@ def _last_used(con: duckdb.DuckDBPyConnection, date: datetime) -> dict:
     }
 
 
-def build_evidence(con: duckdb.DuckDBPyConnection, planner: dict, date: datetime) -> dict:
-    """The games behind each light, newest first: player, champion, then [day, event, game]."""
+def build_evidence(
+    con: duckdb.DuckDBPyConnection, planner: dict, players: dict, date: datetime
+) -> tuple[dict, dict]:
+    """The games behind each light, newest first: player, champion, then [day, event, game].
+
+    First those of the 2027 runways. Then the rest of the comfort champions, which only a coach who
+    changes a lineup or reads a record in another role asks for.
+    """
     lit = {
         (starter["playerId"], light["championId"])
         for team in planner["teams"]
         for starter in team["starters"]
         for light in starter["lights"]
     }
-    evidence = {}
+    known = {(p["id"], one["championId"]) for p in players["players"] for one in p["champions"]}
+    evidence, others = {}, {}
     # The series date keeps games played past midnight UTC next to the rest of their series.
     for player_id, champion_id, day, event, number in con.execute(
         """
@@ -212,10 +224,12 @@ def build_evidence(con: duckdb.DuckDBPyConnection, planner: dict, date: datetime
         """,
         {"first": date - WINDOW, "date": date},
     ).fetchall():
-        if (player_id, champion_id) in lit:
-            games = evidence.setdefault(player_id, {}).setdefault(champion_id, [])
+        pair = player_id, champion_id
+        target = evidence if pair in lit else others if pair in known else None
+        if target is not None:
+            games = target.setdefault(player_id, {}).setdefault(champion_id, [])
             games.append([f"{day:%Y-%m-%d}", event, number])
-    return evidence
+    return evidence, others
 
 
 def main() -> None:

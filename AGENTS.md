@@ -1,7 +1,7 @@
 # FearlessRunway — agent guide
 
 Series-level Fearless Draft planner for League of Legends coaching staff.
-Python 3.14 + DuckDB (`ingest/`), React + TypeScript + Vite (`web/`, from phase 2).
+Python 3.14 + DuckDB (`ingest/`), React + TypeScript + Vite (`web/`).
 If `MASTER.md` exists locally, it is the source of truth: read the sections relevant to your task.
 
 ## Hard rules
@@ -19,9 +19,17 @@ If `MASTER.md` exists locally, it is the source of truth: read the sections rele
 ## Commands
 - `git config core.hooksPath .githooks`: enable the data-blocking hook, once per clone.
 - `uv sync`: install dependencies.
-- `uv run python -m ingest`: build `derived/runway.duckdb` from the data clone.
+- `uv run python -m ingest`: build `derived/runway.duckdb` from the data clone and export `derived/web/*.json`.
+- `uv run python -m ingest.export`: repeat only the export for the web app.
+- `uv run python -m ingest.parity`: write the local file that `npm test` compares the web engine with.
 - `uv run python -m ingest.report`: compare the database with the reference numbers.
 - `uv run pytest` and `uv run ruff check .`: run before every commit.
+
+In `web/`:
+- `npm ci`: install dependencies.
+- `npm run dev`: copy the exported data, if there is any, and start the app. Without data it shows invented teams.
+- `npm run typecheck`, `npm run lint` and `npm test`: run before every commit.
+- `npm run test:e2e`: main path in a browser at 1440 and 390 px, always on the invented teams.
 
 `STL_DATA_DIR` defaults to `../stl-hackathon-2026-grid-starter`. Set it explicitly when
 working from a git worktree, where that relative path does not resolve.

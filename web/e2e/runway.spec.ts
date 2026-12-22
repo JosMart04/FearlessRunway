@@ -132,6 +132,87 @@ test('going to three games says what is gone, and Undo brings it back', async ({
   await expect(runway.page.locator('.turn--filled').first()).toBeVisible()
 })
 
+test('three games chosen from Game 5 come back after a reload, with both plans', async ({ runway }) => {
+  const { page } = runway
+  const filled = () => page.locator('.turn--filled').allTextContents()
+  await runway.button('Load example series').click()
+  await runway.button('+ Plan B').click()
+  await runway.game(5).click()
+  await runway.button('Bo3').click()
+  await expect(runway.game(3)).toHaveAttribute('aria-current', 'step')
+  const before = await filled()
+  expect(before.length).toBeGreaterThan(0)
+
+  const isBack = async () => {
+    await page.reload()
+    await expect(page.getByText('Your work from last time is back.')).toBeVisible()
+    await expect(page.getByText('could not be read')).toHaveCount(0)
+    await expect(runway.game(3)).toHaveAttribute('aria-current', 'step')
+    await expect(runway.button('Compare')).toBeVisible()
+    expect(await filled()).toEqual(before)
+  }
+  await isBack()
+  // What the app of before had already saved with a game that is gone.
+  await page.evaluate(() => {
+    const file = JSON.parse(localStorage.getItem('fearlessrunway-example')!)
+    file.series.open = 4
+    localStorage.setItem('fearlessrunway-example', JSON.stringify(file))
+  })
+  await isBack()
+})
+
+/** A ban of Vi in Game 2 that no longer holds: afterwards, Vi is picked in Game 1. */
+const breakBan = async (runway: Runway) => {
+  await runway.game(2).click()
+  await runway.play('us-jungle', 'Vi', 'Harbor bans it')
+  await runway.game(1).click()
+  await runway.play('us-jungle', 'Vi', 'Play it with Mosswick')
+  await runway.button('Go to Game 2').click()
+}
+
+test('a ban that no longer holds can be removed from its panel', async ({ runway }) => {
+  const { page } = runway
+  await breakBan(runway)
+  await page.getByRole('button', { name: /Harbor ban: Vi\. Played in Game 1/ }).click()
+  await expect(page.getByRole('complementary')).toContainText('Its ban in Game 2 no longer holds.')
+  await runway.button('Remove it from Game 2').click()
+  await expect(page.locator('.turn--filled')).toHaveCount(0)
+  await expect(page.getByText('no longer holds')).toHaveCount(0)
+  // Only from this game: the pick of Game 1 is still there.
+  await runway.game(1).click()
+  await expect(runway.light('us-jungle', 'Vi')).toHaveAccessibleName(/picked in this game/)
+})
+
+test('a dialog holds the shortcuts back, and Escape only closes it', async ({ runway }) => {
+  const { page } = runway
+  const { keyboard } = page
+  await runway.play('us-mid', 'Orianna', 'Play it with Ternby')
+  await runway.button('+ Plan B').click()
+  await runway.play('us-mid', 'Syndra', 'Play it instead of Orianna')
+  await runway.light('us-mid', 'Azir').click()
+  const options = await runway.options('us-mid')
+  const saved = () => page.evaluate(() => localStorage.getItem('fearlessrunway-example'))
+  const before = await saved()
+
+  await runway.button('Compare').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  for (const key of ['Control+z', 'Control+y', 'Control+Shift+z', '3', '/']) await keyboard.press(key)
+  expect(await saved()).toBe(before)
+  await expect(page.locator('.games__game').first()).toHaveAttribute('aria-current', 'step')
+  await expect(dialog.locator(':focus')).toHaveCount(1)
+
+  await keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  // What was open under it stays, and the next Escape is for it.
+  await expect(page.getByRole('complementary').getByRole('heading', { name: 'Azir' })).toBeVisible()
+  await keyboard.press('Escape')
+  await expect(page.getByRole('complementary').getByRole('heading', { name: 'Azir' })).toHaveCount(0)
+  await keyboard.press('Control+z')
+  expect(await saved()).not.toBe(before)
+  expect(await runway.options('us-mid')).toEqual(options)
+})
+
 test('a role without a record is not judged', async ({ runway }) => {
   await runway.page.getByLabel('Search champion').fill('Camille')
   await runway.page.keyboard.press('Enter')
@@ -188,6 +269,18 @@ test.describe('at 1440 x 900', () => {
 
 test.describe('at 390 px', () => {
   test.skip(({ isMobile }) => !isMobile)
+
+  test('a ban that no longer holds has its own button to remove it, large enough for a finger', async ({ runway }) => {
+    const { page } = runway
+    await breakBan(runway)
+    const remove = runway.button('Remove Vi from Game 2')
+    await expect(remove).toBeVisible()
+    const { width, height } = (await remove.boundingBox())!
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(24)
+    await remove.tap()
+    await expect(page.locator('.turn--filled')).toHaveCount(0)
+    await expect(runway.message()).toHaveText('Vi is back.')
+  })
 
   test('the message shows under the games without covering a light', async ({ runway }) => {
     const { page } = runway

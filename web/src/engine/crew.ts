@@ -49,6 +49,13 @@ export function editNotes(
   return says ? notes.with(index, after) : notes.toSpliced(index, 1)
 }
 
+/**
+ * Champions that the coach added to one player, for the limit. It counts what is written and not what
+ * shows: one that the record has come to hold is not lit as added any more, and its note is still there.
+ */
+export const countAdded = (notes: readonly Note[]): number =>
+  notes.filter(({ change }) => change === 'added').length
+
 /** The same crew with other notes for one player in one role. */
 export function withNotes(crew: Crew, key: string, notes: readonly Note[]): Crew {
   const { [key]: _, ...others } = crew.notes
@@ -73,7 +80,12 @@ export function applyNotes(starter: Starter<RecordLight>, notes: readonly Note[]
       added: true,
       ...(marked && { marked: true }),
     }))
-  return { ...starter, lights: [...kept, ...added], removed: starter.lights.filter(gone) }
+  return {
+    ...starter,
+    lights: [...kept, ...added],
+    removed: starter.lights.filter(gone),
+    addedNotes: countAdded(notes),
+  }
 }
 
 /** A player of the dataset in a spot. In another role than the usual one, the runway starts empty. */

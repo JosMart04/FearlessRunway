@@ -152,6 +152,46 @@ test('the map says what it counts, and follows its filters', async ({ scout }) =
   await expect(scout.getByText('No square is clearly different from the league with these games.')).toBeVisible()
 })
 
+test('the map can be read without a pointer: every square, with the numbers it shows and the league', async ({ scout }) => {
+  await open(scout)
+  await scout.getByText('Open the map').click()
+  const toggle = scout.getByRole('button', { name: 'Read every square in a table' })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await toggle.focus()
+  await scout.keyboard.press('Enter')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  const table = scout.getByRole('table', { name: /^Control Wards of Summit per game/ })
+  const rows = table.locator('tr[data-square]')
+  await expect(rows).toHaveCount(100)
+  const { width } = scout.viewportSize()!
+  expect(await scout.evaluate((screen) => document.documentElement.scrollWidth - screen, width)).toBe(0)
+
+  /** The same square, pointed at on the map and read in the table. */
+  const compare = async (square: number) => {
+    await scout.locator('.rift__touch').nth(square).dispatchEvent('pointerdown')
+    const said = await scout.locator('.vision__point').innerText()
+    const [, own, league] = said.match(/, 1 square: ([\d.]+) per game, league ([\d.]+)\.$/)!
+    const row = table.locator(`tr[data-square="${square}"]`)
+    await expect(row.getByRole('cell').nth(0)).toHaveText(own!)
+    await expect(row.getByRole('cell').nth(1)).toHaveText(league!)
+  }
+  for (const square of [0, 45, 27, 72, 99]) await compare(square)
+  await expect(table.getByRole('row', { name: /Column 6, row 5/ })).toContainText('Clearly more')
+  // It follows the filters, as the map does.
+  await scout.getByRole('button', { name: 'Blue side' }).click()
+  await expect(table).toHaveAccessibleName(/, blue side, whole game: /)
+  for (const square of [45, 27]) await compare(square)
+
+  // The keyboard moves through it, and closes it.
+  const box = scout.getByRole('region', { name: 'Every square of the map' })
+  await box.focus()
+  await scout.keyboard.press('End')
+  await expect(rows.last()).toBeInViewport()
+  await toggle.focus()
+  await scout.keyboard.press('Enter')
+  await expect(table).toHaveCount(0)
+})
+
 test('our own report opens under what they see in us, with its evidence', async ({ scout }) => {
   await open(scout)
   await scout.getByRole('combobox').first().selectOption({ label: 'Summit' })

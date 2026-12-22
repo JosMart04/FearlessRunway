@@ -95,6 +95,25 @@ describe('the plan on the sheet', () => {
     expect(sheet(broken).alerts[0]!.text).toMatch(/Azir in Game 3 no longer holds: played in Game 1\.$/)
   })
 
+  it('says when a ban no longer holds, in the table, in the alerts and in the text', () => {
+    let both = put(start.series, 1, 1, 'Vi', null) // The rival picks first in Game 2.
+    both = put(both, 1, 3, 'Ahri', null)
+    expect(sheet({ ...start, series: both }).teams[0]!.brokenBans).toEqual([[], [], [], [], []])
+    both = put(both, 0, 6, 'Vi', 'jungle')
+    const one = sheet({ ...start, series: both })
+    expect(one.teams[0]!.bans[1]).toEqual(['Vi', 'Ahri'])
+    expect(one.teams[0]!.brokenBans).toEqual([[], ['Vi'], [], [], []])
+    expect(one.teams[1]!.brokenBans).toEqual([[], [], [], [], []])
+    expect(one.alerts).toContainEqual({
+      side: 'us',
+      who: 'bans',
+      text: 'Vi in Game 2 no longer holds: played in Game 1.',
+    })
+    const text = sheetText(one)
+    expect(text).toContain('Bans: G2 Vi (no longer possible), Ahri\n')
+    expect(text).toContain('Harbor bans: Vi in Game 2 no longer holds: played in Game 1.')
+  })
+
   it('names the plan only when there are two', () => {
     expect(sheet(plan).detail).toMatch(/^Best of 5\. Pools as of Jan 20, 2030/)
     const { present } = reduce(startPlan(plan), { type: 'version', to: 'b' })

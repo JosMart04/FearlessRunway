@@ -5,8 +5,68 @@
   align-items: start;
 }
 
-.vision__map {
+.vision__map figure {
   margin: 0;
+}
+
+.vision__toggle {
+  margin-top: 12px;
+}
+
+/* A hundred rows, in a box of their own: the filters stay close. */
+.squares {
+  max-height: 420px;
+  margin-top: 10px;
+  padding: 0 12px;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+
+.squares table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.squares caption {
+  padding: 10px 0;
+  color: var(--text-2);
+  font-size: 15px;
+  text-align: left;
+}
+
+.squares th,
+.squares td {
+  padding: 5px 10px 5px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+  font-weight: 400;
+  text-align: left;
+}
+
+.squares tbody th[scope='row'] {
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.squares td:nth-of-type(1) {
+  color: var(--text);
+}
+
+.squares thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--night);
+  color: var(--text);
+  font: 600 17px/1.2 var(--sign);
+}
+
+.squares .squares__place {
+  padding-top: 14px;
+  color: var(--text);
+  font: 600 18px/1.2 var(--sign);
 }
 
 .vision__map figcaption {

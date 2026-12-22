@@ -2,8 +2,10 @@ import type { Planner } from '../../data/planner.ts'
 import type { Scout, TeamReport, Tendency } from '../../data/scout.ts'
 import { chanceAt } from '../../engine/curve.ts'
 import { slotsOf } from '../../engine/draft.ts'
+import { conflicts } from '../../engine/editing.ts'
 import { hasList, type Level, type RecordStatus, type Runway } from '../../engine/runway.ts'
 import { countOf, halvesOf, rateOf } from '../../engine/scout.ts'
+import type { Series } from '../../engine/series.ts'
 import type { Lineups, Role, Side } from '../../engine/types.ts'
 import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { textOf } from '../../ui/glossary.ts'
@@ -47,6 +49,8 @@ export interface SheetTeam {
   rows: SheetRow[]
   /** The planned bans of each game. */
   bans: string[][]
+  /** Those of them that are not possible: the champion was already played in an earlier game. */
+  brokenBans: string[][]
 }
 
 export interface SheetRow {
@@ -160,6 +164,22 @@ function tendenciesOf(scout: Scout, lineups: Lineups, plan: Plan, nameOf: NameOf
   }
 }
 
+/** The bans of a team in each game. `playedIn` is the earlier game that makes one impossible. */
+function bansOf(series: Series, side: Side, nameOf: NameOf): { name: string; playedIn: number | null }[][] {
+  const broken = conflicts(series)
+  return series.games.map(({ firstPick, slots }, game) =>
+    slotsOf('ban', side, firstPick).flatMap((slot) => {
+      const placement = slots[slot]
+      if (!placement) return []
+      const conflict = broken.find((one) => one.game === game && one.slot === slot)
+      return [{ name: nameOf(placement.championId), playedIn: conflict?.playedIn ?? null }]
+    }),
+  )
+}
+
+const noLongerHolds = (name: string, game: number, playedIn: number) =>
+  `${name} in Game ${game + 1} no longer holds: played in Game ${playedIn + 1}.`
+
 interface Source {
   plan: Plan
   lineups: Lineups
@@ -175,6 +195,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
   const views = allRunways(series, lineups)
   const empty = allRunways({ ...series, games: series.games.map((game) => ({ ...game, slots: game.slots.map(() => null) })) }, lineups)[0]!
   const sides = ['us', 'them'] as const
+  const bans = { us: bansOf(series, 'us', nameOf), them: bansOf(series, 'them', nameOf) }
 
   const teams = sides.map((side): SheetTeam => ({
     side,
@@ -198,24 +219,27 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
         }),
       }
     }),
-    bans: series.games.map(({ firstPick, slots }) =>
-      slotsOf('ban', side, firstPick).flatMap((slot) => slots[slot] ? [nameOf(slots[slot].championId)] : []),
-    ),
+    bans: bans[side].map((game) => game.map(({ name }) => name)),
+    brokenBans: bans[side].map((game) => game.flatMap(({ name, playedIn }) => (playedIn === null ? [] : [name]))),
   }))
 
-  const alerts = sides.flatMap((side) =>
-    lineups[side].starters.flatMap(({ role, player }, index) => {
+  const alerts = sides.flatMap((side) => {
+    const ofRunways = lineups[side].starters.flatMap(({ role, player }, index) => {
       const lane = views.map((game) => game[side][index]!)
       const who = `${ROLE_NAMES[role]} ${player ?? '(open spot)'}`
       const broken = lane.flatMap(({ picked, pickedBefore }, game) =>
         picked && pickedBefore !== null
-          ? [`${nameOf(picked)} in Game ${game + 1} no longer holds: played in Game ${pickedBefore + 1}.`]
+          ? [noLongerHolds(nameOf(picked), game, pickedBefore)]
           : [],
       )
       const text = [alertCopy(lane), ...broken].filter((one) => one !== null).join(' ')
       return text === '' ? [] : [{ side, who, text }]
-    }),
-  )
+    })
+    const ofBans = bans[side].flatMap((names, game) =>
+      names.flatMap(({ name, playedIn }) => (playedIn === null ? [] : [noLongerHolds(name, game, playedIn)])),
+    )
+    return ofBans.length === 0 ? ofRunways : [...ofRunways, { side, who: 'bans', text: ofBans.join(' ') }]
+  })
 
   const chances = [4, 3, 2, 1, 0].flatMap((left) => {
     const chance = chanceAt(planner.curve, left)
@@ -246,7 +270,7 @@ export function sheetText({ title, detail, teams, curve, alerts, tendencies, not
   const lines = [`FLIGHT PLAN: ${title}`, detail]
   const part = (name: string, ...content: string[]) => lines.push('', name.toUpperCase(), ...content)
   if (notes) part('Staff notes', notes)
-  for (const { name, rows, bans } of teams) {
+  for (const { name, rows, bans, brokenBans } of teams) {
     part(name)
     for (const { role, player, pool, league, cells } of rows) {
       lines.push(`${ROLE_NAMES[role]} ${player}: ${pool}. League: ${lower(league)}.`)
@@ -256,7 +280,10 @@ export function sheetText({ title, detail, teams, curve, alerts, tendencies, not
       })
       lines.push(`  ${games.join(' | ')}`)
     }
-    const planned = bans.flatMap((names, game) => (names.length > 0 ? [`G${game + 1} ${names.join(', ')}`] : []))
+    const planned = bans.flatMap((names, game) => {
+      const said = names.map((ban) => (brokenBans[game]!.includes(ban) ? `${ban} (no longer possible)` : ban))
+      return said.length > 0 ? [`G${game + 1} ${said.join(', ')}`] : []
+    })
     lines.push(`Bans: ${planned.length > 0 ? planned.join(' | ') : 'none planned'}`)
   }
   part('Alerts', ...(alerts.length > 0 ? alerts.map(({ side, who, text }) => `${teamName(teams, side)} ${who}: ${text}`) : ['None.']), curve)

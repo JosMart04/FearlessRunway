@@ -77,19 +77,23 @@ const total = ({ squares }: WardMap, chosen: number[]) =>
 export const perGame = (map: WardMap, squares: number[]): number =>
   map.games === 0 ? 0 : total(map, squares) / map.games
 
-/** The places with most wards, without those that have none. */
-export function busiest(map: WardMap, count: number): Place[] {
+/** The whole map by places, from the own base to the enemy one. */
+export const PLACES: readonly Place[] = allPlaces()
+
+function allPlaces(): Place[] {
   const places = new Map<string, number[]>()
-  for (const square of map.squares.keys()) {
+  for (let square = 0; square < SIZE * SIZE; square++) {
     const name = placeOf(square)
     places.set(name, [...(places.get(name) ?? []), square])
   }
-  return [...places]
-    .map(([name, squares]) => ({ name, squares }))
-    .filter(({ squares }) => total(map, squares) > 0)
+  return [...places].map(([name, squares]) => ({ name, squares }))
+}
+
+/** The places with most wards, without those that have none. */
+export const busiest = (map: WardMap, count: number): Place[] =>
+  PLACES.filter(({ squares }) => total(map, squares) > 0)
     .toSorted((a, b) => total(map, b.squares) - total(map, a.squares))
     .slice(0, count)
-}
 
 /** What a coach would call a square. Coarse on purpose: the squares are. */
 export function placeOf(square: number): string {

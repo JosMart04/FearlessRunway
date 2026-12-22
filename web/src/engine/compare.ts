@@ -1,4 +1,5 @@
-import { countPlaced } from './editing.ts'
+import { TURNS } from './draft.ts'
+import { conflicts, countPlaced } from './editing.ts'
 import type { Level, Runway } from './runway.ts'
 import type { Series } from './series.ts'
 import { SIDES, type ActionKind, type Side, type Starter } from './types.ts'
@@ -57,6 +58,26 @@ export function comparePlans(a: Views, b: Views): Comparison {
     alerts: { a: count('a'), b: count('b') },
   }
 }
+
+/** A pick or a ban of one of the plans that an earlier game of that same plan makes impossible. */
+export interface Broken {
+  plan: 'a' | 'b'
+  kind: ActionKind
+  game: number
+  championId: string
+  /** Game where the champion is played first. */
+  playedIn: number
+}
+
+/** What cannot be played as it is written, in each plan. It says nothing of which plan is better. */
+export const brokenOf = (a: Series, b: Series): Broken[] =>
+  Object.entries({ a, b }).flatMap(([plan, series]) =>
+    conflicts(series).map(({ slot, ...conflict }) => ({
+      plan: plan as Broken['plan'],
+      kind: TURNS[slot]!.kind,
+      ...conflict,
+    })),
+  )
 
 export interface Completeness {
   placed: Record<'a' | 'b', Record<ActionKind, number>>

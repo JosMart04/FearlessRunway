@@ -23,7 +23,15 @@ export interface Series {
   games: readonly GameDraft[]
 }
 
-export type Refusal = 'played-earlier' | 'already-in-draft' | 'role-taken' | 'draft-full'
+export type Refusal =
+  | 'played-earlier'
+  | 'already-in-draft'
+  | 'role-taken'
+  | 'draft-full'
+  /** The turn is of the other team, is not for this kind of action, or does not exist. */
+  | 'wrong-turn'
+  /** A pick that nobody plays. */
+  | 'no-role'
 
 export type Placed = { ok: true; series: Series } | { ok: false; reason: Refusal }
 
@@ -77,11 +85,14 @@ export function refusal(
   { championId, role }: Placement,
 ): Refusal | null {
   const draft = series.games[game]!
+  const turn = TURNS[slot]
+  if (!turn) return 'wrong-turn'
+  if (turn.kind === 'pick' && !role) return 'no-role'
   if (playedBefore(series, game).has(championId)) return 'played-earlier'
   if (draft.slots.some((other, index) => index !== slot && other?.championId === championId)) {
     return 'already-in-draft'
   }
-  if (TURNS[slot]!.kind === 'pick' && role) {
+  if (turn.kind === 'pick' && role) {
     const taken = pickSlot(draft, turnSide(slot, draft.firstPick), role)
     if (taken !== null && taken !== slot) return 'role-taken'
   }

@@ -1,4 +1,4 @@
-import type { Completeness } from '../../engine/compare.ts'
+import type { Broken, Completeness } from '../../engine/compare.ts'
 import { hasList, recordOf } from '../../engine/runway.ts'
 import type { Starter } from '../../engine/types.ts'
 import { number, plural } from './copy.ts'
@@ -34,6 +34,10 @@ export function unevenCopy({ placed, uneven }: Completeness): { title: string; d
         : 'Each ban takes options from its own game, so part of the difference is only that.',
   }
 }
+
+/** "Plan B, Game 2: the ban of Vi no longer holds. Played in Game 1." */
+export const brokenCopy = ({ plan, kind, game, championId, playedIn }: Broken, championName: (id: string) => string) =>
+  `${nameOf(plan)}, Game ${game + 1}: the ${kind} of ${championName(championId)} no longer holds. Played in Game ${playedIn + 1}.`
 
 /** Where the options of a player come from. Games in another role say nothing of this one. */
 export function sourceCopy(starter: Starter): string {

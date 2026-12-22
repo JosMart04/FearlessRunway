@@ -61,11 +61,17 @@
   overflow: auto;
 }
 
-.compare__uneven {
+.compare__uneven,
+.compare__broken {
   padding: 6px 12px;
   border-left: 3px solid var(--low);
   background: var(--night);
   color: var(--text);
+}
+
+.compare__broken {
+  margin-top: 10px;
+  border-color: var(--critical);
 }
 
 .compare .sideways {
@@ -146,7 +152,8 @@
     font-size: 24px;
   }
 
-  .compare p {
+  .compare p,
+  .compare__broken {
     font-size: 14px;
   }
 

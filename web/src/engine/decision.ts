@@ -1,4 +1,5 @@
 import { chanceAt, type Chance, type CurveRange } from './curve.ts'
+import { TURNS, turnSide } from './draft.ts'
 import { nextSlot, pickSlot, place, type Refusal, type Series } from './series.ts'
 import { runway, teamRunways, type Level, type Runway } from './runway.ts'
 import { SIDES, type ActionKind, type Lineups, type Role, type Side } from './types.ts'
@@ -23,6 +24,9 @@ export function apply(series: Series, game: number, action: Action): Applied {
   const current = kind === 'pick' && role ? pickSlot(draft, side, role) : null
   const slot = action.slot ?? current ?? nextSlot(draft, kind, side)
   if (slot === null) return { ok: false, reason: 'draft-full' }
+  if (TURNS[slot]?.kind !== kind || turnSide(slot, draft.firstPick) !== side) {
+    return { ok: false, reason: 'wrong-turn' }
+  }
   const result = place(series, game, slot, { championId, role })
   return result.ok ? { ...result, slot } : result
 }

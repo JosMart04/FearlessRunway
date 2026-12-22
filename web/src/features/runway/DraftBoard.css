@@ -338,4 +338,14 @@
   .turn__remove {
     display: none;
   }
+
+  /* A finger cannot point at a turn to find it, and what no longer holds has to go. */
+  .turn--conflict .turn__remove {
+    display: block;
+    /* Out of the middle, where a tap opens the champion. */
+    width: 26px;
+    height: 24px;
+    background: transparent;
+    opacity: 1;
+  }
 }

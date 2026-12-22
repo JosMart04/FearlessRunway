@@ -40,6 +40,8 @@ export interface Starter<L extends Light = Light> {
   lights: L[]
   /** Comfort champions of the record that the coach took out. They do not count, and can come back. */
   removed?: L[]
+  /** Champions the coach has written down, also those that the record holds by now. For the limit. */
+  addedNotes?: number
   /** The coach put this player here: the projected lineup had another one. */
   changed?: true
 }

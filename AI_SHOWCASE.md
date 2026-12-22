@@ -336,3 +336,38 @@ LYON are the ones that Scout shows most over the league. Frog and Impact have no
 champions are examples too, and the sheet says who added them:
 
 ![Flight Plan for Cloud9 against LYON on white paper: options and planned picks of each role in five games, the last two only for Cloud9, bans, alerts, three tendencies of LYON with their sample and the league, and four lines of staff notes](docs/showcase/phase-6-flight-plan.png)
+
+## Phase 7 · Review and fixes (in progress, December 22, 2026)
+
+**Tools:** JetBrains Air running Junie with GPT-6.3 Astra, and Claude Code, Playwright.
+
+**Delegated:** a second look by another agent, with another model. Junie had to read the draft engine, the saved session
+and the screens, and change nothing. It worked in a worktree of its own, without the match data.
+
+**Result:** eight faults, found only by reading the code. The advisor checked them one by one: five by repeating them
+in the published app, and three in the code. The developer decided to fix the eight, and the agent fixed them, each
+with a test that failed first.
+
+- **The worst one was live in the published demo.** Going to three games while Game 5 was on the screen saved a game
+  that was gone, and the next visit refused the series and the second plan. What was saved like that opens again.
+- The limit of 20 added champions was counted in two ways, so a pool could be saved that the next visit would refuse,
+  with the notes on every player.
+- Flight Plan showed a ban that was no longer possible as a normal one, and the comparison of two plans did not say
+  that a pick or a ban no longer held. Both name it now, and the comparison still does not say which plan is better.
+- On a phone there was no way to remove such a ban. With a dialog open, Ctrl+Z still changed the plan under it.
+- The vision map could only be read with a pointer. A button now opens the same numbers as a table, square by square
+  and with the league, for a keyboard or a screen reader. It publishes no new field.
+- The engine accepted a ban in the turn of a pick. No way to do it from the screen is known, and now it refuses.
+
+**What went wrong:**
+
+- The agent had written these faults, and the tests and reviews of the earlier phases had not found them. One test
+  even expected part of the worst one: a series had to be refused when its open game did not exist. It is the only
+  earlier test that had to change.
+- The first button to remove a ban on a phone covered the middle of its turn, so a tap meant to open the champion would
+  have removed it. A browser test found it.
+- With the new warning, the comparison opened on a phone with its title out of view. A screenshot showed it.
+
+**Screenshot,** the review of Junie in Air:
+
+![Junie with GPT-6.3 Astra in JetBrains Air, in the worktree air/main-swift-moose: it found eight issues by reading the code, and the first one is that switching to three games can make both saved plans unreadable, with where it is, how to reproduce it, what happens and what was expected](docs/showcase/phase-7-junie-review.png)

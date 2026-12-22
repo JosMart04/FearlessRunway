@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { exampleVision } from '../data/example-vision.ts'
 import { isVision, type Vision, type WardGrids } from '../data/vision.ts'
-import { busiest, mapOf, perGame, placeOf, viewOf } from './vision.ts'
+import { busiest, mapOf, perGame, placeOf, PLACES, viewOf } from './vision.ts'
 
 /** Six grids with a single ward each, in squares 1 to 6. */
 const grids: WardGrids = {
@@ -81,6 +81,13 @@ describe('names of the places', () => {
     [2, 5, 'own jungle, top side'],
     [7, 5, 'enemy jungle, bottom side'],
   ])('column %i, row %i: %s', (column, row, name) => expect(placeOf(row * 10 + column)).toBe(name))
+
+  it('cover the whole map: every square is in one place, and only in one', () => {
+    const squares = PLACES.flatMap((place) => place.squares)
+    expect(squares.toSorted((a, b) => a - b)).toEqual(Array.from({ length: 100 }, (_, square) => square))
+    expect(new Set(PLACES.map(({ name }) => name)).size).toBe(PLACES.length)
+    for (const { name, squares: own } of PLACES) for (const square of own) expect(placeOf(square)).toBe(name)
+  })
 
   it('adds up the squares of a place, and lists each place once', () => {
     const map = mapOf(exampleVision.teams[1]!.team!, { side: 'both', band: null })

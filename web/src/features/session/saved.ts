@@ -2,6 +2,7 @@ import type { Player } from '../../data/players.ts'
 import type { Planner } from '../../data/planner.ts'
 import { championIds } from '../../engine/champions.ts'
 import {
+  countAdded,
   inTwoSpots,
   isRole,
   personOf,
@@ -84,7 +85,8 @@ export function write({ plan, game }: Work, { teams }: Planner): string {
     app: APP,
     version: VERSION,
     matchup: [teams[plan.teams.us]!.name, teams[plan.teams.them]!.name],
-    series: seriesOf(plan, game),
+    // Going from five games to three can leave the screen on a game that is gone.
+    series: seriesOf(plan, Math.min(game, plan.series.games.length - 1)),
     plan: versionOf(plan),
     other: twin ? seriesOf(twin, 0) : null,
     notes: plan.notes ?? '',
@@ -196,12 +198,13 @@ function readSeries(value: unknown, championOf: ChampionOf) {
   if (!Array.isArray(games) || games.length !== GAMES[format]) return null
   const drafts = games.map((game) => readGame(game, championOf))
   if (drafts.some((draft) => !draft)) return null
-  if (!Number.isInteger(open) || !((open as number) in games)) return null
+  if (!Number.isInteger(open)) return null
   if (example !== 'none' && example !== 'original' && example !== 'edited') return null
   const series: Series = { format: format as Format, games: drafts as GameDraft[] }
   // Of an edited example only that it was one matters, not what the rule had filled in.
   const from = example === 'none' ? null : example === 'original' ? series : createSeries(series.format)
-  return { series, example: from, open: open as number }
+  // Which game was on the screen is not worth the series: the app has saved one that was gone.
+  return { series, example: from, open: (open as number) in games ? (open as number) : games.length - 1 }
 }
 
 /** The plan that was not open. It has to be of the same series: as many games as the other one. */
@@ -302,7 +305,7 @@ function readNotes(value: unknown, known: Known, championOf: ChampionOf): Crew['
       if (notes.some((note) => note.championId === championId)) return null
       notes.push({ championId, change, marked })
     }
-    if (notes.filter((note) => note.change === 'added').length > MAX_ADDED) return null
+    if (countAdded(notes) > MAX_ADDED) return null
     pools.push([key, notes])
   }
   return Object.fromEntries(pools)

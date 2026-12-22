@@ -20,13 +20,15 @@ export const starter = (role: Role, pool = '', overrides: Partial<Starter> = {})
   ...overrides,
 })
 
+/** Roles left out are players without a single game on record. */
 type Pools = Partial<Record<Role, string | Starter>>
 
 const team = (name: string, pools: Pools) => ({
   name,
   starters: ROLES.map((role) => {
     const pool = pools[role]
-    return typeof pool === 'object' ? pool : starter(role, pool)
+    if (typeof pool === 'object') return pool
+    return pool ? starter(role, pool) : starter(role, '', { recordedGames: 0, windowGames: 0 })
   }),
 })
 

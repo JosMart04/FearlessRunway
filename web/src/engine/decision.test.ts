@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest'
+import { chanceAt, type CurveRange } from './curve.ts'
+import { apply, contested, costOf, painOf } from './decision.ts'
+import { lineups, play, starter } from './fixtures.ts'
+import { createSeries } from './series.ts'
+
+/** Invented curve: 10 points per light up to 5, flat from there. */
+const curve: CurveRange[] = [
+  ...[0, 1, 2, 3, 4].map((n) => ({ from: n, to: n, picks: 100, comfort: n * 10 })),
+  { from: 5, to: null, picks: 200, comfort: 100 },
+]
+
+const teams = lineups({ mid: 'ABCD', top: 'QRSTUV' }, { mid: 'AXYZWV', support: 'AK' })
+
+describe('curve', () => {
+  it('finds the stretch, with its sample', () => {
+    expect(chanceAt(curve, 3)).toEqual({ rate: 0.3, picks: 100 })
+    expect(chanceAt(curve, 12)).toEqual({ rate: 0.5, picks: 200 })
+  })
+
+  it('says nothing without picks behind it', () => {
+    expect(chanceAt([{ from: 0, to: null, picks: 0, comfort: 0 }], 3)).toBeNull()
+  })
+})
+
+describe('cost before deciding', () => {
+  const action = { kind: 'pick', side: 'us', championId: 'A', role: 'mid' } as const
+
+  it('lists every runway that loses a light, in both teams and in every game left', () => {
+    const costs = costOf(createSeries('bo3'), teams, 0, action)
+    const summary = costs.map((c) => `${c.side} ${c.role} G${c.game + 1} ${c.from}>${c.to}`)
+    expect(summary).toEqual([
+      'us mid G2 4>3',
+      'us mid G3 4>3',
+      'them mid G1 6>5',
+      'them mid G2 6>5',
+      'them mid G3 6>5',
+      'them support G1 2>1',
+      'them support G2 2>1',
+      'them support G3 2>1',
+    ])
+  })
+
+  it('matches what happens after placing it', () => {
+    const series = createSeries('bo3')
+    const [cost] = costOf(series, teams, 0, action)
+    const placed = apply(series, 0, action)
+    expect(placed.ok && costOf(placed.series, teams, 0, action)).toEqual([])
+    expect(cost!.to).toBe(3)
+  })
+
+  it('stays in the game when it is a ban', () => {
+    const costs = costOf(createSeries(), teams, 1, { ...action, kind: 'ban', role: null })
+    expect(new Set(costs.map((cost) => cost.game))).toEqual(new Set([1]))
+  })
+
+  it('refuses a sixth pick', () => {
+    const roles = ['top', 'jungle', 'mid', 'bot', 'support'] as const
+    const full = play(roles.map((role, index) => [1, 'us', 'pick', `${index}`, role]))
+    expect(apply(full, 0, action)).toEqual({ ok: false, reason: 'draft-full' })
+  })
+})
+
+describe('contested champions', () => {
+  it('are comfortable for both teams, in any role', () => {
+    expect([...contested(teams)].toSorted()).toEqual(['A', 'V'])
+  })
+
+  it('hurt more the team that falls further down the curve', () => {
+    // Our mid goes from 4 to 3 (10 points). Theirs: mid 6 to 5 (0) and support 2 to 1 (10).
+    const even = painOf(createSeries(), teams, 0, 'A', curve)
+    expect(even.hurtsMore).toBe('even')
+    const banned = play([[1, 'us', 'ban', 'K']])
+    // Their support only has A left: 1 to 0 is still 10 points.
+    expect(painOf(banned, teams, 0, 'A', curve).losses.them).toHaveLength(2)
+    const deeper = lineups({ mid: 'ABCD' }, { mid: 'AXYZWV' })
+    expect(painOf(createSeries(), deeper, 0, 'A', curve).hurtsMore).toBe('us')
+  })
+
+  it('do not compare teams when one has too few games on record', () => {
+    const rookie = lineups({ mid: 'ABCD' }, { mid: starter('mid', 'AX', { windowGames: 6 }) })
+    const pain = painOf(createSeries(), rookie, 0, 'A', curve)
+    expect(pain.losses.them[0]!.drop).toBeNull()
+    expect(pain.hurtsMore).toBeNull()
+  })
+
+  it('no longer hurt anyone once they are gone', () => {
+    const series = play([[1, 'us', 'pick', 'A', 'mid']])
+    expect(painOf(series, teams, 2, 'A', curve).losses).toEqual({ us: [], them: [] })
+  })
+})

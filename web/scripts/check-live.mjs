@@ -48,7 +48,7 @@ for (const [name, viewport] of Object.entries(SIZES)) {
     check(new URL(page.url()).origin === site.origin, `${name}: sent to another address`)
     await page.locator('[data-lane] button').first().waitFor({ timeout: 15_000 })
     await page.waitForLoadState('networkidle')
-    times.push(await page.evaluate(() => window.firstLights))
+    times.push(await (await page.waitForFunction(() => window.firstLights)).jsonValue())
 
     if (load === 1) {
       const sizes = await Promise.all(requests.map((request) => request.sizes()))

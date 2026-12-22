@@ -11,8 +11,8 @@ and the lights go out as champions are played or banned.
 
 Built for *Sky's The Limit 2026*, the Cloud9 x JetBrains hackathon, Category 2 (League of Legends).
 
-> **Status:** in development. The series planner (Runway), the opponent report (Scout) and the players (Crew) are in
-> the live demo. Replay, Flight Plan, Ghost Draft and the second plan work in this repository and will follow.
+> **Status:** in development. Everything listed below is in the live demo: Runway with its two plans, Scout, Crew,
+> Replay, Ghost Draft and Flight Plan.
 
 ## What it does
 

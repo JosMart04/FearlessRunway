@@ -293,8 +293,13 @@
   grid-column: 6 / 8;
 }
 
-.record .record__removed > span:nth-of-type(5) {
+.record__removed .record__stats > :last-child {
   display: none;
+}
+
+/* Each number has its own column here. On a phone they go together, as a line of text. */
+.record__stats {
+  display: contents;
 }
 
 .record__actions small {
@@ -423,64 +428,44 @@
 
   /* The champion and what can be done with it, and under them the numbers. */
   .record li {
-    grid-template-columns: 24px auto auto auto minmax(0, 1fr) auto;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
     gap: 0 10px;
     padding: 6px 0;
   }
 
-  .record li > strong {
-    grid-column: 2 / 6;
-  }
-
-  .record li > span:not(.record__actions) {
+  .record .record__stats {
+    display: flex;
+    flex-wrap: wrap;
+    grid-row: 2;
+    grid-column: 2 / 4;
+    gap: 0 12px;
     font-size: 14px;
-    white-space: nowrap;
   }
 
-  .record li > :nth-child(3) {
-    grid-row: 2;
-    grid-column: 2;
+  .record__stats .proof::after {
+    content: ' games';
   }
 
-  .record li > :nth-child(4) {
-    grid-row: 2;
-    grid-column: 3;
-  }
-
-  .record li > :nth-child(5) {
-    grid-row: 2;
-    grid-column: 4;
-  }
-
-  .record li > :nth-child(6) {
-    grid-row: 2;
-    grid-column: 5 / 7;
+  .record__stats > :nth-child(2):not(:empty)::after {
+    content: ' won';
   }
 
   .record li > .record__yours {
-    grid-column: 2 / 7;
+    grid-row: 2;
+    grid-column: 2 / 4;
   }
 
   .record li > .record__actions {
     grid-row: 1;
-    grid-column: 6;
+    grid-column: 3;
   }
 
   .record .record__removed .record__actions small {
     display: none;
   }
 
-  .record li > :nth-child(3) .proof::after {
-    content: ' games';
-  }
-
-  .record li > :nth-child(4):not(.record__actions, :empty)::after {
-    content: ' won';
-  }
-
   .record li > .record__games {
-    grid-row: 3;
-    grid-column: 2 / -1;
+    grid-column: 2 / 4;
   }
 
   .record__games ul {

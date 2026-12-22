@@ -313,7 +313,7 @@
 
 /* A long pool: ten rows where there were eight. */
 .lane:has(.lane__lights--dense) {
-  --row-height: 19.5;
+  --row-height: 19;
 }
 
 .lane__lights--dense .light {

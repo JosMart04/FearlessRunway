@@ -187,7 +187,7 @@ function PoolRow({ light, kind, name, champion, leagues, playerId, loadGames, on
       {games === null || lastPlayed === null ? (
         <span className="record__yours">Added by you</span>
       ) : (
-        <>
+        <span className="record__stats">
           <span>
             <button
               type="button"
@@ -202,7 +202,7 @@ function PoolRow({ light, kind, name, champion, leagues, playerId, loadGames, on
           <span>{champion && `${champion.wins[0]} of ${champion.wins[1]}`}</span>
           <span>{date(lastPlayed)}</span>
           <span>{leagues}</span>
-        </>
+        </span>
       )}
       {kind === 'elsewhere' ? (
         <span />

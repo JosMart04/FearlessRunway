@@ -5,7 +5,7 @@ import type { Edit } from '../../engine/crew.ts'
 import type { Chance } from '../../engine/curve.ts'
 import type { Action, Applied, Cost } from '../../engine/decision.ts'
 import type { LightState, Runway } from '../../engine/runway.ts'
-import { ROLES, SIDES, type Lineups, type Role, type Side } from '../../engine/types.ts'
+import { ROLES, SIDES, type ActionKind, type Lineups, type Role, type Side } from '../../engine/types.ts'
 import {
   costCopy,
   costLines,
@@ -27,6 +27,8 @@ interface Props {
   game: number
   /** What the draft says about the champion in this game. */
   state: LightState
+  /** How it is in the draft of this game, also when an earlier game has made that impossible. */
+  placed: ActionKind | null
   lineups: Lineups
   views: Record<Side, Runway[]>
   championName: (id: string) => string
@@ -55,7 +57,7 @@ interface Props {
 }
 
 export function ChampionPanel(props: Props) {
-  const { focus, name, game, state, lineups, views, championName, play, ban, banTurn } = props
+  const { focus, name, game, state, placed, lineups, views, championName, play, ban, banTurn } = props
   const { action, costs, lastGame, chance, pain, loadGames } = props
   const { onTarget, onPlay, onBan, onRemove, onEdit, onClose, mainAction } = props
   const { side, role, championId } = focus
@@ -63,7 +65,6 @@ export function ChampionPanel(props: Props) {
   const target = views[side].find((view) => view.starter.role === role)!
   const player = target.starter.player ?? ROLE_NAMES[role]
   const replaces = target.picked && target.picked !== championId ? championName(target.picked) : null
-  const inDraft = state.kind === 'picked' || state.kind === 'banned'
   const holders = holdersIn(lineups, championId)
   const takenOut = SIDES.flatMap((team) =>
     lineups[team].starters
@@ -108,6 +109,7 @@ export function ChampionPanel(props: Props) {
       {state.kind === 'used' && (
         <p className="card__state">
           Played in Game {state.game + 1}. Gone for both teams for the rest of the series.
+          {placed && ` Its ${placed} in Game ${game + 1} no longer holds.`}
         </p>
       )}
       {state.kind === 'banned' && <p className="card__state">Banned in Game {game + 1} only.</p>}
@@ -217,7 +219,7 @@ export function ChampionPanel(props: Props) {
       )}
       <Holders {...{ holders, championId, loadGames }} />
       {takenOutList}
-      {inDraft && (
+      {placed && (
         <div className="card__actions">
           <button ref={mainAction} type="button" className="button" onClick={onRemove}>
             Remove it from Game {game + 1}

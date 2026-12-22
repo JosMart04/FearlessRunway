@@ -132,6 +132,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     const state = states.get(championId) ?? { kind: 'available' }
     return state.kind === 'used' && state.game === game ? { kind: 'picked' } : state
   }
+  const slotOf = (championId: string) => draft.slots.findIndex((slot) => slot?.championId === championId)
   const viewOf = (side: Side, role: Role) =>
     views[game]![side].find((view) => view.starter.role === role)!
 
@@ -578,6 +579,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
             }
             loadGames={dataset.loadGames}
             state={stateOf(champion.championId)}
+            placed={TURNS[slotOf(champion.championId)]?.kind ?? null}
             lineups={lineups}
             views={views[game]!}
             championName={championName}
@@ -601,7 +603,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               settle(champion.side, champion.role)
             }}
             onRemove={() => {
-              remove(draft.slots.findIndex((slot) => slot?.championId === champion.championId))
+              remove(slotOf(champion.championId))
               settle(champion.side, champion.role)
             }}
             onEdit={(side, role, edit) => {

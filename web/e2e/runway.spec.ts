@@ -161,6 +161,28 @@ test('three games chosen from Game 5 come back after a reload, with both plans',
   await isBack()
 })
 
+/** A ban of Vi in Game 2 that no longer holds: afterwards, Vi is picked in Game 1. */
+const breakBan = async (runway: Runway) => {
+  await runway.game(2).click()
+  await runway.play('us-jungle', 'Vi', 'Harbor bans it')
+  await runway.game(1).click()
+  await runway.play('us-jungle', 'Vi', 'Play it with Mosswick')
+  await runway.button('Go to Game 2').click()
+}
+
+test('a ban that no longer holds can be removed from its panel', async ({ runway }) => {
+  const { page } = runway
+  await breakBan(runway)
+  await page.getByRole('button', { name: /Harbor ban: Vi\. Played in Game 1/ }).click()
+  await expect(page.getByRole('complementary')).toContainText('Its ban in Game 2 no longer holds.')
+  await runway.button('Remove it from Game 2').click()
+  await expect(page.locator('.turn--filled')).toHaveCount(0)
+  await expect(page.getByText('no longer holds')).toHaveCount(0)
+  // Only from this game: the pick of Game 1 is still there.
+  await runway.game(1).click()
+  await expect(runway.light('us-jungle', 'Vi')).toHaveAccessibleName(/picked in this game/)
+})
+
 test('a role without a record is not judged', async ({ runway }) => {
   await runway.page.getByLabel('Search champion').fill('Camille')
   await runway.page.keyboard.press('Enter')
@@ -217,6 +239,18 @@ test.describe('at 1440 x 900', () => {
 
 test.describe('at 390 px', () => {
   test.skip(({ isMobile }) => !isMobile)
+
+  test('a ban that no longer holds has its own button to remove it, large enough for a finger', async ({ runway }) => {
+    const { page } = runway
+    await breakBan(runway)
+    const remove = runway.button('Remove Vi from Game 2')
+    await expect(remove).toBeVisible()
+    const { width, height } = (await remove.boundingBox())!
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(24)
+    await remove.tap()
+    await expect(page.locator('.turn--filled')).toHaveCount(0)
+    await expect(runway.message()).toHaveText('Vi is back.')
+  })
 
   test('the message shows under the games without covering a light', async ({ runway }) => {
     const { page } = runway

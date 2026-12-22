@@ -28,9 +28,13 @@ export function cannotAdd(starter: Starter, championId: string, name: string): s
       ? `${name} is already on your list.`
       : `${name} is already a comfort pick of ${player}: ${plural(light.games, 'game')}.`
   }
-  const added = starter.lights.filter((one) => one.added).length
-  const back = starter.removed?.some((one) => one.championId === championId)
-  return added >= MAX_ADDED && !back ? `${MAX_ADDED} champions is the most you can add to one player.` : null
+  const { addedNotes = 0, removed } = starter
+  const back = removed?.some((one) => one.championId === championId)
+  if (addedNotes < MAX_ADDED || back) return null
+  const onRecord = addedNotes - starter.lights.filter((one) => one.added).length
+  const most = `${MAX_ADDED} champions is the most you can add to one player.`
+  if (onRecord === 0) return most
+  return `${most} ${onRecord} of yours ${onRecord === 1 ? 'is on record now, and still counts' : 'are on record now, and still count'}.`
 }
 
 /** What you wrote about this player, in numbers. Null when it is nothing. */

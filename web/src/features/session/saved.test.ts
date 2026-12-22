@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { examplePlanner as planner, idOf } from '../../data/example.ts'
 import { examplePlayers } from '../../data/example-players.ts'
 import { playersById } from '../../data/players.ts'
+import { editNotes, rosterOf, type Note } from '../../engine/crew.ts'
 import { exampleSeries } from '../../engine/example.ts'
+import { cannotAdd } from '../pool/copy.ts'
 import { lineupsOf, planReducer, startPlan, wasErased, type Plan } from '../runway/plan.ts'
 import { isOriginal, MAX_ADDED, MAX_LENGTH, NOTES, read, toNotes, write, type Known } from './saved.ts'
 
@@ -62,6 +64,38 @@ describe('the game on the screen', () => {
   it.each([5, 9, -1])('saved as %i by mistake opens the last game, and nothing is lost', (open) => {
     const back = broken((file) => (file.series.open = open))
     expect(back).toEqual({ plan, game: 4, problems: [], doubles: [] })
+  })
+})
+
+describe('the most champions that can be added to one player', () => {
+  const ternby = 'example-ternby:mid'
+  const starterOf = (notes: readonly Note[]) =>
+    rosterOf(planner.teams, { seats: {}, notes: { [ternby]: notes } }, null)[0]!.starters[2]!
+  const added = (name: string): Note => ({ championId: idOf(name), change: 'added', marked: false })
+
+  it('is counted the same when adding and when reading, also with one that the record has now', () => {
+    // Orianna was added before the record had her: she shows as a comfort pick, and the note is still there.
+    let notes: readonly Note[] = [added('Orianna')]
+    for (const { id, name } of planner.champions) {
+      const starter = starterOf(notes)
+      if (starter.lights.some((light) => light.championId === id)) continue
+      if (cannotAdd(starter, id, name) === null) notes = editNotes(notes, false, id, 'add')
+    }
+    expect(notes).toHaveLength(MAX_ADDED)
+    const quillon = { 'example-quillon:top': [added('Gnar')] }
+    const full = { ...plan, crew: { seats: {}, notes: { [ternby]: notes, ...quillon } } }
+    const back = read(write({ plan: full, game: 0 }, planner), known)
+    expect(back.problems).toEqual([])
+    expect(back.plan.crew.notes).toEqual(full.crew.notes)
+  })
+
+  it('says why the list looks shorter than the limit', () => {
+    const others = planner.champions.filter(({ id }) => !starterOf([]).lights.some((light) => light.championId === id))
+    const notes = [added('Orianna'), ...others.slice(0, MAX_ADDED - 1).map(({ name }) => added(name))]
+    expect(cannotAdd(starterOf(notes), idOf('Zyra'), 'Zyra')).toBe(
+      '20 champions is the most you can add to one player. 1 of yours is on record now, and still counts.',
+    )
+    expect(cannotAdd(starterOf(notes.slice(1)), idOf('Zyra'), 'Zyra')).toBeNull()
   })
 })
 

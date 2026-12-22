@@ -2,6 +2,7 @@ import type { Player } from '../../data/players.ts'
 import type { Planner } from '../../data/planner.ts'
 import { championIds } from '../../engine/champions.ts'
 import {
+  countAdded,
   inTwoSpots,
   isRole,
   personOf,
@@ -304,7 +305,7 @@ function readNotes(value: unknown, known: Known, championOf: ChampionOf): Crew['
       if (notes.some((note) => note.championId === championId)) return null
       notes.push({ championId, change, marked })
     }
-    if (notes.filter((note) => note.change === 'added').length > MAX_ADDED) return null
+    if (countAdded(notes) > MAX_ADDED) return null
     pools.push([key, notes])
   }
   return Object.fromEntries(pools)

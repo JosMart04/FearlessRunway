@@ -44,24 +44,43 @@ export function changesCopy({ lights, removed = [] }: Starter): string | null {
   return parts.length > 0 ? list.format(parts) : null
 }
 
-/** Everything that going back to the original data would take, said before doing it. */
-export function lossCopy(crew: Crew, series: Series, matchup: string | null): string {
+/** Everything of the coach in one line, or null when there is nothing. */
+export function workCopy(crew: Crew, series: Series, matchup: string | null): string | null {
   const { pools, spots } = changesOf(crew)
   const { pick, ban } = countPlaced(series.games)
   const parts = [
     pools > 0 && `your notes on ${plural(pools, 'player')}`,
-    spots > 0 && `${plural(spots, 'lineup change')}`,
+    spots > 0 && plural(spots, 'lineup change'),
     matchup !== null && `the matchup ${matchup}`,
     pick + ban > 0 &&
       `the series, with ${list.format([pick > 0 && plural(pick, 'pick'), ban > 0 && plural(ban, 'ban')].filter((part) => part !== false))}`,
   ].filter((part) => part !== false)
-  return parts.length > 0 ? `This removes ${list.format(parts)}.` : 'There is nothing of yours to remove.'
+  return parts.length > 0 ? list.format(parts) : null
+}
+
+/** Everything that going back to the original data would take, said before doing it. */
+export function lossCopy(crew: Crew, series: Series, matchup: string | null): string {
+  const work = workCopy(crew, series, matchup)
+  return work ? `This removes ${work}.` : 'There is nothing of yours to remove.'
+}
+
+/** Why a file was not opened. It never repeats what the file says: that text is not ours. */
+export const REFUSED: Record<Exclude<Problem, 'two-spots'>, string> = {
+  size: 'It is larger than 64 KB, and the files of this app are far smaller.',
+  damaged: 'It is incomplete, or holds something that this app does not write.',
+  'other-app': 'It is not a file of FearlessRunway.',
+  version: 'It is from another version of the app.',
+  matchup: 'Its matchup has a team that is not here.',
+  series: 'Its series has a champion, a turn or a game that this app does not know.',
+  lineups: 'Its lineups have a player or a spot that this app does not know.',
+  pools: 'Its notes have a player or a champion that this app does not know, or more than 20 for one player.',
 }
 
 const PARTS: Partial<Record<Problem, string>> = {
   matchup: 'the matchup and its series',
   series: 'the series',
   lineups: 'the lineup changes',
+  'two-spots': 'the lineup changes',
   pools: 'your notes on the players',
 }
 

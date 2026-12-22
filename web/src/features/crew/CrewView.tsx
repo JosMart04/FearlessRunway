@@ -8,6 +8,7 @@ import { lineupsOf } from '../runway/plan.ts'
 import type { Session } from '../runway/useSession.ts'
 import { useShortcuts } from '../runway/useShortcuts.ts'
 import { BackToOriginal } from '../session/BackToOriginal.tsx'
+import { WorkFile } from '../session/WorkFile.tsx'
 import { crewCopy, historyOf } from './copy.ts'
 import { Dossier } from './Dossier.tsx'
 import './Crew.css'
@@ -135,16 +136,22 @@ export function CrewView({ dataset, session }: CrewProps) {
         />
       </div>
       <section className="kept" aria-labelledby="kept-title">
-        <h2 id="kept-title">Saved only in this browser</h2>
-        <p>
-          Your notes, lineups and series stay here for your next visit. Nothing you write is sent
-          anywhere: there is no account, no server, no cookies and no analytics.
-        </p>
-        <p>
-          Reset series, in Runway, clears picks and bans only. Restore, on a player, clears your notes on
-          that player only. This one takes everything:
-        </p>
-        <BackToOriginal {...{ session, planner }} className="button" />
+        <div>
+          <h2 id="kept-title">Saved only in this browser</h2>
+          <p>
+            Your notes, lineups and series stay here for your next visit. Nothing you write is sent
+            anywhere: there is no account, no server, no cookies and no analytics.
+          </p>
+        </div>
+        <WorkFile {...{ session, planner }} />
+        <div>
+          <h3>Start over</h3>
+          <p>
+            Reset series, in Runway, clears picks and bans only. Restore, on a player, clears your notes on
+            that player only. This one takes everything:
+          </p>
+          <BackToOriginal {...{ session, planner }} className="button" />
+        </div>
       </section>
     </main>
   )

@@ -8,6 +8,7 @@ import {
   rosterOf,
   seatOfPerson,
   seatPerson,
+  settleSeats,
   UNCHANGED,
   withNotes,
   type Edit,
@@ -219,8 +220,16 @@ describe('who plays in each spot', () => {
     expect(first!.starters[0]).toMatchObject({ manualPool: true, recordedRole: 'mid', lights: [] })
   })
 
-  it('finds a double that a file could bring', () => {
-    expect(inTwoSpots(teams, { 'Alpha:mid': '3' })).toEqual(['3'])
+  it('finds a double that a file could bring, and settles it with a swap', () => {
+    const seats = { 'Alpha:mid': '3' }
+    expect(inTwoSpots(teams, seats)).toEqual([{ person: '3', spots: ['Alpha:mid', 'Beta:mid'] }])
+    expect(settleSeats(teams, seats)).toEqual({ 'Alpha:mid': '3', 'Beta:mid': '1' })
+    const twice = { 'Alpha:top': '9', 'Beta:mid': '9' }
+    expect(inTwoSpots(teams, settleSeats(teams, twice))).toEqual([])
+    expect(settleSeats(teams, twice)['Beta:mid']).toBe('9')
+    // Lineups without a double stay as they are.
+    const fine = { 'Alpha:mid': '3', 'Beta:mid': '1', 'Beta:top': '9' }
+    expect(settleSeats(teams, fine)).toEqual(fine)
   })
 
   it('stays as projected while the players have not loaded', () => {

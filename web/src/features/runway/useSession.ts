@@ -22,7 +22,7 @@ import {
 } from '../../engine/crew.ts'
 import type { History } from '../../engine/history.ts'
 import type { Role, Side, Team } from '../../engine/types.ts'
-import { isOriginal, write, type Problem } from '../session/saved.ts'
+import { isOriginal, write, type Problem, type Work } from '../session/saved.ts'
 import { createKeeper, keyOf, type KeeperState, type Opened } from '../session/store.ts'
 import type { Focus } from './focus.ts'
 import { lineupsOf, planReducer, startPlan, type Plan, type PlanAction } from './plan.ts'
@@ -59,6 +59,10 @@ export interface Session {
   turn: number | null
   setTurn: (turn: number | null) => void
   saving: Saving
+  /** Puts the work of a file in the place of this one, in a single step. */
+  open: (work: Work) => void
+  /** That was the last thing that happened. */
+  justOpened: boolean
 }
 
 export function useSession(dataset: Dataset, opened: Opened): Session {
@@ -70,6 +74,7 @@ export function useSession(dataset: Dataset, opened: Opened): Session {
   const [game, setGame] = useState(opened.game)
   const [focus, setFocus] = useState<Focus | null>(null)
   const [turn, setTurn] = useState<number | null>(null)
+  const [fromFile, setFromFile] = useState<Plan | null>(null)
 
   const plan = history.present
   const teams = useMemo(() => rosterOf(planner.teams, plan.crew, byId), [planner, plan.crew, byId])
@@ -110,6 +115,14 @@ export function useSession(dataset: Dataset, opened: Opened): Session {
     turn,
     setTurn,
     saving: useSaving(dataset, opened, plan, game),
+    open: (work) => {
+      setFocus(null)
+      setTurn(null)
+      setGame(work.game)
+      setFromFile(work.plan)
+      dispatch({ type: 'open', plan: work.plan })
+    },
+    justOpened: plan === fromFile,
   }
 }
 

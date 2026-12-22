@@ -6,7 +6,7 @@ import { BackToOriginal } from './BackToOriginal.tsx'
 
 /** What the browser kept, could not keep or could not read. Silent when there is nothing to say. */
 export function SavedNotice({ session, planner }: { session: Session; planner: Planner }) {
-  const { saving, history, dispatch, players } = session
+  const { saving, history, dispatch, players, justOpened } = session
   const problem = problemsCopy(saving.problems)
   const close = (
     <button type="button" className="link" onClick={saving.dismiss}>
@@ -23,12 +23,21 @@ export function SavedNotice({ session, planner }: { session: Session; planner: P
           </button>
         </p>
       )}
+      {justOpened && (
+        <p className="notice" role="status">
+          <strong>Your file is open.</strong>{' '}
+          <button type="button" className="link" onClick={() => dispatch({ type: 'undo' })}>
+            Undo
+          </button>{' '}
+          brings back what you had.
+        </p>
+      )}
       {problem && (
         <p className="notice notice--warning" role="status">
           <strong>{problem.title}</strong> {problem.detail} {close}
         </p>
       )}
-      {saving.restored && !problem && (
+      {saving.restored && !problem && !justOpened && !wasErased(history) && (
         <p className="notice" role="status">
           <strong>Your work from last time is back.</strong>{' '}
           <BackToOriginal {...{ session, planner }} /> or {close}

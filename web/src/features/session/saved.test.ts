@@ -33,7 +33,7 @@ const broken = (change: (file: File) => void) => {
 describe('what is saved', () => {
   it('comes back the same', () => {
     const back = read(text, known)
-    expect(back).toEqual({ plan, game: 3, problems: [] })
+    expect(back).toEqual({ plan, game: 3, problems: [], doubles: [] })
     expect(back.plan.example).toBe(back.plan.series)
   })
 
@@ -56,7 +56,7 @@ describe('a champion without games in the data', () => {
   const text = write({ plan: written, game: 0 }, planner)
 
   it('is saved like any other', () => {
-    expect(read(text, known)).toEqual({ plan: written, game: 0, problems: [] })
+    expect(read(text, known)).toMatchObject({ plan: written, game: 0, problems: [] })
   })
 
   it('is the same one, with its games, on the day the data has it', () => {
@@ -80,7 +80,7 @@ describe('what cannot be read leaves the original data', () => {
     ['far too long', text + ' '.repeat(MAX_LENGTH), 'size'],
     ['a field more', text.replace('{"app"', '{"extra":1,"app"'), 'damaged'],
   ] as const)('%s', (_, bad, problem) => {
-    expect(read(bad, known)).toEqual({ plan: startPlan().present, game: 0, problems: [problem] })
+    expect(read(bad, known)).toEqual({ plan: startPlan().present, game: 0, problems: [problem], doubles: [] })
   })
 })
 
@@ -110,12 +110,22 @@ describe('one bad part does not take the others with it', () => {
   it.each<[string, (file: File) => void]>([
     ['a player nobody knows', (file) => (file.lineups['Harbor:bot'] = 'nobody')],
     ['a spot that does not exist', (file) => (file.lineups['Harbor:coach'] = 'example-copperly')],
-    ['the same player in two spots', (file) => (file.lineups['Harbor:bot'] = 'example-cindral')],
     ['a list instead of spots', (file) => (file.lineups = [])],
   ])('lineups: %s', (_, change) => {
     const back = broken(change)
     expect(back.problems).toEqual(['lineups'])
     expect(back.plan.crew).toEqual({ seats: {}, notes: plan.crew.notes })
+  })
+
+  it('lineups: somebody in two spots is named, and settled only when asked', () => {
+    const twice = text.replace('example-copperly', 'example-cindral')
+    const back = read(twice, known)
+    expect(back.problems).toEqual(['two-spots'])
+    expect(back.doubles).toEqual([{ person: 'example-cindral', spots: ['Harbor:bot', 'Summit:bot'] }])
+    expect(back.plan.crew.seats).toEqual({})
+    const swapped = read(twice, known, { swap: true })
+    expect(swapped.problems).toEqual([])
+    expect(swapped.plan.crew.seats).toEqual({ 'Harbor:bot': 'example-cindral', 'Summit:bot': 'example-ferrowe' })
   })
 
   const quillon = 'example-quillon:top'

@@ -23,6 +23,8 @@ export type PlanAction =
   | { type: 'example' }
   | { type: 'team'; side: Side; index: number }
   | { type: 'crew'; crew: Crew }
+  /** What a file holds takes the place of everything, in one step. */
+  | { type: 'open'; plan: Plan }
   /** Everything the coach did goes away: series, pools and lineups. */
   | { type: 'original' }
   | { type: 'undo' }
@@ -91,6 +93,8 @@ export const planReducer =
       }
       case 'crew':
         return action.crew === plan.crew ? history : commit(history, { ...plan, crew: action.crew })
+      case 'open':
+        return commit(history, action.plan)
       case 'original':
         return commit(history, ORIGINAL)
     }

@@ -118,9 +118,14 @@ export const seatOfPerson = (teams: Teams, seats: Crew['seats'], person: string)
   [...seatsNow(teams, seats)].find(([, other]) => other === person)?.[0] ?? null
 
 /** People in two spots at once. The app never makes one, but a file could. */
-export function inTwoSpots(teams: Teams, seats: Crew['seats']): string[] {
-  const people = [...seatsNow(teams, seats).values()]
-  return [...new Set(people.filter((person, index) => people.indexOf(person) !== index))]
+export function inTwoSpots(teams: Teams, seats: Crew['seats']): { person: string; spots: string[] }[] {
+  const spotsOf = new Map<string, string[]>()
+  for (const [seat, person] of seatsNow(teams, seats)) {
+    spotsOf.set(person, [...(spotsOf.get(person) ?? []), seat])
+  }
+  return [...spotsOf]
+    .filter(([, spots]) => spots.length > 1)
+    .map(([person, spots]) => ({ person, spots }))
 }
 
 /**
@@ -137,6 +142,13 @@ export function seatPerson(teams: Teams, crew: Crew, seat: string, person: strin
     seats: Object.fromEntries(Object.entries(seats).filter(([where, who]) => own.get(where) !== who)),
   }
 }
+
+/** The same changes made one by one, as swaps: whoever would be in two spots ends up in the last. */
+export const settleSeats = (teams: Teams, seats: Crew['seats']): Crew['seats'] =>
+  Object.entries(seats).reduce(
+    (crew, [seat, person]) => seatPerson(teams, crew, seat, person),
+    UNCHANGED,
+  ).seats
 
 /**
  * The eight teams as the coach has them. Without the file of the players there is nobody to put in

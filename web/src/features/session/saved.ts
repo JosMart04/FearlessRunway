@@ -1,7 +1,16 @@
 import type { Player } from '../../data/players.ts'
 import type { Planner } from '../../data/planner.ts'
 import { championIds } from '../../engine/champions.ts'
-import { inTwoSpots, isRole, personOf, seatOf, UNCHANGED, type Crew, type Note } from '../../engine/crew.ts'
+import {
+  inTwoSpots,
+  isRole,
+  personOf,
+  seatOf,
+  settleSeats,
+  UNCHANGED,
+  type Crew,
+  type Note,
+} from '../../engine/crew.ts'
 import { TURNS, turnSide } from '../../engine/draft.ts'
 import {
   createSeries,
@@ -32,7 +41,19 @@ export interface Work {
 }
 
 /** What could not be used, and was left out. */
-export type Problem = 'size' | 'damaged' | 'other-app' | 'version' | 'matchup' | 'series' | 'lineups' | 'pools'
+export type Problem =
+  | 'size'
+  | 'damaged'
+  | 'other-app'
+  | 'version'
+  | 'matchup'
+  | 'series'
+  | 'lineups'
+  /** Everybody in the lineups is known, but somebody is in two spots. */
+  | 'two-spots'
+  | 'pools'
+
+export type Double = ReturnType<typeof inTwoSpots>[number]
 
 export interface Known {
   planner: Planner
@@ -85,9 +106,14 @@ const hasOnly = (value: unknown, names: string[]): value is Fields =>
  * Reads what was saved, trusting nothing: every value has to be one this app could have written about
  * the teams, players and champions it knows. A part that fails is left out whole and named.
  */
-export function read(text: string, known: Known): Work & { problems: Problem[] } {
+export function read(
+  text: string,
+  known: Known,
+  /** Settles anybody in two spots with a swap. Only after asking. */
+  { swap = false } = {},
+): Work & { problems: Problem[]; doubles: Double[] } {
   const start = startPlan().present
-  const nothing = (problem: Problem) => ({ plan: start, game: 0, problems: [problem] })
+  const nothing = (problem: Problem) => ({ plan: start, game: 0, problems: [problem], doubles: [] })
   if (text.length > MAX_LENGTH) return nothing('size')
   let file: unknown
   try {
@@ -107,8 +133,16 @@ export function read(text: string, known: Known): Work & { problems: Problem[] }
   // The picks belong to those two teams: without them they say nothing.
   const series = teams && readSeries(file['series'], championOf)
   if (teams && !series) problems.push('series')
-  const seats = readSeats(file['lineups'], known)
+  let seats = readSeats(file['lineups'], known)
   if (!seats) problems.push('lineups')
+  const doubles = seats ? inTwoSpots(known.planner.teams, seats) : []
+  if (seats && doubles.length > 0) {
+    if (swap) seats = settleSeats(known.planner.teams, seats)
+    else {
+      seats = null
+      problems.push('two-spots')
+    }
+  }
   const notes = readNotes(file['pools'], known, championOf)
   if (!notes) problems.push('pools')
 
@@ -123,6 +157,7 @@ export function read(text: string, known: Known): Work & { problems: Problem[] }
     },
     game: series?.open ?? 0,
     problems,
+    doubles,
   }
 }
 
@@ -192,8 +227,7 @@ function readSeats(value: unknown, known: Known): Crew['seats'] | null {
   const all = new Set(teams.flatMap(({ name, starters }) => starters.map(({ role }) => seatOf(name, role))))
   const entries = Object.entries(value)
   if (!entries.every(([seat, person]) => all.has(seat) && isPerson(person, known))) return null
-  const seats = Object.fromEntries(entries) as Record<string, string>
-  return inTwoSpots(teams, seats).length === 0 ? seats : null
+  return Object.fromEntries(entries) as Record<string, string>
 }
 
 function readNotes(value: unknown, known: Known, championOf: ChampionOf): Crew['notes'] | null {

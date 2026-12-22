@@ -295,6 +295,121 @@ test.describe('the app opens whatever the browser holds', () => {
   })
 })
 
+test('a smaller number from a list does not deny the headline: it says where it comes from', async ({ app }) => {
+  const title = app.getByRole('heading', { level: 1 })
+  await expect(title).toHaveText("Mid is Harbor's shortest runway.")
+  await button(app, 'Add champions').last().click()
+  await add(app, 'Camille', 'Gnar', 'Jax', 'Renekton', 'Ornn')
+  await button(app, 'Done').click()
+  await expect(title).toHaveText("Mid is Harbor's shortest runway on record.")
+  await expect(app.locator('.headline')).toContainText('Top has 5, from your list. Ternby starts with 6 comfort picks from 34 games.')
+
+  // The same for the opponent, in Runway and in Squeeze.
+  await button(app, 'Add champions').first().click()
+  await add(app, 'Bard', 'Rell', 'Leona')
+  await button(app, 'Done').click()
+  await app.getByRole('navigation').getByRole('link', { name: 'Scout' }).click()
+  const squeeze = app.getByRole('region', { name: 'Where can we squeeze them?' })
+  await expect(squeeze.locator('.answer')).toHaveText("Summit's shortest runway on record in Game 1 is Top: 7 comfort picks.")
+  await expect(squeeze.getByText('Support has 3, from your list.')).toBeVisible()
+  await expect(squeeze.getByRole('heading', { name: 'From your list, not compared with the record' })).toBeVisible()
+})
+
+test('a champion without games in the data is written, picked and banned, and says so', async ({ app }) => {
+  await button(app, 'Add champions').last().click()
+  await box(app).fill('kay')
+  await expect(app.getByRole('option', { name: /Kayle.*no games in the data/ })).toBeVisible()
+  await box(app).press('Enter')
+  await add(app, 'Illaoi')
+  await expect(app.locator('.pool__list')).toContainText('Added by you, no games in the data')
+  await button(app, 'Done').click()
+  const top = lane(app, 'us-top')
+  await top.getByRole('button', { name: 'Kayle, available, added by you, no games in the data' }).click()
+  await expect(app.getByRole('complementary')).toContainText('No games in the data: it knows Kayle only by name')
+  await button(app, 'Play it with Quillon').click()
+  await app.getByRole('button', { name: 'Game 2', exact: true }).click()
+  await expect(top.getByRole('button', { name: 'Kayle, played in Game 1, added by you' })).toBeVisible()
+  // Also for somebody who does not have it in a pool.
+  await app.getByLabel('Search champion').fill('teemo')
+  await app.keyboard.press('Enter')
+  await button(app, 'Summit bans it').click()
+  await expect(app.locator('.turn--filled')).toContainText('Teemo')
+  await back(app)
+  await expect(top.getByRole('button', { name: 'Kayle, played in Game 1, added by you' })).toBeVisible()
+})
+
+const choose = (page: Page, text: string) =>
+  page.getByLabel('File to open').setInputFiles({ name: 'work.json', mimeType: 'application/json', buffer: Buffer.from(text) })
+
+test('a file takes the work to another browser, and Undo brings back what was there', async ({ app }) => {
+  await button(app, 'Add champions').last().click()
+  await add(app, 'Camille', 'Kayle')
+  await button(app, 'Done').click()
+  await lane(app, 'us-mid').getByRole('button', { name: /^Orianna/ }).click()
+  await button(app, 'Play it with Ternby').click()
+  await openCrew(app)
+  const download = app.waitForEvent('download')
+  await button(app, 'Save a file').click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^fearlessrunway-\d{4}-\d\d-\d\d\.json$/)
+  const path = await file.path()
+
+  await button(app, 'Back to the original data').click()
+  await app.getByRole('dialog').getByRole('button', { name: 'Remove everything of mine' }).click()
+  await app.getByLabel('Opponent').selectOption({ label: 'Harbor' })
+  await app.getByLabel('File to open').setInputFiles(path)
+  const question = app.getByRole('dialog')
+  await expect(question).toContainText('It has your notes on 1 player and the series, with 1 pick.')
+  await expect(question).toContainText('It replaces what you have now: the matchup Summit against Harbor.')
+  await question.getByRole('button', { name: 'Replace mine with it' }).click()
+  await expect(app.getByText('Your file is open.')).toBeVisible()
+  await expect(app.getByText('removed')).toHaveCount(0)
+  await expect(app.getByRole('button', { name: 'Top, Quillon: 2 lights' })).toBeVisible()
+  await app.locator('.notices').getByRole('button', { name: 'Undo' }).click()
+  await expect(app.locator('.bar__team--us option:checked')).toHaveText('Summit')
+})
+
+test('a file that is not right changes nothing, and says why', async ({ app }) => {
+  await openCrew(app)
+  await app.getByLabel('Champion to add').fill('Camille')
+  await app.getByLabel('Champion to add').press('Enter')
+  const before = await saved(app)
+  const good = JSON.stringify(before)
+  const said = app.locator('.kept__said')
+  const bad: [string, string][] = [
+    [good.slice(0, 90), 'It is incomplete, or holds something that this app does not write.'],
+    ['{"app":"Other"}', 'It is not a file of FearlessRunway.'],
+    [good.replace('"version":1', '"version":7'), 'It is from another version of the app.'],
+    [good + ' '.repeat(70_000), 'It is larger than 64 KB'],
+    [good.replace(/"pools":\{.*?\]\]\}/, '"pools":{"example-quillon:top":[["<img src=x onerror=alert(1)>","added",false]]}'), 'Its notes have a player or a champion that this app does not know'],
+  ]
+  for (const [text, reason] of bad) {
+    await choose(app, text)
+    await expect(said).toContainText('Nothing changed: the file was not opened.')
+    await expect(said).toContainText(reason)
+    await expect(app.getByRole('dialog')).toHaveCount(0)
+    expect(await saved(app)).toEqual(before)
+  }
+  await expect(app.locator('img')).toHaveCount(0)
+})
+
+test('a file with somebody in two spots says who, and offers a swap or nothing', async ({ app }) => {
+  await openCrew(app)
+  await app.getByLabel('Champion to add').fill('Camille')
+  await app.getByLabel('Champion to add').press('Enter')
+  const text = JSON.stringify({ ...(await saved(app)), lineups: { 'Harbor:bot': 'example-cindral' } })
+  const question = app.getByRole('dialog')
+  await choose(app, text)
+  await expect(question).toContainText('Cindral is in Harbor Bot and Summit Bot. Nobody can be in two spots.')
+  await expect(question).toContainText('Cindral plays Harbor Bot, and Ferrowe plays Summit Bot')
+  await question.getByRole('button', { name: 'Cancel' }).click()
+  await expect(app.getByRole('button', { name: /^Bot, Ferrowe/ })).toHaveCount(1)
+  await choose(app, text)
+  await question.getByRole('button', { name: 'Swap them and open it' }).click()
+  await expect(app.locator('.team--us').getByRole('button', { name: /^Bot, Cindral/ })).toBeVisible()
+  await expect(app.locator('.team--them').getByRole('button', { name: /^Bot, Ferrowe/ })).toBeVisible()
+})
+
 test('another tab is never overwritten: this one stops saving and says so', async ({ app, context }) => {
   const other = await context.newPage()
   await noData(other)

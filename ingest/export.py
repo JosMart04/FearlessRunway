@@ -1,7 +1,7 @@
 """Writes the JSON files the web app reads: `uv run python -m ingest.export`.
 
 The demo is public, so only counts and draft records leave the database: never raw events,
-timings or coordinates. `tests/test_export.py` holds the full list of allowed fields.
+timings or coordinates. `config/published-fields.json` holds the full list of allowed fields.
 """
 
 import json

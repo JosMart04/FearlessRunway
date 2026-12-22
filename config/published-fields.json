@@ -1,0 +1,34 @@
+{
+  "note": "Every field that may be published. Anything else is a leak until someone decides otherwise. Read by tests/test_export.py and web/scripts/prepare-output.mjs.",
+  "planner": {
+    "planner": [
+      "schema",
+      "referenceDate",
+      "windowDays",
+      "comfortGames",
+      "minimumGames",
+      "leagues",
+      "champions",
+      "curve",
+      "baselines",
+      "teams"
+    ],
+    "planner.champions": ["id", "name"],
+    "planner.curve": ["from", "to", "picks", "comfort"],
+    "planner.baselines": ["top", "jungle", "mid", "bot", "support"],
+    "planner.baselines.*": ["players", "medianLights"],
+    "planner.teams": ["name", "starters"],
+    "planner.teams.starters": [
+      "role",
+      "player",
+      "playerId",
+      "manualPool",
+      "recordedGames",
+      "recordedRole",
+      "windowGames",
+      "lights"
+    ],
+    "planner.teams.starters.lights": ["championId", "games", "lastPlayed"]
+  },
+  "evidenceRow": ["day", "event", "game"]
+}

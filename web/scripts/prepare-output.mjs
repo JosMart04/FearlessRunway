@@ -1,0 +1,164 @@
+// Last step before publishing, after `vercel build --prod`: `npm run deploy:check`.
+// Removes what the build wrote about this computer, lists every file that would be uploaded and
+// stops if anything is unexpected. It names the file and the kind of problem, never the value.
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir, userInfo } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const EXPECTED = [
+  /^(config|builds)\.json$/,
+  /^static\/(index\.html|favicon\.svg)$/,
+  /^static\/data\/(planner|evidence)\.json$/,
+  /^static\/assets\/[\w.-]+\.(js|css|woff2?)$/,
+]
+const REQUIRED = ['config.json', 'static/index.html', 'static/data/planner.json', 'static/data/evidence.json']
+
+const FORBIDDEN = [
+  ['source map reference', /sourceMappingURL=/],
+  ['local path', /\b[a-z]:[\\/]+users[\\/]|\/(home|users)\/\w+\//i],
+  ['private notes', /master\.md/i],
+  ['key or token', /-----BEGIN [A-Z ]*PRIVATE KEY|\bAKIA[0-9A-Z]{16}\b|\bgh[a-z]_\w{30,}|\bsk-[\w-]{20,}|RGAPI-|\beyJ[\w-]+\.eyJ/],
+  ['analytics', /_vercel\/(insights|speed-insights)|vercel-scripts|google-analytics|googletagmanager/],
+  ['cookies', /document\.cookie|cookieStore/],
+]
+
+/** `vercel build` keeps the full paths of node and of the CLI. The command is enough. */
+export function cleanBuilds(output) {
+  const path = join(output, 'builds.json')
+  if (!existsSync(path)) return
+  const builds = JSON.parse(readFileSync(path, 'utf8'))
+  if (!builds.argv) return
+  builds.argv = ['node', 'vercel', ...builds.argv.slice(2)]
+  writeFileSync(path, `${JSON.stringify(builds, null, 2)}\n`)
+}
+
+/**
+ * Files and problems of a build.
+ * `teams` are the names that must be published, and `secrets` the [kind, text] that must not.
+ */
+export function inspect(output, { published, teams, secrets }) {
+  const files = readdirSync(output, { recursive: true, withFileTypes: true })
+    .filter((entry) => !entry.isDirectory())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .map((path) => ({ name: path.slice(output.length + 1).replaceAll('\\', '/'), content: readFileSync(path) }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+  const problems = []
+
+  for (const name of REQUIRED) {
+    if (!files.some((file) => file.name === name)) problems.push(`${name}: missing`)
+  }
+  for (const { name, content } of files) {
+    if (!EXPECTED.some((pattern) => pattern.test(name))) problems.push(`${name}: unexpected file`)
+    const text = content.toString('utf8')
+    for (const [kind, pattern] of FORBIDDEN) if (pattern.test(text)) problems.push(`${name}: ${kind}`)
+    for (const [kind, secret] of secrets) {
+      if (text.toLowerCase().includes(secret.toLowerCase())) problems.push(`${name}: ${kind}`)
+    }
+  }
+
+  const data = (name) => {
+    const file = files.find((one) => one.name === `static/data/${name}`)
+    return file && JSON.parse(file.content.toString('utf8'))
+  }
+  const planner = data('planner.json')
+  if (planner) {
+    problems.push(...plannerProblems(planner, published.planner).map((text) => `planner.json: ${text}`))
+    const names = planner.teams?.map((team) => team.name).join()
+    if (names !== teams.join()) problems.push('planner.json: not the teams of lineups-2027.json')
+  }
+  const evidence = data('evidence.json')
+  if (evidence) {
+    const games = Object.values(evidence).flatMap((champions) => Object.values(champions).flat())
+    if (games.length === 0) problems.push('evidence.json: empty')
+    if (!games.every((game) => isEvidenceRow(game, published.evidenceRow))) {
+      problems.push(`evidence.json: a row is not [${published.evidenceRow.join(', ')}]`)
+    }
+  }
+  return { files, problems: [...new Set(problems)] }
+}
+
+/** Walks the whole file: every object needs a list of allowed fields, and has no others. */
+function plannerProblems(value, allowed, group = 'planner') {
+  if (Array.isArray(value)) return value.flatMap((item) => plannerProblems(item, allowed, group))
+  if (typeof value === 'string') return hasTime(value) ? [`time of day in ${group}`] : []
+  // Counts are whole and medians end in .5 at most. Coordinates and seconds are neither.
+  if (typeof value === 'number') return Number.isInteger(value * 2) ? [] : [`decimals in ${group}`]
+  if (value === null || typeof value !== 'object') return []
+  const fields = allowed[group] ?? allowed[group.replace(/[^.]+$/, '*')] ?? []
+  return Object.entries(value).flatMap(([key, child]) =>
+    fields.includes(key)
+      ? plannerProblems(child, allowed, `${group}.${key}`)
+      : [`field not allowed in ${group}`],
+  )
+}
+
+const hasTime = (text) => /\d:\d\d/.test(text)
+
+const isEvidenceRow = (row, fields) =>
+  row.length === fields.length &&
+  /^\d{4}-\d\d-\d\d$/.test(row[0]) &&
+  typeof row[1] === 'string' &&
+  !hasTime(row[1]) &&
+  [1, 2, 3, 4, 5].includes(row[2])
+
+/** What only this computer knows, read when the check runs. */
+function localSecrets(folders) {
+  const home = homedir()
+  const secrets = [
+    ['user name', userInfo().username],
+    ...[home, home.replaceAll('\\', '/'), home.replaceAll('\\', '\\\\')].map((path) => ['home folder', path]),
+  ]
+  for (const folder of folders.filter((path) => existsSync(path))) {
+    for (const name of readdirSync(folder).filter((file) => file.startsWith('.env'))) {
+      for (const line of readFileSync(join(folder, name), 'utf8').split('\n')) {
+        const value = line.match(/^\s*(?:export\s+)?\w+\s*=\s*["']?(.*?)["']?\s*$/)?.[1]
+        // Shorter values are switches such as "1" or "production", which the build does contain.
+        if (value && value.length >= 12) secrets.push([`value from ${name}`, value])
+      }
+    }
+  }
+  return secrets
+}
+
+/** The fields of a JSON file, for a person to read. */
+function fieldsOf(value, path = '') {
+  if (Array.isArray(value)) return value.flatMap((item) => fieldsOf(item, `${path}[]`))
+  if (value === null || typeof value !== 'object') return [path]
+  return Object.entries(value).flatMap(([key, child]) => fieldsOf(child, path ? `${path}.${key}` : key))
+}
+
+function main() {
+  const web = fileURLToPath(new URL('..', import.meta.url))
+  const output = join(web, '.vercel', 'output')
+  if (!existsSync(output)) {
+    console.error('Nothing to check. Run first: vercel build --prod')
+    process.exit(1)
+  }
+  const config = (name) => JSON.parse(readFileSync(join(web, '..', 'config', name), 'utf8'))
+  const published = config('published-fields.json')
+
+  cleanBuilds(output)
+  const { files, problems } = inspect(output, {
+    published,
+    teams: config('lineups-2027.json').teams.map((team) => team.name),
+    secrets: localSecrets([web, join(web, '..'), join(web, '.vercel')]),
+  })
+
+  for (const { name, content } of files) console.log(`${String(content.length).padStart(8)}  ${name}`)
+  console.log(`${files.length} files, ${files.reduce((sum, file) => sum + file.content.length, 0)} bytes\n`)
+  for (const { name, content } of files.filter((file) => file.name.endsWith('.json'))) {
+    const fields = name.endsWith('evidence.json')
+      ? [`<player>.<champion>[]: [${published.evidenceRow.join(', ')}]`]
+      : [...new Set(fieldsOf(JSON.parse(content.toString('utf8'))))]
+    console.log(`${name}\n  ${fields.join('\n  ')}\n`)
+  }
+
+  if (problems.length > 0) {
+    console.error(`Do not publish. Problems found:\n  ${problems.join('\n  ')}`)
+    process.exit(1)
+  }
+  console.log('No problems found.')
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) main()

@@ -1,4 +1,5 @@
 import type { Chance } from '../../engine/curve.ts'
+import type { Action, Cost, Pain } from '../../engine/decision.ts'
 import type { Headline } from '../../engine/headline.ts'
 import type { Level, LightState, RecordStatus, Runway } from '../../engine/runway.ts'
 import type { Refusal } from '../../engine/series.ts'
@@ -94,7 +95,7 @@ export function headlineCopy(
         : 'is almost out of runway'
   return {
     title: `${name} ${verb} in Game ${result.game + 1}.`,
-    detail: `${player} has ${plural(runway.options, 'comfort pick')} to choose from. ${chanceCopy(runway.options, chance(runway.options))}`,
+    detail: `${player} ${runway.picked ? 'had' : 'has'} ${plural(runway.options, 'comfort pick')} to choose from. ${chanceCopy(runway.options, chance(runway.options))}`,
   }
 }
 
@@ -148,7 +149,7 @@ export function optionsCopy(runway: Runway, game: number, championName: (id: str
   const comfort = lights.some((light) => light.championId === picked)
   const had = `${player} had ${plural(options, 'comfort pick')} to choose from when picking ${name}`
   const later = options - left - (comfort ? 1 : 0)
-  const rest = `${number(left)} ${left === 1 ? 'is' : 'are'} left now`
+  const rest = `${left === 0 ? 'none' : number(left)} ${left === 1 ? 'is' : 'are'} left now`
   const outside = comfort ? '' : ', which is not one of them'
   return later > 0
     ? `${had}${outside}. Later turns took ${number(later)} more: ${rest}.`
@@ -186,4 +187,68 @@ export function refusalCopy(reason: Refusal, player: string): string {
     case 'draft-full':
       return 'No turns left for that team in this game.'
   }
+}
+
+/** What an action costs the runway that makes it, said before deciding. */
+export function costCopy(action: Action, costs: Cost[], game: number, last: number, name: string) {
+  if (action.kind === 'ban') {
+    return costs.length > 0
+      ? `Banning ${name} turns off a light in Game ${game + 1} only.`
+      : `Banning ${name} turns off no lights in Game ${game + 1}.`
+  }
+  const role = ROLE_NAMES[action.role!]
+  if (game === last) return `Game ${game + 1} is the last one: playing ${name} costs nothing later.`
+  const next = costs.find(
+    (cost) => cost.side === action.side && cost.role === action.role && cost.game === game + 1,
+  )
+  return next
+    ? `Playing ${name} now leaves ${role} with ${plural(next.to, 'comfort pick')} for Game ${game + 2}.`
+    : `Playing ${name} now does not change ${role}'s comfort picks for Game ${game + 2}.`
+}
+
+export interface CostLine {
+  key: string
+  side: Side
+  runway: string
+  change: string
+  alert: { level: 'low' | 'critical'; text: string } | null
+}
+
+/** One line per runway that loses or gains options. */
+export function costLines(costs: Cost[]): CostLine[] {
+  const lanes = new Map<string, Cost[]>()
+  for (const cost of costs) {
+    const key = `${cost.side}-${cost.role}`
+    lanes.set(key, [...(lanes.get(key) ?? []), cost])
+  }
+  return [...lanes].map(([key, lane]) => {
+    const { side, role, player, from, to, game } = lane[0]!
+    const turn = lane.find(
+      (cost) =>
+        cost.level !== cost.levelBefore && (cost.level === 'low' || cost.level === 'critical'),
+    )
+    return {
+      key,
+      side,
+      runway: `${ROLE_NAMES[role]} ${player ?? ''}`,
+      change: `${from} to ${to} from Game ${game + 1}`,
+      alert: turn
+        ? {
+            level: turn.level as 'low' | 'critical',
+            text: `${LEVEL_NAMES[turn.level]} in Game ${turn.game + 1}`,
+          }
+        : null,
+    }
+  })
+}
+
+/** Who loses more if a contested champion disappears, in points of the runway curve. */
+export function painCopy({ total, hurtsMore }: Pain, lineups: Lineups): string {
+  if (hurtsMore === null) return 'Not enough games to say which team loses more without it.'
+  const points = (side: Side) => Math.round((total[side] ?? 0) * 100)
+  if (hurtsMore === 'even') {
+    return `Losing it costs both teams the same: ${plural(points('us'), 'point')} of comfort chance.`
+  }
+  const other = hurtsMore === 'us' ? 'them' : 'us'
+  return `Losing it costs ${lineups[hurtsMore].name} more: ${plural(points(hurtsMore), 'point')} of comfort chance, against ${points(other)} for ${lineups[other].name}.`
 }

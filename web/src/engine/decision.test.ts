@@ -49,6 +49,12 @@ describe('cost before deciding', () => {
     expect(cost!.to).toBe(3)
   })
 
+  it('says when a runway changes level', () => {
+    const low = lineups({ mid: 'ABCDE' })
+    const [cost] = costOf(createSeries(), low, 0, action)
+    expect(cost).toMatchObject({ from: 5, to: 4, levelBefore: 'clear', level: 'low' })
+  })
+
   it('stays in the game when it is a ban', () => {
     const costs = costOf(createSeries(), teams, 1, { ...action, kind: 'ban', role: null })
     expect(new Set(costs.map((cost) => cost.game))).toEqual(new Set([1]))

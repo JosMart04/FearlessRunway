@@ -7,6 +7,28 @@
   height: 20px;
 }
 
+/* Both looks share the same spot while one replaces the other. */
+.mark-change {
+  display: grid;
+  flex: none;
+}
+
+.mark-change > * {
+  display: flex;
+  grid-area: 1 / 1;
+}
+
+/* The last burst of a lamp before it goes dark. */
+.mark-change > .mark-change__flare {
+  position: relative;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 38%, var(--lamp) 52%, var(--halo) 60%, transparent 72%);
+  pointer-events: none;
+}
+
 .mark svg {
   position: relative;
   display: block;

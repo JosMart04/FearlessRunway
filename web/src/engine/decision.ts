@@ -35,6 +35,7 @@ export interface Cost {
   game: number
   from: number
   to: number
+  levelBefore: Level
   level: Level
 }
 
@@ -52,9 +53,15 @@ export function costOf(series: Series, lineups: Lineups, game: number, action: A
         const before = runway(series, current, side, starter)
         const after = runway(result.series, current, side, starter)
         if (before.options === after.options) continue
-        const { level } = after
         costs.push({
-          side, role, player, game: current, from: before.options, to: after.options, level,
+          side,
+          role,
+          player,
+          game: current,
+          from: before.options,
+          to: after.options,
+          levelBefore: before.level,
+          level: after.level,
         })
       }
     }

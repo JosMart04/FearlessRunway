@@ -1,8 +1,20 @@
 import type { Ref } from 'react'
-import type { Applied } from '../../engine/decision.ts'
+import type { Evidence as EvidenceData } from '../../data/planner.ts'
+import type { Chance } from '../../engine/curve.ts'
+import type { Action, Applied, Cost, Pain } from '../../engine/decision.ts'
 import type { LightState, Runway } from '../../engine/runway.ts'
 import { ROLES, SIDES, type Lineups, type Role, type Side } from '../../engine/types.ts'
-import { date, plural, refusalCopy, ROLE_NAMES } from './copy.ts'
+import {
+  chanceCopy,
+  costCopy,
+  costLines,
+  date,
+  painCopy,
+  plural,
+  refusalCopy,
+  ROLE_NAMES,
+} from './copy.ts'
+import { Evidence } from './Evidence.tsx'
 import type { Focus } from './focus.ts'
 import './Panel.css'
 
@@ -22,6 +34,15 @@ interface Props {
   ban: Record<Side, Applied>
   /** The turn chosen in the draft is a ban: banning becomes the main action. */
   banTurn: Side | null
+  /** The main action and the lights it would turn off. */
+  action: Action
+  costs: Cost[]
+  lastGame: number
+  /** Chance of a comfort pick with some options left, for players with enough games. */
+  chance: (options: number) => Chance | null
+  /** Null when only one team is comfortable with it. */
+  pain: Pain | null
+  loadEvidence: () => Promise<EvidenceData>
   onTarget: (side: Side, role: Role) => void
   onPlay: () => void
   onBan: (side: Side) => void
@@ -32,6 +53,7 @@ interface Props {
 
 export function ChampionPanel(props: Props) {
   const { focus, name, game, state, lineups, views, championName, play, ban, banTurn } = props
+  const { action, costs, lastGame, chance, pain, loadEvidence } = props
   const { onTarget, onPlay, onBan, onRemove, onClose, mainAction } = props
   const { side, role, championId } = focus
 
@@ -45,6 +67,29 @@ export function ChampionPanel(props: Props) {
         .filter((light) => light.championId === championId)
         .map((light) => ({ team, starter, light })),
     ),
+  )
+
+  const own = costs.find(
+    (cost) => cost.side === side && cost.role === role && cost.game === game + 1,
+  )
+  const holderList = holders.length > 0 && (
+    <div className="card__part">
+      <h3>Who is comfortable on it</h3>
+      <ul>
+        {holders.map(({ team, starter, light }) => (
+          <li key={`${team}${starter.role}`} className={`card__holder card__holder--${team}`}>
+            <strong>{starter.player}</strong> {plural(light.games, 'game')}, last on{' '}
+            {date(light.lastPlayed)}
+            <Evidence
+              key={championId}
+              load={loadEvidence}
+              playerId={starter.playerId!}
+              championId={championId}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 
   return (
@@ -64,21 +109,16 @@ export function ChampionPanel(props: Props) {
       {state.kind === 'banned' && <p className="card__state">Banned in Game {game + 1} only.</p>}
       {state.kind === 'picked' && <p className="card__state">Picked in Game {game + 1}.</p>}
 
-      {holders.length > 0 ? (
-        <ul className="card__holders">
-          {holders.map(({ team, starter, light }) => (
-            <li key={`${team}${starter.role}`} className={`card__holder card__holder--${team}`}>
-              <strong>{starter.player}</strong> {plural(light.games, 'game')}, last on{' '}
-              {date(light.lastPlayed)}
-            </li>
-          ))}
-        </ul>
-      ) : (
+      {holders.length === 0 && (
         <p className="card__text">Not a comfort pick for anyone in this matchup.</p>
       )}
 
       {state.kind === 'available' && (
         <>
+          <p className="card__cost">{costCopy(action, costs, game, lastGame, name)}</p>
+          {own && target.record === 'known' && (
+            <p className="card__text">{chanceCopy(own.to, chance(own.to))}</p>
+          )}
           <div className="card__target" role="group" aria-label="Team that plays it">
             {SIDES.map((team) => (
               <button
@@ -130,8 +170,33 @@ export function ChampionPanel(props: Props) {
               </button>
             ))}
           </div>
+
+          {costs.length > 0 && (
+            <div className="card__part">
+              <h3>Options lost</h3>
+              <ul>
+                {costLines(costs).map((line) => (
+                  <li key={line.key} className={`card__holder card__holder--${line.side}`}>
+                    <strong>{line.runway}</strong> {line.change}
+                    {line.alert && (
+                      <span className={`card__alert card__alert--${line.alert.level}`}>
+                        {line.alert.text}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {pain && (
+            <div className="card__part">
+              <h3>Contested</h3>
+              <p>{painCopy(pain, lineups)}</p>
+            </div>
+          )}
         </>
       )}
+      {holderList}
       {inDraft && (
         <div className="card__actions">
           <button ref={mainAction} type="button" className="button" onClick={onRemove}>

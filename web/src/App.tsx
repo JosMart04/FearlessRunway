@@ -1,3 +1,4 @@
+import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { loadDataset, type Dataset } from './data/load.ts'
 import { RunwayScreen } from './features/runway/RunwayScreen.tsx'
@@ -23,7 +24,15 @@ export function App() {
     }
   }, [attempt])
 
-  if (state.kind === 'ready') return <RunwayScreen dataset={state.dataset} />
+  if (state.kind === 'ready') {
+    return (
+      <LazyMotion features={domAnimation} strict>
+        <MotionConfig reducedMotion="user">
+          <RunwayScreen dataset={state.dataset} />
+        </MotionConfig>
+      </LazyMotion>
+    )
+  }
   if (state.kind === 'loading') {
     return (
       <p className="message" role="status">

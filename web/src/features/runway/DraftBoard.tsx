@@ -75,7 +75,11 @@ export function DraftBoard(props: Props) {
         >
           <span className="turn__number">{conflict ? '!' : slot + 1}</span>
           {champion && <span className="turn__champion">{champion}</span>}
-          {placement?.role && <span className="turn__role">{ROLE_NAMES[placement.role]}</span>}
+          {placement?.role && (
+            <span className="turn__role">
+              {placement.role === 'support' ? 'Supp' : ROLE_NAMES[placement.role]}
+            </span>
+          )}
           {!champion && slot === next && <span className="turn__role">Next</span>}
         </button>
         {champion && (

@@ -1,10 +1,13 @@
 import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import * as m from 'motion/react-m'
 import type { LightState, Runway } from '../../engine/runway.ts'
 import type { Planner } from '../../data/planner.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
+import { Changing } from './Changing.tsx'
 import { laneCopy, LEVEL_NAMES, lightCopy, recordNote, ROLE_NAMES } from './copy.ts'
 import type { Focus } from './focus.ts'
 import type { Dragged } from './useDrag.ts'
+import { STEP } from './wave.ts'
 import './Lane.css'
 
 /** How much each lane narrows and leans at the horizon, in percent of its width. */
@@ -22,6 +25,11 @@ interface Props {
   planner: Planner
   championName: (id: string) => string
   selected: Focus | null
+  /** The same runway if the focused champion were played or banned now. */
+  preview: { runway: Runway; games: Runway[] } | null
+  /** The same runway before the last action, while the change is being shown. */
+  wave: { id: number; runway: Runway; games: Runway[]; delay: number } | null
+  onHover: (focus: Focus | null) => void
   /** Click, or Enter with the keyboard. */
   onActivate: (focus: Focus) => void
   onDragStart: (event: PointerEvent, dragged: Dragged) => void
@@ -29,13 +37,14 @@ interface Props {
 
 export function Lane(props: Props) {
   const { runway, games, game, index, contested, planner, championName } = props
-  const { selected, onActivate, onDragStart } = props
+  const { selected, preview, wave, onHover, onActivate, onDragStart } = props
   const { side, starter, lights, options, picked, record, level } = runway
   const { role } = starter
   const list = useRef<HTMLUListElement>(null)
 
   const status = LEVEL_NAMES[level]
   const [first, second] = laneCopy(runway, planner, championName)
+  const lineClass = `lane__line ${runway.pickedBefore === null ? '' : 'lane__line--broken'}`
   const here = selected?.side === side && selected.role === role ? selected : null
   const chosen = here?.kind === 'champion' ? here.championId : null
   // A pick from outside the comfort pool has no light, but it has to be seen.
@@ -48,6 +57,21 @@ export function Lane(props: Props) {
   ]
   // One stop for the Tab key per runway. The arrows move inside it.
   const stop = Math.max(0, items.findIndex((light) => light.championId === chosen))
+
+  const goingOut = new Set(
+    preview?.runway.lights
+      .filter((light) => light.state.kind !== 'available')
+      .map((light) => light.championId),
+  )
+  const before = new Map(wave?.runway.lights.map((light) => [light.championId, light.state]))
+  const wasAt = (championId: string, state: LightState) => {
+    const was = before.get(championId)
+    return was && !sameState(was, state)
+      ? { state: was, contested: contested.has(championId) }
+      : undefined
+  }
+  const turnsCritical = wave && level === 'critical' && wave.runway.level !== 'critical'
+  const previewed = preview && preview.runway.options !== options ? preview.runway : null
 
   const onArrow = (event: KeyboardEvent) => {
     const away = side === 'us' ? 'ArrowUp' : 'ArrowDown'
@@ -72,6 +96,15 @@ export function Lane(props: Props) {
       <svg className="lane__edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <Edges lean={(2 - index) * LEAN} />
       </svg>
+      {turnsCritical && (
+        <m.span
+          key={wave.id}
+          className="lane__pulse"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 0.32, 0] }}
+          transition={{ duration: 0.9, delay: wave.delay + 0.3 }}
+        />
+      )}
 
       <button
         type="button"
@@ -79,17 +112,29 @@ export function Lane(props: Props) {
         aria-pressed={here?.kind === 'runway'}
         onClick={() => onActivate({ kind: 'runway', side, role })}
       >
-        <span className="lane__number">{lights.length > 0 ? options : ''}</span>
+        {lights.length > 0 && (
+          <span className={`lane__number ${previewed ? 'lane__number--preview' : ''}`}>
+            {previewed ? (
+              previewed.options
+            ) : (
+              <Changing
+                key={wave?.id}
+                value={options}
+                was={wave?.runway.options}
+                delay={wave?.delay ?? 0}
+              />
+            )}
+          </span>
+        )}
         <span className="lane__who">
           <strong>{ROLE_NAMES[role]}</strong> {starter.player ?? 'Open spot'}
         </span>
         {status && <span className="lane__status">{status}</span>}
-        {first && <span className="lane__line">{first}</span>}
-        {second && <span className="lane__line">{second}</span>}
+        {first && <span className={lineClass}>{first}</span>}
+        {second && <span className={lineClass}>{second}</span>}
       </button>
 
       <div className="lane__body">
-        {lights.length === 0 && <p className="lane__note">{recordNote(record, starter)}</p>}
         {items.length > 0 && (
           <ul className="lane__lights" ref={list}>
             {items.map(({ championId, state, games: played }, position) => {
@@ -98,7 +143,14 @@ export function Lane(props: Props) {
               return (
                 <li
                   key={championId}
-                  className={`light light--${state.kind} ${isOutside ? 'light--outside' : ''}`}
+                  className={[
+                    'light',
+                    `light--${state.kind}`,
+                    isOutside && 'light--outside',
+                    state.kind === 'available' && goingOut.has(championId) && 'light--going-out',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
                   style={{ '--row': Math.floor(position / 2) } as CSSProperties}
                 >
                   <button
@@ -109,11 +161,28 @@ export function Lane(props: Props) {
                     aria-label={lightCopy(championName(championId), state, isContested, played)}
                     onClick={() => onActivate({ kind: 'champion', championId, side, role })}
                     onKeyDown={onArrow}
+                    onPointerEnter={(event) =>
+                      event.pointerType !== 'touch' &&
+                      onHover({ kind: 'champion', championId, side, role })
+                    }
+                    onPointerLeave={() => onHover(null)}
+                    onFocus={(event) =>
+                      event.currentTarget.matches(':focus-visible') &&
+                      onHover({ kind: 'champion', championId, side, role })
+                    }
+                    onBlur={() => onHover(null)}
                     onPointerDown={(event) =>
                       state.kind === 'available' && onDragStart(event, { championId, side, role })
                     }
                   >
-                    <LightMark state={state} contested={isContested} outside={isOutside} />
+                    <LightMark
+                      key={wave?.id}
+                      state={state}
+                      contested={isContested}
+                      outside={isOutside}
+                      was={wasAt(championId, state)}
+                      delay={wave?.delay}
+                    />
                     <span className="light__name">
                       {championName(championId)}
                       {isOutside && <small>not a comfort pick</small>}
@@ -124,25 +193,45 @@ export function Lane(props: Props) {
             })}
           </ul>
         )}
+        {lights.length === 0 && <p className="lane__note">{recordNote(record, starter)}</p>}
       </div>
 
       {lights.length > 0 && (
         <ol className="lane__games" aria-label="Comfort picks to choose from in each game">
-          {games.map((view, number) => (
-            <li
-              key={number}
-              className={`lane__game lane__game--${view.level}`}
-              aria-current={number === game ? 'step' : undefined}
-            >
-              <span className="visually-hidden">Game {number + 1}: </span>
-              {view.options}
-            </li>
-          ))}
+          {games.map((view, number) => {
+            const next = preview?.games[number]
+            const changes = next && next.options !== view.options
+            // The wave starts at the game of the action and travels to the ones after it.
+            const delay = (wave?.delay ?? 0) + 0.12 + STEP * Math.max(0, number - game)
+            return (
+              <li
+                key={number}
+                className={`lane__game lane__game--${(changes ? next : view).level} ${changes ? 'lane__game--preview' : ''}`}
+                aria-current={number === game ? 'step' : undefined}
+                style={wave ? { transitionDelay: `${delay}s` } : undefined}
+              >
+                <span className="visually-hidden">Game {number + 1}: </span>
+                {changes ? (
+                  next.options
+                ) : (
+                  <Changing
+                    key={wave?.id}
+                    value={view.options}
+                    was={wave?.games[number]?.options}
+                    delay={delay}
+                  />
+                )}
+              </li>
+            )
+          })}
         </ol>
       )}
     </section>
   )
 }
+
+const sameState = (a: LightState, b: LightState) =>
+  a.kind === b.kind && (a.kind !== 'used' || b.kind !== 'used' || a.game === b.game)
 
 const outsideState = ({ pickedBefore }: Runway): LightState =>
   pickedBefore === null ? { kind: 'picked' } : { kind: 'used', game: pickedBefore }

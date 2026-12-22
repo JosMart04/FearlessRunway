@@ -125,10 +125,9 @@
 .headline {
   grid-area: headline;
   display: grid;
-  grid-template-columns: auto minmax(0, 560px);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 2px 24px;
   align-items: center;
-  justify-content: start;
   padding: 2px 0 6px;
 }
 
@@ -138,9 +137,17 @@
 }
 
 .headline p {
+  max-width: 560px;
   color: var(--text-2);
   font-size: 15px;
   line-height: 1.4;
+}
+
+/* Beside the headline, so that it never pushes the draft off the screen. */
+.headline .notice {
+  max-width: 280px;
+  padding-block: 2px;
+  font-size: 14px;
 }
 
 .stage {
@@ -299,6 +306,11 @@
 @media (width < 1000px) {
   .headline {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .headline .notice {
+    max-width: none;
+    margin-top: 6px;
   }
 }
 

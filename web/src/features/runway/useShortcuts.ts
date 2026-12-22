@@ -1,10 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 export interface Shortcuts {
   game: (index: number) => void
   search: () => void
-  undo: () => void
-  redo: () => void
+  undo: () => unknown
+  redo: () => unknown
   escape: () => void
 }
 
@@ -13,9 +13,14 @@ const isTyping = (target: EventTarget | null) =>
   (target instanceof HTMLInputElement && target.value !== '') || target instanceof HTMLSelectElement
 
 /** 1 to 5 change game, / searches, Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes. */
-export function useShortcuts(shortcuts: Shortcuts) {
+export function useShortcuts(current: Shortcuts) {
+  const latest = useRef(current)
+  useEffect(() => {
+    latest.current = current
+  })
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      const shortcuts = latest.current
       if (event.key === 'Escape') return shortcuts.escape()
       if (isTyping(event.target)) return
       const key = event.key.toLowerCase()
@@ -38,5 +43,5 @@ export function useShortcuts(shortcuts: Shortcuts) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [shortcuts])
+  }, [])
 }

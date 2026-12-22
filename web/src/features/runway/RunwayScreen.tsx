@@ -1,13 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Dataset } from '../../data/load.ts'
 import { chanceAt } from '../../engine/curve.ts'
-import { apply, contested as contestedOf, type Action } from '../../engine/decision.ts'
+import {
+  apply,
+  contested as contestedOf,
+  costOf,
+  painOf,
+  type Action,
+} from '../../engine/decision.ts'
 import { TURNS, turnSide } from '../../engine/draft.ts'
 import { conflicts as conflictsOf, resetGame, setFirstPick } from '../../engine/editing.ts'
 import { headline } from '../../engine/headline.ts'
 import { draftStates, teamRunways, type LightState } from '../../engine/runway.ts'
-import { clearSlot, nextTurn, pickSlot, playedBefore, type Format } from '../../engine/series.ts'
-import { ROLES, SIDES, type Role, type Side } from '../../engine/types.ts'
+import {
+  clearSlot,
+  nextTurn,
+  pickSlot,
+  playedBefore,
+  type Format,
+  type Series,
+} from '../../engine/series.ts'
+import { ROLES, SIDES, type Lineups, type Role, type Side } from '../../engine/types.ts'
 import { ChampionPanel } from './ChampionPanel.tsx'
 import { ChampionSearch } from './ChampionSearch.tsx'
 import { headlineCopy, refusalCopy, ROLE_NAMES } from './copy.ts'
@@ -19,12 +32,22 @@ import { RunwayPanel } from './RunwayPanel.tsx'
 import { useDrag } from './useDrag.ts'
 import { lineupsOf, usePlan, type PlanAction } from './usePlan.ts'
 import { useShortcuts } from './useShortcuts.ts'
+import { STEP, WAVE_LENGTH, type GameViews, type Wave } from './wave.ts'
 import './RunwayScreen.css'
 
 const FORMATS: Record<Format, string> = { bo3: 'Bo3', bo5: 'Bo5' }
 
 /** Room for the panel next to the runways. On smaller screens it covers them. */
 const hasSidePanel = () => window.matchMedia('(width >= 1200px)').matches
+
+/** Long enough to cross the runways without lighting up everything on the way. */
+const HOVER_DELAY = 70
+
+const allRunways = (series: Series, lineups: Lineups): GameViews[] =>
+  series.games.map((_, game) => ({
+    us: teamRunways(series, game, 'us', lineups),
+    them: teamRunways(series, game, 'them', lineups),
+  }))
 
 export function RunwayScreen({ dataset }: { dataset: Dataset }) {
   const { planner, invented } = dataset
@@ -33,6 +56,9 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
   const [focus, setFocus] = useState<Focus | null>(null)
   const [chosenTurn, setChosenTurn] = useState<number | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [hovered, setHovered] = useState<Focus | null>(null)
+  const [wave, setWave] = useState<Wave | null>(null)
+  const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const search = useRef<HTMLInputElement>(null)
   const mainAction = useRef<HTMLButtonElement>(null)
   const cameFromSearch = useRef(false)
@@ -63,14 +89,7 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
   const championName = (id: string) => names.get(id) ?? 'Unknown champion'
 
   /** Every runway of every game: views[game][side][lane]. */
-  const views = useMemo(
-    () =>
-      series.games.map((_, index) => ({
-        us: teamRunways(series, index, 'us', lineups),
-        them: teamRunways(series, index, 'them', lineups),
-      })),
-    [series, lineups],
-  )
+  const views = useMemo(() => allRunways(series, lineups), [series, lineups])
   const states = useMemo(
     () => draftStates(series.games[game]!, game, playedBefore(series, game)),
     [series, game],
@@ -86,8 +105,28 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
   const chosenSide = chosenTurn === null ? null : turnSide(chosenTurn, draft.firstPick)
   const banTurn = chosen?.kind === 'ban' ? chosenSide : null
 
+  useEffect(() => {
+    if (!wave) return
+    const timer = setTimeout(() => setWave(null), WAVE_LENGTH)
+    return () => clearTimeout(timer)
+  }, [wave])
+
+  const hover = (next: Focus | null) => {
+    clearTimeout(hoverTimer.current)
+    hoverTimer.current = setTimeout(() => setHovered(next), HOVER_DELAY)
+  }
+
   /** Any change of the plan. What was selected no longer applies. */
-  const change = (action: PlanAction, next: Focus | null = null) => {
+  const change = (
+    action: PlanAction,
+    next: Focus | null = null,
+    origin: Wave['origin'] = null,
+  ) => {
+    clearTimeout(hoverTimer.current)
+    setHovered(null)
+    // Other teams or fewer games are another picture, not lights that change.
+    const sameRunways = action.type !== 'team' && action.type !== 'format'
+    setWave(sameRunways ? { id: (wave?.id ?? 0) + 1, before: views, origin } : null)
     setChosenTurn(null)
     setMessage(null)
     setFocus(next)
@@ -96,6 +135,8 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
 
   const goTo = (index: number) => {
     if (index >= series.games.length) return
+    setWave(null)
+    setHovered(null)
     setSelectedGame(index)
     setChosenTurn(null)
     setMessage(null)
@@ -126,7 +167,8 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
       return
     }
     const picker: Focus | null = role && hasSidePanel() ? { kind: 'runway', side, role } : null
-    change({ type: 'series', series: result.series }, picker)
+    const from = role ?? likelyRole(side, championId)
+    change({ type: 'series', series: result.series }, picker, { side, role: from })
     const name = championName(championId)
     const last = game === series.games.length - 1
     if (kind === 'ban') setMessage(`${name} is out for Game ${game + 1}.`)
@@ -134,8 +176,10 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
   }
 
   const remove = (slot: number) => {
-    const championId = draft.slots[slot]!.championId
-    change({ type: 'series', series: clearSlot(series, game, slot) })
+    const { championId, role } = draft.slots[slot]!
+    const side = turnSide(slot, draft.firstPick)
+    const origin = { side, role: role ?? likelyRole(side, championId) }
+    change({ type: 'series', series: clearSlot(series, game, slot) }, null, origin)
     setMessage(`${championName(championId)} is back.`)
   }
 
@@ -206,27 +250,39 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
     )
   })
 
-  const shortcuts = useMemo(
-    () => ({
-      game: goTo,
-      search: () => search.current?.focus(),
-      undo: () => change({ type: 'undo' }),
-      redo: () => change({ type: 'redo' }),
-      escape: () => {
-        setFocus(null)
-        setChosenTurn(null)
-      },
-    }),
-    // The handlers only depend on the number of games; the rest are stable setters.
-    // eslint-disable-next-line react/exhaustive-deps
-    [series.games.length],
-  )
-  useShortcuts(shortcuts)
+  useShortcuts({
+    game: goTo,
+    search: () => search.current?.focus(),
+    undo: () => history.past.length > 0 && change({ type: 'undo' }),
+    redo: () => history.future.length > 0 && change({ type: 'redo' }),
+    escape: () => {
+      setFocus(null)
+      setChosenTurn(null)
+    },
+  })
 
-  const title = headlineCopy(headline(series, lineups), lineups, planner, (options) =>
-    chanceAt(planner.curve, options),
-  )
+  // Looking is enough to see the cost. Only where the panel fits next to the runways.
+  const looking = hovered && !drag && hasSidePanel() ? hovered : focus
+  const champion = looking?.kind === 'champion' ? looking : null
+  const mainActionOf = ({ championId, side, role }: NonNullable<typeof champion>) =>
+    banTurn ? banAction(banTurn, championId) : playAction(side, role, championId)
+  const attempt = champion ? apply(series, game, mainActionOf(champion)) : null
+  const previews =
+    attempt?.ok && !wave && champion && stateOf(champion.championId).kind === 'available'
+      ? allRunways(attempt.series, lineups)
+      : null
+  const chance = (options: number) => chanceAt(planner.curve, options)
+
+  const title = headlineCopy(headline(series, lineups), lineups, planner, chance)
   const conflict = conflicts[0]
+
+  /** The wave leaves the runway that acted and reaches the others lane by lane. */
+  const delayOf = (side: Side, index: number) => {
+    const origin = wave?.origin
+    if (!origin) return STEP * index
+    const distance = Math.abs(index - ROLES.indexOf(origin.role))
+    return STEP * (distance + (side === origin.side ? 0 : 1))
+  }
 
   const block = (side: Side) => (
     <div className={`block block--${side}`}>
@@ -245,6 +301,21 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
             selected={focus}
             onActivate={activate}
             onDragStart={start}
+            onHover={hover}
+            preview={
+              previews && {
+                runway: previews[game]![side][index]!,
+                games: previews.map((view) => view[side][index]!),
+              }
+            }
+            wave={
+              wave && {
+                id: wave.id,
+                runway: wave.before[game]![side][index]!,
+                games: wave.before.map((view) => view[side][index]!),
+                delay: delayOf(side, index),
+              }
+            }
           />
         ))}
       </div>
@@ -292,7 +363,7 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
             className="button"
             title="Ctrl+Z"
             disabled={history.past.length === 0}
-            onClick={shortcuts.undo}
+            onClick={() => change({ type: 'undo' })}
           >
             Undo
           </button>
@@ -301,7 +372,7 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
             className="button"
             title="Ctrl+Y"
             disabled={history.future.length === 0}
-            onClick={shortcuts.redo}
+            onClick={() => change({ type: 'redo' })}
           >
             Redo
           </button>
@@ -332,6 +403,11 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
             comfort champion still free. Not a prediction or a recommendation.
           </p>
         )}
+      </div>
+
+      <div className="headline">
+        <h1>{title.title}</h1>
+        <p>{title.detail}</p>
         {conflict && (
           <p className="notice notice--conflict" role="status">
             <strong>
@@ -346,11 +422,6 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
             )}
           </p>
         )}
-      </div>
-
-      <div className="headline">
-        <h1>{title.title}</h1>
-        <p>{title.detail}</p>
       </div>
 
       <main className="stage">
@@ -377,33 +448,47 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
       </main>
 
       <aside className={`panel ${focus ? 'panel--open' : ''}`}>
-        {focus?.kind === 'champion' ? (
+        {champion ? (
           <ChampionPanel
-            focus={focus}
-            name={championName(focus.championId)}
+            focus={champion}
+            name={championName(champion.championId)}
             game={game}
-            state={stateOf(focus.championId)}
+            lastGame={series.games.length - 1}
+            action={mainActionOf(champion)}
+            costs={costOf(series, lineups, game, mainActionOf(champion))}
+            chance={chance}
+            pain={
+              contested.has(champion.championId)
+                ? painOf(series, lineups, game, champion.championId, planner.curve)
+                : null
+            }
+            loadEvidence={dataset.loadEvidence}
+            state={stateOf(champion.championId)}
             lineups={lineups}
             views={views[game]!}
             championName={championName}
-            play={apply(series, game, playAction(focus.side, focus.role, focus.championId))}
+            play={apply(
+              series,
+              game,
+              playAction(champion.side, champion.role, champion.championId),
+            )}
             ban={{
-              us: apply(series, game, banAction('us', focus.championId)),
-              them: apply(series, game, banAction('them', focus.championId)),
+              us: apply(series, game, banAction('us', champion.championId)),
+              them: apply(series, game, banAction('them', champion.championId)),
             }}
             banTurn={banTurn}
-            onTarget={(side, role) => setFocus({ ...focus, side, role })}
+            onTarget={(side, role) => setFocus({ ...champion, side, role })}
             onPlay={() => {
-              act(playAction(focus.side, focus.role, focus.championId))
-              settle(focus.side, focus.role)
+              act(playAction(champion.side, champion.role, champion.championId))
+              settle(champion.side, champion.role)
             }}
             onBan={(side) => {
-              act(banAction(side, focus.championId))
-              settle(focus.side, focus.role)
+              act(banAction(side, champion.championId))
+              settle(champion.side, champion.role)
             }}
             onRemove={() => {
-              remove(draft.slots.findIndex((slot) => slot?.championId === focus.championId))
-              settle(focus.side, focus.role)
+              remove(draft.slots.findIndex((slot) => slot?.championId === champion.championId))
+              settle(champion.side, champion.role)
             }}
             onClose={() => setFocus(null)}
             mainAction={mainAction}
@@ -412,7 +497,7 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
           <RunwayPanel
             runway={viewOf(focus.side, focus.role)}
             game={game}
-            chance={chanceAt(planner.curve, viewOf(focus.side, focus.role).options)}
+            chance={chance(viewOf(focus.side, focus.role).options)}
             planner={planner}
             championName={championName}
             onClose={() => setFocus(null)}

@@ -1,5 +1,5 @@
 .draft {
-  --columns: 76px repeat(3, 1fr) repeat(3, 1.3fr) repeat(2, 1fr) repeat(2, 1.3fr);
+  --columns: 70px repeat(3, 1fr) repeat(3, 1.4fr) repeat(2, 1fr) repeat(2, 1.4fr);
   padding-top: 6px;
   border-top: 1px solid var(--line);
 }
@@ -105,7 +105,7 @@
 }
 
 .draft__phases span:nth-child(n + 3) {
-  padding-left: 10px;
+  padding-left: 6px;
 }
 
 .draft__team {
@@ -130,16 +130,16 @@
 }
 
 .turn--starts:not(:nth-child(2)) {
-  margin-left: 10px;
+  margin-left: 6px;
 }
 
 .turn__main {
   display: flex;
-  gap: 7px;
+  gap: 5px;
   align-items: center;
   width: 100%;
   height: 31px;
-  padding: 0 8px;
+  padding: 0 6px;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 5px;
@@ -171,6 +171,7 @@
 }
 
 .turn--ban .turn__champion {
+  font-size: 16px;
   color: var(--text-2);
   text-decoration: line-through;
   text-decoration-thickness: 1px;
@@ -179,7 +180,7 @@
 .turn__role {
   margin-left: auto;
   color: var(--text-2);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .turn--next .turn__main {

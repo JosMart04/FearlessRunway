@@ -116,6 +116,39 @@
     "vision.teams.team.league": ["games", "wards", "atBase", "squares"],
     "vision.teams.players": ["role", "games", "wards", "atBase", "squares", "more", "fewer"]
   },
+  "replay": {
+    "replay": ["schema", "fiveGames", "series"],
+    "replay.fiveGames": ["series", "minimumGames", "picks", "comfort", "days"],
+    "replay.series": [
+      "day",
+      "event",
+      "stage",
+      "format",
+      "leagues",
+      "curve",
+      "baselines",
+      "teams",
+      "games",
+      "inFiveGames"
+    ],
+    "replay.series.curve": ["from", "to", "picks", "comfort"],
+    "replay.series.baselines": ["top", "jungle", "mid", "bot", "support"],
+    "replay.series.baselines.*": ["players", "medianLights"],
+    "replay.series.teams": ["name", "starters"],
+    "replay.series.teams.starters": [
+      "role",
+      "player",
+      "playerId",
+      "manualPool",
+      "recordedGames",
+      "recordedRole",
+      "windowGames",
+      "lights"
+    ],
+    "replay.series.teams.starters.lights": ["championId", "games", "lastPlayed"],
+    "replay.series.games": ["firstPick", "winner", "turns"]
+  },
+  "replayTurn": ["champion", "role"],
   "scoutSelectionRow": ["day", "blue", "red", "game", "blueWon", "blueFirst", "series"],
   "scoutGameRow": [
     "day",

@@ -7,6 +7,7 @@ import published from '../../config/published-fields.json'
 import { exampleScout } from '../src/data/example-scout.ts'
 import { exampleVision } from '../src/data/example-vision.ts'
 import { exampleOthers, examplePlayers } from '../src/data/example-players.ts'
+import { exampleReplayGames, exampleReplays } from '../src/data/example-replay.ts'
 import { exampleEvidence, examplePlanner } from '../src/data/example.ts'
 import { cleanOutput, inspect } from './prepare-output.mjs'
 
@@ -16,6 +17,8 @@ const PLAYERS = 'static/data/players.json'
 const OTHERS = 'static/data/players-evidence.json'
 const SCOUT = 'static/data/scout.json'
 const VISION = 'static/data/vision.json'
+const REPLAY = 'static/data/replay.json'
+const REPLAY_GAMES = 'static/data/replay-evidence.json'
 const teams = examplePlanner.teams.map((team) => team.name)
 const secrets = [['user name', 'somebody'], ['value from .env', 'an-invented-value']]
 
@@ -38,6 +41,8 @@ beforeEach(() => {
   write(OTHERS, exampleOthers)
   write(SCOUT, exampleScout)
   write(VISION, exampleVision)
+  write(REPLAY, exampleReplays)
+  write(REPLAY_GAMES, exampleReplayGames)
 })
 afterEach(() => rmSync(output, { recursive: true }))
 
@@ -207,4 +212,27 @@ it.each([
   change(vision)
   write(VISION, vision)
   expect(problems()).toContain(`vision.json: ${problem}`)
+})
+
+it.each([
+  ['a new field', (series) => (series.series_id = '1'), 'field not allowed in replay.series'],
+  ['the second of a pick', (series) => (series.games[0].second = 412), 'field not allowed in replay.series.games'],
+  ['a time of day', (series) => (series.event = 'Cup 18:30'), 'time of day in replay.series.event'],
+  ['a third value in a turn', (series) => series.games[0].turns[6].push(41), 'a draft is not 20 turns of [champion, role]'],
+  ['a turn less', (series) => series.games[1].turns.pop(), 'a draft is not 20 turns of [champion, role]'],
+  ['a ban with a role', (series) => (series.games[0].turns[0][1] = 'mid'), 'a draft is not 20 turns of [champion, role]'],
+  ['a champion nobody knows', (series) => (series.games[0].turns[0][0] = 'nobody'), 'a draft is not 20 turns of [champion, role]'],
+  ['a champion played twice', (series) => (series.games[1].turns[6] = [...series.games[0].turns[6]]), 'a champion is there twice'],
+  ['a player with few games', (series) => (series.teams[0].starters[0].windowGames = 14), 'a series without ten players with enough games before it'],
+  ['a light of a later day', (series) => (series.teams[0].starters[0].lights[0].lastPlayed = '2031-01-01'), 'a series without ten players with enough games before it'],
+])('stops with %s in the replays', (_, change, problem) => {
+  const replays = structuredClone(exampleReplays)
+  change(replays.series[0])
+  write(REPLAY, replays)
+  expect(problems()).toContain(`replay.json: ${problem}`)
+})
+
+it('stops with a fourth value in the games of a replay', () => {
+  write(REPLAY_GAMES, [{ player: { champion: [['2030-01-01', 'Cup', 1, 1234]] } }])
+  expect(problems()).toEqual(['replay-evidence.json: a row is not [day, event, game]'])
 })

@@ -1,5 +1,6 @@
 import { isPlanner, type Evidence, type PlayedGame, type Planner } from './planner.ts'
 import { isPlayers, type Players } from './players.ts'
+import { isReplays, type ReplayEvidence, type Replays } from './replay.ts'
 import { isScout, type Scout } from './scout.ts'
 import { isVision, type Vision } from './vision.ts'
 
@@ -15,6 +16,10 @@ export interface Dataset {
   loadScout: () => Promise<Scout>
   /** Asked for when the map opens. */
   loadVision: () => Promise<Vision>
+  /** Real series, for the Replay screen. */
+  loadReplays: () => Promise<Replays>
+  /** The games behind the lights of each one, asked for with the first light. */
+  loadReplayGames: () => Promise<ReplayEvidence>
 }
 
 /** The file is there, but it cannot be used. */
@@ -70,6 +75,8 @@ export async function loadDataset(get: typeof fetch = fetch): Promise<Dataset> {
       loadPlayers: async () => (await import('./example-players.ts')).examplePlayers,
       loadScout: async () => (await import('./example-scout.ts')).exampleScout,
       loadVision: async () => (await import('./example-vision.ts')).exampleVision,
+      loadReplays: async () => (await import('./example-replay.ts')).exampleReplays,
+      loadReplayGames: async () => (await import('./example-replay.ts')).exampleReplayGames,
     }
   }
   if (!isPlanner(planner)) throw new DamagedDataError('The file does not have the expected shape')
@@ -95,5 +102,13 @@ export async function loadDataset(get: typeof fetch = fetch): Promise<Dataset> {
       if (!isVision(vision, names)) throw new DamagedDataError('The map does not match the teams')
       return vision
     },
+    loadReplays: once(async () => {
+      const replays = await readJson(await get(url('replay.json')))
+      if (!isReplays(replays)) throw new DamagedDataError('The replays do not have the expected shape')
+      return replays
+    }),
+    loadReplayGames: once(
+      async () => ((await readJson(await get(url('replay-evidence.json')))) ?? []) as ReplayEvidence,
+    ),
   }
 }

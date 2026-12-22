@@ -12,6 +12,8 @@ PARITY = ROOT / "derived" / "parity" / "lcs-2026.json"
 SCOUT_TABLE = ROOT / "derived" / "scout" / "tendencies.md"
 """Every pattern checked, for review. Never copied to the web app."""
 LINEUPS = ROOT / "config" / "lineups-2027.json"
+REPLAYS = ROOT / "config" / "replays.json"
+"""Real series that the Replay screen can show."""
 CHAMPIONS = ROOT / "config" / "champions.json"
 """Names of every champion of the game, also those without games in the data."""
 

@@ -66,18 +66,18 @@ export const idOf = (name: string) => `example-${name.toLowerCase().replaceAll(/
 const evidence: Evidence = {}
 const names = new Set(OTHERS)
 
-const dayBefore = (days: number) =>
-  new Date(Date.parse(REFERENCE) - days * DAY).toISOString().slice(0, 10)
+const dayBefore = (days: number, from: string) =>
+  new Date(Date.parse(from) - days * DAY).toISOString().slice(0, 10)
 
-/** The champions of a `Name games` list, with invented games behind each one. */
-export const playedFrom = (list: string) =>
+/** The champions of a `Name games` list, with invented games behind each one, all before a day. */
+export const playedFrom = (list: string, from = REFERENCE) =>
   list
     .split(', ')
     .filter(Boolean)
     .map((entry, index) => {
       const [, name, count] = /^(.*) (\d+)$/.exec(entry)!
       const games = Array.from({ length: Number(count) }, (_, i): PlayedGame => [
-        dayBefore(40 + index * 6 + i * 25),
+        dayBefore(40 + index * 6 + i * 25, from),
         'Example Cup 2029',
         1 + ((index + i) % 5),
       ])

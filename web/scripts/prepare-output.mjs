@@ -10,7 +10,7 @@ const EXPECTED = [
   /^(config|builds)\.json$/,
   /^static\/(index\.html|favicon\.svg)$/,
   /^static\/riot\.txt$/, // the public code that proves to Riot who owns the address
-  /^static\/data\/(planner|evidence|players|players-evidence|scout|vision)\.json$/,
+  /^static\/data\/(planner|evidence|players|players-evidence|scout|vision|replay|replay-evidence)\.json$/,
   /^static\/assets\/[\w.-]+\.(js|css|woff2?)$/,
 ]
 const DATA = [
@@ -20,6 +20,8 @@ const DATA = [
   'players-evidence.json',
   'scout.json',
   'vision.json',
+  'replay.json',
+  'replay-evidence.json',
 ]
 const REQUIRED = ['config.json', 'static/index.html', ...DATA.map((name) => `static/data/${name}`)]
 
@@ -85,10 +87,13 @@ export function inspect(output, { published, teams, secrets }) {
     const champions = (planner.champions ?? []).map(({ name }) => name.toLowerCase().replace(/[^a-z]/g, ''))
     if (new Set(champions).size !== champions.length) problems.push('planner.json: a champion is there twice')
   }
-  for (const name of ['evidence.json', 'players-evidence.json']) {
+  for (const name of ['evidence.json', 'players-evidence.json', 'replay-evidence.json']) {
     const evidence = data(name)
     if (!evidence) continue
-    const games = Object.values(evidence).flatMap((champions) => Object.values(champions).flat())
+    // The one of the replays is a list, with one entry for each series.
+    const games = [evidence].flat().flatMap((players) =>
+      Object.values(players).flatMap((champions) => Object.values(champions).flat()),
+    )
     if (games.length === 0) problems.push(`${name}: empty`)
     if (!games.every((game) => isEvidenceRow(game, published.evidenceRow))) {
       problems.push(`${name}: a row is not [${published.evidenceRow.join(', ')}]`)
@@ -117,7 +122,50 @@ export function inspect(output, { published, teams, secrets }) {
     const names = vision.teams?.map((team) => team.name).join()
     if (names !== teams.join()) problems.push('vision.json: not the teams of lineups-2027.json')
   }
+  const replay = data('replay.json')
+  if (replay) {
+    // Without the planner there is nothing to look them up in, and that is a problem of its own.
+    const known = planner && new Set((planner.champions ?? []).map(({ id }) => id))
+    const found = [...fieldProblems(replay, published.replay, 'replay'), ...replayProblems(replay, known)]
+    problems.push(...found.map((text) => `replay.json: ${text}`))
+  }
   return { files, problems: [...new Set(problems)] }
+}
+
+const KINDS = [6, 6, 4, 4].flatMap((turns, phase) => Array(turns).fill(phase % 2 ? 'pick' : 'ban'))
+
+/** A public draft record: 20 turns with a champion, ten of them with who played it. Nothing else. */
+function replayProblems({ series = [] }, champions) {
+  if (series.length === 0) return ['no series to show']
+  const problems = []
+  for (const { day, teams = [], games = [] } of series) {
+    if (!isDay(day)) problems.push('a day is not a day')
+    const starters = teams.flatMap((team) => team.starters ?? [])
+    const isKnown = ({ windowGames, lights }) =>
+      windowGames >= 15 && lights.every(({ lastPlayed }) => isDay(lastPlayed) && lastPlayed <= day)
+    if (teams.length !== 2 || starters.length !== 10 || !starters.every(isKnown)) {
+      problems.push('a series without ten players with enough games before it')
+    }
+    const played = new Set()
+    for (const { firstPick, winner, turns = [] } of games) {
+      const isSide = (side) => side === 'us' || side === 'them'
+      const fits = turns.every(
+        ([champion, role], turn) =>
+          turns[turn].length === 2 &&
+          (!champions || champions.has(champion)) &&
+          (KINDS[turn] === 'pick' ? role !== null && ROLES.includes(role) : role === null),
+      )
+      if (!isSide(firstPick) || !isSide(winner) || turns.length !== KINDS.length || !fits) {
+        problems.push('a draft is not 20 turns of [champion, role]')
+      }
+      const used = turns.map(([champion]) => champion)
+      if (new Set(used).size !== used.length || used.some((champion) => played.has(champion))) {
+        problems.push('a champion is there twice')
+      }
+      turns.forEach(([champion], turn) => KINDS[turn] === 'pick' && played.add(champion))
+    }
+  }
+  return problems
 }
 
 /** Coarse squares and wide stretches only: a finer grid would come close to a list of positions. */
@@ -305,7 +353,7 @@ function main() {
   for (const { name, content } of files) console.log(`${String(content.length).padStart(8)}  ${name}`)
   console.log(`${files.length} files, ${files.reduce((sum, file) => sum + file.content.length, 0)} bytes\n`)
   for (const { name, content } of files.filter((file) => file.name.endsWith('.json'))) {
-    const fields = name.endsWith('evidence.json') // both files have the same rows
+    const fields = name.endsWith('evidence.json') // every one of them has the same rows
       ? [`<player>.<champion>[]: [${published.evidenceRow.join(', ')}]`]
       : [...new Set(fieldsOf(JSON.parse(content.toString('utf8'))))]
     console.log(`${name}\n  ${fields.join('\n  ')}\n`)

@@ -38,6 +38,7 @@ To publish, from `web/`, and only when the developer says so. The repository is 
 - `vercel deploy --prebuilt --prod`: upload that output and nothing else. Set `GIT_DIR` to a folder that
   does not exist, so the CLI attaches no commit data.
 - `npm run check:live -- <url>`: open the published app without a session and compare it with the build.
+  Run it first thing after publishing: it writes the times of every file of every visit to `node_modules/.tmp/live`.
 
 `STL_DATA_DIR` defaults to `../stl-hackathon-2026-grid-starter`. Set it explicitly when
 working from a git worktree, where that relative path does not resolve.

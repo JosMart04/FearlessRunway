@@ -11,8 +11,8 @@ and the lights go out as champions are played or banned.
 
 Built for *Sky's The Limit 2026*, the Cloud9 x JetBrains hackathon, Category 2 (League of Legends).
 
-> **Status:** in development. The data pipeline, the series planner (Runway) and the opponent report
-> (Scout) work, also in the live demo. More screens follow.
+> **Status:** in development. The data pipeline, the series planner (Runway), the opponent report (Scout)
+> and the players (Crew) work. The live demo has Runway and Scout; Crew follows. More screens come later.
 
 ## Run it
 
@@ -73,15 +73,30 @@ then also compares the series rules in TypeScript with the same count made in Py
 3. The result goes to a local DuckDB file that git ignores.
 4. A small export goes to the web app: champion pools, what each team repeats with the date, opponent,
    game and result behind every number, and Control Wards counted in 100 coarse squares. No raw events
-   and no coordinates. The only timings are the average minute of three early objectives, rounded to
+   and no coordinates. The players without a spot travel in files of their own, which only Crew asks for.
+   The only timings are the average minute of three early objectives, rounded to
    half a minute, and three wide stretches of the game for the wards.
 5. `web/src/engine` holds the rules of the series as plain TypeScript, and the screen draws them.
 6. The live demo is built on the developer's computer, where the match data is, and uploaded as static
    files. The host is not connected to this repository. A check lists every file and field first, and
    stops on anything outside `config/published-fields.json`.
 
-How Scout decides what counts as a tendency, how much of it can be luck, and its limits are in
+How Scout decides what counts as a tendency, how much of it can be luck, what First Selection can and
+cannot say, and how the notes of a coach stay apart from the record are in
 [docs/methodology.md](docs/methodology.md).
+
+### What a coach writes
+
+The data does not know every player. In Crew, or on an empty runway, a coach adds the champions they know
+somebody plays, removes or marks others, and changes who plays in each spot. Those lights are diamonds. They
+count as options, and never change a percentage, a sample or a median.
+
+All of it, and the series on the screen, is saved only in that browser. There is no account, server, cookie or
+analytics. It can be saved as a file and opened in another browser. The app checks the size, the version and
+every field of that file first, and changes nothing if one is wrong.
+
+`config/champions.json` has the name of every champion of the game. The ones without games in the data can still
+be added, picked and banned. Add new names there when Riot releases a champion.
 
 A **comfort pick** is a champion the player used in at least 2 professional games during the
 365 days before the series. Only games played before that series count.

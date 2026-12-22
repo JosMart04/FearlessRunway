@@ -1,0 +1,336 @@
+.draft {
+  --columns: 70px repeat(3, 1fr) repeat(3, 1.4fr) repeat(2, 1fr) repeat(2, 1.4fr);
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.draft__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  align-items: center;
+}
+
+.draft__head h2 {
+  font: 600 20px/1 var(--sign);
+  white-space: nowrap;
+}
+
+.draft__head .search {
+  width: 210px;
+}
+
+.draft__message {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: right;
+}
+
+.first-pick {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+
+.first-pick legend {
+  float: left;
+  padding: 0;
+  color: var(--text-2);
+}
+
+.first-pick__team {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-2);
+  font: 600 16px/1 var(--sign);
+  cursor: pointer;
+}
+
+.first-pick__team:hover {
+  color: var(--text);
+}
+
+.first-pick__team--us {
+  --team: var(--us);
+}
+
+.first-pick__team--them {
+  --team: var(--them);
+}
+
+.first-pick__team[aria-pressed='true'] {
+  border-color: var(--team);
+  box-shadow: inset 0 -2px var(--team);
+  color: var(--text);
+}
+
+/* Dashed until somebody confirms it. */
+.first-pick:has(.first-pick__assumed) .first-pick__team[aria-pressed='true'] {
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.first-pick__assumed {
+  color: var(--low);
+}
+
+.first-pick__set {
+  color: var(--text-2);
+}
+
+.draft__board {
+  padding-top: 4px;
+}
+
+.draft__phases,
+.draft__team {
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: 4px;
+}
+
+.draft__phases {
+  color: var(--text-2);
+  font: 500 14px/16px var(--sign);
+}
+
+.draft__phases span:nth-child(n + 3) {
+  padding-left: 6px;
+}
+
+.draft__team {
+  margin-top: 3px;
+}
+
+.draft__name {
+  align-self: center;
+  overflow: hidden;
+  color: var(--us);
+  font: 600 18px/1.05 var(--sign);
+  text-overflow: ellipsis;
+}
+
+.draft__team--them .draft__name {
+  color: var(--them);
+}
+
+.turn {
+  position: relative;
+  min-width: 0;
+}
+
+.turn--starts:not(:nth-child(2)) {
+  margin-left: 6px;
+}
+
+.turn__main {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  width: 100%;
+  height: 31px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+  font: 500 17px/1 var(--sign);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.turn__main:hover {
+  border-color: var(--text-2);
+}
+
+.turn--filled .turn__main {
+  background: var(--surface);
+}
+
+.turn__number {
+  min-width: 13px;
+  color: var(--off);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.turn__champion {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.turn--ban .turn__champion {
+  font-size: 16px;
+  color: var(--text-2);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.turn__role {
+  margin-left: auto;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.turn--next .turn__main {
+  border-color: var(--lamp);
+}
+
+.turn--next .turn__role {
+  color: var(--lamp);
+}
+
+.turn--filled .turn__role {
+  color: var(--text-2);
+}
+
+.turn--chosen .turn__main {
+  box-shadow: 0 0 0 1px var(--lamp);
+}
+
+.turn--conflict .turn__main {
+  border-color: var(--critical);
+}
+
+.turn--conflict .turn__number {
+  width: 16px;
+  border-radius: 3px;
+  background: var(--critical);
+  color: var(--night);
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
+.draft--dragging .turn__main {
+  border-style: dashed;
+  border-color: var(--text-2);
+}
+
+.draft--dragging .turn--over .turn__main {
+  border-style: solid;
+  border-color: var(--lamp);
+  background: var(--line);
+}
+
+.turn__remove {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 28px;
+  height: 29px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.turn__remove:hover {
+  color: var(--text);
+}
+
+.turn:hover .turn__remove,
+.turn__remove:focus-visible {
+  opacity: 1;
+}
+
+@media (width < 760px) {
+  .draft {
+    padding-top: 14px;
+  }
+
+  .draft__head .search {
+    order: 4;
+    flex: 1 0 60%;
+  }
+
+  .draft__head .button {
+    order: 5;
+  }
+
+  .draft__message {
+    flex: 1 0 100%;
+    text-align: left;
+  }
+
+  .first-pick {
+    flex-wrap: wrap;
+  }
+
+  .draft__phases {
+    display: none;
+  }
+
+  /* One row of bans and one of picks for each team. */
+  .draft__team {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin-top: 12px;
+  }
+
+  .draft__name {
+    grid-column: 1 / 6;
+  }
+
+  .turn,
+  .turn--starts:not(:nth-child(2)) {
+    grid-column: var(--column);
+    grid-row: 2;
+    margin-left: 0;
+  }
+
+  .turn--pick,
+  .turn--pick.turn--starts:not(:nth-child(2)) {
+    grid-row: 3;
+  }
+
+  .turn__main {
+    flex-flow: column wrap;
+    gap: 3px;
+    align-items: flex-start;
+    justify-content: center;
+    height: 46px;
+    padding: 0 6px;
+  }
+
+  .turn--pick .turn__main {
+    height: 52px;
+  }
+
+  .turn__champion {
+    max-width: 100%;
+    font-size: 16px;
+    line-height: 1.1;
+  }
+
+  .turn--filled .turn__number {
+    display: none;
+  }
+
+  .turn--conflict .turn__number {
+    display: block;
+  }
+
+  .turn__role {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .turn__remove {
+    display: none;
+  }
+}

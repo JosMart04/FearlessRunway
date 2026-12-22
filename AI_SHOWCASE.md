@@ -4,6 +4,10 @@ One developer directs the work and reviews the result. Most of the code is writt
 Code, running as an agent inside JetBrains Air. This log is updated after every phase and
 includes what went wrong.
 
+A second Claude Code session, limited to reading, advises the developer. It reviews plans, diffs
+and screenshots, tries the running app and drafts review messages. The developer decides what to
+send. In this log, "the agent" is the session that writes the code.
+
 In the screenshots, black boxes cover the developer's Windows user name.
 
 ## Phase 0 · Foundations (December 22, 2026)
@@ -53,9 +57,10 @@ analysis, so the match is an independent check. In the 22 series that reached Ga
 - One draft belongs to a game that was rolled back and replayed, so no calculation uses it.
 - PyCharm's DuckDB driver cannot open the 2.0 file format. The database is written in the 1.5
   format and was opened with DuckDB 1.5.2 to confirm it.
-- LYON's 2027 support, Impact, has 99 games on record, all of them as a top laner. Those comfort
-  champions say nothing about the new role, so the developer decided that this runway starts
-  empty until a coach fills it. The history stays on record, labelled as top.
+- LYON's 2027 support, Impact, has 99 games on record and top as the usual role: the per-game
+  rule says top in 86 of them. Those comfort champions say nothing about the new role, so the
+  developer decided that this runway starts empty until a coach fills it. The history stays on
+  record, labelled as top.
 
 **What went wrong:** four figures did not match at first. Two were counting a slightly different
 set of games than the reference and were aligned with its documented meaning. One reference
@@ -74,8 +79,9 @@ The debugger stopped inside the reader. The capture is cropped to leave out raw 
 
 ![PyCharm debugger paused in read_events, with the path of a compressed match file, the session number and the open Zstandard stream](docs/showcase/phase-1-debugger.png)
 
-An aggregate query in PyCharm's Database tool. Mid is the role that leaves its comfort zone the
-most as a series goes on:
+An aggregate query in PyCharm's Database tool: comfort picks by role in Game 1 and in Games 4 and
+5. It counts every series, and only some reach Games 4 and 5, so the two columns do not compare
+the same players. The wider drop for mid is a hint to look into, not a headline:
 
 ![PyCharm Database console with a query and its result: comfort picks by role in Game 1 and in Games 4 and 5, with mid falling from 86 to 56 percent](docs/showcase/phase-1-database-query.png)
 
@@ -89,3 +95,50 @@ The developer then asked for the reason to be written next to the corrected valu
 `7260e42`:
 
 ![Air Code Review comment on reference.py line 213: add a short comment with the reason, 481 of 914 or 52.63 percent, so nobody reads it as a test changed to pass](docs/showcase/phase-1-review-comment-reason.png)
+
+## Phase 2 · Series engine and runway (December 22, 2026)
+
+**Tools:** JetBrains Air running Claude Code, React, TypeScript, Vite, Vitest, Playwright.
+
+**Delegated:** the export for the web app, the rules of a Fearless series in plain TypeScript, the
+Runway screen, and an invented matchup for anyone who clones the repository without the data.
+
+**Result:** a coach places a pick, and its light goes out for both teams in every game that
+follows. The rules were written and tested before the screen. As an independent check, the
+TypeScript engine and the Python pipeline counted the comfort champions left at each of the 2,120
+picks of the 75 LCS 2026 series, and every count matched. On the production build with the example
+series loaded, the median time from the click to the updated page was 8 ms (24 clicks, 13 ms at
+most). The app data is 8 KB compressed.
+
+**Directed by the developer:** the plan was approved with five changes, and the work stopped twice
+to wait for a review of the screenshots. Some of the decisions that came from those reviews:
+
+- A player with fewer than 15 games gets neutral lights and "Not enough games", never an alert.
+- The example series says on the screen that a rule filled it in, and that it was edited once
+  somebody changes it.
+- The pick of the current game has its own shape, because it looked like a champion spent earlier.
+- An assumed first pick is shown as an assumption.
+
+**What went wrong:**
+
+- The second review found claims that the screen could not support. A list called "Options lost"
+  also held gains. Two roles without any record showed "not a comfort pick". Contested champions
+  showed points without a sample.
+- While fixing that, the agent found a crash of its own: going to three games from Game 4 or 5 and
+  pressing Undo left an empty screen. It now has a test in the browser, which was seen to fail
+  without the fix.
+- Vite answers a missing data file with a page and status 200, so checking the status was not
+  enough to tell that there is no data. The loader also looks at the content.
+- Some expected values that the agent worked out by hand for its tests were wrong. The engine was
+  right, as the comparison with Python confirmed.
+
+**Screenshot,** with the invented teams. Orianna is a comfort pick for both mids, so one pick
+turns her light off on both sides. The animation was slowed down to capture it:
+
+![Seven steps of the same two runways: Orianna lit for both mids, the cost shown before deciding, four moments of the light going out and spreading to the later games, and the final state with one option fewer from Game 2 for one team and from Game 1 for the other](docs/showcase/phase-2-light-goes-out.png)
+
+**A review comment in Air, and the commit that resolved it:**
+
+The developer asked for this log to mention the second session. Resolved in `9eb1b61`:
+
+![Air Code Review comment on AI_SHOWCASE.md line 3: a second Claude Code session, limited to reading, advises the developer, reviews plans, diffs and screenshots, tries the running app and drafts review messages, and the developer decides what to send](docs/showcase/phase-2-review-comment-advisor.png)

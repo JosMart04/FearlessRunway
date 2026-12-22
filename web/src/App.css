@@ -1,0 +1,16 @@
+.message {
+  display: grid;
+  gap: 12px;
+  place-content: center;
+  justify-items: start;
+  max-width: 560px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 24px;
+  color: var(--text-2);
+}
+
+.message h1 {
+  color: var(--text);
+  font: 600 32px/1.1 var(--sign);
+}

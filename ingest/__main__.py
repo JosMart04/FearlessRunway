@@ -1,4 +1,4 @@
-"""Builds the database: `uv run python -m ingest`."""
+"""Builds the database and the web app data: `uv run python -m ingest`."""
 
 import argparse
 import time
@@ -6,7 +6,8 @@ import time
 import duckdb
 
 from ingest.database import build
-from ingest.paths import DATABASE, DataNotFoundError, data_dir
+from ingest.export import export
+from ingest.paths import DATABASE, WEB_DATA, DataNotFoundError, data_dir
 
 
 def main() -> None:
@@ -31,7 +32,9 @@ def main() -> None:
         for (table,) in tables:
             count = con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
             print(f"{table:<16}{count:>10,}")
+        exported = export(con)
     print(f"\n{DATABASE} ready in {time.perf_counter() - started:.0f} s")
+    print(f"Web app data: {', '.join(path.name for path in exported)} in {WEB_DATA}")
 
 
 if __name__ == "__main__":

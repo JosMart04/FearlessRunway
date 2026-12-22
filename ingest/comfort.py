@@ -11,6 +11,8 @@ from datetime import datetime, timedelta
 
 WINDOW = timedelta(days=365)
 COMFORT_GAMES = 2
+MINIMUM_GAMES = 15
+"""With fewer games inside the window, a short pool says more about the record than the player."""
 
 
 @dataclass(frozen=True)

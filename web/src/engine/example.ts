@@ -1,0 +1,30 @@
+import { TURNS, turnSide } from './draft.ts'
+import { teamRunways } from './runway.ts'
+import { createSeries, place, type Format, type Series } from './series.ts'
+import type { Lineups } from './types.ts'
+
+/**
+ * A series filled by one rule: each player takes the comfort champion they have played most
+ * among those still free. It is not a prediction. The shortest runway of the team picks first,
+ * nobody bans, and players without comfort champions leave their turn empty.
+ */
+export function exampleSeries(lineups: Lineups, format: Format = 'bo5'): Series {
+  let series = createSeries(format)
+  series.games.forEach((draft, game) => {
+    TURNS.forEach((turn, slot) => {
+      if (turn.kind !== 'pick') return
+      const side = turnSide(slot, draft.firstPick)
+      const [next] = teamRunways(series, game, side, lineups)
+        .filter((view) => view.picked === null && view.left > 0)
+        .sort((a, b) => a.left - b.left)
+      if (!next) return
+      const [favourite] = next.lights
+        .filter((light) => light.state.kind === 'available')
+        .sort((a, b) => b.games - a.games)
+      const placement = { championId: favourite!.championId, role: next.starter.role }
+      const result = place(series, game, slot, placement)
+      if (result.ok) series = result.series
+    })
+  })
+  return series
+}

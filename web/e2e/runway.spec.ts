@@ -1,0 +1,205 @@
+/**
+ * The main path of the app in a real browser, at 1440 and 390 px. It always runs on the invented
+ * teams, Harbor against Summit, so it gives the same result with and without the match data.
+ */
+import { expect, test as base, type Page } from '@playwright/test'
+
+class Runway {
+  readonly page: Page
+
+  constructor(page: Page) {
+    this.page = page
+  }
+
+  lane = (lane: string) => this.page.locator(`[data-lane="${lane}"]`)
+  light = (lane: string, champion: string) =>
+    this.lane(lane).getByRole('button', { name: new RegExp(`^${champion},`) })
+  game = (number: number) =>
+    this.page.getByRole('navigation').getByRole('button', { name: `Game ${number}` })
+  button = (name: string | RegExp) => this.page.getByRole('button', { name, exact: true })
+  /** What the draft announces. The copy under the games is for small screens. */
+  message = () => this.page.locator('.draft__message')
+
+  /** Options of a runway in every game of the series. */
+  options = (lane: string) =>
+    this.lane(lane)
+      .getByRole('listitem')
+      .filter({ hasText: /^Game \d/ })
+      .evaluateAll((cells) =>
+        cells.map((cell) => {
+          const copy = cell.cloneNode(true) as Element
+          for (const old of copy.querySelectorAll('[aria-hidden]')) old.remove()
+          return Number(copy.textContent.split(': ')[1])
+        }),
+      )
+
+  async play(lane: string, champion: string, action: string | RegExp) {
+    await this.light(lane, champion).click()
+    await this.button(action).click()
+  }
+}
+
+const test = base.extend<{ runway: Runway }>({
+  runway: async ({ page }, provide) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('console', (entry) => entry.type() === 'error' && errors.push(entry.text()))
+    // The same answer that Vite gives for a missing file.
+    await page.route('**/data/*.json', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }),
+    )
+    await page.goto('/')
+    await expect(page.getByText('Invented data.')).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    await provide(new Runway(page))
+    expect(errors).toEqual([])
+  },
+})
+
+test('a champion played in Game 1 goes out for both teams until it is removed', async ({ runway }) => {
+  expect(await runway.options('us-mid')).toEqual([6, 6, 6, 6, 6])
+  expect(await runway.options('them-mid')).toEqual([10, 10, 10, 10, 10])
+
+  await runway.light('us-mid', 'Orianna').click()
+  await expect(runway.page.getByText('Playing Orianna now leaves Mid with 5 comfort picks for Game 2.')).toBeVisible()
+  await runway.button('Play it with Ternby').click()
+  await expect(runway.light('us-mid', 'Orianna')).toHaveAccessibleName(/picked in this game/)
+  expect(await runway.options('us-mid')).toEqual([6, 5, 5, 5, 5])
+  expect(await runway.options('them-mid')).toEqual([9, 9, 9, 9, 9])
+
+  await runway.game(2).click()
+  for (const lane of ['us-mid', 'them-mid']) {
+    await expect(runway.light(lane, 'Orianna')).toHaveAccessibleName('Orianna, played in Game 1')
+  }
+  await runway.light('them-mid', 'Orianna').click()
+  await expect(runway.page.getByText('Gone for both teams for the rest of the series.')).toBeVisible()
+  await expect(runway.button(/^Play it/)).toHaveCount(0)
+  await runway.button('Close').click()
+
+  await runway.game(1).click()
+  await runway.play('us-mid', 'Orianna', 'Remove it from Game 1')
+  expect(await runway.options('us-mid')).toEqual([6, 6, 6, 6, 6])
+  expect(await runway.options('them-mid')).toEqual([10, 10, 10, 10, 10])
+})
+
+test('a ban lasts one game', async ({ runway }) => {
+  await runway.play('us-mid', 'Azir', 'Summit bans it')
+  await expect(runway.light('them-mid', 'Azir')).toHaveAccessibleName('Azir, banned in this game')
+  expect(await runway.options('us-mid')).toEqual([5, 6, 6, 6, 6])
+  expect(await runway.options('them-mid')).toEqual([9, 10, 10, 10, 10])
+})
+
+test('the example says what it is, also after editing it', async ({ runway }) => {
+  const notice = runway.page.locator('.notice--example')
+  await runway.button('Load example series').click()
+  await expect(notice).toContainText('Example series. Filled by one rule')
+
+  await runway.light('us-mid', 'Viktor').click()
+  const panel = runway.page.getByRole('complementary')
+  await expect(panel.getByRole('heading', { name: 'Options regained' })).toBeVisible()
+  await expect(panel.getByText('Mid Ternby 0 to 1 in Game 5')).toBeVisible()
+  await expect(panel.getByRole('heading', { name: 'Options lost' })).toHaveCount(0)
+  await runway.button('Play it instead of Orianna').click()
+  await expect(notice).toContainText('Edited example. It started as the example series and was edited.')
+
+  await runway.button('Undo').click()
+  await expect(notice).toContainText('Example series. Filled by one rule')
+})
+
+test('an earlier game can break a later pick, which stays there marked', async ({ runway }) => {
+  await runway.game(3).click()
+  await runway.play('us-mid', 'Orianna', 'Play it with Ternby')
+  await runway.game(1).click()
+  await runway.play('them-mid', 'Orianna', 'Play it with Vespery')
+  await expect(runway.page.getByText('Orianna in Game 3 no longer holds:')).toBeVisible()
+  await runway.button('Go to Game 3').click()
+  await expect(runway.lane('us-mid')).toContainText('Orianna is gone:')
+  await runway.play('us-mid', 'Syndra', 'Play it instead of Orianna')
+  await expect(runway.page.getByText('no longer holds')).toHaveCount(0)
+})
+
+test('going to three games says what is gone, and Undo brings it back', async ({ runway }) => {
+  await runway.button('Load example series').click()
+  // From the last game: it disappears while it is on the screen.
+  await runway.game(5).click()
+  await runway.button('Bo3').click()
+  await expect(runway.message()).toHaveText(
+    /^Games 4 and 5 are gone: \d+ picks removed\. Undo brings them back\.$/,
+  )
+  await expect(runway.game(4)).toHaveCount(0)
+  await runway.button('Undo').click()
+  await expect(runway.game(5)).toHaveAttribute('aria-current', 'step')
+  await expect(runway.page.locator('.turn--filled').first()).toBeVisible()
+})
+
+test('a role without a record is not judged', async ({ runway }) => {
+  await runway.page.getByLabel('Search champion').fill('Camille')
+  await runway.page.keyboard.press('Enter')
+  await expect(runway.page.getByText(/Unknown for Quillon, Reedmoor, and Otterby/)).toBeVisible()
+  await runway.page.getByRole('group', { name: 'Role that plays it' }).getByText('Top').click()
+  await runway.button('Play it with Quillon').click()
+  await expect(runway.light('us-top', 'Camille')).toHaveAccessibleName(
+    'Camille, picked in this game, no record in this role',
+  )
+  await expect(runway.lane('us-top')).toContainText('no record in this role')
+})
+
+test.describe('at 1440 x 900', () => {
+  test.skip(({ isMobile }) => isMobile)
+
+  test('everything fits, with one notice or two, and the page stays still', async ({ runway }) => {
+    const { page } = runway
+    const extra = () =>
+      page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
+    expect(await extra()).toBe(0)
+    await runway.button('Load example series').click()
+    expect(await extra()).toBe(0)
+    await runway.light('us-mid', 'Viktor').click()
+    await page.getByRole('complementary').hover()
+    await page.mouse.wheel(0, 2000)
+    await runway.button('Play it instead of Orianna').click()
+    expect(await extra()).toBe(0)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  })
+
+  test('the keyboard is enough', async ({ runway }) => {
+    const { keyboard } = runway.page
+    await runway.lane('us-mid').getByRole('listitem').getByRole('button').first().focus()
+    await keyboard.press('ArrowRight')
+    await expect(runway.light('us-mid', 'Syndra')).toBeFocused()
+    await keyboard.press('Enter')
+    await keyboard.press('Enter')
+    await expect(runway.light('us-mid', 'Syndra')).toHaveAccessibleName(/picked in this game/)
+    await keyboard.press('2')
+    await expect(runway.game(2)).toHaveAttribute('aria-current', 'step')
+    await keyboard.press('Control+z')
+    expect(await runway.options('us-mid')).toEqual([6, 6, 6, 6, 6])
+    await keyboard.press('/')
+    await expect(runway.page.getByLabel('Search champion')).toBeFocused()
+  })
+
+  test('a light can be dragged to a turn of the draft', async ({ runway }) => {
+    const ban = runway.page.locator('[data-slot="0"]')
+    await runway.light('us-mid', 'Ahri').dragTo(ban)
+    await expect(ban).toContainText('Ahri')
+    await expect(runway.light('us-mid', 'Ahri')).toHaveAccessibleName('Ahri, banned in this game')
+  })
+})
+
+test.describe('at 390 px', () => {
+  test.skip(({ isMobile }) => !isMobile)
+
+  test('the message shows under the games without covering a light', async ({ runway }) => {
+    const { page } = runway
+    const bar = page.locator('.games')
+    await runway.light('us-mid', 'Orianna').click()
+    const before = await bar.boundingBox()
+    await runway.button('Play it with Ternby').click()
+    const message = bar.getByText('Orianna is gone for both teams from Game 2.')
+    await expect(message).toBeInViewport({ ratio: 1 })
+    expect(await bar.boundingBox()).toEqual(before)
+    await expect(runway.light('us-mid', 'Orianna')).toBeInViewport({ ratio: 1 })
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    expect(overflow).toBe(0)
+  })
+})

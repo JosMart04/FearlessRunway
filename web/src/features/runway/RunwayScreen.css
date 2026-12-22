@@ -1,0 +1,443 @@
+.screen {
+  display: grid;
+  grid-template:
+    'bar bar' auto
+    'notices notices' auto
+    'headline headline' auto
+    'stage panel' 1fr
+    'draft draft' auto
+    'credits credits' auto / minmax(0, 1fr) 280px;
+  gap: 0 28px;
+  max-width: 1720px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.bar {
+  grid-area: bar;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.bar__brand {
+  font: 600 22px/1 var(--sign);
+}
+
+.bar__matchup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-right: auto;
+}
+
+.bar__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bar__format {
+  display: flex;
+}
+
+.bar__format button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-2);
+  font: 600 18px/1 var(--sign);
+  cursor: pointer;
+}
+
+.bar__format button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.bar__format button:last-child {
+  margin-left: -1px;
+  border-radius: 0 6px 6px 0;
+}
+
+.bar__format button[aria-pressed='true'] {
+  background: var(--line);
+  color: var(--text);
+}
+
+.bar__team {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.bar__team select {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 18px var(--sign);
+}
+
+.bar__team--us select {
+  border-bottom: 2px solid var(--us);
+}
+
+.bar__team--them select {
+  border-bottom: 2px solid var(--them);
+}
+
+.notices {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: notices;
+  gap: 6px;
+}
+
+.notice {
+  flex: 1 1 auto;
+  padding: 3px 12px;
+  border-left: 3px solid var(--text-2);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.notice strong {
+  color: var(--text);
+}
+
+.notice--example {
+  border-color: var(--lamp);
+}
+
+.notice--conflict {
+  border-color: var(--critical);
+}
+
+.headline {
+  grid-area: headline;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 24px;
+  align-items: center;
+  padding: 2px 0 6px;
+}
+
+.headline h1 {
+  font: 600 40px/1.1 var(--sign);
+  text-wrap: balance;
+}
+
+.headline p {
+  max-width: 560px;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.stage {
+  grid-area: stage;
+  display: grid;
+  grid-template-rows: minmax(284px, 1fr) auto minmax(284px, 1fr);
+  padding-bottom: 6px;
+}
+
+.block {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+}
+
+.block__team {
+  align-self: center;
+  justify-self: start;
+  color: var(--us);
+  font: 600 24px/1 var(--sign);
+  writing-mode: sideways-lr;
+}
+
+.block--them .block__team {
+  color: var(--them);
+}
+
+.block__lanes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.games {
+  margin-left: 34px;
+  padding: 3px 0 4px;
+}
+
+.games__list {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+}
+
+/* Wide screens show the draft, and its message, next to the runways. */
+.games__message {
+  display: none;
+}
+
+.games__game {
+  flex: 0 1 130px;
+  min-height: 32px;
+  border: 0;
+  border-bottom: 3px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-2);
+  font: 600 20px/1 var(--sign);
+  cursor: pointer;
+}
+
+.games__game:hover {
+  color: var(--text);
+}
+
+.games__game[aria-current] {
+  border-color: var(--lamp);
+  color: var(--text);
+}
+
+.games__game span {
+  display: inline-block;
+  width: 18px;
+  margin-left: 6px;
+  border-radius: 3px;
+  background: var(--critical);
+  color: var(--night);
+  font-size: 16px;
+  line-height: 18px;
+}
+
+/* The panel never makes the page taller: it scrolls on its own. */
+.panel {
+  position: relative;
+  grid-area: panel;
+}
+
+.panel > * {
+  position: absolute;
+  /* Wider than its content, so the halos are not cut at the edge. */
+  inset: 0 -8px 8px;
+  padding: 0 8px;
+  overflow-y: auto;
+  /* At its end, the wheel does not go on to move the page. */
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.draft {
+  grid-area: draft;
+}
+
+.ghost {
+  position: fixed;
+  z-index: 10;
+  top: -34px;
+  left: 10px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: var(--lamp);
+  color: var(--night);
+  font: 600 18px/32px var(--sign);
+  pointer-events: none;
+}
+
+.credits {
+  grid-area: credits;
+  display: flex;
+  gap: 4px 24px;
+  padding: 8px 0 6px;
+  color: var(--off);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.credits p:first-child {
+  flex: none;
+}
+
+/* A laptop: runways, games, draft and credits fit in 900 px, also with a row of notices. */
+@media (width >= 1200px) and (height < 960px) {
+  .bar {
+    padding: 3px 0;
+  }
+
+  .headline {
+    padding: 0 0 2px;
+  }
+
+  .stage {
+    padding-bottom: 3px;
+  }
+
+  .games {
+    padding: 2px 0;
+  }
+
+  .credits {
+    padding: 4px 0 2px;
+  }
+}
+
+@media (width < 1200px) {
+  /* The line keeps its place while it is empty, so that a message never covers a light. */
+  .games__message {
+    display: block;
+    min-height: 22px;
+    padding-top: 2px;
+    font: 500 17px/20px var(--sign);
+    text-align: center;
+  }
+
+  .screen {
+    grid-template:
+      'bar' auto
+      'notices' auto
+      'headline' auto
+      'stage' auto
+      'draft' auto
+      'panel' auto
+      'credits' auto / minmax(0, 1fr);
+  }
+
+  .panel {
+    padding-top: 20px;
+  }
+
+  .panel > * {
+    position: static;
+    padding: 0;
+  }
+
+  /* No room at the side: the panel opens over the page, away from what was touched last. */
+  .panel--open {
+    position: fixed;
+    z-index: 4;
+    right: 0;
+    bottom: 0;
+    width: 380px;
+    max-width: 100%;
+    max-height: 62vh;
+    padding: 14px 16px 18px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px 12px 0 0;
+    background: var(--surface);
+  }
+}
+
+@media (width < 1000px) {
+  .headline {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+}
+
+@media (width < 760px) {
+  .screen {
+    padding: 0 16px;
+  }
+
+  .bar__matchup {
+    width: 100%;
+  }
+
+  .bar__tools {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+  }
+
+  .bar__tools .button {
+    padding: 0 6px;
+  }
+
+  .bar__tools .button:last-child {
+    grid-column: 1 / 4;
+  }
+
+  .bar__format {
+    align-self: end;
+  }
+
+  .panel--open {
+    width: 100%;
+  }
+
+  .bar__brand {
+    margin-right: auto;
+  }
+
+  .bar__team {
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    align-items: stretch;
+  }
+
+  .headline {
+    padding-top: 8px;
+  }
+
+  .headline h1 {
+    font-size: 32px;
+  }
+
+  .stage {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Our team first. The games stay in view while scrolling through both. */
+  .games {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    order: -2;
+    margin: 0 -16px;
+    border-bottom: 1px solid var(--line);
+    padding: 6px 16px;
+    background: var(--night);
+  }
+
+  .games__game {
+    min-height: 44px;
+    font-size: 18px;
+  }
+
+  .block {
+    display: block;
+    padding-top: 14px;
+  }
+
+  .block--us {
+    order: -1;
+  }
+
+  .block__team {
+    margin-bottom: 8px;
+    writing-mode: horizontal-tb;
+  }
+
+  .block__lanes {
+    display: block;
+  }
+
+  .credits {
+    flex-direction: column;
+  }
+}

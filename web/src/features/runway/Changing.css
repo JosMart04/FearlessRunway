@@ -1,0 +1,16 @@
+.changing {
+  position: relative;
+  display: inline-grid;
+}
+
+.changing > * {
+  position: relative;
+  grid-area: 1 / 1;
+}
+
+.changing > .changing__flash {
+  position: absolute;
+  inset: -6px -12px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--halo), transparent);
+}

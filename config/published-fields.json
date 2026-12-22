@@ -42,13 +42,26 @@
       "strong",
       "lean",
       "tendencies",
+      "bans",
       "objectives",
       "stages",
-      "starters"
+      "starters",
+      "vision"
     ],
     "scout.teams.strong": ["passed", "byChance"],
     "scout.teams.lean": ["passed", "byChance"],
     "scout.teams.tendencies": [
+      "kind",
+      "subject",
+      "strength",
+      "change",
+      "seen",
+      "rest",
+      "league",
+      "leagueHalves",
+      "interval"
+    ],
+    "scout.teams.bans": [
       "kind",
       "subject",
       "strength",
@@ -77,7 +90,16 @@
       "leagueLastPick"
     ],
     "scout.teams.starters": ["stays", "games", "record"],
-    "scout.teams.starters.record": ["role", "comfort", "roleComfort"]
+    "scout.teams.starters.record": ["role", "comfort", "roleComfort"],
+    "scout.teams.vision": ["wards", "games", "square", "seen", "league"]
+  },
+  "vision": {
+    "vision": ["schema", "bands", "minimumWards", "roles", "teams"],
+    "vision.roles": ["role", "games", "wards", "atBase", "squares"],
+    "vision.teams": ["name", "team", "players"],
+    "vision.teams.team": ["games", "wards", "atBase", "squares", "more", "fewer", "league"],
+    "vision.teams.team.league": ["games", "wards", "atBase", "squares"],
+    "vision.teams.players": ["role", "games", "wards", "atBase", "squares", "more", "fewer"]
   },
   "scoutGameRow": [
     "day",

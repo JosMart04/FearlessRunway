@@ -19,6 +19,7 @@ DATE = datetime(2030, 1, 20)
 PUBLISHED = json.loads(
     (Path(__file__).parents[1] / "config" / "published-fields.json").read_text(encoding="utf-8")
 )
+NAMES = ("planner", "evidence", "scout", "vision")
 ALLOWED = {group: set(fields) for group, fields in PUBLISHED["planner"].items()}
 
 
@@ -33,7 +34,8 @@ def assert_fields(value, allowed, group):
             assert_fields(child, allowed, f"{group}.{key}")
 
 
-def assert_only_allowed_fields(planner, evidence, scout):
+def assert_only_allowed_fields(planner, evidence, scout, vision):
+    assert_fields(vision, PUBLISHED["vision"], "vision")
     assert_fields(scout, PUBLISHED["scout"], "scout")
     for team in scout["teams"]:
         assert all(len(game) == len(PUBLISHED["scoutGameRow"]) for game in team["games"])
@@ -123,7 +125,7 @@ def starter(files, role):
 
 
 def test_only_allowed_fields_are_published(files):
-    assert_only_allowed_fields(files["planner.json"], files["evidence.json"], files["scout.json"])
+    assert_only_allowed_fields(*(files[f"{name}.json"] for name in NAMES))
 
 
 def test_lights_are_comfort_champions_sorted_by_recent_use(files):
@@ -178,7 +180,7 @@ def test_real_export(database, tmp_path):
     paths = export(database, tmp_path)
     files = load(paths)
     planner = files["planner.json"]
-    assert_only_allowed_fields(planner, files["evidence.json"], files["scout.json"])
+    assert_only_allowed_fields(*(files[f"{name}.json"] for name in NAMES))
 
     lights = {
         (team["name"], s["role"]): len(s["lights"])

@@ -18,6 +18,7 @@ from ingest.paths import DATABASE, WEB_DATA
 from ingest.reference import LOCK_IN
 from ingest.roles import ROLES
 from ingest.scout_report import build_scout
+from ingest.vision import build_vision
 
 CURVE_RANGES = ((0, 0), (1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6), (7, 8), (9, 10), (11, None))
 """Comfort champions left, from and to. The last range has no upper end."""
@@ -31,6 +32,7 @@ def export(con: duckdb.DuckDBPyConnection, target: Path = WEB_DATA, date: dateti
         "planner.json": planner,
         "evidence.json": build_evidence(con, planner, date),
         "scout.json": build_scout(con, date),
+        "vision.json": build_vision(con, date),
     }
 
     target.mkdir(parents=True, exist_ok=True)

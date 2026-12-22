@@ -16,6 +16,7 @@ import duckdb
 
 from ingest.comfort import MINIMUM_GAMES as KNOWN_GAMES
 from ingest.comfort import WINDOW
+from ingest.database import starting_pools
 from ingest.reference import LCS_2026
 from ingest.roles import ROLES
 from ingest.scout import (
@@ -35,6 +36,7 @@ from ingest.scout import (
     shown,
     tendencies,
 )
+from ingest.vision import summary, team_wards
 
 STAGES = (1, 2, 3)
 """Game 1, Game 2, and Games 3 to 5 together: too few series get to Game 4."""
@@ -92,6 +94,13 @@ def build_scout(con: duckdb.DuckDBPyConnection, date: datetime) -> dict:
     everyone = sorted(load_team_games(con), key=lambda g: (g.series_start, g.series_id, g.number))
     opponents = _opponents(con, everyone, lineups)
     shared = everyone, list(opponents), _details(con), _first_minutes(con), _players(con, date)
+    lights = {
+        champion
+        for name in lineups
+        for pool in starting_pools(con, name, date).values()
+        for champion in pool
+    }
+    wards = team_wards(con)
     return {
         "schema": 1,
         "league": "LCS 2026",
@@ -106,13 +115,16 @@ def build_scout(con: duckdb.DuckDBPyConnection, date: datetime) -> dict:
         },
         "opponents": [{"name": name, "lineup": index} for name, index in opponents.values()],
         "teams": [
-            _team(con, name, team_id, starters, *shared)
+            _team(con, name, team_id, starters, *shared, lights)
+            | {"vision": summary(*wards[team_id]) if team_id in wards else None}
             for name, (team_id, starters) in lineups.items()
         ],
     }
 
 
-def _team(con, name, team_id, starters, everyone, opponents, details, minutes, players) -> dict:
+def _team(
+    con, name, team_id, starters, everyone, opponents, details, minutes, players, lights
+) -> dict:
     own = [game for game in everyone if game.team_id == team_id]
     report = {
         "name": name,
@@ -121,6 +133,7 @@ def _team(con, name, team_id, starters, everyone, opponents, details, minutes, p
         "strong": {"passed": 0, "byChance": 0},
         "lean": {"passed": 0, "byChance": 0},
         "tendencies": [],
+        "bans": [],
         "objectives": [],
         "stages": [],
         "starters": [_starter(player_id, own, con, players) for _, player_id in starters],
@@ -155,17 +168,18 @@ def _team(con, name, team_id, starters, everyone, opponents, details, minutes, p
         "strong": {"passed": labels["strong"], "byChance": round(chance["strong"])},
         "lean": {"passed": labels["lean"], "byChance": round(chance["lean"])},
         "tendencies": [
-            {
-                "kind": finding.pattern.kind,
-                "subject": finding.pattern.subject,
-                "strength": finding.strength,
-                "change": finding.change,
-                **_counted(finding, position),
-                "leagueHalves": [list(half.league) for half in finding.halves],
-                "interval": [round(100 * end) for end in finding.interval],
-            }
+            _pattern(finding, position)
             for strength in ("strong", "lean")
             for finding in shown(findings, strength)
+        ],
+        # Bans on a champion that some 2027 starter is comfortable on. They pass the rule except for
+        # the halves, so they may be recent: the screen says when they changed.
+        "bans": [
+            _pattern(finding, position)
+            for finding in sorted(findings, key=lambda f: f.league.rate - f.team.rate)
+            if finding.pattern.kind == "ban"
+            and finding.pattern.subject in lights
+            and finding.verdict.strength
         ],
         "objectives": [
             {
@@ -187,6 +201,18 @@ def _team(con, name, team_id, starters, everyone, opponents, details, minutes, p
             if finding.pattern == Pattern("objective", objective)
         ],
         "stages": [_stage(stage, own, league, details) for stage in STAGES],
+    }
+
+
+def _pattern(finding: Finding, position: dict[str, int]) -> dict:
+    return {
+        "kind": finding.pattern.kind,
+        "subject": finding.pattern.subject,
+        "strength": finding.strength,
+        "change": finding.change,
+        **_counted(finding, position),
+        "leagueHalves": [list(half.league) for half in finding.halves],
+        "interval": [round(100 * end) for end in finding.interval],
     }
 
 

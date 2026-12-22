@@ -65,6 +65,20 @@ def test_the_route_of_the_video_holds(database, report, teams):
 
 
 @pytest.mark.real_data
+def test_lights_they_ban_pass_the_size_of_the_rule(teams):
+    """Not both halves: a ban that started late is worth knowing, and says that it did."""
+    for team in teams.values():
+        for ban in team["bans"]:
+            total = len(ban["seen"]) + len(ban["rest"])
+            times, games = ban["league"]
+            assert (ban["kind"], len(ban["seen"]) >= 10, total >= 20) == ("ban", True, True)
+            assert len(ban["seen"]) / total - times / games >= 0.08
+    lyon = teams["LYON"]["bans"]
+    assert [len(ban["seen"]) for ban in lyon] == [16, 16, 14, 11, 14]
+    assert [ban["change"] for ban in lyon] == ["up", "down", "down", "up", None]
+
+
+@pytest.mark.real_data
 def test_no_champion_goes_out_without_a_name(database, report):
     named = {
         champion_id
@@ -74,7 +88,10 @@ def test_no_champion_goes_out_without_a_name(database, report):
         if name.strip()
     }
     banned = {
-        t["subject"] for team in report["teams"] for t in team["tendencies"] if t["kind"] == "ban"
+        t["subject"]
+        for team in report["teams"]
+        for t in team["tendencies"] + team["bans"]
+        if t["kind"] == "ban"
     }
     assert banned
     assert banned <= named

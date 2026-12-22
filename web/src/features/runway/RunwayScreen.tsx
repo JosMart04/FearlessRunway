@@ -26,7 +26,10 @@ import {
   type Format,
   type Series,
 } from '../../engine/series.ts'
-import { ROLES, SIDES, type Lineups, type Role, type Side } from '../../engine/types.ts'
+import { ROLES, type Lineups, type Role, type Side } from '../../engine/types.ts'
+import { Credits } from '../../ui/Credits.tsx'
+import { pointerPlace } from '../../ui/pointer.ts'
+import { TopBar } from '../../ui/TopBar.tsx'
 import { ChampionPanel } from './ChampionPanel.tsx'
 import { ChampionSearch } from './ChampionSearch.tsx'
 import {
@@ -44,7 +47,7 @@ import { Legend } from './Legend.tsx'
 import { exampleState, lineupsOf, type PlanAction } from './plan.ts'
 import { RunwayPanel } from './RunwayPanel.tsx'
 import { useDrag } from './useDrag.ts'
-import { usePlan } from './usePlan.ts'
+import type { Session } from './useSession.ts'
 import { useShortcuts } from './useShortcuts.ts'
 import { STEP, WAVE_LENGTH, waveOn, type GameViews, type Wave } from './wave.ts'
 import './RunwayScreen.css'
@@ -63,16 +66,17 @@ const allRunways = (series: Series, lineups: Lineups): GameViews[] =>
     them: teamRunways(series, game, 'them', lineups),
   }))
 
-export function RunwayScreen({ dataset }: { dataset: Dataset }) {
+export function RunwayScreen({ dataset, session }: { dataset: Dataset; session: Session }) {
   const { planner, invented } = dataset
-  const [history, dispatch] = usePlan(planner.teams)
-  const [selectedGame, setSelectedGame] = useState(0)
-  const [focus, setFocus] = useState<Focus | null>(null)
+  const { history, dispatch, focus, setFocus } = session
+  const { game: selectedGame, setGame: setSelectedGame } = session
   const [chosenTurn, setChosenTurn] = useState<number | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [hovered, setHovered] = useState<Focus | null>(null)
   const [lastWave, setWave] = useState<Wave | null>(null)
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  /** Arriving from Scout with a champion open: the pointer rests on whatever light is there. */
+  const restsAt = useRef(focus?.kind === 'champion' ? pointerPlace() : null)
   const search = useRef<HTMLInputElement>(null)
   const mainAction = useRef<HTMLButtonElement>(null)
   const cameFromSearch = useRef(false)
@@ -127,6 +131,8 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
   }, [lastWave])
 
   const hover = (next: Focus | null) => {
+    if (restsAt.current === pointerPlace()) return
+    restsAt.current = null
     clearTimeout(hoverTimer.current)
     hoverTimer.current = setTimeout(() => setHovered(next), HOVER_DELAY)
   }
@@ -345,87 +351,74 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
 
   return (
     <div className="screen">
-      <header className="bar">
-        <p className="bar__brand">FearlessRunway</p>
-        <div className="bar__matchup">
-          {SIDES.map((side) => (
-            <label key={side} className={`bar__team bar__team--${side}`}>
-              <span>{side === 'us' ? 'Us' : 'Opponent'}</span>
-              <select
-                value={plan.teams[side]}
-                onChange={(event) =>
-                  discard({ type: 'team', side, index: Number(event.target.value) }, 'New matchup')
-                }
-              >
-                {planner.teams.map((team, index) => (
-                  <option key={team.name} value={index}>
-                    {team.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+      <TopBar
+        screen="runway"
+        teams={planner.teams}
+        selected={plan.teams}
+        onTeam={(side, index) => discard({ type: 'team', side, index }, 'New matchup')}
+        tools={
+          <>
+            <button
+              type="button"
+              className="button"
+              title="Ctrl+Z"
+              disabled={history.past.length === 0}
+              onClick={() => change({ type: 'undo' })}
+            >
+              Undo
+            </button>
+            <button
+              type="button"
+              className="button"
+              title="Ctrl+Y"
+              disabled={history.future.length === 0}
+              onClick={() => change({ type: 'redo' })}
+            >
+              Redo
+            </button>
+            <button
+              type="button"
+              className="button"
+              disabled={series.games.every((other) => other.slots.every((slot) => !slot))}
+              onClick={() => discard({ type: 'reset-series' }, 'The series is empty')}
+            >
+              Reset series
+            </button>
+            <button
+              type="button"
+              className="button"
+              onClick={() =>
+                discard(
+                  { type: 'example' },
+                  'The example took the place of your series',
+                  example === 'original' ? [] : series.games,
+                )
+              }
+            >
+              Load example series
+            </button>
+          </>
+        }
+      >
+        <div className="bar__format" role="group" aria-label="Series format">
+          {(['bo3', 'bo5'] as const).map((format) => (
+            <button
+              key={format}
+              type="button"
+              aria-pressed={series.format === format}
+              onClick={() =>
+                discard(
+                  { type: 'format', format },
+                  'Games 4 and 5 are gone',
+                  series.games.slice(GAMES[format]),
+                )
+              }
+            >
+              {FORMATS[format]}
+            </button>
           ))}
-          <div className="bar__format" role="group" aria-label="Series format">
-            {(['bo3', 'bo5'] as const).map((format) => (
-              <button
-                key={format}
-                type="button"
-                aria-pressed={series.format === format}
-                onClick={() =>
-                  discard(
-                    { type: 'format', format },
-                    'Games 4 and 5 are gone',
-                    series.games.slice(GAMES[format]),
-                  )
-                }
-              >
-                {FORMATS[format]}
-              </button>
-            ))}
-          </div>
         </div>
-        <div className="bar__tools">
-          <button
-            type="button"
-            className="button"
-            title="Ctrl+Z"
-            disabled={history.past.length === 0}
-            onClick={() => change({ type: 'undo' })}
-          >
-            Undo
-          </button>
-          <button
-            type="button"
-            className="button"
-            title="Ctrl+Y"
-            disabled={history.future.length === 0}
-            onClick={() => change({ type: 'redo' })}
-          >
-            Redo
-          </button>
-          <button
-            type="button"
-            className="button"
-            disabled={series.games.every((other) => other.slots.every((slot) => !slot))}
-            onClick={() => discard({ type: 'reset-series' }, 'The series is empty')}
-          >
-            Reset series
-          </button>
-          <button
-            type="button"
-            className="button"
-            onClick={() =>
-              discard(
-                { type: 'example' },
-                'The example took the place of your series',
-                example === 'original' ? [] : series.games,
-              )
-            }
-          >
-            Load example series
-          </button>
-        </div>
-      </header>
+      </TopBar>
 
       <div className="notices">
         {invented && (
@@ -595,15 +588,7 @@ export function RunwayScreen({ dataset }: { dataset: Dataset }) {
         }
       />
 
-      <footer className="credits">
-        <p>Match data provided by GRID.</p>
-        <p>
-          FearlessRunway isn't endorsed by Riot Games and doesn't reflect the views or opinions of
-          Riot Games or anyone officially involved in producing or managing Riot Games properties.
-          Riot Games, and all associated properties are trademarks or registered trademarks of Riot
-          Games, Inc.
-        </p>
-      </footer>
+      <Credits />
 
       {drag && (
         <span

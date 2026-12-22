@@ -1,0 +1,127 @@
+/* Its three points stand over the three columns of the table, which names them. */
+.chart {
+  display: grid;
+  grid-template-columns: var(--measures) minmax(0, 1fr);
+  margin: 0;
+}
+
+.chart__plot {
+  position: relative;
+  height: 220px;
+  grid-column: 2;
+  margin-top: 26px;
+}
+
+.chart__plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.chart__plot path {
+  fill: none;
+  stroke: var(--halo);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart__plot .chart__league {
+  stroke: var(--off);
+  stroke-dasharray: 5 5;
+  stroke-width: 2;
+}
+
+.chart__tick {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.chart__stage {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+}
+
+.chart__dot {
+  position: absolute;
+  left: -7px;
+  width: 14px;
+  height: 14px;
+  margin-bottom: -7px;
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: 0 0 12px 4px color-mix(in srgb, var(--halo) 70%, transparent);
+}
+
+.chart__dot--league {
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  margin-bottom: -5px;
+  border: 2px solid var(--off);
+  background: var(--night);
+  box-shadow: none;
+}
+
+.chart__value {
+  position: absolute;
+  left: 0;
+  margin-bottom: 10px;
+  font: 600 30px/1 var(--sign);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.chart__value--league {
+  margin-bottom: 9px;
+  color: var(--text-2);
+  font-size: 20px;
+}
+
+/* The higher of both goes over its point and the lower one under, so they never meet. */
+.chart__value--below {
+  margin-bottom: 0;
+  transform: translate(-50%, calc(100% + 9px));
+}
+
+.chart__legend {
+  display: grid;
+  grid-row: 1;
+  grid-column: 1;
+  gap: 4px;
+  align-self: center;
+  color: var(--text-2);
+  font-size: 16px;
+}
+
+.chart__key {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.chart__key::before {
+  content: '';
+  width: 22px;
+  border-top: 2.5px solid var(--halo);
+}
+
+.chart__key--league::before {
+  border-top: 2px dashed var(--off);
+}
+
+@media (width < 760px) {
+  /* Away from the label of the league, which starts right next to it. */
+  .chart__legend {
+    align-self: end;
+    font-size: 14px;
+  }
+}

@@ -1,0 +1,50 @@
+import type { ReactNode } from 'react'
+import { SIDES, type Side } from '../engine/types.ts'
+import { SCREENS, type Screen } from './useScreen.ts'
+import './TopBar.css'
+
+interface Props {
+  screen: Screen
+  teams: { name: string }[]
+  /** Position of each team in the list. */
+  selected: Record<Side, number>
+  onTeam: (side: Side, index: number) => void
+  /** Next to the teams, and at the end. */
+  children?: ReactNode
+  tools?: ReactNode
+}
+
+/** The same on every screen: where we are and who plays. */
+export function TopBar({ screen, teams, selected, onTeam, children, tools }: Props) {
+  return (
+    <header className="bar">
+      <p className="bar__brand">FearlessRunway</p>
+      <nav className="bar__screens" aria-label="Screens">
+        {Object.entries(SCREENS).map(([id, name]) => (
+          <a key={id} href={`#${id}`} aria-current={id === screen ? 'page' : undefined}>
+            {name}
+          </a>
+        ))}
+      </nav>
+      <div className="bar__matchup">
+        {SIDES.map((side) => (
+          <label key={side} className={`bar__team bar__team--${side}`}>
+            <span>{side === 'us' ? 'Us' : 'Opponent'}</span>
+            <select
+              value={selected[side]}
+              onChange={(event) => onTeam(side, Number(event.target.value))}
+            >
+              {teams.map((team, index) => (
+                <option key={team.name} value={index}>
+                  {team.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        {children}
+      </div>
+      {tools && <div className="bar__tools">{tools}</div>}
+    </header>
+  )
+}

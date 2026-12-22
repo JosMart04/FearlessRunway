@@ -1,0 +1,170 @@
+/**
+ * Invented report for a clone without the match files: Summit has a full season, and Harbor too few
+ * games to call anything a habit. Every team, game and number here is made up.
+ */
+import { ROLES } from '../engine/types.ts'
+import { idOf } from './example.ts'
+import type { Count, GameRow, Objective, Scout, TeamReport, Tendency } from './scout.ts'
+
+const OPPONENTS = [
+  { name: 'Harbor', lineup: 0 },
+  { name: 'Lantern', lineup: null },
+  { name: 'Orchard', lineup: null },
+  { name: 'Quarry', lineup: null },
+  { name: 'Summit', lineup: 1 },
+]
+const HARBOR = 0
+const SUMMIT = 4
+
+/** Games of each series, in order, with the opponent changing every time. */
+function season(lengths: number[], opponents: number[]): GameRow[] {
+  let index = 0
+  return lengths.flatMap((length, series) =>
+    Array.from({ length }, (_, game): GameRow => {
+      const row = index++
+      return [
+        new Date(Date.UTC(2029, 1, 3 + series * 14)).toISOString().slice(0, 10),
+        opponents[series % opponents.length]!,
+        game + 1,
+        row % 3 !== 0,
+        series,
+        // Comfort picks get scarcer as the series goes on.
+        game === 0 ? 4 : game === 1 ? 4 - (row % 2) : 3,
+        5,
+        ROLES[(row * 2) % 5]!,
+        ROLES[(row * 3 + 1) % 5]!,
+      ]
+    }),
+  )
+}
+
+type Rule = (game: number) => boolean
+
+/** Splits the games that count in those where it happened and the rest. */
+const split = (games: number, happened: Rule, counts: Rule = () => true) => {
+  const indexes = Array.from({ length: games }, (_, index) => index).filter(counts)
+  return { seen: indexes.filter(happened), rest: indexes.filter((index) => !happened(index)) }
+}
+
+const long = season([3, 2, 4, 3, 2, 5, 3, 2, 3, 4, 2, 3, 2, 2], [HARBOR, 1, 2, 3])
+const half = long.filter((game) => game[4] < 6).length
+
+const TENDENCIES: Tendency[] = [
+  {
+    kind: 'ban',
+    subject: idOf('Nautilus'),
+    strength: 'strong',
+    change: 'up',
+    ...split(40, (game) => game % 7 === 0 || (game > 20 && game % 2 === 0), (game) => game % 5 !== 4),
+    league: [18, 150],
+    leagueHalves: [
+      [9, 72],
+      [9, 78],
+    ],
+    interval: [27, 57],
+  },
+  {
+    kind: 'objective',
+    subject: 'rift_herald',
+    strength: 'strong',
+    change: null,
+    ...split(40, (game) => game % 10 < 7),
+    league: [90, 180],
+    leagueHalves: [
+      [45, 90],
+      [45, 90],
+    ],
+    interval: [55, 82],
+  },
+  {
+    kind: 'order',
+    subject: 'second',
+    strength: 'lean',
+    change: null,
+    ...split(40, (game) => game % 5 < 3),
+    league: [90, 180],
+    leagueHalves: [
+      [45, 90],
+      [45, 90],
+    ],
+    interval: [45, 74],
+  },
+]
+
+const HALF: Count = [90, 180]
+const OBJECTIVES: Objective[] = [
+  { objective: 'dragon', ...split(40, (game) => game % 2 === 0), league: HALF, averageMinute: 7.5, leagueAverageMinute: 7.5 },
+  { objective: 'void_grub', ...split(40, (game) => game % 5 < 2), league: HALF, averageMinute: null, leagueAverageMinute: 9 },
+  { objective: 'rift_herald', ...split(40, (game) => game % 10 < 7), league: HALF, averageMinute: 16, leagueAverageMinute: 16.5 },
+]
+
+const stage = (champions: number | null, comfort: Count, reached: Count) => ({
+  champions,
+  leagueChampions: 34,
+  leagueTeams: 3,
+  leagueComfort: comfort,
+  leagueReached: reached,
+  leagueFirstPick: [12, 14, 18, 16, 10],
+  leagueLastPick: [22, 12, 14, 6, 16],
+})
+
+const record = (role: (typeof ROLES)[number], comfort: Count[]) => ({
+  role,
+  comfort,
+  roleComfort: [
+    [78, 100],
+    [72, 100],
+    [66, 100],
+  ] as Count[],
+})
+
+const summit: TeamReport = {
+  name: 'Summit',
+  games: long,
+  firstHalf: half,
+  strong: { passed: 2, byChance: 1 },
+  lean: { passed: 1, byChance: 2 },
+  tendencies: TENDENCIES,
+  objectives: OBJECTIVES,
+  stages: [stage(31, [140, 180], [84, 110]), stage(33.5, [128, 180], [80, 110]), stage(35, [92, 140], [92, 140])],
+  starters: [
+    { stays: true, games: 40, record: record('top', [[12, 14], [10, 14], [8, 12]]) },
+    { stays: false, games: 0, record: record('jungle', [[2, 4], [1, 3], [1, 2]]) },
+    { stays: true, games: 40, record: record('mid', [[13, 14], [11, 14], [9, 12]]) },
+    { stays: true, games: 18, record: record('bot', [[11, 14], [10, 14], [8, 12]]) },
+    { stays: false, games: 0, record: record('top', [[9, 12], [8, 11], [3, 8]]) },
+  ],
+}
+
+const short = season([2, 3, 2, 3, 2], [SUMMIT, 1, 3])
+
+const harbor: TeamReport = {
+  name: 'Harbor',
+  games: short,
+  firstHalf: 7,
+  strong: { passed: 0, byChance: 0 },
+  lean: { passed: 0, byChance: 0 },
+  tendencies: [],
+  objectives: (['dragon', 'void_grub', 'rift_herald'] as const).map((objective) => ({
+    objective,
+    ...split(short.length, (game) => game % 2 === 0),
+    league: [104, 208],
+    averageMinute: null,
+    leagueAverageMinute: 9,
+  })),
+  stages: [stage(null, [168, 208], [96, 120]), stage(null, [150, 208], [88, 120]), stage(null, [110, 160], [110, 160])],
+  starters: ROLES.map((role, index) => ({
+    stays: index === 2,
+    games: index === 2 ? 12 : 0,
+    record: role === 'top' ? null : record(role, [[4, 5], [4, 5], [1, 2]]),
+  })),
+}
+
+export const exampleScout: Scout = {
+  schema: 1,
+  league: 'Example League 2029',
+  patterns: 60,
+  rule: { games: 20, times: 10, points: 8, changePoints: 20, changeGames: 10, championGames: 10 },
+  opponents: OPPONENTS,
+  teams: [harbor, summit],
+}

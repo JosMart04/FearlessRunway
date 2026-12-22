@@ -1,0 +1,13 @@
+.credits {
+  grid-area: credits;
+  display: flex;
+  gap: 4px 24px;
+  padding: 8px 0 6px;
+  color: var(--off);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.credits p:first-child {
+  flex: none;
+}

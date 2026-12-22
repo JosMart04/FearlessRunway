@@ -14,32 +14,6 @@
   padding: 0 24px;
 }
 
-.bar {
-  grid-area: bar;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  align-items: center;
-  padding: 8px 0;
-}
-
-.bar__brand {
-  font: 600 22px/1 var(--sign);
-}
-
-.bar__matchup {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-right: auto;
-}
-
-.bar__tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
 .bar__format {
   display: flex;
 }
@@ -66,61 +40,6 @@
 .bar__format button[aria-pressed='true'] {
   background: var(--line);
   color: var(--text);
-}
-
-.bar__team {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: var(--text-2);
-  font-size: 14px;
-}
-
-.bar__team select {
-  min-height: 36px;
-  padding: 0 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
-  font: 600 18px var(--sign);
-}
-
-.bar__team--us select {
-  border-bottom: 2px solid var(--us);
-}
-
-.bar__team--them select {
-  border-bottom: 2px solid var(--them);
-}
-
-.notices {
-  display: flex;
-  flex-wrap: wrap;
-  grid-area: notices;
-  gap: 6px;
-}
-
-.notice {
-  flex: 1 1 auto;
-  padding: 3px 12px;
-  border-left: 3px solid var(--text-2);
-  background: var(--surface);
-  color: var(--text-2);
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-.notice strong {
-  color: var(--text);
-}
-
-.notice--example {
-  border-color: var(--lamp);
-}
-
-.notice--conflict {
-  border-color: var(--critical);
 }
 
 .headline {
@@ -255,20 +174,6 @@
   pointer-events: none;
 }
 
-.credits {
-  grid-area: credits;
-  display: flex;
-  gap: 4px 24px;
-  padding: 8px 0 6px;
-  color: var(--off);
-  font-size: 14px;
-  line-height: 1.35;
-}
-
-.credits p:first-child {
-  flex: none;
-}
-
 /* A laptop: runways, games, draft and credits fit in 900 px, also with a row of notices. */
 @media (width >= 1200px) and (height < 960px) {
   .bar {
@@ -352,10 +257,6 @@
     padding: 0 16px;
   }
 
-  .bar__matchup {
-    width: 100%;
-  }
-
   .bar__tools {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -376,17 +277,6 @@
 
   .panel--open {
     width: 100%;
-  }
-
-  .bar__brand {
-    margin-right: auto;
-  }
-
-  .bar__team {
-    flex: 1;
-    flex-direction: column;
-    gap: 2px;
-    align-items: stretch;
   }
 
   .headline {

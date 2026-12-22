@@ -1,0 +1,86 @@
+import { useEffect } from 'react'
+import type { Dataset } from '../../data/load.ts'
+import { countPlaced } from '../../engine/editing.ts'
+import type { Side } from '../../engine/types.ts'
+import { Credits } from '../../ui/Credits.tsx'
+import { TopBar } from '../../ui/TopBar.tsx'
+import { openScreen } from '../../ui/useScreen.ts'
+import type { Focus } from '../runway/focus.ts'
+import { lineupsOf } from '../runway/plan.ts'
+import type { Session } from '../runway/useSession.ts'
+import { matchupCopy } from './matchup.ts'
+import type { useReport } from './useReport.ts'
+import './ScoutPage.css'
+
+interface Props {
+  dataset: Dataset
+  session: Session
+  report: ReturnType<typeof useReport>
+}
+
+/** The frame of Scout: teams, notices, and the report once it is here. */
+export function ScoutPage({ dataset, session, report: { state, load } }: Props) {
+  const { planner, invented } = dataset
+  const { history, dispatch } = session
+  const plan = history.present
+  const lineups = lineupsOf(planner.teams, plan)
+  useEffect(load, [load])
+
+  // The last step changed the teams, here or in Runway: that also emptied the series.
+  const before = history.past.at(-1)
+  const matchupChanged = before !== undefined && before.teams !== plan.teams
+
+  const openInRunway = (focus: Focus) => {
+    session.setFocus(focus)
+    openScreen('runway')
+  }
+  const onTeam = (side: Side, index: number) => {
+    session.setFocus(null)
+    dispatch({ type: 'team', side, index })
+  }
+
+  return (
+    <div className="scout">
+      <TopBar screen="scout" teams={planner.teams} selected={plan.teams} onTeam={onTeam} />
+      <div className="notices">
+        {invented && (
+          <p className="notice">
+            <strong>Invented data.</strong> These teams, players and numbers are made up.
+          </p>
+        )}
+        {matchupChanged && (
+          <p className="notice notice--example" role="status">
+            {matchupCopy(lineups, countPlaced(before.series.games))}{' '}
+            <button type="button" className="link" onClick={() => dispatch({ type: 'undo' })}>
+              Undo
+            </button>
+          </p>
+        )}
+      </div>
+      {state.kind === 'ready' ? (
+        <state.Report
+          // A new opponent is a new report: nothing of the last one stays open.
+          key={plan.teams.them}
+          scout={state.scout}
+          planner={planner}
+          lineups={lineups}
+          teams={plan.teams}
+          onOpen={openInRunway}
+        />
+      ) : state.kind === 'loading' ? (
+        <p className="message" role="status">
+          Reading {lineups.them.name}'s season…
+        </p>
+      ) : (
+        <div className="message" role="alert">
+          <h1>The report could not be loaded.</h1>
+          <p>Your series in Runway is safe. Check the connection and try again.</p>
+          <button type="button" className="button" onClick={load}>
+            Try again
+          </button>
+        </div>
+      )}
+      <Credits />
+    </div>
+  )
+}

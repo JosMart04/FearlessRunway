@@ -105,6 +105,35 @@ select {
   background: #fff;
 }
 
+.notices {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: notices;
+  gap: 6px;
+}
+
+.notice {
+  flex: 1 1 auto;
+  padding: 3px 12px;
+  border-left: 3px solid var(--text-2);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.notice strong {
+  color: var(--text);
+}
+
+.notice--example {
+  border-color: var(--lamp);
+}
+
+.notice--conflict {
+  border-color: var(--critical);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

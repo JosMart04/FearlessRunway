@@ -1,0 +1,148 @@
+.proofs {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(600px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.proofs[open] {
+  transition: translate 0.2s ease-out;
+}
+
+@starting-style {
+  .proofs[open] {
+    translate: 48px;
+  }
+}
+
+.proofs::backdrop {
+  background: rgb(7 11 20 / 0.6);
+}
+
+.proofs__body {
+  display: grid;
+  gap: 14px;
+  padding: 22px 28px 32px;
+}
+
+.proofs__close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.proofs__close:hover {
+  background: var(--line);
+}
+
+.proofs h2 {
+  padding-right: 48px;
+  color: var(--text);
+  font: 600 34px/1.1 var(--sign);
+}
+
+.proofs h3 {
+  margin: 8px 0 4px;
+  color: var(--text);
+  font: 600 22px/1.2 var(--sign);
+}
+
+.proofs strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.proofs__rate {
+  color: var(--text);
+  font-size: 18px;
+}
+
+.proofs__rate b {
+  margin-right: 8px;
+  font: 600 52px/1 var(--sign);
+}
+
+.proofs__rate > span {
+  display: block;
+  color: var(--text-2);
+  font-size: 16px;
+}
+
+.proofs__halves {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.proofs__halves th,
+.proofs__halves td {
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+}
+
+.proofs__halves thead th,
+.proofs__halves thead td {
+  border-top: 0;
+}
+
+.proofs__halves tbody tr:first-child {
+  color: var(--text);
+}
+
+.games-list li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 68px 44px;
+  gap: 0 12px;
+  padding: 6px 0 6px 12px;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+}
+
+.games-list small {
+  grid-column: 2 / -1;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.games-list .games-list__us {
+  box-shadow: inset 3px 0 var(--us);
+}
+
+@media (width < 760px) {
+  .proofs__body {
+    padding: 18px 16px 28px;
+  }
+
+  .games-list li {
+    grid-template-columns: 104px minmax(0, 1fr) 60px 40px;
+    gap: 0 8px;
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proofs[open] {
+    transition: none;
+  }
+}

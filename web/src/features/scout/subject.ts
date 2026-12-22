@@ -5,6 +5,8 @@ import { otherSide, type Lineups, type Side, type Team } from '../../engine/type
 export interface Subject {
   side: Side
   team: TeamReport
+  /** Position of that team in the planner. */
+  teamIndex: number
   reader: Team
   /** Position of the reader in the planner. */
   readerIndex: number
@@ -31,6 +33,7 @@ export const subjectOf = (
   return {
     side,
     team: withLineup(scout.teams[teams[side]]!, lineups[side]),
+    teamIndex: teams[side],
     reader: lineups[other],
     readerIndex: teams[other],
   }

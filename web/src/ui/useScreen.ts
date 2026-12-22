@@ -5,6 +5,8 @@ export type Screen = keyof typeof SCREENS
 
 const read = (): Screen => {
   const name = window.location.hash.slice(1)
+  // A part of Scout with an address of its own.
+  if (name === 'first-selection') return 'scout'
   return Object.hasOwn(SCREENS, name) ? (name as Screen) : 'runway'
 }
 

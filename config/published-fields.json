@@ -47,7 +47,7 @@
     "players.duos": ["players", "games", "wins", "teams", "lastPlayed"]
   },
   "scout": {
-    "scout": ["schema", "league", "patterns", "rule", "opponents", "teams"],
+    "scout": ["schema", "league", "patterns", "rule", "opponents", "selection", "teams"],
     "scout.rule": ["games", "times", "points", "changePoints", "changeGames", "championGames"],
     "scout.opponents": ["name", "lineup"],
     "scout.teams": [
@@ -116,6 +116,7 @@
     "vision.teams.team.league": ["games", "wards", "atBase", "squares"],
     "vision.teams.players": ["role", "games", "wards", "atBase", "squares", "more", "fewer"]
   },
+  "scoutSelectionRow": ["day", "blue", "red", "game", "blueWon", "blueFirst", "series"],
   "scoutGameRow": [
     "day",
     "opponent",

@@ -4,7 +4,15 @@
  */
 import { ROLES } from '../engine/types.ts'
 import { idOf } from './example.ts'
-import type { Count, GameRow, Objective, Scout, TeamReport, Tendency } from './scout.ts'
+import type {
+  Count,
+  GameRow,
+  Objective,
+  Scout,
+  SelectionRow,
+  TeamReport,
+  Tendency,
+} from './scout.ts'
 
 const OPPONENTS = [
   { name: 'Harbor', lineup: 0 },
@@ -36,6 +44,31 @@ function season(lengths: number[], opponents: number[]): GameRow[] {
       ]
     }),
   )
+}
+
+/** The same season of Summit seen as games of the league, and some that it did not play. */
+function selection(own: GameRow[]): SelectionRow[] {
+  const played = own.map(([day, opponent, game, won, series], row): SelectionRow => {
+    const onBlue = (series + game) % 2 === 0
+    const picksFirst = row % 5 >= 3
+    return [
+      day,
+      onBlue ? SUMMIT : opponent,
+      onBlue ? opponent : SUMMIT,
+      game,
+      won === onBlue,
+      picksFirst === onBlue,
+      series,
+    ]
+  })
+  const start = own.at(-1)![4] + 1
+  const rest = Array.from({ length: 36 }, (_, row): SelectionRow => {
+    const series = Math.floor(row / 2)
+    const [one, other] = [series % 4, (series + 1 + (series % 3)) % 4]
+    const swap = row % 4 === 1
+    return ['2029-08-11', swap ? other : one, swap ? one : other, (row % 2) + 1, row % 5 < 3, row % 3 === 0, start + series]
+  })
+  return [...played, ...rest]
 }
 
 type Rule = (game: number) => boolean
@@ -185,5 +218,6 @@ export const exampleScout: Scout = {
   patterns: 60,
   rule: { games: 20, times: 10, points: 8, changePoints: 20, changeGames: 10, championGames: 10 },
   opponents: OPPONENTS,
+  selection: selection(long),
   teams: [harbor, summit],
 }

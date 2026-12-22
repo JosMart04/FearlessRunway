@@ -2,8 +2,9 @@
 
 import pytest
 
-from ingest.reference import LCS_2026
+from ingest.reference import LCS_2026, LOCK_IN
 from ingest.scout import Count
+from ingest.scout_report import build_scout
 from ingest.selection import (
     HOLDERS,
     SideGame,
@@ -68,6 +69,25 @@ def test_a_team_is_compared_with_itself_and_needs_enough_game_ones():
     assert team_edge(Count(10, 40), Count(45, 50), Count(4, 15), Count(18, 20)) == -1
     assert team_edge(Count(45, 50), Count(10, 40), Count(9, 9), Count(4, 15)) == 0
     assert team_edge(Count(30, 50), Count(20, 40), Count(18, 20), Count(4, 15)) == 0
+
+
+@pytest.mark.real_data
+def test_the_list_that_travels_is_the_same_games_as_those_of_each_team(database):
+    report = build_scout(database, LOCK_IN)
+    names = [opponent["name"] for opponent in report["opponents"]]
+    rows = report["selection"]
+    assert len(rows) == 212
+    assert len({(row[6], row[3]) for row in rows}) == 212
+    for team in report["teams"]:
+        if not team["games"]:
+            continue
+        index = names.index(team["name"])
+        own = [row for row in rows if index in row[1:3]]
+        seen = [
+            [day, red if blue == index else blue, number, won == (blue == index)]
+            for day, blue, red, number, won, _, _ in own
+        ]
+        assert seen == [game[:4] for game in team["games"]]
 
 
 @pytest.mark.real_data

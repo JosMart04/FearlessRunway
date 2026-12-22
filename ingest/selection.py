@@ -9,6 +9,7 @@ before, and over the series where the two teams changed places.
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from datetime import date
 
 import duckdb
 
@@ -30,6 +31,7 @@ class SideGame:
     winner: str
     first: str
     """The team that picked first."""
+    day: date | None = None
 
 
 def load_side_games(con: duckdb.DuckDBPyConnection, series: str = LCS_2026) -> list[SideGame]:
@@ -38,13 +40,33 @@ def load_side_games(con: duckdb.DuckDBPyConnection, series: str = LCS_2026) -> l
         for row in con.execute(
             f"""
             SELECT series_id, game_number, blue_team_id, red_team_id, winner_team_id,
-                first_pick_team_id
-            FROM main_games
+                first_pick_team_id, coalesce(scheduled_start, started_at)::DATE
+            FROM main_games JOIN series USING (series_id)
             WHERE series_id IN ({series}) AND session_valid AND winner_team_id IS NOT NULL
                 AND first_pick_team_id IS NOT NULL
-            ORDER BY series_id, game_number
+            ORDER BY min(started_at) OVER (PARTITION BY series_id), series_id, game_number
             """
         ).fetchall()
+    ]
+
+
+def build_selection(con: duckdb.DuckDBPyConnection, opponents: Sequence[str]) -> list[list]:
+    """Every game of the league once, oldest first: the app counts all its rates from this list."""
+    games = load_side_games(con)
+    position = {
+        series_id: i for i, series_id in enumerate(dict.fromkeys(g.series_id for g in games))
+    }
+    return [
+        [
+            f"{game.day:%Y-%m-%d}",
+            opponents.index(game.blue),
+            opponents.index(game.red),
+            game.number,
+            game.winner == game.blue,
+            game.first == game.blue,
+            position[game.series_id],
+        ]
+        for game in games
     ]
 
 

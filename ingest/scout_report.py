@@ -35,6 +35,7 @@ from ingest.scout import (
     shown,
     tendencies,
 )
+from ingest.selection import build_selection
 from ingest.vision import summary, team_wards
 
 STAGES = (1, 2, 3)
@@ -107,6 +108,7 @@ def build_scout(con: duckdb.DuckDBPyConnection, date: datetime) -> dict:
             "championGames": CHAMPION_GAMES,
         },
         "opponents": [{"name": name, "lineup": index} for name, index in opponents.values()],
+        "selection": build_selection(con, list(opponents)),
         "teams": [
             _team(con, name, team_id, starters, *shared)
             | {"vision": summary(*wards[team_id]) if team_id in wards else None}

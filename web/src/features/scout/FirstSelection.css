@@ -1,0 +1,250 @@
+.choice {
+  scroll-margin-top: 0;
+}
+
+.choice .sample strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.choice__rule {
+  max-width: 92ch;
+  margin-top: 10px;
+  padding-left: 12px;
+  border-left: 3px solid var(--low);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.choice__tables {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 64px;
+  margin-top: 26px;
+}
+
+.choice__title {
+  font: 600 24px/1.2 var(--sign);
+}
+
+.choice table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.choice th,
+.choice td {
+  padding: 9px 12px 9px 0;
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.choice thead th {
+  border-top: 0;
+  color: var(--text-2);
+  font: 600 18px/1.2 var(--sign);
+}
+
+.choice__league thead th:first-child {
+  width: 24%;
+}
+
+.choice tbody th[scope='row'] {
+  font: 600 20px/1.2 var(--sign);
+}
+
+.choice tbody small {
+  display: block;
+  font: 400 14px/1.35 var(--body);
+}
+
+/* What stands between the first row and the second. It says what happened, not why. */
+.choice__fact td {
+  padding: 12px 14px;
+  border-top: 0;
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.choice__note {
+  max-width: 76ch;
+  margin-top: 14px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.rate {
+  display: grid;
+  grid-template-columns: 58px 84px minmax(0, 1fr);
+  gap: 0 10px;
+  align-items: center;
+}
+
+.rate > b {
+  grid-row: 1 / 3;
+  font: 600 32px/1 var(--sign);
+  font-variant-numeric: tabular-nums;
+}
+
+.rate--none {
+  display: block;
+  color: var(--text-2);
+}
+
+.rate .range {
+  grid-row: 1 / 3;
+  grid-column: 3;
+}
+
+.rate small {
+  grid-column: 2;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+/* Two rates side by side: each range takes the whole width of its own, or it could not be read. */
+.choice__league .rate .range {
+  grid-row: 3;
+  grid-column: 1 / 4;
+  margin-top: 4px;
+}
+
+/* From 0% to 100%, with a line at one half. */
+.range {
+  position: relative;
+  display: block;
+  height: 22px;
+}
+
+.range::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--text-2);
+}
+
+.range i {
+  position: absolute;
+  top: 9px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--off);
+}
+
+.range b {
+  position: absolute;
+  top: 5px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border: 2px solid var(--night);
+  border-radius: 50%;
+  background: var(--lamp);
+}
+
+.choice__team--them .range b {
+  background: var(--them);
+}
+
+.choice__team--us .range b {
+  background: var(--us);
+}
+
+.choice__group th {
+  padding-top: 16px;
+  padding-bottom: 4px;
+  border-top: 0;
+  color: var(--text-2);
+  font: 600 18px/1.2 var(--sign);
+}
+
+.choice__group + tr > * {
+  border-top-color: var(--line-strong);
+}
+
+.choice__team thead th:first-child {
+  width: 26%;
+}
+
+.choice__team thead th:last-child {
+  width: 20%;
+}
+
+.choice__base {
+  color: var(--text-2);
+}
+
+@media (width < 1200px) {
+  .choice__tables {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+}
+
+@media (width < 760px) {
+  .choice thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .choice table,
+  .choice tbody,
+  .choice tr,
+  .choice th,
+  .choice td {
+    display: block;
+    width: auto;
+  }
+
+  .choice tbody tr {
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .choice th,
+  .choice td {
+    padding: 3px 0;
+    border: 0;
+  }
+
+  .choice td[data-label]::before {
+    content: attr(data-label);
+    color: var(--text-2);
+    font-size: 14px;
+  }
+
+  .choice td.choice__base::before {
+    margin-right: 6px;
+  }
+
+  /* The rate says it: under the name of the place there is nothing else it could be. */
+  .choice__team td[data-label='Won']::before {
+    content: none;
+  }
+
+  .choice__team tbody th[scope='row'] small {
+    display: inline;
+    margin-left: 8px;
+  }
+
+  .choice tbody .choice__fact,
+  .choice tbody .choice__group {
+    border: 0;
+  }
+
+  .choice__fact td {
+    padding: 12px 14px;
+  }
+
+  .choice__group {
+    padding-bottom: 0;
+  }
+}

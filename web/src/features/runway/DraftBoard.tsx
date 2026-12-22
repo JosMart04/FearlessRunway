@@ -116,6 +116,9 @@ export function DraftBoard(props: Props) {
           <span className={draft.firstPickAssumed ? 'first-pick__assumed' : 'first-pick__set'}>
             {draft.firstPickAssumed ? 'Assumed: it alternates. Choose to set it.' : 'Set by you'}
           </span>
+          <a className="first-pick__more" href="#first-selection">
+            Does it matter?
+          </a>
         </fieldset>
         <p className="draft__message" role="status">
           {message}

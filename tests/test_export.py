@@ -42,6 +42,7 @@ def assert_only_allowed_fields(planner, evidence, players, others, scout, vision
     assert_fields(scout, PUBLISHED["scout"], "scout")
     for team in scout["teams"]:
         assert all(len(game) == len(PUBLISHED["scoutGameRow"]) for game in team["games"])
+    assert all(len(game) == len(PUBLISHED["scoutSelectionRow"]) for game in scout["selection"])
     assert set(planner) == ALLOWED["planner"]
     assert all(set(row) == ALLOWED["planner.champions"] for row in planner["champions"])
     assert all(set(row) == ALLOWED["planner.curve"] for row in planner["curve"])

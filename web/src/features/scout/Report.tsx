@@ -9,6 +9,7 @@ import { date, plural } from '../../ui/format.ts'
 import { Continuity } from './Continuity.tsx'
 import { answerCopy, continuityCopy, leagueCopy, noTendencyCopy, visionCopy } from './copy.ts'
 import { EvidencePanel, type Asked } from './EvidencePanel.tsx'
+import { FirstSelection, TeamPlaces } from './FirstSelection.tsx'
 import { Fold } from './Fold.tsx'
 import { Objectives } from './Objectives.tsx'
 import type { BanToOpen } from './opening.ts'
@@ -101,6 +102,11 @@ export function Report(props: ReportProps) {
       </header>
       {questions(them, false)}
       <Squeeze {...{ series, lineups, planner, game, onGame, nameOf, onOpen, onFill }} />
+      <FirstSelection
+        {...{ scout }}
+        subject={them}
+        onEvidence={(one) => setAsked({ subject: them, kind: 'selection', ...one })}
+      />
       <Continuity scout={scout} team={team} lineup={lineups.them} planner={planner} />
       {objectives(them, false)}
       <Fold title={vision.title} detail={vision.detail} action="Open the map">
@@ -119,6 +125,14 @@ export function Report(props: ReportProps) {
           <div className="report__us">
             {questions(us, true)}
             {objectives(us, true)}
+            <div className="choice">
+              <h3 className="question__title">Where we end up: side and draft order</h3>
+              <TeamPlaces
+                {...{ scout }}
+                subject={us}
+                onEvidence={(one) => setAsked({ subject: us, kind: 'selection', ...one })}
+              />
+            </div>
           </div>
         )}
       </Fold>

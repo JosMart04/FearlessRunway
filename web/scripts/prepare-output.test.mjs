@@ -93,6 +93,20 @@ it('stops with a player who carries anything else, or a result that does not add
   expect(problems()).toContain('players-evidence.json: a row is not [day, event, game]')
 })
 
+it('stops with a game of the league that carries anything else, or is there twice', () => {
+  const [first, ...rest] = exampleScout.selection
+  const withGame = (game) => write(SCOUT, { ...exampleScout, selection: [game, ...rest] })
+  const row = 'scout.json: a game is not [day, blue, red, game, blueWon, blueFirst, series]'
+  withGame([...first, 1234.5])
+  expect(problems()).toContain(row)
+  withGame([`${first[0]} 18:30`, ...first.slice(1)])
+  expect(problems()).toContain(row)
+  withGame([first[0], 99, ...first.slice(2)])
+  expect(problems()).toEqual([row])
+  write(SCOUT, { ...exampleScout, selection: [first, first, ...rest] })
+  expect(problems()).toEqual(['scout.json: a game of the league is there twice'])
+})
+
 it('stops when a champion of the data is also there without games', () => {
   const twice = { id: 'no-games:azir', name: 'Azir' }
   write(PLANNER, { ...examplePlanner, champions: [...examplePlanner.champions, twice] })

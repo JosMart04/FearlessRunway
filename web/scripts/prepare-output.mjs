@@ -101,7 +101,11 @@ export function inspect(output, { published, teams, secrets }) {
   }
   const scout = data('scout.json')
   if (scout) {
-    const found = [...fieldProblems(scout, published.scout, 'scout'), ...scoutProblems(scout, published.scoutGameRow)]
+    const found = [
+      ...fieldProblems(scout, published.scout, 'scout'),
+      ...scoutProblems(scout, published.scoutGameRow),
+      ...selectionProblems(scout, published.scoutSelectionRow),
+    ]
     problems.push(...found.map((text) => `scout.json: ${text}`))
     const names = scout.teams?.map((team) => team.name).join()
     if (names !== teams.join()) problems.push('scout.json: not the teams of lineups-2027.json')
@@ -187,6 +191,26 @@ function scoutProblems(scout, row) {
     }
   }
   return problems
+}
+
+/** One row per game of the league: who was on each side, who picked first and who won. */
+function selectionProblems({ selection = [], opponents = [] }, fields) {
+  const isTeam = (index) => Number.isInteger(index) && index in opponents
+  const fits = ([day, blue, red, number, blueWon, blueFirst, series], { length }) =>
+    length === fields.length &&
+    isDay(day) &&
+    isTeam(blue) &&
+    isTeam(red) &&
+    blue !== red &&
+    [1, 2, 3, 4, 5].includes(number) &&
+    typeof blueWon === 'boolean' &&
+    typeof blueFirst === 'boolean' &&
+    Number.isInteger(series) &&
+    series >= 0
+  if (selection.length === 0) return ['no games to compare the sides with']
+  if (!selection.every((row) => fits(row, row))) return [`a game is not [${fields.join(', ')}]`]
+  const games = new Set(selection.map((row) => `${row[6]} ${row[3]}`))
+  return games.size === selection.length ? [] : ['a game of the league is there twice']
 }
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support', null]

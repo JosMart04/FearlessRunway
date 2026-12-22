@@ -120,6 +120,32 @@ test('two plans go their own way, are compared, saved, and named on the sheet', 
   await expect(button(app, 'Compare')).toBeVisible()
 })
 
+/** A ban of Vi in Game 2 that no longer holds: afterwards, Vi is picked in Game 1. */
+const breakBan = async (page: Page) => {
+  const game = (number: number) => page.getByRole('navigation').getByRole('button', { name: `Game ${number}` })
+  await game(2).click()
+  await light(page, 'us-jungle', 'Vi').click()
+  await button(page, 'Harbor bans it').click()
+  await game(1).click()
+  await light(page, 'us-jungle', 'Vi').click()
+  await button(page, 'Play it with Mosswick').click()
+}
+
+test('a ban that is no longer possible is marked on the sheet, on paper and in the text', async ({ app, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await breakBan(app)
+  await openSheet(app)
+  const ban = app.locator('.sheet__team--us .sheet__bans td').nth(1)
+  await expect(ban).toHaveText('✕ Vi (already played)')
+  await expect(app.locator('.sheet__alerts')).toContainText('Harbor bans. Vi in Game 2 no longer holds: played in Game 1.')
+  await button(app, 'Copy as text').click()
+  await expect(app.getByText('Copied.')).toBeVisible()
+  expect(await app.evaluate(() => navigator.clipboard.readText())).toContain('Bans: G2 Vi (no longer possible)')
+  await app.emulateMedia({ media: 'print' })
+  await expect(ban).toBeVisible()
+  await expect(ban).toHaveText('✕ Vi (already played)')
+})
+
 test('an emptier plan never passes for a better one', async ({ app }) => {
   await button(app, 'Load example series').click()
   await button(app, '+ Plan B').click()

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Dataset } from '../../data/load.ts'
 import type { Scout } from '../../data/scout.ts'
 import { ROLE_NAMES } from '../../ui/format.ts'
@@ -216,7 +216,7 @@ function Paper({ sheet, onNotes, scouting }: PaperProps) {
   )
 }
 
-function TeamTable({ team: { side, name, rows, bans } }: { team: SheetTeam }) {
+function TeamTable({ team: { side, name, rows, bans, brokenBans } }: { team: SheetTeam }) {
   const planned = bans.some((names) => names.length > 0)
   return (
     <section className={`sheet__team sheet__team--${side}`}>
@@ -264,7 +264,20 @@ function TeamTable({ team: { side, name, rows, bans } }: { team: SheetTeam }) {
                 <small>{planned ? `Planned for ${name}` : 'None planned'}</small>
               </th>
               {bans.map((names, game) => (
-                <td key={game}>{names.join(', ')}</td>
+                <td key={game}>
+                  {names.map((ban, index) => (
+                    <Fragment key={ban}>
+                      {index > 0 && ', '}
+                      {brokenBans[game]!.includes(ban) ? (
+                        <>
+                          ✕ {ban} <small>(already played)</small>
+                        </>
+                      ) : (
+                        ban
+                      )}
+                    </Fragment>
+                  ))}
+                </td>
               ))}
             </tr>
           </tbody>

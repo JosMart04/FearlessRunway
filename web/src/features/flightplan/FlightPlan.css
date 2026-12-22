@@ -165,6 +165,11 @@
   line-height: 1.15;
 }
 
+/* Several bans share a line, so what is said of one stays next to its name. */
+.sheet__bans td small {
+  display: inline;
+}
+
 .sheet__alerts ul {
   columns: 2;
   column-gap: 1.6em;

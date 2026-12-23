@@ -30,7 +30,7 @@ const box = (page: Page) => page.getByLabel('Champion to add')
 const stored = (page: Page) => page.evaluate(() => Object.keys(localStorage))
 const saved = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), KEY)
 const openCrew = async (page: Page) => {
-  await page.getByRole('navigation').getByRole('link', { name: 'Crew', exact: true }).click()
+  await page.getByRole('navigation').getByRole('link', { name: 'Lineups', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('players have enough pro games')
   await expect(page.getByText('They have played together').first()).toBeVisible()
 }
@@ -132,7 +132,7 @@ test('a visit alone stores nothing, and the work of the coach comes back after a
 
   await button(app, 'Add champions').last().click()
   await add(app, 'Camille', 'Gnar')
-  await button(app, 'Mark Gnar').click()
+  await button(app, 'Highlight Gnar').click()
   await button(app, 'Done').click()
   await lane(app, 'us-mid').getByRole('button', { name: /^Orianna/ }).click()
   await button(app, 'Play it with Ternby').click()
@@ -143,7 +143,7 @@ test('a visit alone stores nothing, and the work of the coach comes back after a
   await back(app)
   await expect(app.getByText('Your work from last time is back.')).toBeVisible()
   await expect(app.getByRole('button', { name: 'Game 2', exact: true })).toHaveAttribute('aria-current', 'step')
-  await expect(lane(app, 'us-top').getByRole('button', { name: /^Gnar.*added by you.*marked by you$/ })).toBeVisible()
+  await expect(lane(app, 'us-top').getByRole('button', { name: /^Gnar.*added by you.*highlighted by you$/ })).toBeVisible()
   await expect(lane(app, 'us-mid').getByRole('button', { name: /^Orianna, picked in this game/ })).toBeVisible()
 })
 
@@ -165,8 +165,8 @@ test('three ways of starting over, each with its own reach', async ({ app }) => 
   await openCrew(app)
   await app.getByRole('button', { name: /^Mid, Ternby/ }).click()
   await button(app, 'Restore only Ternby').click()
-  await expect(app.getByRole('button', { name: 'Mid, Ternby: 6 lights' })).toBeVisible()
-  await expect(app.getByRole('button', { name: 'Top, Quillon: 1 lights' })).toBeVisible()
+  await expect(app.getByRole('button', { name: 'Mid, Ternby: 6 champions' })).toBeVisible()
+  await expect(app.getByRole('button', { name: 'Top, Quillon: 1 champion' })).toBeVisible()
 
   await button(app, 'Back to the original data').click()
   const question = app.getByRole('dialog')
@@ -178,7 +178,7 @@ test('three ways of starting over, each with its own reach', async ({ app }) => 
   await expect(app.getByText('This is the original data.')).toBeVisible()
   expect(await stored(app)).toEqual([])
   await app.locator('.notices').getByRole('button', { name: 'Undo' }).click()
-  await expect(app.getByRole('button', { name: 'Top, Quillon: 1 lights' })).toBeVisible()
+  await expect(app.getByRole('button', { name: 'Top, Quillon: 1 champion' })).toBeVisible()
   expect(await stored(app)).toEqual([KEY])
 })
 
@@ -208,9 +208,9 @@ test('nobody is in two spots: a starter of another team is swapped, or nothing h
   await app.getByLabel('Player for Harbor Mid').fill('tarn')
   await app.getByLabel('Player for Harbor Mid').press('Enter')
   await expect(question).toHaveCount(0)
-  await expect(app.getByRole('button', { name: 'Mid, Tarnwell: 6 lights' })).toBeVisible()
+  await expect(app.getByRole('button', { name: 'Mid, Tarnwell: 6 champions' })).toBeVisible()
   await back(app)
-  await expect(app.getByRole('button', { name: 'Mid, Tarnwell: 6 lights' })).toBeVisible()
+  await expect(app.getByRole('button', { name: 'Mid, Tarnwell: 6 champions' })).toBeVisible()
   await app.getByRole('navigation').getByRole('link', { name: 'Runway' }).click()
   await expect(lane(app, 'us-mid').getByRole('button', { name: /^Ryze/ })).toBeVisible()
   await lane(app, 'us-mid').getByRole('button', { name: /^Ryze/ }).click()
@@ -378,7 +378,7 @@ test('a file takes the work to another browser, and Undo brings back what was th
   await question.getByRole('button', { name: 'Replace mine with it' }).click()
   await expect(app.getByText('Your file is open.')).toBeVisible()
   await expect(app.getByText('removed')).toHaveCount(0)
-  await expect(app.getByRole('button', { name: 'Top, Quillon: 2 lights' })).toBeVisible()
+  await expect(app.getByRole('button', { name: 'Top, Quillon: 2 champions' })).toBeVisible()
   await app.locator('.notices').getByRole('button', { name: 'Undo' }).click()
   await expect(app.locator('.bar__team--us option:checked')).toHaveText('Summit')
 })
@@ -439,7 +439,7 @@ test('another tab is never overwritten: this one stops saving and says so', asyn
   await other.close()
 })
 
-test('nothing of Crew is asked for before it opens', async ({ page }) => {
+test('nothing of Lineups is asked for before it opens', async ({ page }) => {
   const asked: string[] = []
   page.on('request', (request) => asked.push(new URL(request.url()).pathname))
   await page.goto('/')

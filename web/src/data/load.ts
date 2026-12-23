@@ -11,7 +11,7 @@ export interface Dataset {
   invented: boolean
   /** The games behind a comfort champion of a player, newest first. */
   loadGames: (playerId: string, championId: string) => Promise<PlayedGame[]>
-  /** Everybody else in the dataset. Crew needs it, and a saved lineup with one of them. */
+  /** Everybody else in the dataset. Lineups and Scout need it, and a saved lineup with one of them. */
   loadPlayers: () => Promise<Players>
   /** Scout and the sheet of the staff need it, so nothing asks for it before one of them opens. */
   loadScout: () => Promise<Scout>

@@ -23,7 +23,7 @@ interface Props {
   onClose: () => void
 }
 
-/** Five likely champions for a pick of the rival, where they come from and how often they are right. */
+/** Five common champions for a pick of the rival, where they come from and how often they are right. */
 export function GhostPanel(props: Props) {
   const { ghost, failed, turn, list, lineups, championName } = props
   const { onLook, onDraw, onNext, onRetry, onClose } = props
@@ -33,7 +33,7 @@ export function GhostPanel(props: Props) {
     <section className="ghost-draft" aria-labelledby="ghost-title">
       <header className="card__head">
         <h2 id="ghost-title" tabIndex={-1}>
-          Ghost Draft
+          Ghost Draft: <small>league picks</small>
         </h2>
         <button type="button" className="card__close" aria-label="Turn Ghost Draft off" onClick={onClose}>
           ×
@@ -81,10 +81,10 @@ export function GhostPanel(props: Props) {
               </ol>
               {list.length === 0 && <p>Nothing that pros picked in those roles is left.</p>}
               <button type="button" className="button button--main" disabled={list.length === 0} onClick={onDraw}>
-                Let {them.name} pick one
+                Let {them.name} take a common pick
               </button>
               <p className="ghost-draft__small">
-                For practice. It takes one of these, the most picked ones more often, and Undo takes it back.
+                It takes one of these, the most picked ones more often, and Undo takes it back.
               </p>
             </>
           ) : (

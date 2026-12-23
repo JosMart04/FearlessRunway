@@ -73,6 +73,10 @@ export function Help({ planner, onClose }: { planner: Planner; onClose: () => vo
             arithmetic, not a forecast. Undo takes back any change.
           </li>
         </ol>
+        <p>
+          <strong>To practice,</strong> Ghost Draft lets the opponent take common picks of the league. They are not
+          the picks of this opponent.
+        </p>
 
         <h3>What the data covers</h3>
         <Sideways className="help__scroll">

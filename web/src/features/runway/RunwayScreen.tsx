@@ -35,6 +35,7 @@ import { Menu } from '../../ui/Menu.tsx'
 import { Steps } from '../../ui/Steps.tsx'
 import { TopBar } from '../../ui/TopBar.tsx'
 import { useMatch } from '../../ui/useMatch.ts'
+import { addressOf, titleOf } from '../../ui/useScreen.ts'
 import { drawnCopy, GhostPanel } from '../ghost/GhostPanel.tsx'
 import { PoolEditor } from '../pool/PoolEditor.tsx'
 import { SavedNotice } from '../session/SavedNotice.tsx'
@@ -519,10 +520,10 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
                   type="button"
                   className="button button--small"
                   aria-pressed={ghost.on}
-                  title="Likely picks of the rival, and a way to practice against them"
+                  title="Common picks of the league, to practice against. They are not the picks of this opponent."
                   onClick={toggleGhost}
                 >
-                  Ghost Draft
+                  Ghost Draft: league picks
                 </button>
               </>
             )
@@ -537,8 +538,8 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
                     setMessage('Only this plan is left. Undo brings the other one back.')
                   }}
                 />
-                <a className="button button--small" href="#flight-plan">
-                  Flight Plan
+                <a className="button button--small" href={addressOf('flight-plan')}>
+                  {titleOf('flight-plan')}
                 </a>
               </>
             )

@@ -12,7 +12,7 @@ import '../scout/ScoutPage.css'
 
 type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; View: ComponentType<CrewProps> }
 
-/** The frame of Crew. The screen itself, and the file of the players, arrive when it opens. */
+/** The frame of Lineups. The screen itself, and the file of the players, arrive when it opens. */
 export function CrewPage({ dataset, session }: { dataset: Dataset; session: Session }) {
   const { planner, invented } = dataset
   const { history, dispatch, teams, players } = session
@@ -68,7 +68,7 @@ export function CrewPage({ dataset, session }: { dataset: Dataset; session: Sess
         <state.View key={`${history.present.teams.us}-${history.present.teams.them}`} {...{ dataset, session }} />
       ) : state.kind === 'loading' ? (
         <p className="message" role="status">
-          Calling the crew…
+          Loading the lineups…
         </p>
       ) : (
         <div className="message" role="alert">

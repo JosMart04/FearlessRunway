@@ -30,7 +30,7 @@ const STATES = [
   {
     mark: <LightMark state={{ kind: 'available' }} added />,
     name: 'Yours',
-    meaning: 'A champion you added. A small diamond is your mark; a hollow one, a light you removed.',
+    meaning: 'A champion you added. A small diamond next to a light is your highlight; a hollow one, a champion you removed.',
   },
 ]
 

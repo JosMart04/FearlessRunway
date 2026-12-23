@@ -236,7 +236,7 @@ describe('the rest of the app', () => {
     expect(label({ kind: 'available' }, { added: true })).toBe('Zed, available, added by you')
     expect(label({ kind: 'used', game: 1 }, { added: true })).toBe('Zed, played in Game 2, added by you')
     expect(label({ kind: 'banned' }, { added: true, marked: true })).toBe(
-      'Zed, banned in this game, added by you, marked by you',
+      'Zed, banned in this game, added by you, highlighted by you',
     )
     expect(lightCopy('Zed', { kind: 'available' }, false, 4, 'known', { note: 'removed by you' })).toBe(
       'Zed, available, removed by you',

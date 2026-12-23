@@ -44,7 +44,7 @@ export function changesCopy({ lights, removed = [] }: Starter): string | null {
   const parts = [
     added > 0 && `${added} added`,
     removed.length > 0 && `${removed.length} removed`,
-    marked > 0 && `${marked} marked`,
+    marked > 0 && `${marked} highlighted`,
   ].filter((part) => part !== false)
   return parts.length > 0 ? list.format(parts) : null
 }

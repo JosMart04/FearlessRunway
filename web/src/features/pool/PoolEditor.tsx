@@ -4,6 +4,7 @@ import type { Edit } from '../../engine/crew.ts'
 import type { Coverage } from '../../data/planner.ts'
 import { ROLE_NAMES } from '../../ui/format.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
+import { addressOf } from '../../ui/useScreen.ts'
 import { recordNote } from '../runway/copy.ts'
 import { changesCopy, gamesCopy, nameOfStarter } from './copy.ts'
 import { PoolActions } from './PoolActions.tsx'
@@ -76,7 +77,10 @@ export function PoolEditor({ runway, champions, coverage, championName, onEdit, 
         </p>
       )}
       <p className="card__text pool__private">
-        Saved only in this browser. <a href="#crew">See the whole crew</a>
+        Highlight puts a small diamond next to a champion, to find it at a glance. It changes no number.
+      </p>
+      <p className="card__text pool__private">
+        Saved only in this browser. <a href={addressOf('crew')}>See both lineups</a>
       </p>
     </section>
   )

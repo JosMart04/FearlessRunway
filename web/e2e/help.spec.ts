@@ -20,7 +20,8 @@ const help = (page: Page) => page.getByRole('dialog', { name: 'How it works' })
 
 test('it waits for somebody to ask, in the bar of every screen and at its end', async ({ app }) => {
   await expect(help(app)).toHaveCount(0)
-  for (const screen of ['runway', 'scout', 'crew', 'replay', 'flight-plan']) {
+  // The addresses of before the new names still open.
+  for (const screen of ['runway', 'scout', 'lineups', 'crew', 'replay', 'staff-sheet', 'flight-plan']) {
     await app.goto(`/#${screen}`)
     const button = app.getByRole('button', { name: 'Help', exact: true })
     await button.click()

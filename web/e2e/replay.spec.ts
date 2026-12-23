@@ -271,7 +271,7 @@ test.describe('trying a different pick', () => {
     await replay.light('us-jungle', 'Sejuani').click()
     await replay.button('Play it with Mosswick').click()
     const nav = page.getByRole('navigation', { name: 'Screens' })
-    await nav.getByRole('link', { name: 'Crew' }).click()
+    await nav.getByRole('link', { name: 'Lineups' }).click()
     await expect(page.locator('.crew')).toBeVisible()
     await nav.getByRole('link', { name: 'Replay' }).click()
     await expect(replay.light('us-jungle', 'Sejuani')).toHaveAccessibleName(/picked in this game/)

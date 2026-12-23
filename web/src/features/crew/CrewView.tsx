@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import type { Dataset } from '../../data/load.ts'
 import { recordOf } from '../../engine/runway.ts'
 import { ROLES, SIDES, type Role, type Side } from '../../engine/types.ts'
-import { ROLE_NAMES } from '../../ui/format.ts'
+import { plural, ROLE_NAMES } from '../../ui/format.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
 import { lineupsOf } from '../runway/plan.ts'
 import type { Session } from '../runway/useSession.ts'
@@ -78,7 +78,7 @@ export function CrewView({ dataset, session }: CrewProps) {
                         type="button"
                         className="team__player"
                         aria-pressed={selected.side === side && selected.role === role}
-                        aria-label={`${ROLE_NAMES[role]}, ${one.player ?? 'open spot'}: ${lights.length} lights`}
+                        aria-label={`${ROLE_NAMES[role]}, ${one.player ?? 'open spot'}: ${plural(lights.length, 'champion')}`}
                         onClick={() => select(side, role)}
                       >
                         <span className="team__role">{ROLE_NAMES[role]}</span>
@@ -95,7 +95,7 @@ export function CrewView({ dataset, session }: CrewProps) {
                           {removed.map((light) => (
                             <LightMark key={light.championId} state={{ kind: 'available' }} removed />
                           ))}
-                          {lights.length + removed.length === 0 && 'No lights yet'}
+                          {lights.length + removed.length === 0 && 'No champions yet'}
                         </span>
                         <b>{lights.length}</b>
                       </button>

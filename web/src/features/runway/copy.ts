@@ -418,7 +418,7 @@ export function lightCopy(
 ): string {
   const from = coach.note ?? (games === null ? outsideCopy(record) : plural(games, 'game'))
   const played = coach.added ? `added by you${coach.note ? `, ${coach.note}` : ''}` : from
-  const mark = coach.marked ? ', marked by you' : ''
+  const mark = coach.marked ? ', highlighted by you' : ''
   const source = coach.added ? ', added by you' : ''
   switch (state.kind) {
     case 'available':

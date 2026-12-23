@@ -1,7 +1,7 @@
 import { useContext, type ReactNode } from 'react'
 import { SIDES, type Side } from '../engine/types.ts'
 import { HelpContext } from './help.ts'
-import { SCREENS, type Screen } from './useScreen.ts'
+import { addressOf, SCREENS, type Screen } from './useScreen.ts'
 import './TopBar.css'
 
 interface Props {
@@ -26,7 +26,7 @@ export function TopBar({ screen, matchup, children, tools }: Props) {
       <p className="bar__brand">FearlessRunway</p>
       <nav className="bar__screens" aria-label="Screens">
         {Object.entries(SCREENS).map(([id, name]) => (
-          <a key={id} href={`#${id}`} aria-current={id === screen ? 'page' : undefined}>
+          <a key={id} href={addressOf(id as Screen)} aria-current={id === screen ? 'page' : undefined}>
             {name}
           </a>
         ))}

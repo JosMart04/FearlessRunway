@@ -243,7 +243,7 @@ test('the panel that opens over the page covers neither the next turn nor the li
   }
 })
 
-/** A window that is not whole, as the second person who tried the app had it. */
+/** A window that is not whole, as in the second human test. */
 const LOW = { width: 1024, height: 650 }
 
 test('no button of the panel is covered, wherever the page is', async ({ page }) => {

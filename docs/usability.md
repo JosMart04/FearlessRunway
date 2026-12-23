@@ -47,7 +47,7 @@ there is none.
 | | | | At 1440 x 900, completing the draft sent "Reset game" to a second line, and the runways shrank. The advisor found it | 3 | The head of the draft has one height, with any message and with the longest team names | Fixed |
 | | | | A pick from outside a full pool made the runways grow, and everything under them moved | 2 | The height comes from the pool, never from the draft | Fixed |
 | 6 | Recognition rather than recall | The panel shows the cost of a pick before it is made, and who else has that champion | The wins of a player on a champion were one click away | 2 | "6 games, won 1 of 6", in the panel and in Scout | Fixed |
-| | | | "7 7 7 7 7" seemed to say that nothing is ever spent | 3 | A thinner row with what is left if one is spent a game, or the same in the panel of the player | Fixed |
+| | | | "7 7 7 7 7" seemed to say that nothing is ever spent | 3 | What would be left, next to the big number and in a thinner row: "about 3". Before phase 8, only the row | Fixed |
 | 7 | Flexibility and efficiency of use | Keys for games, search, undo and replay. A light can be pressed, dragged or found by name | From Scout to the button of the ban, the keyboard needed 48 presses of Tab | 3 | It arrives with the focus on that button. When the ban was not possible, that button was another one | Fixed on the second try, see below |
 | | | | Whoever plans only picks went back to the bans after each one | 3 | Next goes on after the last turn filled, and Skip bans leaves them out | Fixed |
 | 8 | Aesthetic and minimalist design | The evidence of a number opens on demand | Parts of Scout that conclude nothing took a whole screen each | 2 | One line each, with the detail in a click | Fixed |
@@ -99,6 +99,22 @@ now a test that failed first.
 
 **Not only color.** Every state of a light has a form of its own, low is a line around the number and critical fills it, and
 each alert is also a word. What a tooltip says is also in Help, in a panel or next to its button.
+
+## What a second human test found
+
+On December 23, in the published app. Each fault has now a test that failed first.
+
+| # | Rule | What failed | Severity | Fix |
+|---|---|---|---|---|
+| 1 | Match with the real world | In Replay, "Try a different pick" before the start said "just before" the first pick, with no bans | 3 | It brings everything of before that pick |
+| 2 | Recover from errors | A ban refused because the champion was already picked did not say how to get to that pick | 2 | A button goes to it, also in another game |
+| 3 | Match with the real world | "3 games, won 2 of 2" looked like a mistake | 2 | "1 without a valid result" |
+| 4 | Match with the real world | The picks of Impact as top were under "Support" | 3 | They go apart, "Played as Top, another role" |
+| 5 | Recognition rather than recall | Nothing in Replay said that the two teams of the plan had a series there | 2 | "Your teams: Cloud9 against LYON", in view |
+| 6 | Visibility | At 1024 x 650 the draft covered the last buttons of the panel, and "Wukong" was cut in the draft | 3 | The panel stands on the draft wherever it is, and the name comes before the role |
+
+While checking this on a phone, the agent found one more, **already published**: the controls of Replay were cut at the left
+(3). They have the width of the screen now, and a test holds it.
 
 ## Left for the developer to decide
 

@@ -482,3 +482,40 @@ rules, with an example, what failed, how serious it was and what is still open.
 **Screenshot,** the second review of Junie in Air:
 
 ![Junie with GPT-6.3 Astra in JetBrains Air, in the worktree air/phase-7-usability-cosmic-puffin: it found two serious problems of draft placement by reading the code, and the first one is that Redo in Scout can cause an existing ban to be overwritten silently, with its steps, what happens and what was expected](docs/showcase/phase-7-junie-second-review.png)
+
+## Phase 8 · Look ahead, first part (December 23, 2026)
+
+**Tools:** JetBrains Air running Claude Code, DuckDB, Playwright.
+
+**Delegated:** how many comfort picks are usually left in each game to come, with a rule that the developer and the advisor fixed
+before the agent measured it; a warning when the opponent often bans a champion of ours; and the six faults of a second human
+test.
+
+**The rule did not pass its own test, and the work stopped.**
+
+- The agent wrote the rule, the tables and the conditions to stop in the code, and committed them before measuring.
+- With the games of the day before, the rule was off by 0.61 to 0.66 comfort picks, and one spent a game by about 1.
+- With 100 days without games, as in January, it was worse than that subtraction in 2026, 0.92 against 0.81, and in the LCS
+  2026, 0.89 against 0.77. It had to be better in the three groups. The agent counted it again in SQL, got the same, and
+  stopped before drawing anything.
+- **Why nobody had seen it:** the advisor had measured the rule with pools up to date. In January the pools are old too.
+- **What changed was its use, not the rule.** The developer decided: with a last game of 30 days or less, the rule; with older
+  data, the subtraction, called "about" and never "usually". The advisor chose the 30 days after seeing results by gap, the
+  agent repeated them, and the methodology says both.
+- **The night before,** a new part of Replay, shows the rule where the data was recent: what it would have said before a real
+  series, next to what happened, with its misses. The series that opens by default came out worse than the average of the
+  test, 0.8 against 0.6. It was not changed.
+
+**What the developer corrected in the plan of the agent:** a game planned in part is counted by role and not by empty slots; no
+comparison with the average of every champion, which would make any pool look high; and a missing file can never look like
+"they do not ban it".
+
+**What went wrong:**
+
+- The agent wrote what the count by days had to show, and the commit before it failed on two long lines. The count ran all the
+  same, because both were in one command. That commit says so. The first one, of the rule, did go before its test.
+- A test found that a champion spent earlier in a series, but without picks in the last 100 games, counted as always open. It was
+  fixed before measuring.
+- Checking the new screens on a phone, the agent saw the controls of Replay cut at the left. That was already published, and
+  no test looked at it.
+- Several expected values of its new tests were wrong again, and the code was right.

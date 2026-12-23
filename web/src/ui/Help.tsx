@@ -40,8 +40,15 @@ const Keys = ({ rows }: { rows: typeof KEYS }) => (
   </dl>
 )
 
+interface Props {
+  planner: Planner
+  onClose: () => void
+  /** Shows the welcome of the first visit again. */
+  onWelcome: () => void
+}
+
 /** How to use the app in three steps, its keys, and what its data covers. It never opens on its own. */
-export function Help({ planner, onClose }: { planner: Planner; onClose: () => void }) {
+export function Help({ planner, onClose, onWelcome }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const element = dialog.current!
@@ -80,6 +87,18 @@ export function Help({ planner, onClose }: { planner: Planner; onClose: () => vo
           <strong>To practice,</strong> Ghost Draft lets the opponent take common picks of the league. They are not
           the picks of this opponent.
         </p>
+
+        <button
+          type="button"
+          className="button button--small"
+          onClick={() => {
+            // Closed first: the focus goes back to where it was, and the welcome leaves it there too.
+            dialog.current!.close()
+            onWelcome()
+          }}
+        >
+          Show the welcome again
+        </button>
 
         <h3>What the data covers</h3>
         <Sideways className="help__scroll">
@@ -138,6 +157,9 @@ export function Help({ planner, onClose }: { planner: Planner; onClose: () => vo
             <Keys rows={REPLAY_KEYS} />
           </div>
         </div>
+        <p>
+          There is no account, no cookies and no analytics, and what you write stays in this browser.
+        </p>
       </div>
     </dialog>
   )

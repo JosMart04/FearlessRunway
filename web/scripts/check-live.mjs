@@ -8,13 +8,16 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
+import { previewProblems, tagsOf } from './link-preview.mjs'
 
 const LOADS = 5
 const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } }
 const NOT_PUBLIC = ['builds.json', 'config.json', 'MASTER.md', '.vercel/output/builds.json', 'data/nothing.json']
 const NOTICES = ['Match data provided by GRID.', "FearlessRunway isn't endorsed by Riot Games"]
-/** The only thing the app may keep in a browser, and only after the coach changes something. */
+/** The work of the coach, only after changing something. */
 const KEY = 'fearlessrunway'
+/** That the welcome was closed or one of its ways in was taken. With the other one, all the app may keep. */
+const SEEN = 'fearlessrunway-seen'
 /** Long enough to time a slow visit instead of cutting it short. */
 const PATIENCE = 60_000
 
@@ -42,10 +45,9 @@ const kept = (page) =>
     workers: 'serviceWorker' in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0,
   }))
 
-async function checkKept(context, page, name, expected) {
+async function checkKept(context, page, name, when, expected) {
   const { local, session, databases, caches, workers } = await kept(page)
-  const when = expected.length > 0 ? 'after a change' : 'without a change'
-  check(local.join() === expected.join(), `${name}: keeps [${local}] in the browser ${when}`)
+  check(local.toSorted().join() === expected.join(), `${name}: keeps [${local}] in the browser ${when}`)
   check(session.length + databases.length + caches.length + workers === 0, `${name}: keeps data in another place ${when}`)
   check((await context.cookies()).length === 0, `${name}: sets cookies ${when}`)
 }
@@ -168,8 +170,21 @@ for (const [name, viewport] of Object.entries(SIZES)) {
     if (load === 1) {
       const sizes = await Promise.all(requests.map((request) => request.sizes()))
       bytes = sizes.reduce((sum, size) => sum + size.responseBodySize, 0)
+      // Nobody has chosen anything yet: after a reload, the welcome is there again and nothing is kept.
+      const welcome = page.getByRole('dialog', { name: 'See how many games your champion pool has left.' })
+      check(await welcome.isVisible(), `${name}: no welcome in the first visit`)
       await page.reload()
       await page.locator('[data-lane] button').first().waitFor()
+      check(await welcome.isVisible(), `${name}: no welcome after a reload`)
+      await welcome.getByRole('list').waitFor()
+      await page.waitForTimeout(1600) // until its lights have gone out
+      await page.screenshot({ path: join(shots, `${name}-welcome.png`) })
+      await checkKept(context, page, name, 'before choosing', [])
+      await welcome.getByRole('button', { name: /^Plan / }).click()
+      await checkKept(context, page, name, 'after the welcome', [SEEN])
+      await page.reload()
+      await page.locator('[data-lane] button').first().waitFor()
+      check((await welcome.count()) === 0, `${name}: the welcome comes back on its own`)
 
       const text = await page.locator('body').innerText()
       const options = await page.locator('option').allTextContents()
@@ -202,20 +217,20 @@ for (const [name, viewport] of Object.entries(SIZES)) {
       await page.screenshot({ path: join(shots, `${name}-staff-sheet.png`), fullPage: true })
       await nav.getByRole('link', { name: 'Lineups' }).click()
       await page.getByText('They have played together').first().waitFor()
-      await checkKept(context, page, name, [])
+      await checkKept(context, page, name, 'without a change', [SEEN])
 
       // One change in this browser of the check, and only here: it is kept, comes back and goes away.
       const box = page.getByLabel('Champion to add')
       await box.fill('Gnar')
       await box.press('Enter')
       await page.locator('.dossier .mark--added').waitFor()
-      await checkKept(context, page, name, [KEY])
+      await checkKept(context, page, name, 'after a change', [KEY, SEEN])
       await page.reload()
       await page.locator('.dossier .mark--added').waitFor()
       await page.locator('.kept').getByRole('button', { name: 'Back to the original data' }).click()
       await page.getByRole('button', { name: 'Remove everything of mine' }).click()
       await page.getByText('This is the original data.').waitFor()
-      await checkKept(context, page, name, [])
+      await checkKept(context, page, name, 'after starting over', [SEEN])
     }
     for (const request of requests) {
       const { origin } = new URL(request.url())
@@ -246,6 +261,19 @@ await Promise.all(
     check(status === 404, `/${path}: status ${status} instead of 404`)
   }),
 )
+
+// What a link to it shows: the page says where its picture is, and it has to be there.
+const html = await (await fetch(site)).text()
+const image = tagsOf(html)['og:image']
+if (image) {
+  // On this computer the page already names the address where it will be published.
+  if (site.protocol === 'https:') check(new URL(image).origin === site.origin, `link preview: its picture is in ${new URL(image).origin}`)
+  const response = await fetch(new URL(new URL(image).pathname, site))
+  check(response.headers.get('content-type') === 'image/png', `link preview: its picture answers ${response.status}`)
+  for (const problem of previewProblems(html, await response.arrayBuffer())) check(false, `link preview: ${problem}`)
+} else {
+  check(false, 'link preview: no og:image')
+}
 
 if (existsSync(built)) {
   const files = readdirSync(built, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())

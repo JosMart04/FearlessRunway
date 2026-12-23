@@ -3,6 +3,7 @@
  * who has no games, are examples.
  */
 import { expect, test as base, type Page } from '@playwright/test'
+import { unfold } from './unfold.ts'
 
 const KEY = 'fearlessrunway-example'
 const noData = (page: Page) =>
@@ -27,7 +28,9 @@ const test = base.extend<{ app: Page }>({
 const lane = (page: Page, name: string) => page.locator(`[data-lane="${name}"]`)
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
 const box = (page: Page) => page.getByLabel('Champion to add')
-const stored = (page: Page) => page.evaluate(() => Object.keys(localStorage))
+/** Of the work of the coach. The mark of the welcome, closed in another visit, is not of it. */
+const stored = (page: Page) =>
+  page.evaluate(() => Object.keys(localStorage).filter((key) => !key.endsWith('-seen')))
 const saved = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), KEY)
 const openCrew = async (page: Page) => {
   await page.getByRole('navigation').getByRole('link', { name: 'Lineups', exact: true }).click()
@@ -83,8 +86,8 @@ test('a removed light lowers the number, and the curve says it is the one from b
   await button(app, 'Done').click()
   await mid.locator('.lane__threshold').click()
   const panel = app.getByRole('complementary')
-  await expect(panel).toContainText('Ternby has 5 champions to choose from in Game 1: 6 on record, and you removed 1.')
-  await expect(panel).toContainText('On record, before your change: with 6 left, pros picked a comfort champion 75% of the time')
+  await expect(panel).toContainText('Ternby has 5 champions to choose from in Game 1: 6 in this data, and you removed 1.')
+  await expect(panel).toContainText('In this data, before your change: with 6 left, pros picked a comfort champion 75% of the time')
 
   // It comes back with its games, from the light itself.
   await mid.getByRole('button', { name: /^Azir/ }).click()
@@ -109,19 +112,20 @@ test('everything the coach writes can be undone, one step at a time', async ({ a
 test('Scout uses the pool: the unknown cost is next to its claim, and goes away', async ({ app }) => {
   const nav = app.getByRole('navigation')
   await nav.getByRole('link', { name: 'Scout' }).click()
-  const squeeze = app.getByRole('region', { name: 'Where can we squeeze them?' })
-  const free = squeeze.getByRole('heading', { name: /^Costs us nothing on record/ }).first()
-  await expect(free).toHaveText('Costs us nothing on recordNot known for Top Quillon')
+  const squeeze = await unfold(app, 'Where can we squeeze them?')
+  const free = squeeze.getByRole('heading', { name: /^Costs us nothing in this data/ }).first()
+  await expect(free).toHaveText('Costs us nothing in this dataNot known for Top Quillon')
   await expect(squeeze.getByRole('button', { name: 'Gnar' })).toHaveCount(1)
 
   await squeeze.getByRole('button', { name: 'Add champions for Quillon' }).click()
   await add(app, 'Gnar')
   await button(app, 'Done').click()
   await nav.getByRole('link', { name: 'Scout' }).click()
+  await unfold(app, 'Where can we squeeze them?')
   await expect(squeeze.getByText('Not known for')).toHaveCount(0)
   await expect(squeeze.getByRole('heading', { name: 'Costs us one option: Top' })).toBeVisible()
   await expect(squeeze.getByRole('heading', { name: 'Costs us nothing, counting your changes' }).first()).toBeVisible()
-  await expect(squeeze.getByText('Costs us nothing on record')).toHaveCount(0)
+  await expect(squeeze.getByText('Costs us nothing in this data')).toHaveCount(0)
 })
 
 test('a visit alone stores nothing, and the work of the coach comes back after a reload', async ({ app }) => {
@@ -219,6 +223,7 @@ test('nobody is in two spots: a starter of another team is swapped, or nothing h
 
   // The report does not give the new player the numbers of the one before.
   await app.getByRole('navigation').getByRole('link', { name: 'Scout' }).click()
+  await app.locator('#starters > summary').click()
   await expect(app.locator('.who').getByText('Changed by you')).toHaveCount(1)
 })
 
@@ -275,6 +280,8 @@ test.describe('the app opens whatever the browser holds', () => {
         }),
       ),
     )
+    // It cannot know that somebody has been here, so the welcome is there in every visit.
+    await button(page, 'Close the welcome').click()
     await expect(page.getByText('This browser does not let the app save.')).toBeVisible()
     await button(page, 'Add champions').last().click()
     await add(page, 'Camille')
@@ -301,7 +308,7 @@ test('a smaller number from a list does not deny the headline: it says where it 
   await button(app, 'Add champions').last().click()
   await add(app, 'Camille', 'Gnar', 'Jax', 'Renekton', 'Ornn')
   await button(app, 'Done').click()
-  await expect(title).toHaveText("Mid is Harbor's shortest runway on record.")
+  await expect(title).toHaveText("Mid is Harbor's shortest runway in this data.")
   await expect(app.locator('.headline')).toContainText('Top has 5, from your list. Few games make a pool look short: Ternby has 6 comfort picks in 34, Mosswick 11 in 53.')
 
   // The same for the opponent, in Runway and in Squeeze.
@@ -309,23 +316,23 @@ test('a smaller number from a list does not deny the headline: it says where it 
   await add(app, 'Bard', 'Rell', 'Leona')
   await button(app, 'Done').click()
   await app.getByRole('navigation').getByRole('link', { name: 'Scout' }).click()
-  const squeeze = app.getByRole('region', { name: 'Where can we squeeze them?' })
-  await expect(squeeze.locator('.answer')).toHaveText("Summit's shortest runway on record in Game 1 is Top: 7 comfort picks.")
+  const squeeze = await unfold(app, 'Where can we squeeze them?')
+  await expect(squeeze.locator('.answer')).toHaveText("In this data, Summit's shortest runway in Game 1 is Top: 7 comfort picks.")
   await expect(squeeze.getByText('Support has 3, from your list.')).toBeVisible()
   await expect(squeeze.getByRole('heading', { name: 'From your list, not compared with the record' })).toBeVisible()
 })
 
-test('a champion without games in the data is written, picked and banned, and says so', async ({ app }) => {
+test('a champion without games in this data is written, picked and banned, and says so', async ({ app }) => {
   await button(app, 'Add champions').last().click()
   await box(app).fill('kay')
-  await expect(app.getByRole('option', { name: /Kayle.*no games in the data/ })).toBeVisible()
+  await expect(app.getByRole('option', { name: /Kayle.*no games in this data/ })).toBeVisible()
   await box(app).press('Enter')
   await add(app, 'Illaoi')
-  await expect(app.locator('.pool__list')).toContainText('Added by you, no games in the data')
+  await expect(app.locator('.pool__list')).toContainText('Added by you, no games in this data')
   await button(app, 'Done').click()
   const top = lane(app, 'us-top')
-  await top.getByRole('button', { name: 'Kayle, available, added by you, no games in the data' }).click()
-  await expect(app.getByRole('complementary')).toContainText('No games in the data: it knows Kayle only by name')
+  await top.getByRole('button', { name: 'Kayle, available, added by you, no games in this data' }).click()
+  await expect(app.getByRole('complementary')).toContainText('No games in this data: it knows Kayle only by name')
   await button(app, 'Play it with Quillon').click()
   await app.getByRole('button', { name: 'Game 2', exact: true }).click()
   await expect(top.getByRole('button', { name: 'Kayle, played in Game 1, added by you' })).toBeVisible()

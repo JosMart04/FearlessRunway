@@ -8,13 +8,14 @@ import { FlightPlanPage } from './features/flightplan/FlightPlanPage.tsx'
 import { FIRST_PLACE } from './features/replay/place.ts'
 import { ReplayPage } from './features/replay/ReplayPage.tsx'
 import { ScoutPage } from './features/scout/ScoutPage.tsx'
-import { openSaved, type Opened } from './features/session/store.ts'
+import { markSeen, openSaved, type Opened } from './features/session/store.ts'
 import { useReport } from './features/scout/useReport.ts'
-import { arrive } from './ui/arrival.ts'
+import { Welcome } from './features/welcome/Welcome.tsx'
+import { arrive, arriveIfLost } from './ui/arrival.ts'
 import { coverageLine } from './ui/coverage.ts'
 import { Help } from './ui/Help.tsx'
 import { HelpContext } from './ui/help.ts'
-import { titleOf, useScreen, type Screen } from './ui/useScreen.ts'
+import { openScreen, titleOf, useScreen, type Screen } from './ui/useScreen.ts'
 import './App.css'
 
 type State =
@@ -96,7 +97,14 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
   const [place, setPlace] = useState(FIRST_PLACE)
   const screen = useScreen()
   const [helping, setHelping] = useState(false)
+  /** By itself, only for who arrives by the front door: an address of a screen goes straight to it. */
+  const [welcoming, setWelcoming] = useState(() => opened.isNew && window.location.hash === '')
+  const leaveWelcome = () => {
+    markSeen(dataset)
+    setWelcoming(false)
+  }
   const { planner } = dataset
+  const { us, them } = session.history.present.teams
   const help = useMemo(() => ({ open: () => setHelping(true), data: coverageLine(planner.coverage) }), [planner])
 
   const shown = useRef(screen)
@@ -118,7 +126,24 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
   return (
     <HelpContext value={help}>
       {screens[screen]()}
-      {helping && <Help planner={planner} onClose={() => setHelping(false)} />}
+      {helping && <Help planner={planner} onClose={() => setHelping(false)} onWelcome={() => setWelcoming(true)} />}
+      {welcoming && (
+        <Welcome
+          dataset={dataset}
+          matchup={[planner.teams[us]!.name, planner.teams[them]!.name]}
+          onClose={leaveWelcome}
+          onSeries={() => {
+            leaveWelcome()
+            setPlace({ ...FIRST_PLACE, night: true })
+            openScreen('replay')
+          }}
+          onPlan={() => {
+            leaveWelcome()
+            if (screen !== 'runway') openScreen('runway')
+            requestAnimationFrame(arriveIfLost)
+          }}
+        />
+      )}
     </HelpContext>
   )
 }

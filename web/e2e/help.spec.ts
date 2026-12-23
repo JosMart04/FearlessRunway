@@ -44,6 +44,8 @@ test('it has three steps, the keys, and each league with its dates and what is n
   await expect(help(app).getByRole('row', { name: /Example League 2029/ })).toContainText('Dec 11, 2029')
   await expect(help(app)).toContainText('Not in this data: the Rival League 2029 and the Example Cup after Aug 26, 2029.')
   await expect(help(app).getByText('Undo and redo')).toBeVisible()
+  // The same that Lineups says, in one sentence.
+  await expect(help(app)).toContainText('There is no account, no cookies and no analytics, and what you write stays in this browser.')
   expect(await app.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
   // Nothing under it changes while it is open.
   await app.keyboard.press('3')

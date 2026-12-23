@@ -9,6 +9,7 @@
   "scripts": {
     "data": "node scripts/copy-data.mjs",
     "art": "node scripts/copy-art.mjs",
+    "share": "node scripts/share-image.mjs",
     "predev": "npm run data && npm run art -- --mode=development",
     "dev": "vite",
     "prebuild": "npm run data && npm run art",

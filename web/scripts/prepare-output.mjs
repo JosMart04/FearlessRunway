@@ -8,10 +8,11 @@ import { homedir, userInfo } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { slugOf } from './copy-art.mjs'
+import { previewProblems } from './link-preview.mjs'
 
 const EXPECTED = [
   /^(config|builds)\.json$/,
-  /^static\/(index\.html|favicon\.svg)$/,
+  /^static\/(index\.html|favicon\.svg|share\.png)$/,
   /^static\/riot\.txt$/, // the public code that proves to Riot who owns the address
   /^static\/data\/(planner|evidence|players|players-evidence|scout|vision|replay|replay-evidence|ghost)\.json$/,
   /^static\/assets\/[\w.-]+\.(js|css|woff2?)$/,
@@ -27,7 +28,7 @@ const DATA = [
   'replay-evidence.json',
   'ghost.json',
 ]
-const REQUIRED = ['config.json', 'static/index.html', ...DATA.map((name) => `static/data/${name}`)]
+const REQUIRED = ['config.json', 'static/index.html', 'static/share.png', ...DATA.map((name) => `static/data/${name}`)]
 
 const ART = /^static\/champions\//
 
@@ -83,6 +84,11 @@ export function inspect(output, { published, teams, secrets, art = null }) {
     for (const [kind, secret] of secrets) {
       if (text.toLowerCase().includes(secret.toLowerCase())) problems.push(`${name}: ${kind}`)
     }
+  }
+
+  const [page, picture] = ['static/index.html', 'static/share.png'].map((name) => files.find((file) => file.name === name)?.content)
+  if (page && picture) {
+    problems.push(...previewProblems(page.toString('utf8'), picture).map((text) => `link preview: ${text}`))
   }
 
   const data = (name) => {

@@ -5,6 +5,7 @@ import { isScout, type Tendency } from '../../data/scout.ts'
 import { countOf, spreadOf, stagesOf } from '../../engine/scout.ts'
 import { createSeries } from '../../engine/series.ts'
 import { squeezeOf } from '../../engine/squeeze.ts'
+import { ROLE_NAMES } from '../../ui/format.ts'
 import { GLOSSARY, textOf, type Part } from '../../ui/glossary.ts'
 import {
   answerCopy,
@@ -28,6 +29,7 @@ import {
   squeezeAnswerCopy,
   squeezeCostCopy,
   squeezeCurveCopy,
+  squeezeOthersCopy,
   stageAnswerCopy,
   starterCopy,
   strongLuckParts,
@@ -170,7 +172,23 @@ describe('squeeze', () => {
   it('answers with a count, never with advice', () => {
     expect(squeezeAnswerCopy(report, 'Summit', 0)).toBe("Summit's shortest runway in Game 1 is Top: 7 comfort picks.")
     expect(squeezeAnswerCopy({ ...none, decided: [report.runways[0]!.runway] }, 'Summit', 1)).toBe('Every Summit role has picked in Game 2.')
-    expect(squeezeAnswerCopy({ ...none, unknown: report.unknown }, 'Summit', 0)).toBe("Not enough games on record to measure Summit's runways in Game 1.")
+    expect(squeezeAnswerCopy({ ...none, unknown: report.unknown }, 'Summit', 0)).toBe("Not enough games in this data to measure Summit's runways in Game 1.")
+  })
+
+  it('says who has picked before saying that somebody cannot be measured', () => {
+    // As with the example series: four of them have picked, and the fifth has no games in the role.
+    const [first, ...rest] = report.runways.map(({ runway }) => runway)
+    const decided = [first!, ...rest.slice(0, 2)]
+    const unknown = report.unknown.slice(0, 1)
+    const [name] = [`${ROLE_NAMES[unknown[0]!.starter.role]} ${unknown[0]!.starter.player}`]
+    const four = { ...none, decided, unknown }
+    expect(squeezeAnswerCopy(four, 'Summit', 3)).toBe(
+      `${new Intl.ListFormat('en-US').format(decided.map(({ starter }) => ROLE_NAMES[starter.role]))} have already picked for Summit in Game 4.`,
+    )
+    expect(squeezeOthersCopy(four)).toBe(`${name} has not, and there are not enough games to measure it.`)
+    expect(squeezeAnswerCopy({ ...four, decided: [first!] }, 'Summit', 3)).toMatch(/^\w+ has already picked for Summit in Game 4\.$/)
+    // The one that is left can be on a list of the coach, too.
+    expect(squeezeOthersCopy({ ...none, unknown })).toBe('')
   })
 
   it('gives the curve with the picks behind it', () => {

@@ -338,9 +338,10 @@ export function squeezeAnswerCopy(report: SqueezeReport, team: string, game: num
   const { lists, unknown, decided } = report
   const shortest = shortestRival(report)
   if (!shortest) {
-    return decided.length > 0 && unknown.length + lists.length === 0
-      ? `Every ${team} role has picked in Game ${game + 1}.`
-      : `Not enough games on record to measure ${team}'s runways in Game ${game + 1}.`
+    if (decided.length === 0) return `Not enough games in this data to measure ${team}'s runways in Game ${game + 1}.`
+    if (unknown.length + lists.length === 0) return `Every ${team} role has picked in Game ${game + 1}.`
+    const who = list.format(decided.map(({ starter }) => ROLE_NAMES[starter.role]))
+    return `${who} ${decided.length === 1 ? 'has' : 'have'} already picked for ${team} in Game ${game + 1}.`
   }
   const { runway, basis } = shortest
   const count = runway.edited
@@ -349,9 +350,19 @@ export function squeezeAnswerCopy(report: SqueezeReport, team: string, game: num
   return `${team}'s shortest runway${BASIS[basis]} in Game ${game + 1} is ${ROLE_NAMES[runway.starter.role]}: ${count}.`
 }
 
-/** The numbers that would seem to deny that answer, and where they come from. */
-export const squeezeOthersCopy = (report: SqueezeReport): string =>
-  othersCopy(shortestRival(report)?.others ?? report.lists.map(({ runway }) => runway))
+/**
+ * What the answer leaves out: the numbers that would seem to deny it, where they come from, and who has
+ * not picked yet and cannot be measured, when the answer is about the ones who have.
+ */
+export function squeezeOthersCopy(report: SqueezeReport): string {
+  const shortest = shortestRival(report)
+  if (shortest) return othersCopy(shortest.others)
+  const { decided, unknown, lists } = report
+  const not = `${starterList(unknown)} ${unknown.length === 1 ? 'has' : 'have'} not, and there are not enough games to measure ${unknown.length === 1 ? 'it' : 'them'}.`
+  return [decided.length > 0 && unknown.length > 0 && not, othersCopy(lists.map(({ runway }) => runway))]
+    .filter(Boolean)
+    .join(' ')
+}
 
 /** How the chance of a comfort pick moves with one option fewer, with the picks behind each. */
 export function squeezeCurveCopy({ runway, now, without }: SqueezedRunway): string {

@@ -190,7 +190,7 @@ describe('a headline that compares runways', () => {
     expect(squeezePoolCopy(report.lists[0]!.runway)).toBe('')
     const alone = squeezeOf(createSeries(), lineups({ mid: 'M' }, { support: list }), 0, planner.curve)
     expect(squeezeAnswerCopy(alone, 'Summit', 0)).toBe(
-      "Not enough games on record to measure Summit's runways in Game 1.",
+      "Not enough games in this data to measure Summit's runways in Game 1.",
     )
     expect(squeezeOthersCopy(alone)).toBe('Support has 4, from your list.')
   })

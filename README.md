@@ -16,11 +16,14 @@ Built for *Sky's The Limit 2026*, the Cloud9 x JetBrains hackathon, Category 2 (
 ## What it does
 
 - **Runway:** plan a whole series and see how many comfort picks each role has left in every game, and how many would be
-  left if one is spent a game. Keep two plans of the same series and compare them.
+  left if one is spent a game. It says when the opponent often bans a champion of yours, before you pick it. Keep two plans
+  of the same series and compare them.
 - **Scout:** what the opponent repeats, how their draft changes from Game 3 on, what their players pick most, and where they
   place vision, with the games behind each number one click away.
 - **Lineups:** the players of 2027 with their record, and the champions that only the coach knows about.
-- **Replay:** a real series turn by turn, with only what was known on that day, and a way to try a different pick.
+- **Replay:** a real series turn by turn, with only what was known on that day, and a way to try a different pick. *The
+  night before* shows how many comfort picks a simple rule expected to be left in each game, next to what happened, with
+  its misses.
 - **Ghost Draft:** five common picks of the league, to practice against. They are not the picks of that opponent. The real
   one was in the list about 2 of 5 times (852 of 2,120 picks, LCS 2026).
 - **Staff sheet:** the plan on one page, to print, save as PDF or copy as text.
@@ -77,7 +80,8 @@ npm run test:e2e                      # the main path in a browser, from 390 to 
 
 With the match data, `uv run python -m ingest.parity` writes local files with real drafts. `npm test`
 then also compares the series rules and the list of Ghost Draft in TypeScript with the ones made in Python.
-`uv run python -m ingest.ghost test` repeats the test of that list.
+`uv run python -m ingest.ghost test` repeats the test of that list, and `uv run python -m ingest.lookahead test` the one of
+the rule of the night before.
 
 ## How it works
 
@@ -96,8 +100,8 @@ then also compares the series rules and the list of Ghost Draft in TypeScript wi
    stops on anything outside `config/published-fields.json`.
 
 What the data covers, how Scout decides what counts as a tendency, how much of it can be luck, what First Selection can and
-cannot say, how Ghost Draft was tested, what Replay knows, and how the notes of a coach stay apart from the
-record are in
+cannot say, how Ghost Draft was tested, how Look ahead was and where it failed, what Replay knows, and how the notes of a
+coach stay apart from the record are in
 [docs/methodology.md](docs/methodology.md). [docs/usability.md](docs/usability.md) checks the app against the heuristics of
 Nielsen and the golden rules of Shneiderman, with what failed, what was fixed and what is still open.
 

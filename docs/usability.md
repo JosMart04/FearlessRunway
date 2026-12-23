@@ -131,6 +131,20 @@ developer, and the others by the agent. Each one has a test now.
 | 6 | Consistency | On a phone, a letter of the role was out of a turn with the mark of a ban | 1 | The mark and the role share a line |
 | 7 | Aesthetic and minimalist design | With games of 30 days ago or less, the staff sheet took two pages. It cannot be seen with the data of today | 2 | What usually goes earlier is two champions, next to the name of the player |
 
+## What was found just before publishing it
+
+The first one was found by the developer, using the app. The second and the third, in the review of the local build. The others,
+by the tests and the measures of those three. Each one has a test now.
+
+| # | Rule | What failed | Severity | Fix |
+|---|---|---|---|---|
+| 1 | Visibility | In Lineups, going down, the page of a player covered "Take it with you" and its buttons, up to 166 px, with 9 of the 10 players at 1440 x 900. **It was published** | 3 | It stops where the teams end. Nothing else that stays in place hides content for good, on any screen |
+| 2 | Match with the real world | On the staff sheet, "about 2 left" and "No runway falls to 4 or fewer" looked like a contradiction | 3 | The alerts say that they count only the picks and bans already planned, and Look ahead has its own part, for both teams |
+| 3 | Visibility | In a low window, "Remove it from Game 1" was at the end of the panel, out of view | 2 | What can be done goes before what only informs |
+| 4 | Consistency | A panel opened as far down as the one before had been left. **It was published** | 2 | Each one opens at its title |
+| 5 | Keep users in control | If the bans of the opponent arrived as a button was pressed, the keyboard lost its place | 2 | Where it goes is part of the same update |
+| 6 | Aesthetic and minimalist design | With Look ahead, the staff sheet of some real teams was two pages of Letter | 2 | One page for the 56 matchups, with an example series and with one pick, and two lines of notes |
+
 ## Left for the developer to decide
 
 | What | Severity | Why it was not fixed |
@@ -151,6 +165,8 @@ developer, and the others by the agent. Each one has a test now.
   the height of every control.
 - `web/e2e/sizes.spec.ts`: names, numbers, lights and the draft at seven sizes, and the same heights before and after
   completing it, with the longest messages.
+- `web/e2e/sticky.spec.ts`: the page of a player stops where the teams end, and on every screen moving the page is enough to see
+  everything.
 - `web/e2e/words.spec.ts`: no screen, panel or series says "null", "undefined" or "NaN", with the invented teams and the real ones.
 - `web/e2e/help.spec.ts`: the help waits to be asked, and shows every date.
 - `web/e2e/runway.spec.ts`: the main button with a mouse, the keyboard, dragging and the search.

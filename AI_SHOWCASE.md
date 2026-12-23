@@ -532,3 +532,28 @@ comparison with the average of every champion, which would make any pool look hi
   of taking one champion away per game. That subtraction was off by 1.6 there, and by 0.95 in the test: the series on the
   screen flatter the rule next to it, so both are shown.
 - The advisor compared the 40 numbers that were said and the 40 that were left with their own, and they are the same.
+
+**Before publishing it:**
+
+- **The developer found the worst fault by using the app.** In Lineups, the page of a player went down over "Take it with you"
+  and its buttons, up to 166 px, with 9 of the 10 players at 1440 x 900. It was already published. Neither the advisor nor
+  any test had seen it: no test went down to the end of that page. One does now, with the ten players at five sizes, and another one looks for anything that stays in place and hides content for good, on every screen.
+- The staff sheet said "about 2 left" of a player and, under it, that no runway falls to 4 or fewer. Both were true and looked
+  like a contradiction. The alerts now say that they count only what is planned, and Look ahead has a part of its own.
+- In the panel of a picked champion, what can be done with it now goes before its history.
+
+**What went wrong on the way out:**
+
+- The agent had reported that the staff sheet was one page, and had never printed the real teams that take the most room. With
+  two of them it was two pages of Letter since Look ahead. All 56 matchups were measured, and a test prints the longest ones.
+- The first merge did not happen: the command could not read its message. The developer had asked to check the merge before
+  testing it, and that is how it was seen.
+- On main, two browser tests failed that had passed on the branch, and passed again alone. The agent looked for the cause
+  instead of trying again. One was a hurry of the test. The other was a real fault of this phase: if the bans of the opponent
+  arrived at the same moment as a button was pressed, the keyboard lost its place. A test now forces that moment.
+- The first fix of that fault broke the search with the mouse at rest. An older test, from the review of Junie, caught it.
+
+**Result:** published on December 23, at 08:59, at <https://fearlessrunway.vercel.app>. The 48 files are the ones of the build,
+and the check found nothing wrong. Work saved with the published version, two plans, notes, added champions and a change of
+player, opened whole in the new one, before and after publishing. The first visit took 9.1 seconds, and 7.3 of them were the
+developer's computer looking for a proxy before asking for the page. The others took about one.

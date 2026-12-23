@@ -35,6 +35,15 @@ export const NOTHING: Opened = {
   isNew: false,
 }
 
+/** What the browser keeps now, as it is. Null when there is nothing, or no way to look. */
+export function savedText(dataset: Dataset): string | null {
+  try {
+    return window.localStorage.getItem(keyOf(dataset))
+  } catch {
+    return null
+  }
+}
+
 /** Looks for the work of the last visit. Whatever happens here, the app opens. */
 export async function openSaved(dataset: Dataset): Promise<Opened> {
   let text: string | null

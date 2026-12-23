@@ -7,17 +7,21 @@ interface Props {
   /** What the main button does, in words: never only "OK". */
   action: string
   cancel: string
+  /** The keyboard starts on the no, so that Enter alone takes nothing away. */
+  startsOnCancel?: boolean
   onConfirm: () => void
   onClose: () => void
 }
 
 /** Asks before something that takes work away or moves somebody else. Escape is a no. */
-export function Confirm({ title, children, action, cancel, onConfirm, onClose }: Props) {
+export function Confirm({ title, children, action, cancel, startsOnCancel = false, onConfirm, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const no = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const element = dialog.current!
     if (!element.open) element.showModal()
-  }, [])
+    if (startsOnCancel) no.current!.focus()
+  }, [startsOnCancel])
   return (
     <dialog ref={dialog} className="confirm" aria-labelledby="confirm-title" onClose={onClose}>
       <h2 id="confirm-title">{title}</h2>
@@ -33,7 +37,7 @@ export function Confirm({ title, children, action, cancel, onConfirm, onClose }:
         >
           {action}
         </button>
-        <button type="button" className="button" onClick={() => dialog.current!.close()}>
+        <button ref={no} type="button" className="button" onClick={() => dialog.current!.close()}>
           {cancel}
         </button>
       </div>

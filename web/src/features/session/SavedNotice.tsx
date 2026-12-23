@@ -3,10 +3,12 @@ import { problemsCopy } from '../pool/copy.ts'
 import { wasErased } from '../runway/plan.ts'
 import type { Session } from '../runway/useSession.ts'
 import { BackToOriginal } from './BackToOriginal.tsx'
+import { isOriginal } from './saved.ts'
 
 /** What the browser kept, could not keep or could not read. Silent when there is nothing to say. */
 export function SavedNotice({ session, planner }: { session: Session; planner: Planner }) {
-  const { saving, history, dispatch, players, justOpened } = session
+  const { saving, history, dispatch, players, justOpened, notOpened } = session
+  const before = history.past.at(-1)
   const problem = problemsCopy(saving.problems)
   const close = (
     <button type="button" className="link" onClick={saving.dismiss}>
@@ -23,7 +25,35 @@ export function SavedNotice({ session, planner }: { session: Session; planner: P
           </button>
         </p>
       )}
-      {justOpened && (
+      {notOpened && (
+        <p className="notice notice--warning" role="status">
+          <strong>The shared plan was not opened.</strong> {notOpened.reason}{' '}
+          {notOpened.retry ? (
+            <button type="button" className="link" onClick={notOpened.retry}>
+              Try again
+            </button>
+          ) : (
+            <button type="button" className="link" onClick={() => session.setNotOpened(null)}>
+              Close
+            </button>
+          )}
+        </p>
+      )}
+      {justOpened === 'link' && (
+        <p className="notice" role="status">
+          <strong>The shared plan is open.</strong> It is a copy: what you change here stays here.
+          {before && !isOriginal(before, planner) && (
+            <>
+              {' '}
+              <button type="button" className="link" onClick={() => dispatch({ type: 'undo' })}>
+                Undo
+              </button>{' '}
+              brings back what you had.
+            </>
+          )}
+        </p>
+      )}
+      {justOpened === 'file' && (
         <p className="notice" role="status">
           <strong>Your file is open.</strong>{' '}
           <button type="button" className="link" onClick={() => dispatch({ type: 'undo' })}>

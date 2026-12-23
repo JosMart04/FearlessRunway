@@ -55,17 +55,19 @@ export function workCopy(
   series: Series,
   matchup: string | null,
   { twin, notes }: Pick<Plan, 'twin' | 'notes'> = {},
+  /** Empty for what somebody else wrote. */
+  whose: 'your ' | '' = 'your ',
 ): string | null {
   const { pools, spots } = changesOf(crew)
   const { pick, ban } = countPlaced(series.games)
   const parts = [
-    pools > 0 && `your notes on ${plural(pools, 'player')}`,
+    pools > 0 && `${whose}notes on ${plural(pools, 'player')}`,
     spots > 0 && plural(spots, 'lineup change'),
     matchup !== null && `the matchup ${matchup}`,
     pick + ban > 0 &&
       `the series, with ${list.format([pick > 0 && plural(pick, 'pick'), ban > 0 && plural(ban, 'ban')].filter((part) => part !== false))}`,
     twin !== undefined && 'a second plan of it',
-    notes !== undefined && 'your staff notes',
+    notes !== undefined && `${whose}staff notes`,
   ].filter((part) => part !== false)
   return parts.length > 0 ? list.format(parts) : null
 }
@@ -93,6 +95,17 @@ export const REFUSED: Record<Exclude<Problem, 'two-spots'>, string> = {
   'other-plan': 'Its second plan has something that this app does not know.',
   notes: `Its staff notes are longer than ${NOTES.characters} characters or ${NOTES.lines} lines, or are not plain text.`,
   pools: 'Its notes have a player or a champion that this app does not know, or more than 20 for one player.',
+}
+
+/** Why the plan of a link was not opened, for whoever got it: what to do is to ask for it again. */
+export const LINK_REFUSED: Record<Exclude<Problem, 'two-spots'> | 'unsupported' | 'players', string> = {
+  ...REFUSED,
+  size: 'The link is longer than any that this app makes. Ask for a file of the plan instead.',
+  damaged: 'The link is cut or damaged. Ask for it again, or for a file of the plan.',
+  'other-app': 'The link is cut or damaged. Ask for it again, or for a file of the plan.',
+  version: 'The link is from another version of the app. Ask for a new one.',
+  unsupported: 'This browser is too old to open links with a plan. Ask for a file of it instead.',
+  players: 'The players did not load, so its lineups cannot be checked. The link is fine.',
 }
 
 const PARTS: Partial<Record<Problem, string>> = {

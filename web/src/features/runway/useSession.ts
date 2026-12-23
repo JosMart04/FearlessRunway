@@ -68,10 +68,19 @@ export interface Session {
   saving: Saving
   /** The list of likely picks for the rival. Off until somebody turns it on, and never saved. */
   ghost: { on: boolean; data: Ghost | null; failed: boolean; toggle: () => void; retry: () => void }
-  /** Puts the work of a file in the place of this one, in a single step. */
-  open: (work: Work) => void
+  /** Puts the work of a file or of a link in the place of this one, in a single step. */
+  open: (work: Work, from: 'file' | 'link') => void
   /** That was the last thing that happened. */
-  justOpened: boolean
+  justOpened: 'file' | 'link' | null
+  /** Why the plan of a link was not opened, until somebody closes it. */
+  notOpened: NotOpened | null
+  setNotOpened: (notOpened: NotOpened | null) => void
+}
+
+export interface NotOpened {
+  reason: string
+  /** Missing when it would end the same. */
+  retry?: () => void
 }
 
 interface Start {
@@ -95,7 +104,8 @@ export function useSession(
   const [focus, setFocus] = useState(firstFocus)
   const [chosen, setChosen] = useState({ game: opened.game, turn: firstTurn })
   const [skipBans, setSkipBans] = useState(false)
-  const [fromFile, setFromFile] = useState<Plan | null>(null)
+  const [arrived, setArrived] = useState<{ plan: Plan; from: 'file' | 'link' } | null>(null)
+  const [notOpened, setNotOpened] = useState<NotOpened | null>(null)
 
   const plan = history.present
   const teams = useMemo(() => rosterOf(planner.teams, plan.crew, byId), [planner, plan.crew, byId])
@@ -127,6 +137,7 @@ export function useSession(
     restored: (side, role) => withNotes(plan.crew, keyOfPool(side, role), []),
   }
 
+  const saving = useSaving(dataset, opened, plan, game, keep)
   return {
     history,
     dispatch,
@@ -142,15 +153,20 @@ export function useSession(
     skipBans,
     setSkipBans,
     ghost: useGhost(dataset),
-    saving: useSaving(dataset, opened, plan, game, keep),
-    open: (work) => {
+    saving,
+    open: (work, from) => {
       setFocus(null)
       setChosen({ game: work.game, turn: null })
       setGame(work.game)
-      setFromFile(work.plan)
+      setArrived({ plan: work.plan, from })
+      setNotOpened(null)
+      // What it says of the work of before is not true of this one.
+      saving.dismiss()
       dispatch({ type: 'open', plan: work.plan })
     },
-    justOpened: plan === fromFile,
+    justOpened: arrived?.plan === plan ? arrived.from : null,
+    notOpened,
+    setNotOpened,
   }
 }
 

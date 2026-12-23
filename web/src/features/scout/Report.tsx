@@ -7,7 +7,7 @@ import type { Vision } from '../../data/vision.ts'
 import { countOf, seriesOf, stagesOf } from '../../engine/scout.ts'
 import type { Series } from '../../engine/series.ts'
 import type { Lineups, Role, Side } from '../../engine/types.ts'
-import { date, plural } from '../../ui/format.ts'
+import { daysCopy, plural } from '../../ui/format.ts'
 import { Changes } from './Changes.tsx'
 import { Continuity } from './Continuity.tsx'
 import { BansInBrief, PicksInBrief, ShortestInBrief } from './Brief.tsx'
@@ -119,8 +119,7 @@ export function Report(props: ReportProps) {
           </h1>
           {oldest && newest && (
             <p>
-              {plural(team.games.length, 'game')} in {seriesOf(team)} series, {date(oldest[0])} to{' '}
-              {date(newest[0])}.{' '}
+              {plural(team.games.length, 'game')} in {seriesOf(team)} series, {daysCopy(oldest[0], newest[0], scout.league)}.{' '}
               <button
                 type="button"
                 className="link"

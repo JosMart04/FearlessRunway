@@ -3,6 +3,9 @@
  * few games.
  */
 import { expect, test as base, type Page } from '@playwright/test'
+import { examplePlayers } from '../src/data/example-players.ts'
+import { exampleScout } from '../src/data/example-scout.ts'
+import { examplePlanner } from '../src/data/example.ts'
 import { unfold, unfoldAll } from './unfold.ts'
 
 const test = base.extend<{ scout: Page }>({
@@ -487,19 +490,37 @@ test.describe('what goes to the meeting', () => {
     await open(scout)
     const mid = player(scout, 'Mid')
     await expect(mid.locator('ol > li')).toHaveCount(3)
-    await expect(mid.locator('ol > li').first()).toContainText('Azir 7 of 44')
-    await expect(mid.locator('ol > li').first()).toContainText('Won 4 of 7. Pros 10% of 105')
-    await expect(mid).not.toContainText('Also with')
+    // Out of the games under the name. These teams have other picks in each role, so each champion says its own.
+    await expect(mid.locator('.brief__sample')).toHaveText('44 games')
+    await expect(mid.locator('ol > li').first()).toContainText('Azir 7 games')
+    await expect(mid.locator('ol > li').first()).toContainText('Won 4. Pros 10% of 105')
+    await expect(mid).not.toContainText('Tied:')
     // Jinx and Aphelios, both with 4 games: the cut leaves one of them out, and says it.
     const bot = player(scout, 'Bot')
     await expect(bot.locator('ol > li')).toHaveCount(3)
-    await expect(bot).toContainText('Also with 4 games:')
+    await expect(bot.locator('ol > li').last()).toContainText('4 games')
+    await expect(bot).toContainText('Tied:')
     const third = await bot.locator('ol > li').last().getByRole('button').innerText()
     const level = bot.locator('.brief__level').getByRole('button')
     expect([third, await level.innerText()].toSorted()).toEqual(['Aphelios', 'Jinx'])
     await level.click()
     await expect(scout.locator('.card .button--main')).toHaveText('Harbor bans it')
     expect(await picks(scout)).toEqual([])
+  })
+
+  test('says once the picks behind every percentage of the pros, where they are the same in the five roles', async ({ scout }) => {
+    // As in the real league: every game has two picks of each role.
+    const champions = examplePlanner.champions.map((one) => ({ ...one, picks: [4, 4, 4, 4, 4] }))
+    await scout.route('**/data/planner.json', (route) => route.fulfill({ json: { ...examplePlanner, champions } }))
+    await scout.route('**/data/scout.json', (route) => route.fulfill({ json: exampleScout }))
+    await scout.route('**/data/players.json', (route) => route.fulfill({ json: examplePlayers }))
+    await scout.reload()
+    await open(scout)
+    const picked = scout.getByRole('region', { name: 'What do their players pick?' })
+    await expect(picked.locator('header')).toContainText(`Pros: share of ${4 * champions.length} picks in that role.`)
+    const each = await picked.locator('ol small').allInnerTexts()
+    expect(each.length).toBeGreaterThan(10)
+    for (const text of each) expect(text).toMatch(/^(Won \d+(, \d+ without a valid result)?|No valid results)\. Pros \d+%$/)
   })
 
   test('never gives a player with a new role the picks of the other one', async ({ scout }) => {
@@ -512,11 +533,9 @@ test.describe('what goes to the meeting', () => {
   test('has their shortest runway in plain words, and opens it', async ({ scout }) => {
     await open(scout)
     const shortest = scout.getByRole('region', { name: 'Which of their runways is shortest?' })
-    await expect(shortest).toContainText("Summit's shortest runway in Game 1 is Top: 7 comfort picks.")
-    await expect(shortest).toContainText(
-      'With 7 options, pros picked a comfort champion 80% of the time (200 picks). With 6, 75% (100 picks).',
-    )
-    await expect(shortest).toContainText(/Basaltine, \d+ games\. League median for Top: \d+/)
+    await expect(shortest).toContainText('Top in Game 1: 7 comfort picks.')
+    await expect(shortest).toContainText('With 7, pros picked one of them 80% of the time (200 picks). With 6, 75% (100).')
+    await expect(shortest).toContainText(/Basaltine, \d+ games\. League median: \d+ \(\d+ players, /)
     await shortest.getByRole('button', { name: 'Open Top in Runway' }).click()
     await expect(scout.getByRole('complementary').getByRole('heading', { level: 2 })).toContainText('Basaltine')
   })

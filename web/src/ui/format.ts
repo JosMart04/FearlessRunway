@@ -24,3 +24,7 @@ export const date = (day: string) =>
 /** "Jul 31": for where the year goes without saying. */
 export const dayOf = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+
+/** "Jan 26 to Oct 3", next to a season that has the year of both days: "LCS 2026". Any other day keeps its own. */
+export const daysCopy = (first: string, last: string, season: string) =>
+  [first, last].map((day) => (season.endsWith(day.slice(0, 4)) ? dayOf(day) : date(day))).join(' to ')

@@ -284,7 +284,7 @@ describe('the rest of the app', () => {
       ['mid player', 2],
       ['Frog', null],
     ])
-    expect(holderCopy(holdersOf('A', us))).toBe('A comfort pick of mid player (2 games) and Frog (your list).')
+    expect(holderCopy(holdersOf('A', us))).toBe('Comfort pick of mid player (2 games) and Frog (your list).')
     expect(holderCopy([{ role: 'top', player: 'Frog', games: null, lastPlayed: null }])).toBe(
       'On your list for Frog.',
     )

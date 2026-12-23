@@ -23,7 +23,7 @@ import {
   type NameOf,
 } from './copy.ts'
 import type { BanToOpen } from './opening.ts'
-import { firstPicks, picksOf, winsCopy, type PlayerPick } from './player-picks.ts'
+import { firstPicks, picksOf, picksOfEachRole, wonCopy, type PlayerPick } from './player-picks.ts'
 import type { Subject } from './subject.ts'
 import './Brief.css'
 
@@ -37,9 +37,10 @@ interface PicksProps {
   onOpen: OnOpen
 }
 
-/** What goes to the meeting of their players: the first three of each one, and who is level with the third. */
+/** What goes to the meeting of their players: the first three of each one, and who has as many games as the third. */
 export function PicksInBrief({ team, planner, players, nameOf, onOpen }: PicksProps) {
   const byId = useMemo(() => players.data && playersById(players.data), [players.data])
+  const picks = picksOfEachRole(planner)
   return (
     <section className="brief__picks" aria-labelledby="brief-picks">
       <header className="brief__head">
@@ -47,14 +48,14 @@ export function PicksInBrief({ team, planner, players, nameOf, onOpen }: PicksPr
           What do their players pick?
         </h2>
         <p>
-          By games in the last {planner.windowDays} days, on any team. Pros: how often all of them picked it in that role.
-          Press one to open it as our ban.
+          Last {planner.windowDays} days, any team. Pros: share of {picks === null ? 'the' : number(picks)} picks in that
+          role. Press one to try our ban.
         </p>
       </header>
       {byId ? (
         <ul className="brief__players">
           {team.starters.map((starter) => (
-            <PlayerInBrief key={starter.role} {...{ starter, byId, planner, nameOf, onOpen }} />
+            <PlayerInBrief key={starter.role} isSaid={picks !== null} {...{ starter, byId, planner, nameOf, onOpen }} />
           ))}
         </ul>
       ) : players.failed ? (
@@ -76,9 +77,11 @@ export function PicksInBrief({ team, planner, players, nameOf, onOpen }: PicksPr
 interface PlayerProps extends Pick<PicksProps, 'planner' | 'nameOf' | 'onOpen'> {
   starter: Starter
   byId: NonNullable<ReturnType<typeof playersById>>
+  /** The line of the title has the picks behind every percentage of the pros. */
+  isSaid: boolean
 }
 
-function PlayerInBrief({ starter, byId, planner, nameOf, onOpen }: PlayerProps) {
+function PlayerInBrief({ starter, byId, planner, isSaid, nameOf, onOpen }: PlayerProps) {
   const { role, player, lastPlayed } = starter
   const known = picksOf(starter, byId, planner)
   /** Picks of another role say nothing of this one: here they are left out, and the whole list has them apart. */
@@ -107,7 +110,7 @@ function PlayerInBrief({ starter, byId, planner, nameOf, onOpen }: PlayerProps) 
               key={pick.championId}
               pick={pick}
               name={nameOf(pick.championId)}
-              total={known!.games}
+              isSaid={isSaid}
               onOpen={() => open(pick.championId)}
             />
           ))}
@@ -115,7 +118,7 @@ function PlayerInBrief({ starter, byId, planner, nameOf, onOpen }: PlayerProps) 
       )}
       {level.length > 0 && (
         <p className="brief__level">
-          Also with {plural(level[0]!.games, 'game')}:{' '}
+          Tied:{' '}
           {level.map(({ championId }, index) => (
             <span key={championId}>
               {index > 0 && ', '}
@@ -136,16 +139,15 @@ function PlayerInBrief({ starter, byId, planner, nameOf, onOpen }: PlayerProps) 
   )
 }
 
-const sentence = (text: string) => text.slice(0, 1).toUpperCase() + text.slice(1)
-
 interface PickProps {
   pick: PlayerPick
   name: string
-  total: number
+  isSaid: boolean
   onOpen: () => void
 }
 
-function PickInBrief({ pick: { championId, games, wins, league }, name, total, onOpen }: PickProps) {
+/** The games of the player are under the name, and the ones of the pros in the line of the title. */
+function PickInBrief({ pick: { championId, games, wins, league }, name, isSaid, onOpen }: PickProps) {
   return (
     <li className="stretched">
       <ChampionArt name={name} size={40} />
@@ -153,11 +155,10 @@ function PickInBrief({ pick: { championId, games, wins, league }, name, total, o
         <button type="button" className="brief__champion" aria-label={`Open ${name} in Runway, as our ban`} onClick={onOpen}>
           {name}
         </button>{' '}
-        <b>
-          {games} of {total}
-        </b>
+        <b>{plural(games, 'game')}</b>
         <small>
-          {sentence(winsCopy(wins, games))}. Pros {percent(rateOf(league))} of {number(league[1])}
+          {wonCopy(wins, games)} Pros {percent(rateOf(league))}
+          {!isSaid && ` of ${number(league[1])}`}
         </small>
         <BanBlocked championId={championId} short />
       </p>
@@ -188,7 +189,7 @@ export function BansInBrief({ scout, subject, nameOf, onEvidence, onOpen }: Bans
         <p>
           {isEnough
             ? lights.length > 0
-              ? `${points} or more points over the ${scout.league}.`
+              ? `${points}+ points over the league.`
               : lightsBannedCopy(team, reader, scout, 0)
             : `${team.name} has ${plural(team.games.length, 'game')} in the ${scout.league}: not enough to say what it bans.`}
         </p>
@@ -230,7 +231,7 @@ export function BansInBrief({ scout, subject, nameOf, onEvidence, onOpen }: Bans
             })}
           </ul>
           <details className="roles">
-            <summary>First and second half of the season</summary>
+            <summary>By half of the season</summary>
             <ul className="brief__halves">
               {lights.map(({ ban }) => (
                 <li key={ban.subject}>
@@ -275,18 +276,18 @@ export function ShortestInBrief({ series, lineups, planner, game, onLane }: Shor
           Which of their runways is shortest?
         </h2>
         <p>
-          By <Term id="comfort">comfort picks</Term>, with your series as it is now.
+          By <Term id="comfort">comfort picks</Term> left in your series.
         </p>
       </header>
-      <p className="brief__answer">{squeezeAnswerCopy(report, lineups.them.name, game)}</p>
+      <p className="brief__answer">{squeezeAnswerCopy(report, lineups.them.name, game, true)}</p>
       {others !== '' && <p className="caution">{others}</p>}
       {shortest && one && (
         <>
           <p className="sample">
             {shortest.runway.starter.player}, {plural(shortest.runway.starter.windowGames, 'game')}.{' '}
-            {baselineCopy(shortest.runway.starter.role, planner)}
+            {baselineCopy(shortest.runway.starter.role, planner, false)}
           </p>
-          <p className="brief__curve">{squeezeCurveCopy(one)}</p>
+          <p className="brief__curve">{squeezeCurveCopy(one, true)}</p>
           <button type="button" className="button button--small" onClick={() => onLane(shortest.runway.starter.role)}>
             Open {ROLE_NAMES[shortest.runway.starter.role]} in Runway
           </button>

@@ -1,0 +1,8 @@
+/* Its place is there from the start, so nothing moves when the picture arrives. */
+.art {
+  flex: none;
+  border-radius: 4px;
+  background: var(--line);
+  /* The pictures have a dark edge of their own. */
+  object-fit: cover;
+}

@@ -59,6 +59,22 @@ it('accepts the verification file of Riot, and no other text file', () => {
   expect(problems()).toEqual(['static/data/riot.txt: unexpected file', 'static/notes.txt: unexpected file'])
 })
 
+it('stops with the pictures of the champions, unless the developer lets them through', () => {
+  const art = ['Ahri', "K'Sante"]
+  const picture = 'RIFF0000WEBPVP8 '
+  expect(problems({ art })).toEqual(['static/champions: 2 champions without a picture'])
+  write('static/champions/ahri.webp', picture)
+  write('static/champions/ksante.webp', picture)
+  expect(problems()).toEqual(['static/champions: 2 pictures without --champion-art'])
+  expect(problems({ art })).toEqual([])
+  write('static/champions/ahri.webp', '<!doctype html>')
+  write('static/champions/nobody.webp', picture)
+  expect(problems({ art })).toEqual([
+    'static/champions/nobody.webp: unexpected file',
+    'static/champions/ahri.webp: not a WebP picture',
+  ])
+})
+
 it('stops with an API key in the verification file', () => {
   write('static/riot.txt', `RGAPI${'-'}an-invented-key`)
   expect(problems()).toEqual(['static/riot.txt: key or token'])

@@ -9,7 +9,8 @@ export const hasGames = (championId: string) => !championId.startsWith(NO_GAMES)
 
 export const NO_GAMES_COPY = 'no games in the data'
 
-const slug = (name: string) => name.toLowerCase().replaceAll(/[^a-z]/g, '')
+/** The name of a champion in an ID of our own, and in the file of its picture. */
+export const slugOf = (name: string) => name.toLowerCase().replaceAll(/[^a-z]/g, '')
 
 /**
  * The ID that each saved one has today, or null when nobody knows it. A champion that was saved
@@ -17,7 +18,7 @@ const slug = (name: string) => name.toLowerCase().replaceAll(/[^a-z]/g, '')
  */
 export function championIds(champions: { id: string; name: string }[]) {
   const known = new Set(champions.map(({ id }) => id))
-  const own = new Map(champions.map(({ id, name }) => [NO_GAMES + slug(name), id]))
+  const own = new Map(champions.map(({ id, name }) => [NO_GAMES + slugOf(name), id]))
   return (id: unknown): string | null => {
     if (typeof id !== 'string') return null
     return known.has(id) ? id : (own.get(id) ?? null)

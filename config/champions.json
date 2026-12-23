@@ -1,7 +1,8 @@
 {
-  "note": "Every champion of the game, by name only. The export adds the ones without games in the data, so a coach can still write, pick and ban them. Update it when Riot releases a champion.",
+  "note": "Every champion of the game, by name only. The export adds the ones without games in the data, so a coach can still write, pick and ban them. Update it when Riot releases a champion, with the version of Data Dragon that has its picture.",
   "source": "https://www.leagueoflegends.com/en-us/champions/",
   "checked_on": "2026-12-22",
+  "art_version": "16.24.1",
   "names": [
     "Aatrox",
     "Ahri",

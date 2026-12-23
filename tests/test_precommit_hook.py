@@ -60,6 +60,7 @@ BLOCKED = {
     "private notes, other case": ("docs/master.md", b"# private"),
     "derived data": ("derived/web/pools.json", b"{}"),
     "demo data": ("web/public/data/pools.json", b"{}"),
+    "champion art": ("web/public/champions/ahri.webp", b"RIFF fake"),
     "build output": ("web/dist/data/pools.json", b"{}"),
     "vercel output": ("web/.vercel/output/static/pools.json", b"{}"),
     "local fixtures": ("tests/local/replay.json", b"{}"),

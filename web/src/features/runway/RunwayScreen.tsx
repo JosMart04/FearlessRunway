@@ -42,6 +42,7 @@ import { SavedNotice } from '../session/SavedNotice.tsx'
 import { ChampionPanel } from './ChampionPanel.tsx'
 import { ChampionSearch } from './ChampionSearch.tsx'
 import {
+  completeCopy,
   exampleCopy,
   headlineCopy,
   painCopy,
@@ -186,6 +187,11 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   ) => {
     change(action)
     setMessage(removedCopy(what, countPlaced(games), also))
+    // The button that was pressed can be off now, and this is the one that takes it back.
+    focusNext.current = () =>
+      document.activeElement === document.body || document.activeElement?.matches(':disabled')
+        ? document.querySelector<HTMLElement>('.bar__step:not(:disabled)')
+        : null
   }
 
   const openVersion = (to: Version) => {
@@ -267,6 +273,12 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     setFocus({ kind: 'champion', championId, side, role: whoPlays(side, championId) })
   }
 
+  /** Closing a panel leaves the keyboard on the runway that it was about. */
+  const closePanel = () => {
+    if (focus) settle(focus.side, focus.role)
+    setFocus(null)
+  }
+
   /** The button that had the focus is gone after an action of the panel. */
   const settle = (side: Side, role: Role | null) => {
     focusNext.current = () =>
@@ -299,17 +311,6 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     )
   })
 
-  useShortcuts({
-    game: goTo,
-    search: () => search.current?.focus(),
-    undo: () => history.past.length > 0 && step('undo'),
-    redo: () => history.future.length > 0 && step('redo'),
-    escape: () => {
-      setFocus(null)
-      setChosenTurn(null)
-    },
-  })
-
   /** The list for a pick of the rival. A practice copy has the pools of another day, so not there. */
   const { ghost } = session
   const ghostIsOn = ghost.on && !practice
@@ -332,6 +333,18 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
       return element
     }
   }
+  useShortcuts({
+    game: goTo,
+    search: () => search.current?.focus(),
+    undo: () => history.past.length > 0 && step('undo'),
+    redo: () => history.future.length > 0 && step('redo'),
+    escape: () => {
+      if (!focus && chosenTurn === null && ghostIsOn) return toggleGhost()
+      setFocus(null)
+      setChosenTurn(null)
+    },
+  })
+
   const letThemPick = () => {
     const drawn = drawOne(likely, Math.random())
     if (!drawn || waiting.kind !== 'pick') return
@@ -366,6 +379,10 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     nameBoth: practice !== undefined,
   })
   const conflict = conflicts[0]
+  // A practice copy is one game of a series that was played: there is nothing to go on to.
+  const isComplete = next === null && !practice
+  const said = isComplete ? completeCopy(game) : message
+  const isLastGame = game === series.games.length - 1
   const example = exampleState(plan)
   const exampleNotice = example === 'none' ? null : exampleCopy(example)
 
@@ -498,7 +515,8 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
         </div>
 
         <Stage
-          {...{ lineups, planner, game, contested, championName, previews, message }}
+          {...{ lineups, planner, game, contested, championName, previews }}
+          message={said}
           views={shown}
           spends={!practice}
           selected={focus}
@@ -615,7 +633,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
                 const crew = pool.edited(side, role, champion.championId, edit)
                 change({ type: 'crew', crew }, champion, { side, role })
               }}
-              onClose={() => setFocus(null)}
+              onClose={closePanel}
               mainAction={mainAction}
             />
           ) : writing ? (
@@ -632,7 +650,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               onRestore={() =>
                 change({ type: 'crew', crew: pool.restored(writing.side, writing.role) }, writing, writing)
               }
-              onClose={() => setFocus(null)}
+              onClose={closePanel}
             />
           ) : focus && focus.kind !== 'champion' ? (
             <RunwayPanel
@@ -647,7 +665,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               planner={planner}
               championName={championName}
               onPool={practice ? undefined : () => setFocus({ ...focus, kind: 'pool' })}
-              onClose={() => setFocus(null)}
+              onClose={closePanel}
             />
           ) : ghostIsOn ? (
             <GhostPanel
@@ -682,7 +700,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
         dragging={drag !== null}
         over={drag?.over ?? null}
         onTurn={onTurn}
-        message={message}
+        message={said}
         edit={{
           // Who picked first in a game that was played is a fact.
           onFirstPick:
@@ -702,6 +720,22 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               `Game ${game + 1} is empty`,
               [draft],
             ),
+          done: !isComplete ? null : isLastGame ? (
+            <a className="button button--small button--main draft__done" href={addressOf('flight-plan')}>
+              Open the staff sheet
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="button button--small button--main draft__done"
+              onClick={() => {
+                goTo(game + 1)
+                focusNext.current = () => document.querySelector<HTMLElement>('.games__game[aria-current]')
+              }}
+            >
+              Plan Game {game + 2}
+            </button>
+          ),
           search: (
             <ChampionSearch
               ref={search}

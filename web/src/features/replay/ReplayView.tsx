@@ -63,6 +63,7 @@ export function ReplayView(props: ReplayProps) {
         onLeave={() => {
           setPlace({ ...place, practice: null })
           window.scrollTo(0, 0)
+          requestAnimationFrame(() => document.querySelector<HTMLElement>('.try')?.focus({ preventScroll: true }))
         }}
       />
     )

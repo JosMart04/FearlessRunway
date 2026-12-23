@@ -101,9 +101,7 @@
 
 .lane__threshold:hover .lane__who,
 .lane__threshold[aria-pressed='true'] .lane__who {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  text-decoration-color: currentcolor;
 }
 
 .lane--us .lane__threshold {
@@ -132,6 +130,14 @@
   font: 500 18px/1.15 var(--sign);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A name opens its player: it looks like something to press, also without a pointer over it. */
+.lane__who {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .lane__who strong {

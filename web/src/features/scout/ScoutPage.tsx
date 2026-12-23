@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { Dataset } from '../../data/load.ts'
 import type { Role, Side } from '../../engine/types.ts'
 import { Credits } from '../../ui/Credits.tsx'
+import { Steps } from '../../ui/Steps.tsx'
 import { TopBar } from '../../ui/TopBar.tsx'
 import { openScreen } from '../../ui/useScreen.ts'
 import { lineupsOf } from '../runway/plan.ts'
 import type { Session } from '../runway/useSession.ts'
+import { useStepKeys } from '../runway/useShortcuts.ts'
 import { MatchupNotice } from '../session/MatchupNotice.tsx'
 import { SavedNotice } from '../session/SavedNotice.tsx'
 import { openingOf, type BanToOpen } from './opening.ts'
@@ -26,6 +28,7 @@ export function ScoutPage({ dataset, session, report: { state, load } }: Props) 
   const lineups = useMemo(() => lineupsOf(session.teams, plan), [session.teams, plan])
   const game = Math.min(session.game, plan.series.games.length - 1)
   useEffect(load, [load])
+  useStepKeys(session)
   const { players } = session
   const asked = useRef(players.data !== null)
   useEffect(() => {
@@ -54,7 +57,17 @@ export function ScoutPage({ dataset, session, report: { state, load } }: Props) 
 
   return (
     <div className="scout">
-      <TopBar screen="scout" matchup={{ teams: planner.teams, selected: plan.teams, onTeam }} />
+      <TopBar
+        screen="scout"
+        matchup={{ teams: planner.teams, selected: plan.teams, onTeam }}
+        tools={
+          <Steps
+            past={history.past.length}
+            future={history.future.length}
+            onStep={(type) => dispatch({ type })}
+          />
+        }
+      />
       <div className="notices">
         {invented && (
           <p className="notice">

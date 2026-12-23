@@ -18,11 +18,21 @@ interface Props {
   tools?: ReactNode
 }
 
+/** Over the bar with one key, for whoever goes through the page with the keyboard. */
+const skip = () => {
+  const main = document.querySelector('main')
+  main?.setAttribute('tabindex', '-1')
+  main?.focus()
+}
+
 /** The same on every screen: where we are and who plays. */
 export function TopBar({ screen, matchup, children, tools }: Props) {
   const help = useContext(HelpContext)
   return (
     <header className="bar">
+      <button type="button" className="button bar__skip" onClick={skip}>
+        Skip to the content
+      </button>
       <p className="bar__brand">FearlessRunway</p>
       <nav className="bar__screens" aria-label="Screens">
         {Object.entries(SCREENS).map(([id, name]) => (

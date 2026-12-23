@@ -21,7 +21,14 @@ export function Steps({ past, future, onStep }: Props) {
       title={`${name} (${keys})`}
       aria-label={name}
       disabled={left[type] === 0}
-      onClick={() => onStep(type)}
+      onClick={({ currentTarget }) => {
+        onStep(type)
+        // With no more steps this button turns off, and the focus would go with it.
+        requestAnimationFrame(() => {
+          if (!currentTarget.disabled) return
+          document.querySelector<HTMLElement>('.bar__step:not(:disabled)')?.focus({ preventScroll: true })
+        })
+      }}
     >
       <svg viewBox="0 0 20 20" aria-hidden="true">
         <path d={arrow} />

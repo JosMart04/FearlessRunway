@@ -174,6 +174,9 @@ export function exampleCopy(state: Exclude<ExampleState, 'none'>): HeadlineCopy 
       }
 }
 
+/** The end of a draft, in the place of what the last pick did. */
+export const completeCopy = (game: number) => `Game ${game + 1} is complete.`
+
 /** Said when a change throws work away. Null when there was nothing to lose. */
 export function removedCopy(
   what: string,
@@ -435,15 +438,15 @@ export function lightCopy(
 export function refusalCopy(reason: Refusal, player: string): string {
   switch (reason) {
     case 'played-earlier':
-      return 'Already played in an earlier game.'
+      return 'Already played in an earlier game. Choose another champion, or change that pick.'
     case 'already-in-draft':
-      return 'Already in the draft of this game.'
+      return 'Already in the draft of this game. Choose another champion, or remove it first.'
     case 'role-taken':
-      return `${player} has already picked in another turn of this game.`
+      return `${player} has already picked in another turn of this game. Remove that pick, or choose another role.`
     case 'draft-full':
-      return 'No turns left for that team in this game.'
+      return 'No turns left for that team in this game. Remove one of its picks or bans, or go to another game.'
     case 'wrong-turn':
-      return 'That turn of the draft is for something else.'
+      return 'That turn of the draft is for something else. Choose another turn.'
     case 'no-role':
       return 'Choose the role that plays it first.'
   }
@@ -451,8 +454,13 @@ export function refusalCopy(reason: Refusal, player: string): string {
 
 /** Why a ban that Scout asked for cannot be made in this game. */
 export function banRefusedCopy(reason: Refusal, team: string, name: string, game: number): string {
-  if (reason === 'draft-full') return `${team} has no bans left in Game ${game + 1}.`
-  const why = reason === 'played-earlier' ? 'was played in an earlier game' : 'is already in this draft'
+  if (reason === 'draft-full') {
+    return `${team} has no bans left in Game ${game + 1}. Remove one, or go to another game.`
+  }
+  const why =
+    reason === 'played-earlier'
+      ? 'was played in an earlier game. Change that pick to be able to ban it'
+      : 'is already in this draft. Remove it first, or go to another game'
   return `${team} cannot ban ${name} in Game ${game + 1}: it ${why}.`
 }
 

@@ -5,6 +5,7 @@ import { Credits } from '../../ui/Credits.tsx'
 import { Steps } from '../../ui/Steps.tsx'
 import { TopBar } from '../../ui/TopBar.tsx'
 import type { Session } from '../runway/useSession.ts'
+import { useStepKeys } from '../runway/useShortcuts.ts'
 import { MatchupNotice } from '../session/MatchupNotice.tsx'
 import { SavedNotice } from '../session/SavedNotice.tsx'
 import type { CrewProps } from './CrewView.tsx'
@@ -30,6 +31,7 @@ export function CrewPage({ dataset, session }: { dataset: Dataset; session: Sess
     )
   }, [])
   useEffect(load, [load])
+  useStepKeys(session)
   useEffect(() => {
     if (asked.current) return
     asked.current = true

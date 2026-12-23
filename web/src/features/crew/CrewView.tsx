@@ -41,11 +41,7 @@ export function CrewView({ dataset, session }: CrewProps) {
   const title = crewCopy(SIDES.flatMap((side) => lineups[side].starters), planner.coverage)
 
   useShortcuts({
-    game: () => {},
     search: () => dossier.current?.querySelector<HTMLInputElement>('.pool__add input')?.focus(),
-    undo: () => history.past.length > 0 && dispatch({ type: 'undo' }),
-    redo: () => history.future.length > 0 && dispatch({ type: 'redo' }),
-    escape: () => {},
   })
 
   const select = (side: Side, role: Role) => {

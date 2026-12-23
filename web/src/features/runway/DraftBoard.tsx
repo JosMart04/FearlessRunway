@@ -33,6 +33,8 @@ interface Props {
     skipBans: boolean
     onSkipBans: () => void
     onReset: () => void
+    /** How to go on once every turn is filled. */
+    done: ReactNode
     search: ReactNode
   }
   /** For a real draft: whether each pick was a comfort champion of who played it. */
@@ -195,6 +197,7 @@ export function DraftBoard(props: Props) {
         <p className="draft__message" role="status">
           {message}
         </p>
+        {edit?.done}
         {edit?.search}
         {edit && (
           <button type="button" className="button button--small" disabled={empty} onClick={edit.onReset}>

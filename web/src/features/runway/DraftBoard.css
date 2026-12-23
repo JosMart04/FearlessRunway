@@ -31,6 +31,13 @@
   text-align: right;
 }
 
+.draft__done {
+  display: inline-grid;
+  align-content: center;
+  min-height: 28px;
+  text-decoration: none;
+}
+
 .first-pick {
   display: flex;
   gap: 6px;

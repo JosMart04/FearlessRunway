@@ -6,13 +6,15 @@ import { Sideways } from './Sideways.tsx'
 import './Confirm.css'
 import './Help.css'
 
-const KEYS: [keys: string[], what: string][] = [
+const EVERYWHERE: [keys: string[], what: string][] = [
+  [['Ctrl Z', 'Ctrl Y'], 'Undo and redo'],
+  [['Esc'], 'Close what is open'],
+]
+const KEYS: typeof EVERYWHERE = [
   [['1', '5'], 'Go to Game 1, 2, 3, 4 or 5'],
   [['/'], 'Search a champion'],
   [['Enter'], 'Look at a champion. Again, put it in the next turn'],
   [['←', '→', '↑', '↓'], 'Move along the lights of a runway'],
-  [['Ctrl Z', 'Ctrl Y'], 'Undo and redo'],
-  [['Esc'], 'Close what is open'],
 ]
 const REPLAY_KEYS: [keys: string[], what: string][] = [
   [['Space'], 'Play and pause'],
@@ -65,7 +67,8 @@ export function Help({ planner, onClose }: { planner: Planner; onClose: () => vo
           </li>
           <li>
             <strong>Fill the draft.</strong> Press a champion to see what it costs, and press it again to put it
-            in the turn marked Next: a ban or a pick. Skip bans goes through picks only.
+            in the turn marked Next: a ban or a pick. With a mouse, you can also drag it to any turn. Skip bans
+            goes through picks only.
           </li>
           <li>
             <strong>Look at the games after it.</strong> What is played is gone for both teams. The row “−1 a
@@ -112,8 +115,13 @@ export function Help({ planner, onClose }: { planner: Planner; onClose: () => vo
 
         <h3>Keys</h3>
         <div className="help__columns">
-          <Keys rows={KEYS} />
           <div>
+            <h4>In Runway</h4>
+            <Keys rows={KEYS} />
+          </div>
+          <div>
+            <h4>Where the plan is</h4>
+            <Keys rows={EVERYWHERE} />
             <h4>In Replay</h4>
             <Keys rows={REPLAY_KEYS} />
           </div>

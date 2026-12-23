@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState, type ComponentType } from 'react'
 import type { Dataset } from '../../data/load.ts'
 import type { Side } from '../../engine/types.ts'
 import { Credits } from '../../ui/Credits.tsx'
+import { arriveIfLost } from '../../ui/arrival.ts'
 import { Steps } from '../../ui/Steps.tsx'
 import { TopBar } from '../../ui/TopBar.tsx'
 import type { Session } from '../runway/useSession.ts'
+import { useStepKeys } from '../runway/useShortcuts.ts'
 import { MatchupNotice } from '../session/MatchupNotice.tsx'
 import { SavedNotice } from '../session/SavedNotice.tsx'
 import type { FlightPlanProps } from './FlightPlanView.tsx'
@@ -30,6 +32,11 @@ export function FlightPlanPage({ dataset, session }: { dataset: Dataset; session
     )
   }, [])
   useEffect(load, [load])
+  useStepKeys(session)
+  // The sheet is not in the menu, and it arrives after its frame.
+  useEffect(() => {
+    if (state.kind === 'ready') arriveIfLost()
+  }, [state])
 
   const onTeam = (side: Side, index: number) => {
     session.setFocus(null)

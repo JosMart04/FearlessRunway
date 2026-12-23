@@ -7,6 +7,24 @@
   padding: 8px 0;
 }
 
+/* Only there for the keyboard. */
+.bar__skip {
+  position: absolute;
+  z-index: 7;
+  top: 4px;
+  left: 12px;
+  background: var(--surface);
+}
+
+.bar__skip:not(:focus-visible) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+main:focus {
+  outline: none;
+}
+
 .bar__brand {
   font: 600 22px/1 var(--sign);
 }

@@ -1,6 +1,6 @@
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { loadDataset, type Dataset } from './data/load.ts'
+import { DamagedDataError, loadDataset, type Dataset } from './data/load.ts'
 import { CrewPage } from './features/crew/CrewPage.tsx'
 import { RunwayScreen } from './features/runway/RunwayScreen.tsx'
 import { useSession } from './features/runway/useSession.ts'
@@ -10,6 +10,7 @@ import { ReplayPage } from './features/replay/ReplayPage.tsx'
 import { ScoutPage } from './features/scout/ScoutPage.tsx'
 import { openSaved, type Opened } from './features/session/store.ts'
 import { useReport } from './features/scout/useReport.ts'
+import { arrive } from './ui/arrival.ts'
 import { coverageLine } from './ui/coverage.ts'
 import { Help } from './ui/Help.tsx'
 import { HelpContext } from './ui/help.ts'
@@ -18,7 +19,8 @@ import './App.css'
 
 type State =
   | { kind: 'loading' }
-  | { kind: 'failed' }
+  /** Damaged: it is here, and it cannot be read. Otherwise it never arrived. */
+  | { kind: 'failed'; isDamaged: boolean }
   | { kind: 'ready'; dataset: Dataset; opened: Opened }
 
 export function App() {
@@ -33,7 +35,7 @@ export function App() {
         (ready) => current && setState(ready),
         (error: unknown) => {
           console.error(error)
-          if (current) setState({ kind: 'failed' })
+          if (current) setState({ kind: 'failed', isDamaged: error instanceof DamagedDataError })
         },
       )
     return () => {
@@ -59,11 +61,20 @@ export function App() {
   }
   return (
     <div className="message" role="alert">
-      <h1>The match data could not be read.</h1>
-      <p>
-        The file is damaged or incomplete. Build it again with{' '}
-        <code>uv run python -m ingest.export</code>, restart the app and try again.
-      </p>
+      {state.isDamaged ? (
+        <>
+          <h1>The match data could not be read.</h1>
+          <p>
+            The file is damaged or incomplete. Try again. In a copy of your own, build it again with{' '}
+            <code>uv run python -m ingest.export</code> and restart the app.
+          </p>
+        </>
+      ) : (
+        <>
+          <h1>The match data did not arrive.</h1>
+          <p>Check the connection and try again. Your work is saved in this browser.</p>
+        </>
+      )}
       <button
         type="button"
         className="button"
@@ -94,8 +105,7 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
     if (shown.current === screen) return
     shown.current = screen
     window.scrollTo(0, 0)
-    // The link that was used is gone with the other screen.
-    document.querySelector<HTMLElement>('.bar__screens [aria-current]')?.focus({ preventScroll: true })
+    arrive()
   }, [screen])
 
   const screens: Record<Screen, () => ReactNode> = {

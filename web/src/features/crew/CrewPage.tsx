@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from 're
 import type { Dataset } from '../../data/load.ts'
 import type { Side } from '../../engine/types.ts'
 import { Credits } from '../../ui/Credits.tsx'
+import { Steps } from '../../ui/Steps.tsx'
 import { TopBar } from '../../ui/TopBar.tsx'
 import type { Session } from '../runway/useSession.ts'
 import { MatchupNotice } from '../session/MatchupNotice.tsx'
@@ -40,11 +41,6 @@ export function CrewPage({ dataset, session }: { dataset: Dataset; session: Sess
     session.setTurn(null)
     dispatch({ type: 'team', side, index })
   }
-  const step = (type: 'undo' | 'redo', name: string, title: string, disabled: boolean) => (
-    <button type="button" className="button" title={title} disabled={disabled} onClick={() => dispatch({ type })}>
-      {name}
-    </button>
-  )
 
   return (
     <div className="scout">
@@ -52,10 +48,11 @@ export function CrewPage({ dataset, session }: { dataset: Dataset; session: Sess
         screen="crew"
         matchup={{ teams, selected: history.present.teams, onTeam }}
         tools={
-          <>
-            {step('undo', 'Undo', 'Ctrl+Z', history.past.length === 0)}
-            {step('redo', 'Redo', 'Ctrl+Y', history.future.length === 0)}
-          </>
+          <Steps
+            past={history.past.length}
+            future={history.future.length}
+            onStep={(type) => dispatch({ type })}
+          />
         }
       />
       <div className="notices">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ComponentType } from 'react'
 import type { Dataset } from '../../data/load.ts'
 import type { Side } from '../../engine/types.ts'
 import { Credits } from '../../ui/Credits.tsx'
+import { Steps } from '../../ui/Steps.tsx'
 import { TopBar } from '../../ui/TopBar.tsx'
 import type { Session } from '../runway/useSession.ts'
 import { MatchupNotice } from '../session/MatchupNotice.tsx'
@@ -35,21 +36,18 @@ export function FlightPlanPage({ dataset, session }: { dataset: Dataset; session
     session.setTurn(null)
     dispatch({ type: 'team', side, index })
   }
-  const step = (type: 'undo' | 'redo', name: string, disabled: boolean) => (
-    <button type="button" className="button" disabled={disabled} onClick={() => dispatch({ type })}>
-      {name}
-    </button>
-  )
+
   return (
     <div className="scout paper">
       <TopBar
         screen="flight-plan"
         matchup={{ teams: planner.teams, selected: history.present.teams, onTeam }}
         tools={
-          <>
-            {step('undo', 'Undo', history.past.length === 0)}
-            {step('redo', 'Redo', history.future.length === 0)}
-          </>
+          <Steps
+            past={history.past.length}
+            future={history.future.length}
+            onStep={(type) => dispatch({ type })}
+          />
         }
       />
       <div className="notices">

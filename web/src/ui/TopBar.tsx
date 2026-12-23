@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { SIDES, type Side } from '../engine/types.ts'
+import { HelpContext } from './help.ts'
 import { SCREENS, type Screen } from './useScreen.ts'
 import './TopBar.css'
 
@@ -19,6 +20,7 @@ interface Props {
 
 /** The same on every screen: where we are and who plays. */
 export function TopBar({ screen, matchup, children, tools }: Props) {
+  const help = useContext(HelpContext)
   return (
     <header className="bar">
       <p className="bar__brand">FearlessRunway</p>
@@ -48,6 +50,11 @@ export function TopBar({ screen, matchup, children, tools }: Props) {
         {children}
       </div>
       {tools && <div className="bar__tools">{tools}</div>}
+      {help && (
+        <button type="button" className="button bar__help" onClick={help.open}>
+          Help
+        </button>
+      )}
     </header>
   )
 }

@@ -1,0 +1,36 @@
+import type { Coverage } from '../data/planner.ts'
+import { date } from './format.ts'
+
+/** What the data has and what it does not, in words. Every date comes from the data itself. */
+
+const list = new Intl.ListFormat('en-US')
+const either = new Intl.ListFormat('en-US', { type: 'disjunction' })
+const DAY = 24 * 60 * 60 * 1000
+
+/** Days before the end of the data from which a last game is worth saying. */
+const OLD = 60
+
+/** Long enough before the last day of the data for a reader to think that something is missing. */
+export const isOld = (day: string | null | undefined, { days: [, last] }: Coverage): boolean =>
+  day != null && Date.parse(last) - Date.parse(day) >= OLD * DAY
+
+/** Leagues of the last season that stop long before the others. */
+const stopped = (coverage: Coverage) => {
+  const season = Math.max(...coverage.leagues.map((one) => one.season))
+  return coverage.leagues.filter((one) => one.season === season && isOld(one.last, coverage))
+}
+
+export function missingCopy(coverage: Coverage): string {
+  const all = [
+    ...coverage.missing,
+    ...stopped(coverage).map(({ league, last }) => `the ${league} after ${date(last)}`),
+  ]
+  return all.length === 0 ? '' : `Not in this data: ${list.format(all)}.`
+}
+
+/** Next to a player without games. It says what is not here, and not where they played. */
+export const notCoveredCopy = ({ missing }: Coverage): string =>
+  missing.length === 0 ? '' : `It does not cover ${either.format(missing)}.`
+
+/** Short: it goes at the end of every screen, next to what opens the rest. */
+export const coverageLine = ({ days: [, last] }: Coverage): string => `Data to ${date(last)}:`

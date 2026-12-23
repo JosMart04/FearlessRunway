@@ -48,6 +48,15 @@ describe('a player without games', () => {
     )
   })
 
+  it('is not the same as one with a few, and no champion twice', () => {
+    const few = (windowGames: number) => starter('top', '', { player: 'Kita', recordedGames: windowGames, windowGames })
+    const { title } = say({ top: few(4), jungle: blaber, mid: loki, ...others })
+    expect(title).toBe('Top has 4 games, not enough. Mid is the shortest known runway.')
+    expect(say({ top: few(1), jungle: blaber, mid: loki, ...others }).title).toMatch(/^Top has 1 game, not enough\./)
+    const alert = play([...'ABC'].map((id, game) => [game + 1, 'us', 'pick', id, 'mid']))
+    expect(say({ top: few(4), jungle: blaber, mid: loki, ...others }, alert).detail).toMatch(/^Top has 4 games, not enough\. Loki/)
+  })
+
   it('is in the headline, which only compares the ones that are known', () => {
     const { title, detail } = say({ top: frog, jungle: blaber, mid: loki, ...others })
     expect(title).toBe('Top has no games in this data. Mid is the shortest known runway.')

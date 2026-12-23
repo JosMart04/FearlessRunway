@@ -231,6 +231,8 @@ export function unknownCopy(unknown: Runway[]): string {
       return `${names[0]} is new in the role.`
     case 'no-recent-games':
       return `${names[0]} has no games in the last 365 days.`
+    case 'small-sample':
+      return `${names[0]} has ${plural(one.starter.windowGames, 'game')}, not enough.`
     default:
       return `${names[0]} has no games in this data.`
   }

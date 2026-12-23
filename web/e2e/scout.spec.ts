@@ -89,7 +89,7 @@ test('a ban of theirs opens ready to confirm, with its cost, and places nothing'
   await scout.locator('.lead').getByRole('button', { name: 'Open in Runway' }).click()
   const panel = scout.getByRole('complementary')
   await expect(panel.getByRole('heading', { name: 'Nautilus' })).toBeVisible()
-  await expect(panel.getByText('Banning Nautilus turns off a light in Game 1 only.')).toBeVisible()
+  await expect(panel.getByText('Banning Nautilus takes a comfort pick away in Game 1 only.')).toBeVisible()
   await expect(panel.getByText('Support Junipry 8 to 7 in Game 1')).toBeVisible()
   const ban = panel.getByRole('button', { name: 'Summit bans it' })
   await expect(ban).toHaveClass(/button--main/)

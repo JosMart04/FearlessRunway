@@ -1,6 +1,6 @@
 import type { RolePicks } from '../data/ghost.ts'
 import { TURNS, turnSide } from './draft.ts'
-import { nextTurn, pickSlot, playedBefore, type GameDraft, type Series } from './series.ts'
+import { nextSlot, pickSlot, playedBefore, type Series } from './series.ts'
 import { ROLES, type Role, type Side } from './types.ts'
 
 /**
@@ -66,10 +66,10 @@ export type GhostTurn =
   /** Not a pick of that team. `next` is its first pick still empty, if any is left. */
   | { kind: 'ban' | 'other-team' | 'complete'; next: number | null }
 
-export function ghostTurn(series: Series, game: number, side: Side, chosen: number | null): GhostTurn {
+/** `slot` is the turn that the draft waits for, or null when it is complete. */
+export function ghostTurn(series: Series, game: number, side: Side, slot: number | null): GhostTurn {
   const draft = series.games[game]!
-  const slot = chosen ?? nextTurn(draft)
-  const next = nextPick(draft, side)
+  const next = nextSlot(draft, 'pick', side)
   if (slot === null) return { kind: 'complete', next }
   if (turnSide(slot, draft.firstPick) !== side) return { kind: 'other-team', next }
   if (TURNS[slot]!.kind === 'ban') return { kind: 'ban', next }
@@ -78,14 +78,6 @@ export function ghostTurn(series: Series, game: number, side: Side, chosen: numb
     if (placement && index !== slot) gone.add(placement.championId)
   }
   return { kind: 'pick', slot, open: ROLES.filter((role) => pickSlot(draft, side, role) === null), gone }
-}
-
-const nextPick = (draft: GameDraft, side: Side): number | null => {
-  const slot = TURNS.findIndex(
-    ({ kind }, index) =>
-      kind === 'pick' && !draft.slots[index] && turnSide(index, draft.firstPick) === side,
-  )
-  return slot < 0 ? null : slot
 }
 
 /** One of the list, the likelier ones more often. `random` goes from 0 to 1, without reaching it. */

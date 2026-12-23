@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { lineups, play, remove } from './fixtures.ts'
 import { runway, starterOf } from './runway.ts'
-import { createSeries, nextSlot, nextTurn, place, playedBefore } from './series.ts'
+import { turnSide } from './draft.ts'
+import { createSeries, nextSlot, nextTurn, place, playedBefore, type GameDraft } from './series.ts'
 
 const teams = lineups({ mid: 'ABCDEFG', bot: 'Z' }, { top: 'AXY' })
 const mid = starterOf(teams, 'us', 'mid')
@@ -71,7 +72,8 @@ describe('placing', () => {
   it('does not force the order: a pick can go in before the bans', () => {
     const series = play([[4, 'us', 'pick', 'A', 'mid']])
     expect(series.games[3]!.slots.filter(Boolean)).toHaveLength(1)
-    expect(nextTurn(series.games[3]!)).toBe(0)
+    // And the draft goes on from there: it does not go back to the bans that were left empty.
+    expect(nextTurn(series.games[3]!)).toBe(8)
   })
 
   it('refuses a champion already in this draft', () => {
@@ -104,5 +106,58 @@ describe('placing', () => {
     const series = createSeries()
     play([[1, 'us', 'pick', 'A', 'mid']], series)
     expect(series).toEqual(createSeries())
+  })
+})
+
+describe('the turn that waits', () => {
+  /** A draft of Game 1, where we pick first, with these turns filled. They count from 1. */
+  const filled = (...turns: number[]): GameDraft => {
+    const [draft] = createSeries().games
+    return {
+      ...draft!,
+      slots: draft!.slots.map((_, slot) =>
+        turns.includes(slot + 1) ? { championId: `c${slot}`, role: null } : null,
+      ),
+    }
+  }
+  const next = (draft: GameDraft, skipBans = false) => {
+    const slot = nextTurn(draft, { skipBans })
+    return slot === null ? null : slot + 1
+  }
+  const from = (first: number, last: number) => Array.from({ length: last - first + 1 }, (_, i) => first + i)
+
+  it('is the first empty one after the last one filled', () => {
+    expect(next(filled())).toBe(1)
+    expect(next(filled(1, 2))).toBe(3)
+    expect(next(filled(7))).toBe(8)
+    // Turn 2 was left empty: the draft goes on, and does not guess why.
+    expect(next(filled(1, 3))).toBe(4)
+    // After the first round of picks come bans, also for a coach who has planned none.
+    expect(next(filled(...from(7, 12)))).toBe(13)
+  })
+
+  it('goes back to the first gap only when nothing is empty after it', () => {
+    expect(next(filled(...from(7, 20)))).toBe(1)
+    expect(next(filled(...from(1, 8), ...from(10, 20)))).toBe(9)
+    expect(next(filled(...from(1, 20)))).toBeNull()
+  })
+
+  it('only goes through the picks when bans are skipped, whatever bans there are', () => {
+    expect(next(filled(), true)).toBe(7)
+    expect(next(filled(7), true)).toBe(8)
+    expect(next(filled(...from(7, 12)), true)).toBe(17)
+    // A ban of the second round does not make it jump over the picks before it.
+    expect(next(filled(1, 7, 14), true)).toBe(8)
+    expect(next(filled(...from(8, 12), ...from(17, 20)), true)).toBe(7)
+    expect(next(filled(...from(7, 12), ...from(17, 20)), true)).toBeNull()
+  })
+
+  it('is the same rule inside the picks of one team', () => {
+    const slot = (draft: GameDraft, side: 'us' | 'them') => nextSlot(draft, 'pick', side)! + 1
+    expect(slot(filled(), 'them')).toBe(8)
+    expect(slot(filled(8, 9), 'us')).toBe(7)
+    expect(slot(filled(10), 'us')).toBe(11)
+    expect(slot(filled(10, 11, 18, 19), 'us')).toBe(7)
+    expect(turnSide(slot(filled(7), 'us') - 1, 'us')).toBe('us')
   })
 })

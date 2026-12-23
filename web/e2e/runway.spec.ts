@@ -60,6 +60,7 @@ test('a champion played in Game 1 goes out for both teams until it is removed', 
   expect(await runway.options('us-mid')).toEqual([6, 6, 6, 6, 6])
   expect(await runway.options('them-mid')).toEqual([10, 10, 10, 10, 10])
 
+  // The draft waits for a ban, and the cost of playing it is there too.
   await runway.light('us-mid', 'Orianna').click()
   await expect(runway.page.getByText('Playing Orianna now leaves Mid with 5 comfort picks for Game 2.')).toBeVisible()
   await runway.button('Play it with Ternby').click()
@@ -80,6 +81,92 @@ test('a champion played in Game 1 goes out for both teams until it is removed', 
   await runway.play('us-mid', 'Orianna', 'Remove it from Game 1')
   expect(await runway.options('us-mid')).toEqual([6, 6, 6, 6, 6])
   expect(await runway.options('them-mid')).toEqual([10, 10, 10, 10, 10])
+})
+
+test('the main button and a second press do what the next turn is for', async ({ runway }) => {
+  const { page } = runway
+  const turn = (number: number) => page.locator(`[data-slot="${number - 1}"] .turn__main`)
+  const main = page.locator('.card .button--main')
+  await expect(turn(1)).toHaveAccessibleName('Turn 1, Harbor ban: empty, next')
+
+  // Turn 1 is a ban of ours, and turn 2 one of theirs, whoever has the light.
+  await runway.light('us-mid', 'Azir').click()
+  await expect(main).toHaveText('Harbor bans it')
+  await expect(page.getByText('Next: turn 1, Harbor bans.')).toBeVisible()
+  await runway.light('us-mid', 'Azir').click()
+  await expect(turn(1)).toHaveAccessibleName('Turn 1, Harbor ban: Azir')
+  await runway.light('us-mid', 'Ahri').click()
+  await expect(main).toHaveText('Summit bans it')
+  await main.click()
+  await expect(turn(2)).toHaveAccessibleName('Turn 2, Summit ban: Ahri')
+
+  // From the search: a pick is for the team of the turn, in the role where pros pick it.
+  await turn(8).click()
+  await page.getByLabel('Search champion').fill('Bard')
+  await page.keyboard.press('Enter')
+  await expect(main).toHaveText('Play it with Otterby')
+  await expect(page.getByText('Pros picked it as Support 14 of 14 times')).toBeVisible()
+  await main.click()
+  await expect(turn(8)).toHaveAccessibleName('Turn 8, Summit pick: Bard, Support')
+
+  // Turn 9 is theirs. A light of ours stays ours: it goes in our next one.
+  await expect(turn(9)).toHaveAccessibleName('Turn 9, Summit pick: empty, next')
+  await runway.light('us-mid', 'Syndra').click()
+  await expect(main).toHaveText('Play it with Ternby')
+  await expect(page.getByText('Next: turn 9, Summit picks. This one goes in turn 7, for Harbor.')).toBeVisible()
+  await runway.light('us-mid', 'Syndra').click()
+  await expect(turn(7)).toHaveAccessibleName('Turn 7, Harbor pick: Syndra, Mid')
+  await expect(turn(9)).toHaveAccessibleName('Turn 9, Summit pick: empty, next')
+})
+
+test('Skip bans takes the draft through the picks, in every game, and keeps the bans', async ({ runway }) => {
+  const { page } = runway
+  const next = page.locator('.turn--next .turn__main')
+  await runway.play('us-mid', 'Azir', 'Harbor bans it')
+  await expect(next).toHaveAccessibleName('Turn 2, Summit ban: empty, next')
+  await runway.button('Skip bans').click()
+  await expect(runway.button('Skip bans')).toHaveAttribute('aria-pressed', 'true')
+  await expect(next).toHaveAccessibleName('Turn 7, Harbor pick: empty, next')
+  await expect(page.getByRole('button', { name: 'Turn 1, Harbor ban: Azir' })).toBeVisible()
+
+  // Two presses for each pick, and never back to a ban.
+  for (const [lane, champion, turn] of [
+    ['us-mid', 'Orianna', 7],
+    ['them-top', 'Gnar', 8],
+    ['them-mid', 'Taliyah', 9],
+    ['us-jungle', 'Vi', 10],
+  ] as const) {
+    await runway.light(lane, champion).click()
+    await runway.light(lane, champion).click()
+    await expect(page.locator(`[data-slot="${turn - 1}"]`)).toContainText(champion)
+  }
+  await expect(next).toHaveAccessibleName('Turn 11, Harbor pick: empty, next')
+  await runway.game(2).click()
+  await expect(next).toHaveAccessibleName('Turn 7, Summit pick: empty, next')
+
+  // A ban chosen by hand still counts, and the button can be turned off.
+  await page.getByRole('button', { name: 'Turn 1, Summit ban: empty' }).click()
+  await runway.light('us-mid', 'Ahri').click()
+  await expect(page.locator('.card .button--main')).toHaveText('Summit bans it')
+  await page.keyboard.press('Escape')
+  await runway.button('Skip bans').click()
+  await expect(next).toHaveAccessibleName('Turn 1, Summit ban: empty, next')
+})
+
+test('a champion that nobody plays asks for the role, and names nobody', async ({ runway }) => {
+  const { page } = runway
+  const panel = page.getByRole('complementary')
+  await runway.button('Skip bans').click()
+  await page.getByLabel('Search champion').fill('Kayle')
+  await page.keyboard.press('Enter')
+  await expect(panel.getByText('Nothing in the data says who would play it. Choose the role.')).toBeVisible()
+  await expect(runway.button('Play it')).toBeDisabled()
+  await expect(panel.getByRole('group', { name: 'Role that plays it' }).locator('[aria-pressed="true"]')).toHaveCount(0)
+  // Banning needs no role.
+  await expect(runway.button('Summit bans it')).toBeEnabled()
+  await panel.getByRole('group', { name: 'Role that plays it' }).getByText('Top').click()
+  await runway.button('Play it with Quillon').click()
+  await expect(page.locator('[data-slot="6"]')).toContainText('Kayle')
 })
 
 test('a ban lasts one game', async ({ runway }) => {
@@ -248,6 +335,16 @@ test.describe('at 1440 x 900', () => {
     await runway.lane('us-mid').getByRole('listitem').getByRole('button').first().focus()
     await keyboard.press('ArrowRight')
     await expect(runway.light('us-mid', 'Syndra')).toBeFocused()
+    // The draft waits for a ban, so that is what Enter does the second time.
+    await keyboard.press('Enter')
+    await keyboard.press('Enter')
+    await expect(runway.light('us-mid', 'Syndra')).toHaveAccessibleName('Syndra, banned in this game')
+    await keyboard.press('Control+z')
+    expect(await runway.options('us-mid')).toEqual([6, 6, 6, 6, 6])
+    // Going through the picks only, it plays it.
+    await runway.button('Skip bans').focus()
+    await keyboard.press('Space')
+    await runway.light('us-mid', 'Syndra').focus()
     await keyboard.press('Enter')
     await keyboard.press('Enter')
     await expect(runway.light('us-mid', 'Syndra')).toHaveAccessibleName(/picked in this game/)

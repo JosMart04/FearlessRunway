@@ -1,6 +1,7 @@
 import { hasGames, NO_GAMES_COPY } from '../../engine/champions.ts'
 import type { Chance } from '../../engine/curve.ts'
-import type { Action, Cost, Pain } from '../../engine/decision.ts'
+import type { Action, Cost, Pain, ProPicks } from '../../engine/decision.ts'
+import { TURNS, turnSide } from '../../engine/draft.ts'
 import type { Comparison, Headline } from '../../engine/headline.ts'
 import {
   hasList,
@@ -11,8 +12,9 @@ import {
   type RecordStatus,
   type Runway,
 } from '../../engine/runway.ts'
-import type { Refusal } from '../../engine/series.ts'
+import type { GameDraft, Refusal } from '../../engine/series.ts'
 import {
+  ROLES,
   SIDES,
   type ActionKind,
   type Lineups,
@@ -384,7 +386,7 @@ export function refusalCopy(reason: Refusal, player: string): string {
     case 'wrong-turn':
       return 'That turn of the draft is for something else.'
     case 'no-role':
-      return 'A pick needs the role that plays it.'
+      return 'Choose the role that plays it first.'
   }
 }
 
@@ -395,6 +397,34 @@ export function banRefusedCopy(reason: Refusal, team: string, name: string, game
   return `${team} cannot ban ${name} in Game ${game + 1}: it ${why}.`
 }
 
+/**
+ * The turn that the draft waits for, next to the button that fills it. A pick for the other team goes
+ * somewhere else, and that has to be said. Null when it changes a pick, or when nothing is empty.
+ */
+export function turnCopy(
+  next: number | null,
+  slot: number | null,
+  { firstPick, slots }: GameDraft,
+  lineups: Lineups,
+): string | null {
+  if (next === null || (slot !== null && slots[slot])) return null
+  const team = lineups[turnSide(next, firstPick)].name
+  const waits = `Next: turn ${next + 1}, ${team} ${TURNS[next]!.kind === 'ban' ? 'bans' : 'picks'}.`
+  if (slot === null || slot === next) return waits
+  return `${waits} This one goes in turn ${slot + 1}, for ${lineups[turnSide(slot, firstPick)].name}.`
+}
+
+/** Where pros pick a champion that nobody here has, with its sample. Empty when nobody did. */
+export function prosCopy(role: Role, { picks = [], allPicks = [] }: ProPicks, windowDays: number): string {
+  const at = ROLES.indexOf(role)
+  const total = (counts: number[]) => counts.reduce((sum, count) => sum + count, 0)
+  const [counts, when] = picks[at]
+    ? [picks, `in the last ${windowDays} days`]
+    : [allPicks, 'since the data starts']
+  if (!counts[at]) return ''
+  return `Pros picked it as ${ROLE_NAMES[role]} ${number(counts[at])} of ${number(total(counts))} times ${when}.`
+}
+
 /** What an action costs the runway that makes it, said before deciding. */
 export function costCopy(
   action: Action,
@@ -402,16 +432,17 @@ export function costCopy(
   game: number,
   last: number,
   name: string,
-  picker: Runway,
+  /** Null while nobody has said who would play it. */
+  picker: Runway | null,
 ) {
   if (action.kind === 'ban') {
     return costs.length > 0
-      ? `Banning ${name} turns off a light in Game ${game + 1} only.`
-      : `Banning ${name} turns off no lights in Game ${game + 1}.`
+      ? `Banning ${name} takes a comfort pick away in Game ${game + 1} only.`
+      : `Banning ${name} takes no comfort pick away in Game ${game + 1}.`
   }
   const role = ROLE_NAMES[action.role!]
   if (game === last) return `Game ${game + 1} is the last one: playing ${name} costs nothing later.`
-  if (picker.lights.length === 0) {
+  if (!picker || picker.lights.length === 0) {
     return `What playing ${name} costs ${role} later is unknown: its runway has no games to count.`
   }
   const next = costs.find(

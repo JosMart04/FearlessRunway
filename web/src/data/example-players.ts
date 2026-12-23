@@ -1,6 +1,6 @@
 /** Invented players for a clone without the match files: the two teams, and some without a spot. */
 import type { Role } from '../engine/types.ts'
-import { examplePlanner, playedFrom } from './example.ts'
+import { examplePlanner, playedFrom, winsOf } from './example.ts'
 import type { Evidence } from './planner.ts'
 import type { Player, Players } from './players.ts'
 
@@ -15,9 +15,6 @@ const OTHERS: [name: string, role: Role, team: number, pool: string][] = [
   ['Copperly', 'bot', 3, 'Draven 7, Tristana 4, Jinx 3, Senna 2, Lucian 5'],
   ['Wexley', 'support', 2, 'Bard 6, Milio 4, Leona 3, Zyra 2, Rell 5'],
 ]
-
-/** Won in an invented but steady way, and never every game. */
-const winsOf = (games: number): [number, number] => [Math.ceil(games * 0.55), games]
 
 export const exampleOthers: Evidence = {}
 
@@ -55,7 +52,7 @@ const starters = examplePlanner.teams.flatMap(({ starters: list }, team) =>
       recordedGames: starter.recordedGames,
       windowGames: starter.windowGames,
       lastPlayed: starter.lights[0]!.lastPlayed,
-      champions: starter.lights.map((light) => ({ ...light, wins: winsOf(light.games), leagues: [0] })),
+      champions: starter.lights.map((light) => ({ ...light, wins: light.wins!, leagues: [0] })),
     })),
 )
 

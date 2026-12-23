@@ -59,6 +59,9 @@ export interface Session {
   /** The turn of the draft that waits for a champion. A ban turn makes banning the main action. */
   turn: number | null
   setTurn: (turn: number | null) => void
+  /** The draft goes on through picks only, in every game. Bans that are there stay. Never saved. */
+  skipBans: boolean
+  setSkipBans: (skip: boolean) => void
   saving: Saving
   /** The list of likely picks for the rival. Off until somebody turns it on, and never saved. */
   ghost: { on: boolean; data: Ghost | null; failed: boolean; toggle: () => void; retry: () => void }
@@ -88,6 +91,7 @@ export function useSession(
   const [game, setGame] = useState(opened.game)
   const [focus, setFocus] = useState(firstFocus)
   const [turn, setTurn] = useState(firstTurn)
+  const [skipBans, setSkipBans] = useState(false)
   const [fromFile, setFromFile] = useState<Plan | null>(null)
 
   const plan = history.present
@@ -128,6 +132,8 @@ export function useSession(
     setFocus,
     turn,
     setTurn,
+    skipBans,
+    setSkipBans,
     ghost: useGhost(dataset),
     saving: useSaving(dataset, opened, plan, game, keep),
     open: (work) => {

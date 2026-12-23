@@ -97,9 +97,10 @@ export const starterFrom = (player: Player, role: Role): Starter<RecordLight> =>
   recordedGames: player.recordedGames,
   recordedRole: player.role,
   windowGames: player.windowGames,
+  lastPlayed: player.lastPlayed,
   lights:
     player.role === role
-      ? player.champions.map(({ championId, games, lastPlayed }) => ({ championId, games, lastPlayed }))
+      ? player.champions.map(({ championId, games, wins, lastPlayed }) => ({ championId, games, wins, lastPlayed }))
       : [],
 })
 

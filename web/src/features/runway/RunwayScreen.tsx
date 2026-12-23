@@ -6,6 +6,8 @@ import {
   apply,
   contested as contestedOf,
   costOf,
+  likelyRole,
+  mainAction as mainActionOf,
   painOf,
   type Action,
 } from '../../engine/decision.ts'
@@ -23,7 +25,6 @@ import {
   clearSlot,
   GAMES,
   nextTurn,
-  pickSlot,
   playedBefore,
   type Format,
 } from '../../engine/series.ts'
@@ -79,7 +80,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const { planner, invented } = dataset
   const { history, dispatch, focus, setFocus, pool } = session
   const { game: selectedGame, setGame: setSelectedGame } = session
-  const { turn: chosenTurn, setTurn: setChosenTurn } = session
+  const { turn: chosenTurn, setTurn: setChosenTurn, skipBans } = session
   const [message, setMessage] = useState<string | null>(null)
   const [hovered, setHovered] = useState<Focus | null>(null)
   const [lastWave, setWave] = useState<Wave | null>(null)
@@ -116,11 +117,11 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const lineups = useMemo(() => lineupsOf(roster, { teams }), [roster, teams])
   const contested = useMemo(() => contestedOf(lineups), [lineups])
   const conflicts = useMemo(() => conflictsOf(series), [series])
-  const names = useMemo(
-    () => new Map(planner.champions.map((champion) => [champion.id, champion.name])),
+  const champions = useMemo(
+    () => new Map(planner.champions.map((champion) => [champion.id, champion])),
     [planner],
   )
-  const championName = (id: string) => names.get(id) ?? 'Unknown champion'
+  const championName = (id: string) => champions.get(id)?.name ?? 'Unknown champion'
 
   /** Every runway of every game: views[game][side][lane]. */
   const views = useMemo(() => allRunways(series, lineups), [series, lineups])
@@ -136,9 +137,9 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const viewOf = (side: Side, role: Role) =>
     views[game]![side].find((view) => view.starter.role === role)!
 
-  const chosen = chosenTurn === null ? null : TURNS[chosenTurn]!
-  const chosenSide = chosenTurn === null ? null : turnSide(chosenTurn, draft.firstPick)
-  const banTurn = chosen?.kind === 'ban' ? chosenSide : null
+  /** What the draft waits for: the turn of the coach, or the one marked as next. */
+  const next = chosenTurn ?? nextTurn(draft, { skipBans })
+  const nextBan = next !== null && TURNS[next]!.kind === 'ban' ? turnSide(next, draft.firstPick) : null
 
   useEffect(() => {
     if (!lastWave) return
@@ -199,19 +200,15 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     setFocus((current) => (current?.kind === 'champion' ? null : current))
   }
 
-  const playAction = (side: Side, role: Role, championId: string): Action => ({
-    kind: 'pick',
-    side,
-    role,
-    championId,
-    slot: chosen?.kind === 'pick' && chosenSide === side ? chosenTurn! : undefined,
-  })
+  /** A pick asked for by its name, also while the draft waits for a ban. */
+  const playAction = (side: Side, role: Role | null, championId: string): Action =>
+    mainActionOf(draft, nextBan ? null : next, { side, role, championId })
   const banAction = (side: Side, championId: string): Action => ({
     kind: 'ban',
     side,
     role: null,
     championId,
-    slot: banTurn === side ? chosenTurn! : undefined,
+    ...(nextBan === side && { slot: next! }),
   })
 
   const act = (action: Action) => {
@@ -223,7 +220,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
       return
     }
     const picker: Focus | null = role && hasSidePanel() ? { kind: 'runway', side, role } : null
-    const from = role ?? likelyRole(side, championId)
+    const from = role ?? whoPlays(side, championId) ?? 'mid'
     change({ type: 'series', series: result.series }, picker, { side, role: from })
     const name = championName(championId)
     const last = game === series.games.length - 1
@@ -234,50 +231,41 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const remove = (slot: number) => {
     const { championId, role } = draft.slots[slot]!
     const side = turnSide(slot, draft.firstPick)
-    const origin = { side, role: role ?? likelyRole(side, championId) }
+    const origin = { side, role: role ?? whoPlays(side, championId) ?? 'mid' }
     change({ type: 'series', series: clearSlot(series, game, slot) }, null, origin)
     setMessage(`${championName(championId)} is back.`)
   }
 
-  /** Who would play a champion that was not chosen on a runway: a free role that knows it. */
-  const likelyRole = (side: Side, championId: string): Role => {
-    const free = ROLES.filter((role) => pickSlot(draft, side, role) === null)
-    const knows = (role: Role) =>
-      viewOf(side, role).lights.some((light) => light.championId === championId)
-    return free.find(knows) ?? ROLES.find(knows) ?? free[0] ?? 'top'
-  }
+  /** Who would play a champion that was not chosen on a runway. Null when nothing tells. */
+  const whoPlays = (side: Side, championId: string) =>
+    likelyRole(draft, lineups, side, championId, champions.get(championId))
 
-  /** First activation selects. The second one does what the panel offers. */
-  const activate = (next: Focus) => {
-    const again = sameFocus(focus, next)
+  /** First activation selects. The second one does what the main button of the panel says. */
+  const activate = (pressed: Focus) => {
+    const again = sameFocus(focus, pressed)
     if (!again) {
       cameFromSearch.current = false
       setMessage(null)
-      setFocus(next)
-    } else if (next.kind === 'champion' && stateOf(next.championId).kind === 'available') {
-      act(
-        banTurn
-          ? banAction(banTurn, next.championId)
-          : playAction(next.side, next.role, next.championId),
-      )
+      setFocus(pressed)
+    } else if (pressed.kind === 'champion' && stateOf(pressed.championId).kind === 'available') {
+      act(mainActionOf(draft, next, pressed))
     } else {
       setFocus(null)
     }
   }
 
   const choose = (championId: string) => {
-    const turn = chosenTurn ?? nextTurn(draft)
-    const side = turn === null ? 'us' : turnSide(turn, draft.firstPick)
+    const side = next === null ? 'us' : turnSide(next, draft.firstPick)
     cameFromSearch.current = true
     focusNext.current = () => mainAction.current
     setMessage(null)
-    setFocus({ kind: 'champion', championId, side, role: likelyRole(side, championId) })
+    setFocus({ kind: 'champion', championId, side, role: whoPlays(side, championId) })
   }
 
   /** The button that had the focus is gone after an action of the panel. */
-  const settle = (side: Side, role: Role) => {
+  const settle = (side: Side, role: Role | null) => {
     focusNext.current = () =>
-      cameFromSearch.current
+      cameFromSearch.current || role === null
         ? search.current
         : document.querySelector<HTMLElement>(`[data-lane="${side}-${role}"] button`)
   }
@@ -286,7 +274,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     const placement = draft.slots[slot]
     if (placement) {
       const side = turnSide(slot, draft.firstPick)
-      const role = placement.role ?? likelyRole(side, placement.championId)
+      const role = placement.role ?? whoPlays(side, placement.championId)
       setChosenTurn(null)
       setFocus({ kind: 'champion', championId: placement.championId, side, role })
     } else if (slot === chosenTurn) {
@@ -320,7 +308,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   /** The list for a pick of the rival. A practice copy has the pools of another day, so not there. */
   const { ghost } = session
   const ghostIsOn = ghost.on && !practice
-  const waiting = useMemo(() => ghostTurn(series, game, 'them', chosenTurn), [series, game, chosenTurn])
+  const waiting = useMemo(() => ghostTurn(series, game, 'them', next), [series, game, next])
   const likely = useMemo(
     () =>
       ghostIsOn && ghost.data && waiting.kind === 'pick'
@@ -345,9 +333,8 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const writing = focus?.kind === 'pool' ? focus : null
   const looking = hovered && !drag && !writing && hasSidePanel() ? hovered : focus
   const champion = looking?.kind === 'champion' ? looking : null
-  const mainActionOf = ({ championId, side, role }: NonNullable<typeof champion>) =>
-    banTurn ? banAction(banTurn, championId) : playAction(side, role, championId)
-  const attempt = champion ? apply(series, game, mainActionOf(champion)) : null
+  const main = champion && mainActionOf(draft, next, champion)
+  const attempt = main && apply(series, game, main)
   const previews =
     attempt?.ok && !wave && champion && stateOf(champion.championId).kind === 'available'
       ? allRunways(attempt.series, lineups)
@@ -559,14 +546,16 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
       />
 
       <aside className={`panel ${focus ? 'panel--open' : ''} ${writing ? 'panel--pool' : ''}`}>
-        {champion ? (
+        {champion && main ? (
           <ChampionPanel
             focus={champion}
             name={championName(champion.championId)}
             game={game}
             lastGame={series.games.length - 1}
-            action={mainActionOf(champion)}
-            costs={costOf(series, lineups, game, mainActionOf(champion))}
+            action={main}
+            slot={attempt?.ok ? attempt.slot : null}
+            next={next}
+            costs={costOf(series, lineups, game, main)}
             chance={chance}
             pain={
               contested.has(champion.championId)
@@ -583,8 +572,17 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
             lineups={lineups}
             views={views[game]!}
             championName={championName}
+            draft={draft}
+            windowDays={planner.windowDays}
+            pros={champions.get(champion.championId)}
             play={apply(
               series,
+              game,
+              playAction(champion.side, champion.role, champion.championId),
+            )}
+            playCosts={costOf(
+              series,
+              lineups,
               game,
               playAction(champion.side, champion.role, champion.championId),
             )}
@@ -592,7 +590,6 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               us: apply(series, game, banAction('us', champion.championId)),
               them: apply(series, game, banAction('them', champion.championId)),
             }}
-            banTurn={banTurn}
             onTarget={(side, role) => setFocus({ ...champion, side, role })}
             onPlay={() => {
               act(playAction(champion.side, champion.role, champion.championId))
@@ -628,7 +625,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
             }
             onClose={() => setFocus(null)}
           />
-        ) : focus ? (
+        ) : focus && focus.kind !== 'champion' ? (
           <RunwayPanel
             runway={viewOf(focus.side, focus.role)}
             game={game}
@@ -666,6 +663,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
         conflicts={conflicts}
         championName={championName}
         chosen={chosenTurn}
+        next={next}
         dragging={drag !== null}
         over={drag?.over ?? null}
         onTurn={onTurn}
@@ -678,6 +676,11 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               : (side) => change({ type: 'series', series: setFirstPick(series, game, side) }, focus),
           more: practice ? undefined : '#first-selection',
           onRemove: remove,
+          skipBans,
+          onSkipBans: () => {
+            setChosenTurn(null)
+            session.setSkipBans(!skipBans)
+          },
           onReset: () =>
             discard(
               { type: 'series', series: resetGame(series, game) },

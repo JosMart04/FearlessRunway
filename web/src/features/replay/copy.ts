@@ -18,6 +18,8 @@ export const eventOf = ({ event, stage }: Replay) => (stage ? `${event}, ${stage
 /** The planner as it would have been on the day of a series. */
 export const plannerOf = (planner: Planner, replay: Replay): Planner => ({
   ...planner,
+  // The roles where pros pick each champion are counted until today, and that was not known then.
+  champions: planner.champions.map(({ id, name }) => ({ id, name })),
   referenceDate: replay.day,
   // The full list goes in the panel: here it would take two lines.
   leagues: replay.leagues.length > 2 ? [plural(replay.leagues.length, 'league')] : replay.leagues,

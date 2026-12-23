@@ -3,16 +3,19 @@ import type { Dataset } from '../../data/load.ts'
 import { hasGames } from '../../engine/champions.ts'
 import type { Edit } from '../../engine/crew.ts'
 import type { Chance } from '../../engine/curve.ts'
-import type { Action, Applied, Cost } from '../../engine/decision.ts'
+import type { Action, Applied, Cost, ProPicks } from '../../engine/decision.ts'
+import type { GameDraft } from '../../engine/series.ts'
 import type { LightState, Runway } from '../../engine/runway.ts'
-import { ROLES, SIDES, type ActionKind, type Lineups, type Role, type Side } from '../../engine/types.ts'
+import { otherSide, ROLES, SIDES, type ActionKind, type Lineups, type Role, type Side } from '../../engine/types.ts'
 import {
   costCopy,
   costLines,
   curveCopy,
   nobodyCopy,
+  prosCopy,
   refusalCopy,
   ROLE_NAMES,
+  turnCopy,
   type PainCopy,
 } from './copy.ts'
 import type { Focus } from './focus.ts'
@@ -35,18 +38,25 @@ interface Props {
   /** What would happen with each action. */
   play: Applied
   ban: Record<Side, Applied>
-  /** The turn chosen in the draft is a ban: banning becomes the main action. */
-  banTurn: Side | null
-  /** The main action and the lights it would turn off. */
+  /** What the draft waits for, which decides the main action, and the options it would take. */
+  draft: GameDraft
+  next: number | null
   action: Action
+  /** Where the main action goes. Null when it cannot be done. */
+  slot: number | null
   costs: Cost[]
+  /** The same for playing it, while the draft waits for a ban. */
+  playCosts: Cost[]
+  /** In which roles pros pick it. */
+  pros: ProPicks | undefined
+  windowDays: number
   lastGame: number
   /** Chance of a comfort pick with some options left, for players with enough games. */
   chance: (options: number) => Chance | null
   /** Null when only one team is comfortable with it, or nobody is left to pick it. */
   pain: PainCopy | null
   loadGames: Dataset['loadGames']
-  onTarget: (side: Side, role: Role) => void
+  onTarget: (side: Side, role: Role | null) => void
   onPlay: () => void
   onBan: (side: Side) => void
   onRemove: () => void
@@ -57,14 +67,15 @@ interface Props {
 }
 
 export function ChampionPanel(props: Props) {
-  const { focus, name, game, state, placed, lineups, views, championName, play, ban, banTurn } = props
-  const { action, costs, lastGame, chance, pain, loadGames } = props
-  const { onTarget, onPlay, onBan, onRemove, onEdit, onClose, mainAction } = props
+  const { focus, name, game, state, placed, lineups, views, championName, play, ban } = props
+  const { draft, next, action, slot, costs, playCosts, pros, windowDays, lastGame, chance, pain } = props
+  const { loadGames, onTarget, onPlay, onBan, onRemove, onEdit, onClose, mainAction } = props
   const { side, role, championId } = focus
 
-  const target = views[side].find((view) => view.starter.role === role)!
-  const player = target.starter.player ?? ROLE_NAMES[role]
-  const replaces = target.picked && target.picked !== championId ? championName(target.picked) : null
+  /** Nobody to name while nothing says who would play it. */
+  const target = role && views[side].find((view) => view.starter.role === role)!
+  const player = target && role ? (target.starter.player ?? ROLE_NAMES[role]) : null
+  const replaces = target?.picked && target.picked !== championId ? championName(target.picked) : null
   const holders = holdersIn(lineups, championId)
   const takenOut = SIDES.flatMap((team) =>
     lineups[team].starters
@@ -72,9 +83,16 @@ export function ChampionPanel(props: Props) {
       .map((starter) => ({ team, starter })),
   )
 
-  const own = costs.find(
+  const banTeam = action.kind === 'ban' ? action.side : null
+  const waits = turnCopy(next, slot, draft, lineups)
+  const own = playCosts.find(
     (cost) => cost.side === side && cost.role === role && cost.game === game + 1,
   )
+  const playCost =
+    target && role
+      ? costCopy({ kind: 'pick', side, role, championId }, playCosts, game, lastGame, name, target)
+      : null
+  const nobody = hasGames(championId) && holders.length === 0 && takenOut.length === 0
   const { lost, regained } = costLines(costs, lastGame)
   const costLists = [
     { title: 'Options lost', lines: lost },
@@ -94,6 +112,30 @@ export function ChampionPanel(props: Props) {
         ))}
       </ul>
     </div>
+  )
+  const playButton = (
+    <button
+      key="play"
+      ref={banTeam ? undefined : mainAction}
+      type="button"
+      className={`button button--wide ${banTeam ? '' : 'button--main'}`}
+      disabled={!play.ok}
+      onClick={onPlay}
+    >
+      {replaces ? `Play it instead of ${replaces}` : player ? `Play it with ${player}` : 'Play it'}
+    </button>
+  )
+  const banButton = (team: Side) => (
+    <button
+      key={team}
+      ref={banTeam === team ? mainAction : undefined}
+      type="button"
+      className={`button ${banTeam ? 'button--wide' : ''} ${banTeam === team ? 'button--main' : ''}`}
+      disabled={!ban[team].ok}
+      onClick={() => onBan(team)}
+    >
+      {lineups[team].name} bans it
+    </button>
   )
 
   return (
@@ -120,16 +162,20 @@ export function ChampionPanel(props: Props) {
           No games in the data: it knows {name} only by name, so there is nothing to count.
         </p>
       )}
-      {hasGames(championId) && holders.length === 0 && takenOut.length === 0 && (
-        <p className="card__text">{nobodyCopy(lineups)}</p>
+      {nobody && (
+        <p className="card__text">
+          {nobodyCopy(lineups)} {role && prosCopy(role, pros ?? {}, windowDays)}
+        </p>
       )}
 
       {state.kind === 'available' && (
         <>
-          <p className="card__cost">{costCopy(action, costs, game, lastGame, name, target)}</p>
-          {own && target.record === 'known' && (
+          {banTeam && <p className="card__cost">{costCopy(action, costs, game, lastGame, name, target)}</p>}
+          {!banTeam && playCost && <p className="card__cost">{playCost}</p>}
+          {!banTeam && own && target?.record === 'known' && (
             <p className="card__text">{curveCopy(target, chance, own.recorded)}</p>
           )}
+          {!role && <p className="card__cost">Nothing in the data says who would play it. Choose the role.</p>}
           <div className="card__target" role="group" aria-label="Team that plays it">
             {SIDES.map((team) => (
               <button
@@ -157,29 +203,22 @@ export function ChampionPanel(props: Props) {
             ))}
           </div>
 
+          {waits && <p className="card__turn">{waits}</p>}
           <div className="card__actions">
-            <button
-              ref={banTurn ? undefined : mainAction}
-              type="button"
-              className={`button ${banTurn ? '' : 'button--main'}`}
-              disabled={!play.ok}
-              onClick={onPlay}
-            >
-              {replaces ? `Play it instead of ${replaces}` : `Play it with ${player}`}
-            </button>
-            {!play.ok && <p className="card__text">{refusalCopy(play.reason, player)}</p>}
-            {SIDES.map((team) => (
-              <button
-                key={team}
-                ref={banTurn === team ? mainAction : undefined}
-                type="button"
-                className={`button ${banTurn === team ? 'button--main' : ''}`}
-                disabled={!ban[team].ok}
-                onClick={() => onBan(team)}
-              >
-                {lineups[team].name} bans it
-              </button>
-            ))}
+            {banTeam ? (
+              <>
+                {banButton(banTeam)}
+                {playButton}
+                {play.ok && playCost && <p className="card__text">{playCost}</p>}
+                {banButton(otherSide(banTeam))}
+              </>
+            ) : (
+              <>
+                {playButton}
+                {!play.ok && <p className="card__text">{refusalCopy(play.reason, player ?? '')}</p>}
+                {SIDES.map(banButton)}
+              </>
+            )}
           </div>
 
           {costLists.map(({ title, lines }) => (

@@ -68,14 +68,26 @@ export function pickSlot(draft: GameDraft, side: Side, role: Role): number | nul
   return slot ?? null
 }
 
-export const nextSlot = (draft: GameDraft, kind: ActionKind, side: Side): number | null =>
-  slotsOf(kind, side, draft.firstPick).find((slot) => !draft.slots[slot]) ?? null
-
-/** The turn the real draft would be waiting for. */
-export function nextTurn(draft: GameDraft): number | null {
-  const slot = draft.slots.findIndex((placement) => !placement)
-  return slot < 0 ? null : slot
+/**
+ * Where a draft goes on, among some of its turns: the first empty one after the last one filled, or the
+ * first gap when nothing is left after it. It never guesses what a coach meant to leave empty.
+ */
+function goesOn({ slots }: GameDraft, turns: readonly number[]): number | null {
+  const isEmpty = (slot: number) => !slots[slot]
+  const last = turns.findLastIndex((slot) => !isEmpty(slot))
+  return turns.slice(last + 1).find(isEmpty) ?? turns.find(isEmpty) ?? null
 }
+
+const EVERY_TURN = TURNS.map((_, slot) => slot)
+const PICK_TURNS = EVERY_TURN.filter((slot) => TURNS[slot]!.kind === 'pick')
+
+/** The turn that the draft waits for. Skipping bans, only picks are looked at. Null when all are filled. */
+export const nextTurn = (draft: GameDraft, { skipBans = false } = {}): number | null =>
+  goesOn(draft, skipBans ? PICK_TURNS : EVERY_TURN)
+
+/** The same inside the picks, or the bans, of one team. */
+export const nextSlot = (draft: GameDraft, kind: ActionKind, side: Side): number | null =>
+  goesOn(draft, slotsOf(kind, side, draft.firstPick))
 
 /** Why a champion cannot go in a turn, or null when it can. */
 export function refusal(

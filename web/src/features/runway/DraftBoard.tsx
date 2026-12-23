@@ -13,8 +13,10 @@ interface Props {
   lineups: Lineups
   conflicts: Conflict[]
   championName: (id: string) => string
-  /** Turn chosen by the coach. Without one, the board points at the next empty turn. */
+  /** Turn chosen by the coach. */
   chosen?: number | null
+  /** The turn that the draft waits for. Without one from outside, the one that the order gives. */
+  next?: number | null
   dragging?: boolean
   over?: number | null
   onTurn: (slot: number) => void
@@ -26,6 +28,9 @@ interface Props {
     /** Where the app says whether the order matters. */
     more?: string
     onRemove: (slot: number) => void
+    /** The draft goes on through picks only, in the whole series. */
+    skipBans: boolean
+    onSkipBans: () => void
     onReset: () => void
     search: ReactNode
   }
@@ -48,7 +53,7 @@ const PHASES = [
 export function DraftBoard(props: Props) {
   const { game, draft, lineups, conflicts, championName, chosen = null, dragging, over = null } = props
   const { onTurn, message, edit, comfort, latest = null, children } = props
-  const next = chosen ?? nextTurn(draft)
+  const { next = nextTurn(draft) } = props
   const empty = draft.slots.every((placement) => !placement)
 
   const turn = (side: Side, slot: number, index: number, starts: boolean) => {
@@ -122,7 +127,17 @@ export function DraftBoard(props: Props) {
   }
 
   return (
-    <section className={`draft ${dragging ? 'draft--dragging' : ''} ${edit ? '' : 'draft--played'}`} aria-labelledby="draft-title">
+    <section
+      className={[
+        'draft',
+        dragging && 'draft--dragging',
+        !edit && 'draft--played',
+        edit?.skipBans && 'draft--no-bans',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      aria-labelledby="draft-title"
+    >
       <header className="draft__head">
         <h2 id="draft-title">Draft, Game {game + 1}</h2>
         {edit?.onFirstPick ? (
@@ -152,6 +167,17 @@ export function DraftBoard(props: Props) {
           <p className="first-pick">
             First pick <strong>{lineups[draft.firstPick].name}</strong>
           </p>
+        )}
+        {edit && (
+          <button
+            type="button"
+            className="chip draft__skip"
+            aria-pressed={edit.skipBans}
+            title="Next goes through picks only, in every game. Bans that are there stay."
+            onClick={edit.onSkipBans}
+          >
+            Skip bans
+          </button>
         )}
         {children}
         <p className="draft__message" role="status">

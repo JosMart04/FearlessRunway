@@ -93,6 +93,19 @@
   text-underline-offset: 3px;
 }
 
+.draft__skip {
+  min-height: 28px;
+}
+
+/* Skipped, and still there to be used. */
+.draft--no-bans .turn--ban:not(.turn--filled, .turn--next, .turn--over) .turn__main {
+  border-style: dotted;
+}
+
+.draft--no-bans .turn--ban:not(.turn--filled, .turn--next, .turn--over) .turn__number {
+  opacity: 0.55;
+}
+
 .draft__board {
   padding-top: 4px;
 }

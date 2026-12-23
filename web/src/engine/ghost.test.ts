@@ -57,7 +57,7 @@ describe('the turn that Ghost Draft can play', () => {
   it('says what the draft waits for when it is not one, and where the next one is', () => {
     const empty = createSeries()
     // In Game 1 we pick first: their first ban is turn 2 and their first pick turn 8.
-    expect(ghostTurn(empty, 0, 'them', null)).toEqual({ kind: 'other-team', next: 7 })
+    expect(ghostTurn(empty, 0, 'them', 0)).toEqual({ kind: 'other-team', next: 7 })
     expect(ghostTurn(empty, 0, 'them', 1)).toEqual({ kind: 'ban', next: 7 })
     const all = { ...empty, games: empty.games.map((game) => ({ ...game, slots: game.slots.map((_, i) => ({ championId: `c${i}`, role: 'top' as const })) })) }
     expect(ghostTurn(all, 0, 'them', null)).toEqual({ kind: 'complete', next: null })

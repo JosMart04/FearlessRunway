@@ -84,7 +84,12 @@ def test_what_changed_goes_with_what_luck_would_give(database, teams):
         return len(teams[name]["changes"]), teams[name]["changesByChance"]
 
     assert (count("LYON"), count("Cloud9"), count("Team Liquid")) == ((14, 12), (15, 14), (7, 14))
+    # Out of the ones with enough games in both halves, which are not the same in every team.
+    compared = {name: team["changesCompared"] for name, team in teams.items() if team["games"]}
+    assert (compared["LYON"], compared["Cloud9"]) == (124, 123)
+    assert compared["Shopify Rebellion"] == 105
     for team in teams.values():
+        assert len(team["changes"]) <= team["changesCompared"]
         moved = []
         for change in team["changes"]:
             half = team["firstHalf"]

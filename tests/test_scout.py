@@ -17,6 +17,8 @@ from ingest.scout import (
     Pattern,
     TeamGame,
     changed_by_chance,
+    changes,
+    comparable,
     evaluate,
     expected_by_chance,
     halfway,
@@ -197,6 +199,21 @@ def test_changes_by_chance_agree_with_playing_them_out():
     # A half with few games never says that it changed, so luck cannot either.
     short = replace(one, halves=(halves[0], Half(Count(4, 9), Count(45, 100))))
     assert changed_by_chance([short]) == 0
+
+
+def test_what_changed_luck_and_the_total_count_the_same_patterns():
+    """Ten games of the team in each half, and something of the league to compare both with."""
+    moved = Half(Count(0, 20), Count(30, 100)), Half(Count(10, 20), Count(45, 100))
+    whole = replace(finding("ban", "a", 10, 40), halves=moved)
+    without_league = [
+        replace(whole, halves=(moved[0], Half(Count(10, 20), Count(0, 0)))),
+        replace(whole, halves=(Half(Count(0, 20), Count(0, 0)), moved[1])),
+    ]
+    short = replace(whole, halves=(moved[0], Half(Count(9, 9), Count(45, 100))))
+    findings = [whole, *without_league, short]
+    assert comparable(findings) == [whole]
+    assert changes(findings) == [whole]
+    assert changed_by_chance(findings) == changed_by_chance([whole]) > 0
 
 
 @pytest.fixture

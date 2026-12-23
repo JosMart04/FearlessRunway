@@ -30,6 +30,7 @@ from ingest.scout import (
     TeamGame,
     changed_by_chance,
     changes,
+    comparable,
     evaluate,
     expected_by_chance,
     halfway,
@@ -131,6 +132,7 @@ def _team(con, name, team_id, starters, everyone, opponents, details, minutes, p
         "bans": [],
         "changes": [],
         "changesByChance": 0,
+        "changesCompared": 0,
         "objectives": [],
         "stages": [],
         "starters": [_starter(player_id, own, con, players) for _, player_id in starters],
@@ -176,9 +178,11 @@ def _team(con, name, team_id, starters, everyone, opponents, details, minutes, p
             for finding in sorted(findings, key=lambda f: f.league.rate - f.team.rate)
             if finding.pattern.kind == "ban" and finding.verdict.strength
         ],
-        # About as many as luck would give, so the screen says both numbers before the list.
+        # About as many as luck would give, so the screen says both numbers before the list. The
+        # three numbers are of the same patterns.
         "changes": [_pattern(finding, position) for finding in changes(findings)],
         "changesByChance": round(changed_by_chance(findings)),
+        "changesCompared": len(comparable(findings)),
         "objectives": [
             {
                 "objective": finding.pattern.subject,

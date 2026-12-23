@@ -64,6 +64,7 @@
       "bans",
       "changes",
       "changesByChance",
+      "changesCompared",
       "objectives",
       "stages",
       "starters",

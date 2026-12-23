@@ -111,6 +111,13 @@ class Finding:
         return self.interval[0] - self.league.rate
 
     @property
+    def is_comparable(self) -> bool:
+        """Whether one half can be put next to the other, and both next to the league."""
+        return all(
+            half.team.games >= CHANGE_GAMES and half.league.games > 0 for half in self.halves
+        )
+
+    @property
     def change(self) -> Change | None:
         """Whether the team did it clearly more, or less, in the second half of its season.
 
@@ -270,6 +277,11 @@ def expected_by_chance(findings: Iterable[Finding]) -> dict[Strength, float]:
     return expected
 
 
+def comparable(findings: Iterable[Finding]) -> list[Finding]:
+    """What `changes` and `changed_by_chance` look at, and the total that the screen gives them."""
+    return [finding for finding in findings if finding.is_comparable]
+
+
 def changes(findings: Iterable[Finding]) -> list[Finding]:
     """Patterns whose rate changed between both halves, whatever their label.
 
@@ -282,7 +294,7 @@ def changes(findings: Iterable[Finding]) -> list[Finding]:
         return abs(own - (second.league.rate - first.league.rate))
 
     return sorted(
-        (finding for finding in findings if finding.change),
+        (finding for finding in comparable(findings) if finding.change),
         key=lambda finding: (-moved(finding), finding.pattern),
     )
 
@@ -293,11 +305,8 @@ def changed_by_chance(findings: Iterable[Finding]) -> float:
     An exact average, like `expected_by_chance`, with the size that `Finding.change` asks for.
     """
     total = 0.0
-    for finding in findings:
-        first, second = finding.halves
-        sizes = first.team.games, second.team.games
-        if min(sizes) < CHANGE_GAMES or 0 in (first.league.games, second.league.games):
-            continue
+    for finding in comparable(findings):
+        sizes = [half.team.games for half in finding.halves]
         before, after = (_binomial(half) for half in finding.halves)
         total += sum(
             chance * other

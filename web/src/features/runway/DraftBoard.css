@@ -396,14 +396,18 @@
   }
 }
 
-/* A tablet: the dashed line of the team alone says it is a guess, and a screen reader still hears it. */
+/* A tablet: the title keeps the game, and a screen reader still hears "Draft". "A guess" never goes. */
 @media (width >= 1180px) and (width < 1240px) {
-  .draft--tight :is(.first-pick__assumed, .first-pick__set) {
+  .draft--tight .draft__word {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+
+  .draft--tight .first-pick__team {
+    padding: 0 6px;
   }
 }
 

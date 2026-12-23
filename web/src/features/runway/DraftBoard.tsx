@@ -150,7 +150,9 @@ export function DraftBoard(props: Props) {
       aria-labelledby="draft-title"
     >
       <header className="draft__head">
-        <h2 id="draft-title">Draft, Game {game + 1}</h2>
+        <h2 id="draft-title">
+          <span className="draft__word">Draft, </span>Game {game + 1}
+        </h2>
         {edit?.onFirstPick ? (
           <fieldset className="first-pick">
             <legend>First pick</legend>

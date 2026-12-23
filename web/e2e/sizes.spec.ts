@@ -310,8 +310,8 @@ for (const [names, pick] of [['short', [0, 1]], ['the longest', [2, 3]]] as cons
         draft.setAttribute('class', classes)
         return lost.map(({ text }) => text)
       }, texts.map((text) => ({ text, isLong: isLongMessage(text) })))
-    // And a tablet, the narrowest screen where the head of the draft takes one line.
-    for (const size of [...SIZES, { width: 1180, height: 820 }]) {
+    // And two tablets, the narrowest screens where the head of the draft takes one line.
+    for (const size of [...SIZES, { width: 1180, height: 820 }, { width: 1239, height: 820 }]) {
       await resize(page, size)
       for (const { game, goOn } of games) {
         const where = `Game ${game + 1} at ${size.width}`
@@ -321,6 +321,15 @@ for (const [names, pick] of [['short', [0, 1]], ['the longest', [2, 3]]] as cons
         // A panel that is open over the page would be in the way of the light.
         await page.keyboard.press('Escape')
         const complete = await heightsOf(page)
+        // What nobody has confirmed says so in words, and not only with a dashed line.
+        const guess = await page.locator('.first-pick__assumed').evaluate((words) => {
+          const text = document.createRange()
+          text.selectNodeContents(words.firstChild!)
+          const { width, height } = text.getBoundingClientRect()
+          const box = words.getBoundingClientRect()
+          return words.textContent!.startsWith('A guess') && Math.min(width, box.width) > 40 && Math.min(height, box.height) > 12
+        })
+        expect.soft(guess, `${where}, a guess`).toBe(true)
         const search = await page.getByLabel('Search champion').evaluate((box) => {
           const { font, paddingLeft, paddingRight } = getComputedStyle(box)
           const pen = document.createElement('canvas').getContext('2d')!
@@ -349,3 +358,30 @@ for (const [names, pick] of [['short', [0, 1]], ['the longest', [2, 3]]] as cons
     }
   })
 }
+
+test('what is left with one spent a game is on the runway, or in the panel of its player', async ({ page }) => {
+  // By the size of the screen, with pools of up to fifteen champions.
+  const onRunway = (size: { width: number; height: number }) =>
+    (size.width >= 1440 && size.height >= 880) || (size.width >= 1240 && size.height >= 760)
+  for (const size of SIZES) {
+    const where = `${size.width} x ${size.height}`
+    await resize(page, size)
+    const bot = page.locator('[data-lane="us-bot"]')
+    const legend = page.locator('.panel')
+    const options = Number(await bot.locator('.lane__number').textContent())
+    const left = [1, 2, 3, 4].map((spent) => options - spent)
+    await expect(bot.locator('.lane__spent'), where).toHaveCount(onRunway(size) ? 1 : 0)
+    if (onRunway(size)) {
+      await expect(bot.locator('.lane__spent-name'), where).toHaveText('−1 a game')
+      await expect(bot.locator('.lane__spent i'), where).toHaveText(left.map(String))
+      await expect(bot.locator('.lane__spent'), where).toBeInViewport({ ratio: 1 })
+      await expect(legend, where).toContainText('−1 a game')
+    }
+    // The panel has it at every size, with the words that say it is not a forecast.
+    await bot.locator('.lane__threshold').click()
+    await expect(page.locator('.card__spent'), where).toHaveText(
+      `If Ferrowe spends one comfort pick in every game without a plan: ${left.map((many, game) => `${many} in Game ${game + 2}`).join(', ')}. It is arithmetic, not a forecast.`,
+    )
+    await page.keyboard.press('Escape')
+  }
+})

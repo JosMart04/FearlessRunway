@@ -4,10 +4,12 @@ import type { Planner } from '../../data/planner.ts'
 import { playersById, type Players } from '../../data/players.ts'
 import { rateOf } from '../../engine/scout.ts'
 import type { Role, Starter, Team } from '../../engine/types.ts'
+import { ChampionArt } from '../../ui/ChampionArt.tsx'
 import { isOld, notCoveredCopy } from '../../ui/coverage.ts'
 import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { Term } from '../../ui/Term.tsx'
 import { Evidence } from '../runway/Evidence.tsx'
+import { BanBlocked } from './BanBlocked.tsx'
 import type { NameOf } from './copy.ts'
 import type { BanToOpen } from './opening.ts'
 import { picksOf, winsCopy } from './player-picks.ts'
@@ -22,15 +24,12 @@ interface Props {
   onOpen: (ban: BanToOpen) => void
 }
 
-/** What the five who will play have used most. A habit of each player, and never one of the team. */
+/** The five who will play, whole: up to five picks each. A habit of each player, and never one of the team. */
 export function TheirPicks({ team, planner, players, nameOf, loadGames, onOpen }: Props) {
   const byId = useMemo(() => players.data && playersById(players.data), [players.data])
   const { windowDays, coverage } = planner
   return (
-    <section className="part" aria-labelledby="picks-title">
-      <h2 id="picks-title" className="question__title">
-        What do their players pick most?
-      </h2>
+    <>
       <p className="sample">
         <Term id="comfort">Comfort picks</Term> of each player of {team.name} in the last {windowDays} days, on any
         team. They are habits of the player, not of {team.name}. Pros is how often that champion was picked in the
@@ -54,7 +53,7 @@ export function TheirPicks({ team, planner, players, nameOf, loadGames, onOpen }
           Loading the picks of the players…
         </p>
       )}
-    </section>
+    </>
   )
 }
 
@@ -141,6 +140,7 @@ interface PickProps {
 function Pick({ championId, name, games, total, wins, last, league, playedAs, playerId, loadGames, onOpen }: PickProps) {
   return (
     <li>
+      <ChampionArt name={name} size={36} />
       <p>
         <button type="button" className="picks__champion" aria-label={`Open ${name} in Runway, as our ban`} onClick={onOpen}>
           {name}
@@ -154,6 +154,7 @@ function Pick({ championId, name, games, total, wins, last, league, playedAs, pl
         {percent(rateOf([games, total]))} of their games. Pros {percent(rateOf(league))} of {number(league[1])}{' '}
         {playedAs} picks. Last {date(last)}.
       </p>
+      <BanBlocked championId={championId} />
       <Evidence load={loadGames} {...{ playerId, championId }} />
     </li>
   )

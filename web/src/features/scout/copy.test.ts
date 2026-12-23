@@ -217,12 +217,16 @@ describe('squeeze', () => {
   it('gives the curve with the picks behind it', () => {
     const at = (left: number, now: number, without: number) =>
       squeezeCurveCopy({ ...report.runways[0]!, runway: { ...report.runways[0]!.runway, left }, now: { rate: now, picks: 200 }, without: { rate: without, picks: 100 } })
-    expect(at(7, 0.8, 0.75)).toBe('One fewer: 80% (200 picks) to 75% (100 picks).')
-    expect(at(8, 0.8, 0.8)).toBe('One fewer changes nothing: 80% with 8 or 7 left (200 picks).')
+    expect(at(7, 0.8, 0.75)).toBe(
+      'With 7 options, pros picked a comfort champion 80% of the time (200 picks). With 6, 75% (100 picks).',
+    )
+    expect(at(8, 0.8, 0.8)).toBe(
+      'With 8 options or 7, pros picked a comfort champion 80% of the time (200 picks): one fewer changes nothing.',
+    )
   })
 
   it('says the cost without calling the unknown free', () => {
-    expect(squeezeCostCopy([])).toBe('Costs us nothing on record')
+    expect(squeezeCostCopy([])).toBe('Costs us nothing in this data')
     expect(squeezeCostCopy(['mid'])).toBe('Costs us one option: Mid')
     expect(squeezeCostCopy(['mid', 'bot'])).toBe('Costs us 2 options: Mid, Bot')
   })

@@ -5,6 +5,7 @@
 import { expect, test as base, type Page } from '@playwright/test'
 import { exampleScout } from '../src/data/example-scout.ts'
 import { examplePlanner } from '../src/data/example.ts'
+import { unfold, unfoldAll } from './unfold.ts'
 
 const PAGE = { contentType: 'text/html', body: '<!doctype html>' }
 const test = base.extend<{ app: Page }>({
@@ -34,6 +35,7 @@ test('a ban from Scout arrives with the keyboard on the button that makes it', a
 
 test('an empty pool from Scout arrives with the keyboard in the box to write', async ({ app }) => {
   await app.getByRole('link', { name: 'Scout' }).click()
+  await unfold(app, 'Where can we squeeze them?')
   await press(app, 'Add champions for Quillon')
   await expect(app.getByLabel('Champion to add')).toBeFocused()
 })
@@ -207,7 +209,7 @@ test('a file that does not arrive says what to do, and is not called damaged', a
 
 test('every control is 24 px high or more on every screen', async ({ app }) => {
   // A word inside a sentence is as high as its line, and WCAG 2.5.8 leaves it out.
-  const WORDS = '.link, .proof, .term__word, .picks__champion'
+  const WORDS = '.link, .proof, .term__word, .picks__champion, .brief__champion'
   const low = () =>
     app.locator('button, summary, a[href], select, input, textarea').evaluateAll(
       (all, words) =>
@@ -223,13 +225,14 @@ test('every control is 24 px high or more on every screen', async ({ app }) => {
   await app.locator('[data-lane="them-top"] .light__button').first().click()
   for (const [screen, ready] of [
     ['runway', '.lane'],
-    ['scout', '.picks'],
+    ['scout', '.brief__players'],
     ['lineups', '.dossier'],
     ['replay', '.transport'],
     ['staff-sheet', '.sheet'],
   ] as const) {
     await app.goto(`/#${screen}`)
     await expect(app.locator(ready).first()).toBeVisible()
+    if (screen === 'scout') await unfoldAll(app)
     expect(await low(), screen).toEqual([])
   }
 })

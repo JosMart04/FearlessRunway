@@ -145,6 +145,20 @@ by the tests and the measures of those three. Each one has a test now.
 | 5 | Keep users in control | If the bans of the opponent arrived as a button was pressed, the keyboard lost its place | 2 | Where it goes is part of the same update |
 | 6 | Aesthetic and minimalist design | With Look ahead, the staff sheet of some real teams was two pages of Letter | 2 | One page for the 56 matchups, with an example series and with one pick, and two lines of notes |
 
+## What the first impression showed
+
+The second part of phase 8, on December 23, 2026. The developer asked for it after using the app as somebody who does not know the
+game. Heights were measured with the real teams at 1440 x 900.
+
+| # | Rule | What failed | Severity | Fix |
+|---|---|---|---|---|
+| 1 | Match with the real world | Nothing said what the app is for, or what Fearless is | 3 | A welcome in the first visit, in three sentences. It never comes back once closed, and Help has it |
+| 2 | Visibility | The headline began with what is missing: "Top has no games in this data" | 3 | The finding goes first |
+| 3 | Aesthetic and minimalist design | Scout was 4,094 px high, and what goes to the meeting was spread over all of it | 3 | It is in one screen. The rest is closed, one row for each part: 1,533 px. No number was removed |
+| 4 | Error prevention | Scout offered bans that the series of the coach no longer allowed | 2 | It says so next to each one, with the reason |
+| 5 | Consistency | When the fonts arrived, the headline went up 44 px and the draft 18 px | 2 | Until they arrive, the letters of the system take the same room as ours |
+| 6 | Consistency | "On record" and "in this data" were used for the same thing | 1 | "In this data", everywhere |
+
 ## Left for the developer to decide
 
 | What | Severity | Why it was not fixed |
@@ -153,10 +167,8 @@ by the tests and the measures of those three. Each one has a test now.
 | At 1024 x 768, the names of our players are under the draft until a short scroll | 2 | The bar and the draft take two lines there |
 | With the example series loaded, the draft covers the lower 19 px of our big numbers at 1280 x 720, and 9 px at 1536 x 730, until a short scroll. No light is covered | 2 | The notice of the example takes that line |
 | On a phone, the draft is under the ten runways. The message and the next turn go with the reader, and the board does not | 2 | A way down to it is new design |
-| Scout does not mark a ban that your own series has already made impossible: Runway says it on arrival | 2 | It would join both screens in a new way |
 | Skip bans turns off when the page is loaded again | 1 | Decided on purpose, not to change the saved format |
 | With Seraphine next to Renata Glasc, the longer name is cut in narrow lanes | 1 | The panel has it in full |
-| "On record" and "in this data" are both used for the same thing | 1 | Dozens of texts and their tests |
 | In Replay on a phone, the lights are 20 px wide | 1 | The ten runways fit in one view because of it |
 
 ## What holds it
@@ -168,6 +180,10 @@ by the tests and the measures of those three. Each one has a test now.
 - `web/e2e/sticky.spec.ts`: the page of a player stops where the teams end, and on every screen moving the page is enough to see
   everything.
 - `web/e2e/words.spec.ts`: no screen, panel or series says "null", "undefined" or "NaN", with the invented teams and the real ones.
+- `web/e2e/welcome.spec.ts`: when the welcome is there and when it is not, its two ways in, and that nothing waits for it.
+- `web/e2e/fonts.spec.ts`: nothing moves when the fonts come after the lights.
+- `web/e2e/scout.spec.ts`: what goes to the meeting is in the first screen, and the rest is closed under it.
+- `web/e2e/art.spec.ts`: the app with pictures of champions, and when they do not come.
 - `web/e2e/help.spec.ts`: the help waits to be asked, and shows every date.
 - `web/e2e/runway.spec.ts`: the main button with a mouse, the keyboard, dragging and the search.
 - `web/e2e/actions.spec.ts`: a chosen turn, a refused ban, the mouse at rest, the keys under a dialog and Escape.

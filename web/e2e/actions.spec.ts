@@ -3,6 +3,7 @@
  * What the second review of phase 7 found. Always on the invented teams.
  */
 import { expect, test as base, type Page } from '@playwright/test'
+import { unfold } from './unfold.ts'
 
 const test = base.extend<{ app: Page }>({
   app: async ({ page }, provide) => {
@@ -51,6 +52,7 @@ test.describe('a turn that was chosen', () => {
     await slot(app, 9).locator('.turn__main').click()
     await expect(app.locator('.turn--chosen')).toHaveCount(1)
     await go(app, 'Scout')
+    await unfold(app, 'Where can we squeeze them?')
     await app.locator('.squeeze__head').getByRole('button', { name: 'Game 3' }).click()
     await go(app, 'Runway')
     await expect(app.locator('.games__game').nth(2)).toHaveAttribute('aria-current', 'step')
@@ -71,7 +73,7 @@ test('a ban that Scout cannot make leaves the keyboard on the reason, and Enter 
   for (const skips of [false, true]) {
     if (skips) await button(app, 'Skip bans').click()
     await go(app, 'Scout')
-    const champion = app.locator('.picks__champion').first()
+    const champion = app.locator('.brief__champion').first()
     await champion.focus()
     await app.keyboard.press('Enter')
     const reason = app.getByText('Harbor has no bans left in Game 1.')

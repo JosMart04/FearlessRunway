@@ -1,0 +1,363 @@
+/* The whole screen, and the lights of a real series are the picture. */
+.welcome {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: 32px 72px;
+  align-items: center;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 40px clamp(32px, 5vw, 104px);
+  border: 0;
+  background: var(--night);
+  color: var(--text);
+  overflow-y: auto;
+}
+
+.welcome[open] {
+  display: grid;
+}
+
+.welcome__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+
+.welcome__brand {
+  color: var(--text-2);
+  font: 600 22px/1 var(--sign);
+}
+
+.welcome h1 {
+  margin: 18px 0 16px;
+  font: 600 60px/1.02 var(--sign);
+  text-wrap: balance;
+}
+
+.welcome h1:focus {
+  outline: none;
+}
+
+.welcome__words p + p {
+  margin-top: 10px;
+}
+
+.welcome p {
+  text-wrap: pretty;
+}
+
+.welcome__words > p:not(.welcome__brand) {
+  max-width: 46ch;
+  font-size: 19px;
+  line-height: 1.45;
+}
+
+.welcome__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.welcome__actions .button {
+  min-height: 48px;
+  padding: 0 22px;
+  font-size: 17px;
+}
+
+/* The numbers come after the first lights of Runway: their room is there before. */
+.welcome__series {
+  min-height: 440px;
+}
+
+.welcome__about {
+  color: var(--text-2);
+}
+
+.welcome__about strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.welcome__legend {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 22px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.welcome__legend i {
+  flex: none;
+  width: 2px;
+  height: 18px;
+  background: var(--low);
+}
+
+.field {
+  --halo: var(--us);
+  display: grid;
+  gap: 26px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.field__row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) 82px;
+  gap: 0 14px;
+  align-items: center;
+}
+
+.field__lights {
+  position: relative;
+}
+
+.field svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.field__game {
+  color: var(--text-2);
+  font: 600 20px/1 var(--sign);
+}
+
+.field__lamp {
+  fill: var(--lamp);
+}
+
+.field__halo {
+  fill: var(--halo);
+  opacity: 0.24;
+}
+
+.field__gone {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 0.7;
+}
+
+.field__mark {
+  stroke: var(--low);
+  stroke-width: 1.3;
+}
+
+.field__left b {
+  display: block;
+  font: 600 44px/0.95 var(--sign);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Under its number and out of the count of its height, so the five rows are at the same distance. */
+.field__left small {
+  display: block;
+  margin-bottom: -18px;
+  color: var(--low);
+  font-size: 14px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.field .field__lost {
+  display: none;
+}
+
+/*
+ * Once, when it opens: what each game took goes out, one game after another, in a second and a half. Each row is
+ * a layer that only changes its opacity, so nothing is drawn again while the rest of the app loads.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .field .field__lost {
+    position: absolute;
+    inset: 0;
+    display: block;
+    animation: lost 0.35s calc(0.2s + var(--turn) * 0.3s) ease-in both;
+  }
+}
+
+@keyframes lost {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* A big screen, or the video: everything grows with it. */
+@media (width >= 1600px) {
+  .welcome {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 11fr);
+    gap: 32px 96px;
+  }
+
+  .welcome__brand {
+    font-size: 28px;
+  }
+
+  .welcome h1 {
+    margin: 24px 0 22px;
+    font-size: 86px;
+    line-height: 1;
+  }
+
+  .welcome__words > p:not(.welcome__brand) {
+    font-size: 24px;
+  }
+
+  .welcome__words p + p {
+    margin-top: 14px;
+  }
+
+  .welcome__actions {
+    gap: 14px;
+    margin-top: 38px;
+  }
+
+  .welcome__actions .button {
+    min-height: 60px;
+    padding: 0 28px;
+    font-size: 21px;
+  }
+
+  /* Never higher than the screen: five rows of lights grow with their width. */
+  .welcome__series {
+    width: min(100%, 118dvh);
+    justify-self: end;
+  }
+
+  .welcome__about {
+    font-size: 20px;
+  }
+
+  .field {
+    gap: 30px;
+    margin-top: 32px;
+  }
+
+  .field__row {
+    grid-template-columns: 82px minmax(0, 1fr) 108px;
+    gap: 0 20px;
+  }
+
+  .field__game {
+    font-size: 26px;
+  }
+
+  .field__left b {
+    font-size: 64px;
+  }
+
+  .field__left small {
+    margin-bottom: -24px;
+    font-size: 18px;
+  }
+
+  .welcome__legend {
+    margin-top: 28px;
+    font-size: 19px;
+  }
+
+  .welcome__legend i {
+    width: 3px;
+    height: 24px;
+  }
+}
+
+@media (width < 1360px) {
+  .welcome {
+    gap: 24px 48px;
+  }
+
+  .welcome h1 {
+    font-size: 48px;
+  }
+
+  .field {
+    gap: 20px;
+  }
+}
+
+@media (width < 1000px) {
+  .welcome[open] {
+    display: block;
+  }
+
+  .welcome__series {
+    margin-top: 28px;
+  }
+}
+
+@media (width < 760px) {
+  .welcome {
+    padding: 16px;
+  }
+
+  .welcome h1 {
+    margin: 10px 32px 8px 0;
+    font-size: 34px;
+  }
+
+  .welcome__words p + p {
+    margin-top: 6px;
+  }
+
+  .welcome__words > p:not(.welcome__brand) {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .welcome__actions {
+    margin-top: 14px;
+  }
+
+  .welcome__actions .button {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+
+  .welcome__series {
+    min-height: 380px;
+    margin-top: 18px;
+  }
+
+  .welcome__about,
+  .welcome__legend {
+    margin-top: 0;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .field {
+    gap: 7px;
+    margin: 9px 0;
+  }
+
+  .field__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 0;
+  }
+
+  .field__lights {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .field__left {
+    display: flex;
+    flex-direction: row-reverse;
+    gap: 8px;
+    align-items: baseline;
+  }
+
+  .field__left b {
+    font-size: 24px;
+  }
+
+  .field__left small {
+    margin: 0;
+  }
+}

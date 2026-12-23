@@ -106,7 +106,7 @@ export function nobodyCopy(lineups: Lineups): string {
   const [listed, unknown] = [short.filter(hasList), short.filter((starter) => !hasList(starter))]
   if (short.length === 0) return 'Not a comfort pick for anyone in this matchup.'
   return [
-    'Not a comfort pick for any player with enough games on record.',
+    'Not a comfort pick for any player with enough games in this data.',
     listed.length > 0 && `Not on your list for ${names(listed)}.`,
     unknown.length > 0 && `Unknown for ${names(unknown)}.`,
   ]
@@ -123,7 +123,7 @@ export function beforeCopy({ lights, removed = [] }: Starter): string | null {
   return changes === 0 ? null : `before your ${changes === 1 ? 'change' : 'changes'}`
 }
 
-/** Where the options of an edited pool come from: "7 on record, and you removed 1". */
+/** Where the options of an edited pool come from: "7 in this data, and you removed 1". */
 export function sourcesCopy({
   options,
   recorded,
@@ -134,7 +134,7 @@ export function sourcesCopy({
   }
   const did = [removed > 0 && `removed ${number(removed)}`, added > 0 && `added ${number(added)}`]
   const changes = did.filter((part) => part !== false).join(' and ')
-  return `${number(recorded.options)} on record${changes && `, and you ${changes}`}`
+  return `${number(recorded.options)} in this data${changes && `, and you ${changes}`}`
 }
 
 /**
@@ -152,7 +152,7 @@ export function curveCopy(
   const text = chanceCopy(options, chance(options))
   const before = beforeCopy(starter)
   if (before === null || text === '') return text
-  return `On record, ${before}: ${text[0]!.toLowerCase()}${text.slice(1)}`
+  return `In this data, ${before}: ${text[0]!.toLowerCase()}${text.slice(1)}`
 }
 
 export function exampleCopy(state: Exclude<ExampleState, 'none'>): HeadlineCopy {
@@ -204,11 +204,11 @@ const nameOf = (side: Side, role: Role, lineups: Lineups, both: boolean) =>
 /** The end of "Mid is Cloud9's shortest runway", when not every number was compared. */
 export const BASIS: Record<Comparison['basis'], string> = {
   'every-number': '',
-  record: ' on record',
+  record: ' in this data',
   'enough-games': ' with enough games',
 }
 
-/** What the headline leaves out because nothing lights it. Empty when every runway is there. */
+/** What the headline leaves out because nothing lights it. It goes after the finding. Empty when every runway is there. */
 export function unknownCopy(unknown: Runway[]): string {
   const [one] = unknown
   if (!one) return ''
@@ -280,7 +280,7 @@ export function headlineCopy(
     // The runway itself has the median of the league. A title that names somebody else leaves less room.
     const baseline = unknown ? '' : baselineCopy(role, planner)
     return {
-      title: said(unknown, `${ROLE_NAMES[role]} is ${whose}${BASIS[result.basis]}.`),
+      title: said(`${ROLE_NAMES[role]} is ${whose}${BASIS[result.basis]}.`, unknown),
       detail: runway.edited
         ? said(
             othersCopy(result.others),
@@ -302,9 +302,9 @@ export function headlineCopy(
   return {
     title: `${name} ${verb} in Game ${result.game + 1}.`,
     detail: said(
-      unknown,
       `${player ?? 'The open spot'} ${runway.picked ? 'had' : 'has'} ${choiceCopy(runway)}.`,
       curveCopy(runway, chance),
+      unknown,
     ),
   }
 }
@@ -387,7 +387,7 @@ function editedLaneCopy(runway: Runway, median: number | null): [string, string 
     : recorded.options === 0 && changes.added > 0
       ? `${number(changes.added)} added by you`
       : [
-          `${number(recorded.options)} on record`,
+          `${number(recorded.options)} in this data`,
           changes.removed > 0 && `, ${number(changes.removed)} removed`,
           changes.added > 0 && ` + ${number(changes.added)} yours`,
         ]
@@ -401,7 +401,7 @@ function editedLaneCopy(runway: Runway, median: number | null): [string, string 
     first,
     alone === level
       ? medianCopy(median)
-      : `on record: ${LEVEL_NAMES[alone]?.toLowerCase() ?? 'no alert'}`,
+      : `in this data: ${LEVEL_NAMES[alone]?.toLowerCase() ?? 'no alert'}`,
   ]
 }
 
@@ -623,7 +623,7 @@ export function painCopy({ losses, total, hurtsMore }: Pain, lineups: Lineups, n
       const { role, player } = runway.starter
       const { left } = runway.recorded
       const before = beforeCopy(runway.starter)
-      const where = before === null ? 'left' : `left on record, ${before}`
+      const where = before === null ? 'left' : `left in this data, ${before}`
       return {
         key: `${side}-${role}`,
         side,

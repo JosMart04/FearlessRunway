@@ -1,14 +1,9 @@
-import type { Count, Scout, Tendency } from '../../data/scout.ts'
-import { countOf, halvesOf, rateOf } from '../../engine/scout.ts'
+import type { Scout, Tendency } from '../../data/scout.ts'
+import { countOf, rateOf } from '../../engine/scout.ts'
 import { otherSide } from '../../engine/types.ts'
 import { percent } from '../../ui/format.ts'
-import {
-  changeCopy,
-  holdersOf,
-  lightsBannedCopy,
-  oneOpponentCopy,
-  type NameOf,
-} from './copy.ts'
+import { BanBlocked } from './BanBlocked.tsx'
+import { bannedLights, banNotes, lightsBannedCopy, type NameOf } from './copy.ts'
 import type { BanToOpen } from './opening.ts'
 import type { Subject } from './subject.ts'
 
@@ -25,10 +20,7 @@ interface Props {
 export function LightsTheyBan({ scout, subject, nameOf, Title, onEvidence, onOpen }: Props) {
   const { side, team, reader } = subject
   if (team.games.length < scout.rule.games) return null
-  const lights = team.bans.flatMap((ban) => {
-    const [holder] = holdersOf(ban.subject, reader)
-    return holder ? [{ ban, holder }] : []
-  })
+  const lights = bannedLights(team, reader)
   const said = lightsBannedCopy(team, reader, scout, lights.length)
   // Nothing to show: one line, and what was looked for one click away.
   if (lights.length === 0) {
@@ -53,15 +45,7 @@ export function LightsTheyBan({ scout, subject, nameOf, Title, onEvidence, onOpe
       <ul>
         {lights.map(({ ban, holder }) => {
           const [times, total] = countOf(ban)
-          const [first, second] = halvesOf(ban, team.firstHalf)
-          const [before, after] = ban.leagueHalves
-          const rate = (count: Count) => `${percent(rateOf(count))} of ${count[1]}`
-          const notes = [
-            ban.change && `${changeCopy(ban.change)}: ${rate(first)}, then ${rate(second)}`,
-            // The league has a season of its own: without it, a change could be everybody's.
-            ban.change && `League: ${rate(before)}, then ${rate(after)}`,
-            oneOpponentCopy(ban, team, scout),
-          ].filter((note) => note !== null)
+          const notes = banNotes(ban, team, scout)
           return (
             <li key={ban.subject} className="stretched">
               <span className="lights__who">
@@ -98,6 +82,7 @@ export function LightsTheyBan({ scout, subject, nameOf, Title, onEvidence, onOpe
               >
                 Open
               </button>
+              <BanBlocked championId={ban.subject} />
               {notes.length > 0 && <small>{notes.join('. ')}</small>}
             </li>
           )

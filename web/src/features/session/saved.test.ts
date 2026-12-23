@@ -93,13 +93,13 @@ describe('the most champions that can be added to one player', () => {
     const others = planner.champions.filter(({ id }) => !starterOf([]).lights.some((light) => light.championId === id))
     const notes = [added('Orianna'), ...others.slice(0, MAX_ADDED - 1).map(({ name }) => added(name))]
     expect(cannotAdd(starterOf(notes), idOf('Zyra'), 'Zyra')).toBe(
-      '20 champions is the most you can add to one player. 1 of yours is on record now, and still counts.',
+      '20 champions is the most you can add to one player. 1 of yours is in this data now, and still counts.',
     )
     expect(cannotAdd(starterOf(notes.slice(1)), idOf('Zyra'), 'Zyra')).toBeNull()
   })
 })
 
-describe('a champion without games in the data', () => {
+describe('a champion without games in this data', () => {
   const kayle = 'no-games:kayle'
   const written: Plan = {
     ...startPlan().present,

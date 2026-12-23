@@ -3,7 +3,7 @@ import { costOf } from '../../engine/decision.ts'
 import { TURNS, turnSide } from '../../engine/draft.ts'
 import { lineups as teams, play } from '../../engine/fixtures.ts'
 import { createSeries, type Series } from '../../engine/series.ts'
-import { openingOf } from './opening.ts'
+import { blockedBanCopy, openingOf } from './opening.ts'
 
 const lineups = teams({ support: 'ABC' }, { top: 'XY' })
 const ban = { ban: 'them', championId: 'A', side: 'us', role: 'support' } as const
@@ -42,8 +42,28 @@ describe('when the ban is not possible in that game, it says why', () => {
     expect(note(play([[1, 'us', 'ban', 'A']]))).toBe('Summit cannot ban Ada in Game 1: it is already in this draft. Remove it first, or go to another game.')
   })
 
+  const full = play(['1', '2', '3', '4', '5'].map((id) => [1, 'them', 'ban', id]))
   it('no bans left', () => {
-    const full = play(['1', '2', '3', '4', '5'].map((id) => [1, 'them', 'ban', id]))
     expect(note(full)).toBe('Summit has no bans left in Game 1. Remove one, or go to another game.')
+  })
+
+  it('and Scout says it before opening it, only when it is of the champion', () => {
+    const picked = play([[1, 'us', 'pick', 'A', 'support']])
+    expect(blockedBanCopy('A', picked, 0)).toBe('Not possible in Game 1: already picked')
+    expect(blockedBanCopy('A', picked, 1)).toBe('Not possible in Game 2: played in Game 1')
+    expect(blockedBanCopy('A', picked, 1, true)).toBe('No ban: played in Game 1')
+    // Gone for the rest of the series, whoever played it.
+    expect(blockedBanCopy('A', play([[2, 'them', 'pick', 'A', 'top']]), 4)).toBe('Not possible in Game 5: played in Game 2')
+    // A ban is of one game: the next one has it again.
+    const banned = play([[1, 'them', 'ban', 'A']])
+    expect(blockedBanCopy('A', banned, 0)).toBe('Not possible in Game 1: already banned')
+    expect(blockedBanCopy('A', banned, 1)).toBeNull()
+    // Before the game where the plan picks it, it can still be banned.
+    expect(blockedBanCopy('A', play([[3, 'us', 'pick', 'A', 'support']]), 1)).toBeNull()
+    expect(blockedBanCopy('A', full, 0)).toBeNull()
+    // It never says it where Runway would let the ban go in.
+    for (const [series, game] of [[picked, 0], [picked, 1], [banned, 0], [banned, 1]] as const) {
+      expect(blockedBanCopy('A', series, game) === null).toBe(at(series, game).turn !== null)
+    }
   })
 })

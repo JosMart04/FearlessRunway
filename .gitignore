@@ -14,6 +14,9 @@ tests/local/
 *.sqlite
 *.duckdb*
 
+# Champion art of Riot Games, copied when the app is built with VITE_CHAMPION_ART=on
+web/public/champions/
+
 # Secrets and personal settings
 .env*
 !.env.example

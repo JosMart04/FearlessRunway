@@ -1,0 +1,45 @@
+/*
+ * What the page is written with until our fonts arrive. The browser has them, and each one is made to take the
+ * same room as the font that it waits for: when the real one comes the letters change and nothing moves.
+ * The widths were measured with the words of this app, next to Arial and Arial Bold, and a hair is taken from
+ * them: where the bar is full, a reserve font that is wider by a word makes a line of its own.
+ */
+@font-face {
+  font-family: 'Inter Reserve';
+  font-weight: 100 500;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Roboto');
+  ascent-override: 91.76%;
+  descent-override: 22.82%;
+  line-gap-override: 0%;
+  size-adjust: 105.6%;
+}
+
+@font-face {
+  font-family: 'Inter Reserve';
+  font-weight: 600 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold');
+  ascent-override: 94.9%;
+  descent-override: 23.63%;
+  line-gap-override: 0%;
+  size-adjust: 102.09%;
+}
+
+@font-face {
+  font-family: 'Barlow Reserve';
+  font-weight: 100 500;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Roboto');
+  ascent-override: 132.98%;
+  descent-override: 26.6%;
+  line-gap-override: 0%;
+  size-adjust: 75.2%;
+}
+
+@font-face {
+  font-family: 'Barlow Reserve';
+  font-weight: 600 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold');
+  ascent-override: 139.47%;
+  descent-override: 27.89%;
+  line-gap-override: 0%;
+  size-adjust: 71.7%;
+}

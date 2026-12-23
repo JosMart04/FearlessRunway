@@ -247,8 +247,8 @@ function StageGames({ index, stage, scout, subject }: Content & { index: number;
         </span>
       </p>
       <p>
-        {plural(games.length, 'game')} in {series} series. Players with few games on record are left out
-        of the picks, so a game can count fewer than five.
+        {plural(games.length, 'game')} in {series} series. Players with few games in this data are left
+        out of the picks, so a game can count fewer than five.
       </p>
       <section aria-label="Games">
         <h3>{plural(games.length, 'game')}</h3>

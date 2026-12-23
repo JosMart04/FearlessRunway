@@ -4,6 +4,7 @@
  */
 import { existsSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { unfoldAll } from './unfold.ts'
 
 /** Local only: git ignores it, and the build of the tests copies it. */
 const REAL = new URL('../public/data/planner.json', import.meta.url)
@@ -127,7 +128,7 @@ for (const data of ['invented', 'real'] as const) {
       await open('#staff-sheet', '.sheet__repeats li, .sheet__repeats p')
       await check('the staff sheet')
       await open('#scout', 'main h2')
-      await page.locator('details').evaluateAll((all: HTMLDetailsElement[]) => all.forEach((one) => (one.open = true)))
+      await unfoldAll(page)
       await check('Scout')
       await open('#lineups', '.dossier')
       await check('Lineups')

@@ -50,15 +50,15 @@ describe('a player without games', () => {
   it('is not the same as one with a few, and no champion twice', () => {
     const few = (windowGames: number) => starter('top', '', { player: 'Kita', recordedGames: windowGames, windowGames })
     const { title } = say({ top: few(4), jungle: blaber, mid: loki, ...others })
-    expect(title).toBe('Top has 4 games, not enough. Mid is the shortest known runway.')
-    expect(say({ top: few(1), jungle: blaber, mid: loki, ...others }).title).toMatch(/^Top has 1 game, not enough\./)
+    expect(title).toBe('Mid is the shortest known runway. Top has 4 games, not enough.')
+    expect(say({ top: few(1), jungle: blaber, mid: loki, ...others }).title).toMatch(/ Top has 1 game, not enough\.$/)
     const alert = play([...'ABC'].map((id, game) => [game + 1, 'us', 'pick', id, 'mid']))
-    expect(say({ top: few(4), jungle: blaber, mid: loki, ...others }, alert).detail).toMatch(/^Top has 4 games, not enough\. Loki/)
+    expect(say({ top: few(4), jungle: blaber, mid: loki, ...others }, alert).detail).toMatch(/^Loki has 4 .* Top has 4 games, not enough\.$/)
   })
 
   it('is in the headline, which only compares the ones that are known', () => {
     const { title, detail } = say({ top: frog, jungle: blaber, mid: loki, ...others })
-    expect(title).toBe('Top has no games in this data. Mid is the shortest known runway.')
+    expect(title).toBe('Mid is the shortest known runway. Top has no games in this data.')
     expect(detail).toBe('Few games make a pool look short: Loki has 7 comfort picks in 32, Blaber 15 in 78.')
   })
 
@@ -79,7 +79,7 @@ describe('a player without games', () => {
   it('counts a pool that the coach changed before the draft takes from it', () => {
     const lights = [...loki.lights, ...starter('mid', 'XY').lights.map((light) => ({ ...light, added: true as const }))]
     const pools = { top: frog, jungle: blaber, mid: { ...loki, lights }, ...others }
-    expect(say(pools).detail).toMatch(/^Loki starts with 9 champions: 7 on record, and you added 2\./)
+    expect(say(pools).detail).toMatch(/^Loki starts with 9 champions: 7 in this data, and you added 2\./)
     expect(say(pools, play([[1, 'them', 'ban', 'A'], [1, 'them', 'ban', 'X']])).detail).toBe(say(pools).detail)
   })
 
@@ -87,13 +87,13 @@ describe('a player without games', () => {
     const series = play([...'ABC'].map((id, game) => [game + 1, 'us', 'pick', id, 'mid']))
     const alert = say({ top: frog, jungle: blaber, mid: loki, ...others }, series)
     expect(alert.title).toBe('Mid is running short in Game 4.')
-    expect(alert.detail).toMatch(/^Top has no games in this data\. Loki has 4 comfort picks/)
+    expect(alert.detail).toMatch(/^Loki has 4 comfort picks.* Top has no games in this data\.$/)
     const impact = starter('support', '', { player: 'Impact', manualPool: true, recordedRole: 'top' })
     expect(say({ top: frog, jungle: blaber, mid: loki, bot: others.bot, support: impact }).title).toBe(
-      'Top and Support are not known. Mid is the shortest known runway.',
+      'Mid is the shortest known runway. Top and Support are not known.',
     )
     expect(say({ top: others.bot, jungle: blaber, mid: loki, bot: others.bot, support: impact }).title).toBe(
-      'Support is new in the role. Mid is the shortest known runway.',
+      'Mid is the shortest known runway. Support is new in the role.',
     )
   })
 })
@@ -154,6 +154,8 @@ describe('with nothing left, there is no percentage: it is 0 by definition', () 
     const pain = painCopy(painOf(last, one, 1, 'A', planner.curve), one, 'A')!
     expect(pain.lines[0]!.change).toBe('20% with 1 left (100 picks), and it is the last one')
     const [squeezed] = squeezeOf(last, lineups({}, { mid: 'AB' }), 1, planner.curve).runways
-    expect(squeezeCurveCopy(squeezed!)).toBe('This is the last one: 20% with 1 left (100 picks).')
+    expect(squeezeCurveCopy(squeezed!)).toBe(
+      'This is the last one. With 1 option, pros picked a comfort champion 20% of the time (100 picks).',
+    )
   })
 })

@@ -13,6 +13,12 @@
   font: 600 28px/1.15 var(--sign);
 }
 
+.card__head h2:has(.art) {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
 .card__close {
   flex: none;
   width: 32px;

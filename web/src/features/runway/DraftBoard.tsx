@@ -4,6 +4,7 @@ import { slotsOf, TURNS } from '../../engine/draft.ts'
 import { nextTurn, type GameDraft } from '../../engine/series.ts'
 import { SIDES, type Lineups, type Side } from '../../engine/types.ts'
 import { BanMark } from '../../ui/BanMark.tsx'
+import { ChampionArt } from '../../ui/ChampionArt.tsx'
 import { LightMark } from '../../ui/LightMark.tsx'
 import { useDock } from '../../ui/useDock.ts'
 import { isLongMessage, ROLE_NAMES } from './copy.ts'
@@ -75,6 +76,14 @@ export function DraftBoard(props: Props) {
     const warning = placement && kind === 'pick' && side === 'us' ? (warningOf?.(placement.championId) ?? null) : null
     const isComfort = comfort?.get(slot)
     const said = isComfort === undefined ? '' : isComfort ? ', comfort pick' : ', not a comfort pick'
+    // In the place of its number, so the name does not lose any room.
+    const mark =
+      warning && !conflict ? (
+        <BanMark />
+      ) : isComfort === undefined ? null : (
+        <LightMark state={{ kind: 'picked' }} outside={!isComfort} />
+      )
+    const sign = mark ?? <span className="turn__number">{conflict ? '!' : slot + 1}</span>
     const classes = [
       'turn',
       `turn--${kind}`,
@@ -106,13 +115,12 @@ export function DraftBoard(props: Props) {
           title={conflict ? `Played in Game ${conflict.playedIn + 1}: no longer valid` : (warning ?? undefined)}
           onClick={() => onTurn(slot)}
         >
-          {warning && !conflict ? (
-            // In the place of its number, so the name does not lose any room.
-            <BanMark />
-          ) : isComfort === undefined ? (
-            <span className="turn__number">{conflict ? '!' : slot + 1}</span>
+          {champion && !conflict ? (
+            <ChampionArt name={champion} size={22} mark={mark}>
+              {sign}
+            </ChampionArt>
           ) : (
-            <LightMark state={{ kind: 'picked' }} outside={!isComfort} />
+            sign
           )}
           {champion && <span className="turn__champion">{champion}</span>}
           {placement?.role && (

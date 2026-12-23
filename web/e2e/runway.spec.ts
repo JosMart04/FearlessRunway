@@ -159,7 +159,7 @@ test('a champion that nobody plays asks for the role, and names nobody', async (
   await runway.button('Skip bans').click()
   await page.getByLabel('Search champion').fill('Kayle')
   await page.keyboard.press('Enter')
-  await expect(panel.getByText('Nothing in the data says who would play it. Choose the role.')).toBeVisible()
+  await expect(panel.getByText('Nothing in this data says who would play it. Choose the role.')).toBeVisible()
   await expect(runway.button('Play it')).toBeDisabled()
   await expect(panel.getByRole('group', { name: 'Role that plays it' }).locator('[aria-pressed="true"]')).toHaveCount(0)
   // Banning needs no role.

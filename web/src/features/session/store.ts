@@ -6,6 +6,9 @@ import { isOriginal, read, type Known, type Problem, type Work } from './saved.t
 /** The only thing this app keeps in the browser. The invented teams have their own, for developers. */
 export const keyOf = ({ invented }: Dataset) => (invented ? 'fearlessrunway-example' : 'fearlessrunway')
 
+/** Only that the welcome was closed, or that one of its ways in was taken. Never what was chosen. */
+const seenKeyOf = (dataset: Dataset) => `${keyOf(dataset)}-seen`
+
 /** What the app opens with. */
 export interface Opened extends Work {
   /** Something of the coach came back. */
@@ -17,6 +20,8 @@ export interface Opened extends Work {
   players: Players | null
   /** A saved lineup needed the players and they did not load. */
   playersMissing: boolean
+  /** Nothing of anybody in this browser, or no way to know: whoever this is may not know what the app is. */
+  isNew: boolean
 }
 
 export const NOTHING: Opened = {
@@ -27,17 +32,21 @@ export const NOTHING: Opened = {
   blocked: false,
   players: null,
   playersMissing: false,
+  isNew: false,
 }
 
 /** Looks for the work of the last visit. Whatever happens here, the app opens. */
 export async function openSaved(dataset: Dataset): Promise<Opened> {
   let text: string | null
+  let isSeen: boolean
   try {
     text = window.localStorage.getItem(keyOf(dataset))
+    isSeen = window.localStorage.getItem(seenKeyOf(dataset)) !== null
   } catch {
-    return { ...NOTHING, blocked: true }
+    // It cannot remember that the welcome was seen. Better twice than never.
+    return { ...NOTHING, blocked: true, isNew: true }
   }
-  if (text === null) return NOTHING
+  if (text === null) return { ...NOTHING, isNew: !isSeen }
 
   const known: Known = { planner: dataset.planner, players: null }
   let work = read(text, known)
@@ -56,6 +65,16 @@ export async function openSaved(dataset: Dataset): Promise<Opened> {
     blocked: false,
     players,
     playersMissing: needed && !players,
+    isNew: false,
+  }
+}
+
+/** Once somebody closes the welcome or goes in. Not when it is shown: who looks away and reloads sees it again. */
+export function markSeen(dataset: Dataset) {
+  try {
+    window.localStorage.setItem(seenKeyOf(dataset), 'yes')
+  } catch {
+    // It will be there again in the next visit.
   }
 }
 

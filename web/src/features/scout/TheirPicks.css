@@ -47,6 +47,20 @@
   font-size: 15px;
 }
 
+.picks ol li:has(> .art) {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 0 10px;
+}
+
+.picks li > .art {
+  grid-row: 1 / span 4;
+}
+
+.picks li > .art ~ * {
+  grid-column: 2;
+}
+
 .picks ol b {
   color: var(--text);
   font-weight: 600;

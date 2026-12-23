@@ -43,6 +43,14 @@
   font: 600 20px/1 var(--sign);
 }
 
+.help__body > .button {
+  margin-top: 10px;
+}
+
+.help__columns + p {
+  margin-top: 18px;
+}
+
 .help table {
   width: 100%;
   border-collapse: collapse;

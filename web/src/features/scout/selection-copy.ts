@@ -15,6 +15,14 @@ export function edgeCopy(edge: Record<Choice, Edge>): string {
   return [...said, open && `No clear edge in ${NAMES[open]}.`].filter(Boolean).join(' ')
 }
 
+/** The one line of the closed part: what is clear in the league or, without that, with this team. */
+export function selectionTitleCopy(league: Record<Choice, Edge>, team: Record<Choice, Edge> | null, name: string): string {
+  const isClear = (edge: Record<Choice, Edge> | null) => edge !== null && (edge.side !== 0 || edge.order !== 0)
+  if (isClear(league)) return `First Selection: ${teamEdgeCopy(league)}.`
+  if (isClear(team)) return `First Selection: with ${name}, ${teamEdgeCopy(team!)}.`
+  return 'First Selection: no clear edge in the side or the draft order.'
+}
+
 export const teamEdgeCopy = (edge: Record<Choice, Edge>): string => {
   const text = edgeCopy(edge)
   return text[0]!.toLowerCase() + text.slice(1).replace(/\.$/, '')

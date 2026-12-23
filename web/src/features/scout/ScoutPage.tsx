@@ -44,6 +44,11 @@ export function ScoutPage({ dataset, session, report: { state, load } }: Props) 
     session.setTurn(turn)
     openScreen('runway')
   }
+  const openLane = (role: Role) => {
+    session.setFocus({ kind: 'runway', side: 'them', role })
+    session.setTurn(null)
+    openScreen('runway')
+  }
   const fill = (role: Role) => {
     session.setFocus({ kind: 'pool', side: 'us', role })
     session.setTurn(null)
@@ -89,6 +94,7 @@ export function ScoutPage({ dataset, session, report: { state, load } }: Props) 
           game={game}
           onGame={session.setGame}
           onOpen={openInRunway}
+          onLane={openLane}
           onFill={fill}
           loadVision={dataset.loadVision}
           loadGames={dataset.loadGames}

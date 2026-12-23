@@ -121,5 +121,6 @@ test('it does not change the size of the page, and nothing of it is saved', asyn
     // On a laptop, the whole list and its button are in view.
     await expect(button(app, 'Let Summit take a common pick')).toBeInViewport({ ratio: 1 })
   }
-  expect(await app.evaluate(() => Object.keys(localStorage))).toEqual([])
+  // The mark of the welcome, closed in another visit, is all there is.
+  expect(await app.evaluate(() => Object.keys(localStorage).filter((key) => !key.endsWith('-seen')))).toEqual([])
 })

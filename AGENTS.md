@@ -33,11 +33,16 @@ In `web/`:
 - `npm run dev`: copy the exported data, if there is any, and start the app. Without data it shows invented teams.
 - `npm run typecheck`, `npm run lint` and `npm test`: run before every commit.
 - `npm run test:e2e`: main path in a browser at 1440 and 390 px, always on the invented teams.
+- `VITE_CHAMPION_ART=on npm run dev` (or `build`): the pictures of the champions, which `npm run art` copies from Data Dragon
+  to `web/public/champions/`. Off by default and never in git. Any build without it deletes them from that folder.
+- `npm run share`, after `npm run build` with the match data: draw `public/share.png`, what a link to the app shows, from the
+  welcome. Repeat it if the welcome or its series changes.
 
 To publish, from `web/`, and only when the developer says so. The repository is not connected to Vercel:
 - `vercel build --prod`: build locally. It fails without the match data.
 - `npm run deploy:check`: remove local paths from the output, list every file and field, and stop on a leak.
-  `config/published-fields.json` is the only list of fields that may be published.
+  `config/published-fields.json` is the only list of fields that may be published. It also stops on pictures of champions:
+  only the developer adds `-- --champion-art`.
 - `vercel deploy --prebuilt --prod`: upload that output and nothing else. Set `GIT_DIR` to a folder that
   does not exist, so the CLI attaches no commit data.
 - `npm run check:live -- <url>`: open the published app without a session and compare it with the build.

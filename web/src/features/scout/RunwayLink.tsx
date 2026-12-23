@@ -1,5 +1,6 @@
 import { otherSide } from '../../engine/types.ts'
 import { holderCopy, holdersOf } from './copy.ts'
+import { BanBlocked } from './BanBlocked.tsx'
 import type { BanToOpen } from './opening.ts'
 import type { Subject } from './subject.ts'
 
@@ -24,6 +25,7 @@ export function RunwayLink({ championId, subject: { side, reader }, onOpen }: Pr
       >
         Open in Runway
       </button>
+      <BanBlocked championId={championId} />
     </p>
   )
 }

@@ -5,6 +5,7 @@
 import { existsSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { examplePlanner } from '../src/data/example.ts'
+import { unfoldAll } from './unfold.ts'
 
 const HTML = { contentType: 'text/html', body: '<!doctype html>' }
 /** Local only: git ignores it, and the build of the tests copies it. */
@@ -108,7 +109,8 @@ for (const data of ['invented', 'real'] as const) {
         await page.evaluate(() => (location.hash = '#scout'))
         await expect(page.locator('main h2, main h3').first()).toBeVisible()
         await page.waitForLoadState('networkidle')
-        await page.locator('details').evaluateAll((all: HTMLDetailsElement[]) => all.forEach((one) => (one.open = true)))
+        await check(page, `Scout, opponent ${team + 1}, as it opens`)
+        await unfoldAll(page)
         await check(page, `Scout, opponent ${team + 1}`)
       }
       await page.evaluate(() => (location.hash = '#lineups'))

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Count, Scout } from '../../data/scout.ts'
 import { gamesByNumber, rateOf, type Stage } from '../../engine/scout.ts'
 import { ROLES } from '../../engine/types.ts'
@@ -16,29 +17,28 @@ interface Props {
   onEvidence: (stage: number) => void
 }
 
-/** How the draft changes. It describes the team next to the league and calls nothing a habit. */
-export function Stages({ scout, subject: { team, side }, stages, nested, onEvidence }: Props) {
+/** How the draft changes, whole: for our own report, inside another block. */
+export function Stages(props: Props) {
+  return (
+    <StagesAnswer {...props}>
+      <StagesTable {...props} />
+    </StagesAnswer>
+  )
+}
+
+type AnswerProps = Omit<Props, 'onEvidence'> & { children?: ReactNode }
+
+/** The question of the category and its answer. It describes the team next to the league and calls nothing a habit. */
+export function StagesAnswer({ scout, subject: { team, side }, stages, nested, children }: AnswerProps) {
   const Title = nested ? 'h3' : 'h2'
   const id = `change-${side}`
   const answer = stageAnswerCopy(team, stages, scout)
   const compared = answer.detail === null
   const league = team.stages.map((stage) => stage.leagueComfort)
-  const [, , three = 0, four = 0, five = 0] = gamesByNumber(team)
-  /** Too few games give no rate, only the count. */
-  const enough = (stage: Stage) => stage.games.length >= scout.rule.championGames
-  const cell = (count: Count, stage: Stage, base: Count) => (
-    <>
-      {enough(stage) ? `${percent(rateOf(count))} of ${count[1]}` : `${count[0]} of ${count[1]}`}
-      <small>
-        {percent(rateOf(base))} of {base[1]}
-      </small>
-    </>
-  )
-
   return (
     <section className="question" aria-labelledby={id}>
       <Title id={id} className="question__title">
-        How does {side === 'them' ? 'their' : 'our'} draft change in Games 3, 4 and 5?
+        How does {side === 'them' ? 'their' : 'our'} draft change in Fearless Game 3, 4 or 5?
       </Title>
       <p className="answer">{answer.title}</p>
       {compared && <Caution notes={[rosterCaution(team)]} />}
@@ -52,10 +52,43 @@ export function Stages({ scout, subject: { team, side }, stages, nested, onEvide
           answer.detail
         )}
       </p>
-      {compared && (
+      {compared && !children && (
+        <dl className="brief__stages">
+          {stages.map((stage, index) => (
+            <div key={STAGES[index]}>
+              <dt>{STAGES[index]}</dt>
+              <dd>
+                <b>{percent(rateOf(stage.comfort))}</b> League {percent(rateOf(league[index]!))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {children}
+    </section>
+  )
+}
+
+/** Every number behind that answer, with the league next to each one. */
+export function StagesTable({ scout, subject: { team }, stages, onEvidence }: Props) {
+  const league = team.stages.map((stage) => stage.leagueComfort)
+  const [, , three = 0, four = 0, five = 0] = gamesByNumber(team)
+  /** Too few games give no rate, only the count. */
+  const enough = (stage: Stage) => stage.games.length >= scout.rule.championGames
+  const cell = (count: Count, stage: Stage, base: Count) => (
+    <>
+      {enough(stage) ? `${percent(rateOf(count))} of ${count[1]}` : `${count[0]} of ${count[1]}`}
+      <small>
+        {percent(rateOf(base))} of {base[1]}
+      </small>
+    </>
+  )
+  const isCompared = stageAnswerCopy(team, stages, scout).detail === null
+  return (
+    <>
+      {isCompared && (
         <StageChart team={team.name} counts={stages.map((stage) => stage.comfort)} league={league} />
       )}
-
       {team.games.length > 0 && (
         <>
           <table className="stages">
@@ -214,6 +247,6 @@ export function Stages({ scout, subject: { team, side }, stages, nested, onEvide
           </p>
         </>
       )}
-    </section>
+    </>
   )
 }

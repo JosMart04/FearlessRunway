@@ -141,7 +141,7 @@ describe('contested champions', () => {
     expect(painOf(createSeries(), deeper, 0, 'A', curve).hurtsMore).toBe('us')
   })
 
-  it('do not compare teams when one has too few games on record', () => {
+  it('do not compare teams when one has too few games in this data', () => {
     const rookie = lineups({ mid: 'ABCD' }, { mid: starter('mid', 'AX', { windowGames: 6 }) })
     const pain = painOf(createSeries(), rookie, 0, 'A', curve)
     expect(pain.losses.them[0]!.drop).toBeNull()
@@ -223,7 +223,7 @@ describe('who would play a champion that nobody pressed on a runway', () => {
     expect(likelyRole(after.games[0]!, teams, 'us', 'M', seraphine)).toBe('bot')
   })
 
-  it('looks at every game in the data when the last year does not tell', () => {
+  it('looks at every game in this data when the last year does not tell', () => {
     expect(likelyRole(empty!, teams, 'us', 'M', { picks: [1, 0, 1, 0, 0], allPicks: [2, 0, 5, 0, 0] })).toBe('mid')
     expect(likelyRole(empty!, teams, 'us', 'M', { allPicks: [0, 3, 0, 0, 0] })).toBe('jungle')
   })

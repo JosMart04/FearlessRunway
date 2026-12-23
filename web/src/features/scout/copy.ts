@@ -8,10 +8,11 @@ import type {
   TeamReport,
   Tendency,
 } from '../../data/scout.ts'
-import { mainOpponent, rateOf, type Spread, type Stage } from '../../engine/scout.ts'
+import { halvesOf, mainOpponent, rateOf, type Spread, type Stage } from '../../engine/scout.ts'
 import { shortestOf } from '../../engine/headline.ts'
 import { afterResult, goesWithResult, type Assigned, type ByResult } from '../../engine/selection.ts'
 import type { Runway } from '../../engine/runway.ts'
+import type { Chance } from '../../engine/curve.ts'
 import type { SqueezedRunway, SqueezeReport } from '../../engine/squeeze.ts'
 import { ROLES, type Role, type Starter, type Team } from '../../engine/types.ts'
 import { placeOf } from '../../engine/vision.ts'
@@ -324,8 +325,6 @@ export function starterCopy(
 const objectiveHabit = (team: TeamReport) =>
   team.tendencies.find(({ kind, strength }) => kind === 'objective' && strength === 'strong')
 
-export const hasObjectiveHabit = (team: TeamReport): boolean => objectiveHabit(team) !== undefined
-
 /** The three rates in one line, for when none of them is a habit. */
 export const objectivesDetailCopy = (team: TeamReport): string =>
   `${list.format(
@@ -351,6 +350,41 @@ export function lightsBannedCopy(team: TeamReport, reader: Team, { rule, league 
     : `Comfort picks of ${reader.name} that ${team.name} banned in the ${league}, ${rule.points} points or more over the league.`
 }
 
+/** Comfort picks of the reader that this team banned more than the league, with who has each one. */
+export const bannedLights = (team: TeamReport, reader: Team): { ban: Tendency; holder: Holder }[] =>
+  team.bans.flatMap((ban) => {
+    const [holder] = holdersOf(ban.subject, reader)
+    return holder ? [{ ban, holder }] : []
+  })
+
+const rateCopy = (count: Count) => `${percent(rateOf(count))} of ${count[1]}`
+
+/** What to know of a ban besides its rate: that it changed, or that it was mostly against one opponent. */
+export function banNotes(ban: Tendency, team: TeamReport, scout: Scout): string[] {
+  const [first, second] = halvesOf(ban, team.firstHalf)
+  const [before, after] = ban.leagueHalves
+  return [
+    ban.change && `${changeCopy(ban.change)}: ${rateCopy(first)}, then ${rateCopy(second)}`,
+    // The league has a season of its own: without it, a change could be everybody's.
+    ban.change && `League: ${rateCopy(before)}, then ${rateCopy(after)}`,
+    oneOpponentCopy(ban, team, scout),
+  ].filter((note) => note !== null)
+}
+
+/** The same for every ban of a list, also when nothing changed. */
+export function halvesCopy(ban: Tendency, team: TeamReport, scout: Scout): string {
+  const [first, second] = halvesOf(ban, team.firstHalf)
+  const [before, after] = ban.leagueHalves
+  const opponent = oneOpponentCopy(ban, team, scout)
+  return [
+    `${ban.change ? `${changeCopy(ban.change)}: ` : ''}${rateCopy(first)}, then ${rateCopy(second)}`,
+    `League: ${rateCopy(before)}, then ${rateCopy(after)}`,
+    opponent,
+  ]
+    .filter((note) => note !== null)
+    .join('. ')
+}
+
 /** One line for the closed map: the place that stands out over the league, or that none does. */
 export function visionCopy(team: TeamReport): { title: string; detail: string } | null {
   if (!team.vision) return null
@@ -370,7 +404,7 @@ export function visionCopy(team: TeamReport): { title: string; detail: string } 
 export const perGameCopy = (wards: number) => wards.toFixed(1)
 
 /** Records with records: the lists of the coach are said apart, in `squeezeOthersCopy`. */
-const shortestRival = ({ runways, lists }: SqueezeReport) =>
+export const shortestRival = ({ runways, lists }: SqueezeReport) =>
   shortestOf([...runways, ...lists].map(({ runway }) => runway))
 
 /** The shortest rival runway of a game. It is a count of what is left, not advice. */
@@ -387,7 +421,11 @@ export function squeezeAnswerCopy(report: SqueezeReport, team: string, game: num
   const count = runway.edited
     ? `${plural(runway.left, 'champion')} (${sourcesCopy(runway)})`
     : plural(runway.left, 'comfort pick')
-  return `${team}'s shortest runway${BASIS[basis]} in Game ${game + 1} is ${ROLE_NAMES[runway.starter.role]}: ${count}.`
+  const where = `in Game ${game + 1} is ${ROLE_NAMES[runway.starter.role]}: ${count}.`
+  // "In this data in Game 1" would be two places in a row.
+  return basis === 'record'
+    ? `In this data, ${team}'s shortest runway ${where}`
+    : `${team}'s shortest runway${BASIS[basis]} ${where}`
 }
 
 /**
@@ -404,6 +442,9 @@ export function squeezeOthersCopy(report: SqueezeReport): string {
     .join(' ')
 }
 
+const pros = ({ rate, picks }: Chance) =>
+  `pros picked a comfort champion ${percent(rate)} of the time (${number(picks)} picks)`
+
 /** How the chance of a comfort pick moves with one option fewer, with the picks behind each. */
 export function squeezeCurveCopy({ runway, now, without }: SqueezedRunway): string {
   const { record, edited } = runway
@@ -416,11 +457,11 @@ export function squeezeCurveCopy({ runway, now, without }: SqueezedRunway): stri
   const { left } = edited ? runway.recorded : runway
   const text =
     left === 1
-      ? `This is the last one: ${percent(now.rate)} with 1 left (${number(now.picks)} picks).`
+      ? `This is the last one. With 1 option, ${pros(now)}.`
       : now.rate === without.rate
-      ? `One fewer changes nothing: ${percent(now.rate)} with ${left} or ${left - 1} left (${number(now.picks)} picks).`
-      : `One fewer: ${percent(now.rate)} (${number(now.picks)} picks) to ${percent(without.rate)} (${number(without.picks)} picks).`
-  return edited ? `On record, ${beforeCopy(runway.starter)}. ${text}` : text
+        ? `With ${left} options or ${left - 1}, ${pros(now)}: one fewer changes nothing.`
+        : `With ${left} options, ${pros(now)}. With ${left - 1}, ${percent(without.rate)} (${number(without.picks)} picks).`
+  return edited ? `In this data, ${beforeCopy(runway.starter)}. ${text}` : text
 }
 
 /** The games behind a pool, and what the coach did to it. */
@@ -430,10 +471,10 @@ export function squeezePoolCopy({ starter, record, edited }: Runway): string {
   return record === 'known' || record === 'small-sample' ? `${games} You changed it.` : ''
 }
 
-/** With pools that the coach changed, "on record" would be false: a light they removed is still there. */
+/** With pools that the coach changed, "in this data" would be false: a light they removed is still there. */
 export const squeezeCostCopy = (costs: Role[], edited = false) =>
   costs.length === 0
-    ? `Costs us nothing${edited ? ', counting your changes' : ' on record'}`
+    ? `Costs us nothing${edited ? ', counting your changes' : ' in this data'}`
     : `Costs us ${costs.length === 1 ? 'one option' : `${costs.length} options`}: ${costs.map((role) => ROLE_NAMES[role]).join(', ')}`
 
 /** Said right next to "costs us nothing", which could not be claimed for these players. */

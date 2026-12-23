@@ -1,14 +1,18 @@
 // Last step before publishing, after `vercel build --prod`: `npm run deploy:check`.
 // Removes what the build wrote about this computer, lists every file that would be uploaded and
 // stops if anything is unexpected. It names the file and the kind of problem, never the value.
+// The pictures of the champions stop it too, unless the developer lets them through each time, with
+// `npm run deploy:check -- --champion-art`: building with them is not enough to publish them.
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, userInfo } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { slugOf } from './copy-art.mjs'
+import { previewProblems } from './link-preview.mjs'
 
 const EXPECTED = [
   /^(config|builds)\.json$/,
-  /^static\/(index\.html|favicon\.svg)$/,
+  /^static\/(index\.html|favicon\.svg|share\.png)$/,
   /^static\/riot\.txt$/, // the public code that proves to Riot who owns the address
   /^static\/data\/(planner|evidence|players|players-evidence|scout|vision|replay|replay-evidence|ghost)\.json$/,
   /^static\/assets\/[\w.-]+\.(js|css|woff2?)$/,
@@ -24,7 +28,9 @@ const DATA = [
   'replay-evidence.json',
   'ghost.json',
 ]
-const REQUIRED = ['config.json', 'static/index.html', ...DATA.map((name) => `static/data/${name}`)]
+const REQUIRED = ['config.json', 'static/index.html', 'static/share.png', ...DATA.map((name) => `static/data/${name}`)]
+
+const ART = /^static\/champions\//
 
 /** The only timing that is published: an average, never the moment of a game. */
 const MINUTES = { from: 3, to: 30, games: 20 }
@@ -55,8 +61,9 @@ export function cleanOutput(output) {
 /**
  * Files and problems of a build.
  * `teams` are the names that must be published, and `secrets` the [kind, text] that must not.
+ * `art` has the names of every champion when their pictures may be published, and is null when they may not.
  */
-export function inspect(output, { published, teams, secrets }) {
+export function inspect(output, { published, teams, secrets, art = null }) {
   const files = readdirSync(output, { recursive: true, withFileTypes: true })
     .filter((entry) => !entry.isDirectory())
     .map((entry) => join(entry.parentPath, entry.name))
@@ -67,13 +74,21 @@ export function inspect(output, { published, teams, secrets }) {
   for (const name of REQUIRED) {
     if (!files.some((file) => file.name === name)) problems.push(`${name}: missing`)
   }
+  problems.push(...artProblems(files.filter(({ name }) => ART.test(name)), art))
   for (const { name, content } of files) {
+    // Its own rules are stricter, and a picture is not text to look for words in.
+    if (ART.test(name)) continue
     if (!EXPECTED.some((pattern) => pattern.test(name))) problems.push(`${name}: unexpected file`)
     const text = content.toString('utf8')
     for (const [kind, pattern] of FORBIDDEN) if (pattern.test(text)) problems.push(`${name}: ${kind}`)
     for (const [kind, secret] of secrets) {
       if (text.toLowerCase().includes(secret.toLowerCase())) problems.push(`${name}: ${kind}`)
     }
+  }
+
+  const [page, picture] = ['static/index.html', 'static/share.png'].map((name) => files.find((file) => file.name === name)?.content)
+  if (page && picture) {
+    problems.push(...previewProblems(page.toString('utf8'), picture).map((text) => `link preview: ${text}`))
   }
 
   const data = (name) => {
@@ -139,6 +154,19 @@ export function inspect(output, { published, teams, secrets }) {
     problems.push(...found.map((text) => `ghost.json: ${text}`))
   }
   return { files, problems: [...new Set(problems)] }
+}
+
+/** One WebP picture for each champion and nothing else, and only with the permission of the developer. */
+function artProblems(files, names) {
+  if (names === null) return files.length === 0 ? [] : [`static/champions: ${files.length} pictures without --champion-art`]
+  const expected = new Set(names.map((name) => `static/champions/${slugOf(name)}.webp`))
+  const isWebp = (content) => content.toString('latin1', 0, 4) === 'RIFF' && content.toString('latin1', 8, 12) === 'WEBP'
+  const missing = [...expected].filter((name) => !files.some((file) => file.name === name))
+  return [
+    ...files.filter(({ name }) => !expected.has(name)).map(({ name }) => `${name}: unexpected file`),
+    ...files.filter(({ content }) => !isWebp(content)).map(({ name }) => `${name}: not a WebP picture`),
+    ...(missing.length > 0 ? [`static/champions: ${missing.length} champions without a picture`] : []),
+  ]
 }
 
 /** Counts of picks by role, and how often the list was right. No player and no game with them. */
@@ -384,6 +412,7 @@ function main() {
     published,
     teams: config('lineups-2027.json').teams.map((team) => team.name),
     secrets: localSecrets([web, join(web, '..'), join(web, '.vercel')]),
+    art: process.argv.includes('--champion-art') ? config('champions.json').names : null,
   })
 
   for (const { name, content } of files) console.log(`${String(content.length).padStart(8)}  ${name}`)

@@ -12,6 +12,7 @@ import { exampleReplayGames, exampleReplays } from '../src/data/example-replay.t
 import { exampleEvidence, examplePlanner } from '../src/data/example.ts'
 import { cleanOutput, inspect } from './prepare-output.mjs'
 
+const [PAGE, PICTURE] = ['../index.html', '../public/share.png'].map((path) => readFileSync(new URL(path, import.meta.url)))
 const PLANNER = 'static/data/planner.json'
 const EVIDENCE = 'static/data/evidence.json'
 const PLAYERS = 'static/data/players.json'
@@ -27,7 +28,8 @@ const secrets = [['user name', 'somebody'], ['value from .env', 'an-invented-val
 let output
 const write = (name, content) => {
   mkdirSync(dirname(join(output, name)), { recursive: true })
-  writeFileSync(join(output, name), typeof content === 'string' ? content : JSON.stringify(content))
+  const isWhole = typeof content === 'string' || Buffer.isBuffer(content)
+  writeFileSync(join(output, name), isWhole ? content : JSON.stringify(content))
 }
 const problems = (options) => inspect(output, { published, teams, secrets, ...options }).problems
 
@@ -35,7 +37,8 @@ beforeEach(() => {
   output = mkdtempSync(join(tmpdir(), 'output-'))
   write('config.json', { version: 3 })
   write('builds.json', { target: 'production' })
-  write('static/index.html', '<!doctype html>')
+  write('static/index.html', PAGE)
+  write('static/share.png', PICTURE)
   write('static/assets/index-abc.js', 'console.log(1)')
   write(PLANNER, examplePlanner)
   write(EVIDENCE, exampleEvidence)
@@ -57,6 +60,37 @@ it('accepts the verification file of Riot, and no other text file', () => {
   write('static/notes.txt', 'an-invented-code')
   write('static/data/riot.txt', 'an-invented-code')
   expect(problems()).toEqual(['static/data/riot.txt: unexpected file', 'static/notes.txt: unexpected file'])
+})
+
+it('stops with the pictures of the champions, unless the developer lets them through', () => {
+  const art = ['Ahri', "K'Sante"]
+  const picture = 'RIFF0000WEBPVP8 '
+  expect(problems({ art })).toEqual(['static/champions: 2 champions without a picture'])
+  write('static/champions/ahri.webp', picture)
+  write('static/champions/ksante.webp', picture)
+  expect(problems()).toEqual(['static/champions: 2 pictures without --champion-art'])
+  expect(problems({ art })).toEqual([])
+  write('static/champions/ahri.webp', '<!doctype html>')
+  write('static/champions/nobody.webp', picture)
+  expect(problems({ art })).toEqual([
+    'static/champions/nobody.webp: unexpected file',
+    'static/champions/ahri.webp: not a WebP picture',
+  ])
+})
+
+it('stops when a link to the app would not show its picture', () => {
+  const page = PAGE.toString('utf8')
+  write('static/index.html', page.replace('https://fearlessrunway.vercel.app/share.png', '/share.png'))
+  expect(problems()).toEqual(['link preview: og:image is not a whole address'])
+  write('static/index.html', page.replace('content="630"', 'content="600"'))
+  expect(problems()).toEqual(['link preview: its picture is 1200 x 630, and it says something else'])
+  write('static/index.html', page.replace(/<meta name="twitter:card".*>/, ''))
+  expect(problems()).toEqual(['link preview: no twitter:card'])
+  write('static/index.html', PAGE)
+  write('static/share.png', '<!doctype html>')
+  expect(problems()).toEqual(['link preview: its picture is not a PNG'])
+  rmSync(join(output, 'static/share.png'))
+  expect(problems()).toEqual(['static/share.png: missing'])
 })
 
 it('stops with an API key in the verification file', () => {

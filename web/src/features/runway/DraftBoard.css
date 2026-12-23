@@ -343,6 +343,28 @@
   }
 }
 
+/* Narrow turns: the name of a champion comes first. Its place in the order goes, and then the role. */
+@media (width >= 760px) and (width < 1240px) {
+  .draft:not(.draft--played) .turn__main {
+    gap: 4px;
+    padding: 0 4px;
+  }
+
+  .draft:not(.draft--played) .turn--filled:not(.turn--conflict) .turn__number {
+    display: none;
+  }
+
+  .draft:not(.draft--played) .turn__champion {
+    flex: none;
+    max-width: 100%;
+  }
+
+  .draft:not(.draft--played) .turn--filled .turn__role {
+    min-width: 0;
+    overflow: hidden;
+  }
+}
+
 @media (width >= 760px) and (width < 1440px) {
   .draft__head {
     column-gap: 14px;

@@ -243,6 +243,59 @@ test('the panel that opens over the page covers neither the next turn nor the li
   }
 })
 
+/** A window that is not whole, as the second person who tried the app had it. */
+const LOW = { width: 1024, height: 650 }
+
+test('no button of the panel is covered, wherever the page is', async ({ page }) => {
+  for (const size of [LOW, { width: 1024, height: 768 }, { width: 1180, height: 820 }]) {
+    await resize(page, size)
+    for (const lane of ['them-jungle', 'us-jungle', 'us-support']) {
+      await page.locator(`[data-lane="${lane}"] .light__button`).first().click()
+      await page.locator('.panel--open').waitFor()
+      for (const place of ['top', 'end']) {
+        await page.evaluate((where) => window.scrollTo(0, where === 'top' ? 0 : document.body.scrollHeight), place)
+        const covered = await page.evaluate(async () => {
+          const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+          await frame()
+          const panel = document.querySelector('.panel--open')!
+          const found: string[] = []
+          for (const one of panel.querySelectorAll('button')) {
+            // As far as the panel goes on its own: moving the page is not how to reach its buttons.
+            panel.scrollTop += one.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 20
+            await frame()
+            const { left, right, top, bottom } = one.getBoundingClientRect()
+            const points = [[left + 4, top + 4], [right - 4, bottom - 4]] as const
+            if (!points.every(([x, y]) => one.contains(document.elementFromPoint(x, y)))) found.push(one.textContent!)
+          }
+          return found
+        })
+        expect(covered, `${lane}, ${place} of the page at ${size.width} x ${size.height}`).toEqual([])
+      }
+      await page.keyboard.press('Escape')
+    }
+  }
+})
+
+test('"Wukong" can be read whole in the draft, as a pick and as a ban', async ({ page }) => {
+  await page.locator('[data-lane="us-jungle"]').getByRole('button', { name: /^Wukong,/ }).click()
+  await button(page, 'Shipwright Rebels bans it').or(button(page, 'Harbor bans it')).first().click()
+  await page.locator('.games__game').nth(1).click()
+  await button(page, 'Skip bans').click()
+  await page.locator('[data-lane="us-jungle"]').getByRole('button', { name: /^Wukong,/ }).click()
+  await button(page, 'Play it with Mosswick').click()
+  for (const size of [LOW, ...SIZES]) {
+    await resize(page, size)
+    for (const game of [0, 1]) {
+      await page.locator('.games__game').nth(game).click()
+      const { needs, room } = await page.locator('.turn__champion').evaluate((name) => ({
+        needs: name.scrollWidth,
+        room: name.clientWidth,
+      }))
+      expect(needs, `Game ${game + 1} at ${size.width} x ${size.height}`).toBeLessThanOrEqual(room)
+    }
+  }
+})
+
 /** The longest things that the draft may have to say, with every turn filled and with some empty. */
 const REFUSALS = ['played-earlier', 'already-in-draft', 'role-taken', 'draft-full', 'wrong-turn', 'no-role'] as const
 const LONGEST = {

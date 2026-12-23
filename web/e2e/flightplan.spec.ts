@@ -24,7 +24,7 @@ const play = async (page: Page, champion: string) => {
   await page.getByRole('button', { name: /^Play it (with Ternby|instead of)/ }).click()
 }
 const openSheet = async (page: Page) => {
-  await page.getByRole('link', { name: 'Flight Plan' }).click()
+  await page.getByRole('link', { name: 'Staff sheet' }).click()
   await expect(page.locator('.sheet__repeats li').first()).toBeVisible()
 }
 const saved = (page: Page) => page.evaluate(() => localStorage.getItem('fearlessrunway-example'))
@@ -78,7 +78,7 @@ test('the copy as text has the whole plan, also when the browser does not allow 
   await expect(app.getByText('Copied.')).toBeVisible()
   // Windows gives its own line breaks back.
   const text = (await app.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n')
-  expect(text).toMatch(/^FLIGHT PLAN: Harbor against Summit/)
+  expect(text).toMatch(/^STAFF SHEET: Harbor against Summit/)
   for (const part of ['Ban Vi first.', 'G1 6 (picks Orianna)', 'ALERTS', 'Match data provided by GRID.']) {
     expect(text).toContain(part)
   }

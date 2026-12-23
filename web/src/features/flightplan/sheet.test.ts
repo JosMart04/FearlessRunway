@@ -171,6 +171,23 @@ describe('the side and the draft order on the sheet', () => {
   })
 })
 
+describe('our comfort picks that the opponent tends to ban', () => {
+  it('are the ones of Scout, without those that are already a tendency, each with the league', () => {
+    // Nautilus is the first tendency of Summit, so only Orianna is left, with both halves.
+    expect(sheet(start).theyMayBan).toBe(
+      'Orianna (Ternby) 0 of 15, then 9 of 15. League 13% of 80, then 13% of 80.',
+    )
+    expect(sheetText(sheet(start))).toContain('OUR COMFORT PICKS THAT SUMMIT TENDS TO BAN\nOrianna (Ternby)')
+  })
+
+  it('say nothing without the report, or when nobody of ours has them', () => {
+    expect(sheet(start, null).theyMayBan).toBeNull()
+    const none = structuredClone(exampleScout)
+    none.teams.at(-1)!.bans = []
+    expect(sheet(start, none).theyMayBan).toBeNull()
+  })
+})
+
 describe('the copy as text', () => {
   const plan = { ...start, notes: 'Ban Vi first.\n<b>Not bold</b>' }
 
@@ -186,7 +203,7 @@ describe('the copy as text', () => {
 
   it('works before the report is here, and promises nothing', () => {
     const text = sheetText(sheet(plan, null))
-    expect(text).toMatch(/^FLIGHT PLAN: Harbor against Summit\n/)
+    expect(text).toMatch(/^STAFF SHEET: Harbor against Summit\n/)
     expect(text).toContain('not a chance of winning')
     expect(text).not.toMatch(/\bwhy\b|will win|because/i)
   })

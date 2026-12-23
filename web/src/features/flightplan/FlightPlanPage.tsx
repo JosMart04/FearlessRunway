@@ -63,7 +63,7 @@ export function FlightPlanPage({ dataset, session }: { dataset: Dataset; session
         <state.View {...{ dataset, session }} />
       ) : state.kind === 'loading' ? (
         <p className="message" role="status">
-          Printing the plan…
+          Printing the sheet…
         </p>
       ) : (
         <div className="message" role="alert">

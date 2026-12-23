@@ -1,5 +1,5 @@
 import type { Coverage, Planner } from '../../data/planner.ts'
-import type { Scout, Tendency } from '../../data/scout.ts'
+import type { Count, Scout, TeamReport, Tendency } from '../../data/scout.ts'
 import { chanceAt } from '../../engine/curve.ts'
 import { slotsOf } from '../../engine/draft.ts'
 import { conflicts } from '../../engine/editing.ts'
@@ -21,6 +21,7 @@ import {
   byResultCopy,
   changeCopy,
   continuityCopy,
+  holdersOf,
   isAssigned,
   leagueCopy,
   luckCaution,
@@ -44,6 +45,8 @@ export interface Sheet {
   curve: string
   alerts: { side: Side; who: string; text: string }[]
   tendencies: { title: string; about: string[]; items: SheetTendency[] } | null
+  /** Comfort picks of ours that the opponent bans more than the league, and are not a tendency above. */
+  theyMayBan: string | null
   notes: string
   terms: string
 }
@@ -155,17 +158,19 @@ function tendencyOf(
   }
 }
 
+/** The ones with room on paper. The side and the order only when the team repeats nothing else. */
+function tendenciesShown(team: TeamReport): Tendency[] {
+  const rank = ({ strength }: Tendency) => (strength === 'strong' ? 0 : 1)
+  const passed = team.tendencies.filter(({ strength }) => strength !== null)
+  const own = passed.filter((one) => !isAssigned(one))
+  return (own.length > 0 ? own : passed).toSorted((a, b) => rank(a) - rank(b)).slice(0, TENDENCIES)
+}
+
 /** Up to three of the opponent: the strong ones first, and never more than there are. */
 function tendenciesOf(scout: Scout, lineups: Lineups, plan: Plan, nameOf: NameOf): Sheet['tendencies'] {
   const subject = subjectOf('them', scout, lineups, plan.teams)
   const { team } = subject
-  const rank = ({ strength }: Tendency) => (strength === 'strong' ? 0 : 1)
-  const passed = team.tendencies.filter(({ strength }) => strength !== null)
-  const own = passed.filter((one) => !isAssigned(one))
-  // The side and the order only when there is nothing else that the team repeats.
-  const items = (own.length > 0 ? own : passed)
-    .toSorted((a, b) => rank(a) - rank(b))
-    .slice(0, TENDENCIES)
+  const items = tendenciesShown(team)
   const nothing = items.length === 0 ? noTendencyCopy(team, scout) : null
   const games = team.games.length > 0 ? ` in ${plural(team.games.length, 'game')} of the ${scout.league}` : ''
   return {
@@ -180,6 +185,28 @@ function tendenciesOf(scout: Scout, lineups: Lineups, plan: Plan, nameOf: NameOf
         ].filter((one) => one !== null),
     items: items.map((one) => tendencyOf(one, subject, scout, nameOf)),
   }
+}
+
+/** With more, it would not be a line. */
+const MAY_BAN = 3
+
+/** By the rule of Scout: over the league, whatever the halves. The halves are said when they differ. */
+function mayBanOf(scout: Scout, lineups: Lineups, plan: Plan, nameOf: NameOf): string | null {
+  const { team, reader } = subjectOf('them', scout, lineups, plan.teams)
+  if (team.games.length < scout.rule.games) return null
+  const said = new Set(tendenciesShown(team).map(({ kind, subject }) => `${kind} ${subject}`))
+  const pair = ([times, total]: Count) => `${number(times)} of ${number(total)}`
+  const rate = (count: Count) => `${percent(rateOf(count))} of ${number(count[1])}`
+  const lines = team.bans.flatMap((ban) => {
+    const [holder] = holdersOf(ban.subject, reader)
+    if (!holder || said.has(`${ban.kind} ${ban.subject}`)) return []
+    const who = `${nameOf(ban.subject)} (${holder.player})`
+    if (!ban.change) return [`${who} ${pair(countOf(ban))}. League ${rate(ban.league)}.`]
+    const [first, second] = halvesOf(ban, team.firstHalf)
+    const [before, after] = ban.leagueHalves
+    return [`${who} ${pair(first)}, then ${pair(second)}. League ${rate(before)}, then ${rate(after)}.`]
+  })
+  return lines.length === 0 ? null : lines.slice(0, MAY_BAN).join(' ')
 }
 
 /** The bans of a team in each game. `playedIn` is the earlier game that makes one impossible. */
@@ -276,6 +303,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
     }`,
     alerts,
     tendencies: scout && tendenciesOf(scout, lineups, plan, nameOf),
+    theyMayBan: scout && mayBanOf(scout, lineups, plan, nameOf),
     notes: plan.notes ?? '',
     terms: `A comfort pick is a champion the player used in ${planner.comfortGames} or more pro games in the ${planner.windowDays} days before. The number of each game is how many are left when the role picks, or after the planned picks and bans if it has none. Low is 3 or 4, critical 0 to 2.${
       isListed ? ' Champions added by you count, and have no games behind.' : ''
@@ -284,8 +312,9 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
 }
 
 /** The same sheet to paste in a chat or a document. */
-export function sheetText({ title, detail, teams, curve, alerts, tendencies, notes, terms }: Sheet): string {
-  const lines = [`FLIGHT PLAN: ${title}`, detail]
+export function sheetText(sheet: Sheet): string {
+  const { title, detail, teams, curve, alerts, tendencies, theyMayBan, notes, terms } = sheet
+  const lines = [`STAFF SHEET: ${title}`, detail]
   const part = (name: string, ...content: string[]) => lines.push('', name.toUpperCase(), ...content)
   if (notes) part('Staff notes', notes)
   for (const { name, rows, bans, brokenBans } of teams) {
@@ -312,9 +341,13 @@ export function sheetText({ title, detail, teams, curve, alerts, tendencies, not
       ...tendencies.about,
     )
   }
+  if (theyMayBan) part(mayBanTitle(sheet), theyMayBan)
   lines.push('', terms, 'Match data provided by GRID. Made with FearlessRunway, which is not endorsed by Riot Games.')
   return `${lines.join('\n')}\n`
 }
+
+/** The same over the line on the page and in the text. */
+export const mayBanTitle = ({ teams }: Sheet) => `Our comfort picks that ${teamName(teams, 'them')} tends to ban`
 
 const lower = (text: string) => text[0]!.toLowerCase() + text.slice(1)
 const teamName = (teams: SheetTeam[], side: Side) => teams.find((team) => team.side === side)!.name

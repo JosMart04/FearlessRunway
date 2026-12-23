@@ -68,36 +68,54 @@ function PlayerColumn({ starter, byId, planner, nameOf, loadGames, onOpen, cover
   const { role, player, playerId, lastPlayed } = starter
   const known = picksOf(starter, byId, planner)
   const listed = starter.lights.filter((light) => light.added)
-  const as = known && known.role !== role ? ` as ${known.role}` : ''
+  /** Those games say nothing of the role that they have now: they go apart, and say whose they are. */
+  const isOther = known !== null && known.role !== role
+  const other = isOther ? `Played as ${ROLE_NAMES[known.role]}, another role` : undefined
+  const last = isOld(lastPlayed, coverage) ? `. The last one is from ${date(lastPlayed!)}` : ''
+  const picks = known && (
+    <ol>
+      {known.picks.map(({ championId, games, wins, lastPlayed: day, league }) => (
+        <Pick
+          key={championId}
+          {...{ championId, games, wins, league }}
+          last={day}
+          name={nameOf(championId)}
+          total={known.games}
+          playedAs={known.role}
+          playerId={playerId!}
+          loadGames={loadGames}
+          onOpen={() => onOpen({ ban: 'us', championId, side: 'them', role })}
+        />
+      ))}
+    </ol>
+  )
   return (
     <li>
       <h3>
         <span>{ROLE_NAMES[role]}</span> {player ?? 'Open spot'}
       </h3>
       <p className="picks__sample">
-        {known
-          ? `${plural(known.games, 'game')}, usually${as || ` as ${role}`}${isOld(lastPlayed, coverage) ? `. The last one is from ${date(lastPlayed!)}` : ''}.`
+        {isOther
+          ? `No record as ${role}.`
+          : known
+          ? `${plural(known.games, 'game')}, usually as ${role}${last}.`
           : player === null
             ? 'Nobody confirmed.'
             : starter.recordedGames === 0
               ? `No games in this data. ${notCoveredCopy(coverage)}`
               : `No comfort picks in the last ${planner.windowDays} days.`}
       </p>
-      {known && (
-        <ol>
-          {known.picks.map(({ championId, games, wins, lastPlayed: last, league }) => (
-            <Pick
-              key={championId}
-              {...{ championId, games, wins, last, league }}
-              name={nameOf(championId)}
-              total={known.games}
-              playedAs={known.role}
-              playerId={playerId!}
-              loadGames={loadGames}
-              onOpen={() => onOpen({ ban: 'us', championId, side: 'them', role })}
-            />
-          ))}
-        </ol>
+      {isOther ? (
+        <div className="picks__other" role="group" aria-label={other}>
+          <h4>{other}</h4>
+          <p className="picks__sample">
+            {plural(known.games, 'game')}, usually as {known.role}
+            {last}. They say nothing of what {player} plays as {role}.
+          </p>
+          {picks}
+        </div>
+      ) : (
+        picks
       )}
       {listed.length > 0 && (
         <p className="picks__sample">On your list: {listed.map((light) => nameOf(light.championId)).join(', ')}.</p>

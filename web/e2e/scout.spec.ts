@@ -244,6 +244,19 @@ test('what is not clear waits in one line, and what changed says first what luck
   await expect(scout.getByRole('dialog').getByRole('heading', { name: 'Bans Orianna' })).toBeVisible()
 })
 
+test('a player with a new role has the picks of the other one apart, and it says whose they are', async ({ scout }) => {
+  await open(scout)
+  const [support, mid] = [scout.locator('.picks > li').nth(4), scout.locator('.picks > li').nth(2)]
+  await expect(support.locator('h3')).toHaveText('Support Otterby')
+  await expect(support).toContainText('No record as support.')
+  const other = support.getByRole('group', { name: 'Played as Top, another role' })
+  await expect(other).toContainText('Played as Top, another role')
+  await expect(other.locator('.picks__champion').first()).toHaveText('Ornn')
+  // Nothing of it goes as if it were of the role that they have now.
+  await expect(support.locator('.picks__champion')).toHaveCount(await other.locator('.picks__champion').count())
+  await expect(mid.locator('.picks__other')).toHaveCount(0)
+})
+
 test('wins say how many games have no valid result, also in Runway and in Lineups', async ({ scout }) => {
   const said = /3 games, won 2 of 2, 1 without a valid result, last on/
   await scout.locator('[data-lane="them-bot"]').getByRole('button', { name: /^Zeri,/ }).click()

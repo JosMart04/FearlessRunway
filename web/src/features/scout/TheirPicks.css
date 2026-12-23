@@ -21,6 +21,19 @@
   line-height: 1.4;
 }
 
+/* The picks of another role: under a dashed line, so they never look like the ones of this one. */
+.picks__other {
+  margin-top: 10px;
+  padding: 8px 0 0 12px;
+  border-left: 3px dashed var(--line-strong);
+}
+
+.picks__other h4 {
+  margin: 0;
+  color: var(--low);
+  font: 600 19px/1.2 var(--sign);
+}
+
 .picks ol {
   margin: 8px 0 0;
   padding: 0;

@@ -54,6 +54,27 @@ describe('a player without games', () => {
     expect(detail).toBe('Few games make a pool look short: Loki has 7 comfort picks in 32, Blaber 15 in 78.')
   })
 
+  it('compares whole pools, which the draft does not change', () => {
+    const series = play([
+      [1, 'us', 'pick', 'H', 'jungle'],
+      [1, 'us', 'pick', 'A', 'mid'],
+      [1, 'them', 'ban', 'I'],
+      [1, 'them', 'ban', 'B'],
+    ])
+    const [before, after] = [createSeries(), series].map((one) => say({ top: frog, jungle: blaber, mid: loki, ...others }, one))
+    expect(after).toEqual(before)
+    // The same where only one player is named.
+    const alone = { top: others.bot, mid: loki, ...others }
+    expect(say(alone, play([[1, 'them', 'ban', 'B']])).detail).toBe(say(alone).detail)
+  })
+
+  it('counts a pool that the coach changed before the draft takes from it', () => {
+    const lights = [...loki.lights, ...starter('mid', 'XY').lights.map((light) => ({ ...light, added: true as const }))]
+    const pools = { top: frog, jungle: blaber, mid: { ...loki, lights }, ...others }
+    expect(say(pools).detail).toMatch(/^Loki starts with 9 champions: 7 on record, and you added 2\./)
+    expect(say(pools, play([[1, 'them', 'ban', 'A'], [1, 'them', 'ban', 'X']])).detail).toBe(say(pools).detail)
+  })
+
   it('is in the detail when there is an alert, and with others they go together', () => {
     const series = play([...'ABC'].map((id, game) => [game + 1, 'us', 'pick', id, 'mid']))
     const alert = say({ top: frog, jungle: blaber, mid: loki, ...others }, series)

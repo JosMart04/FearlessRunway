@@ -7,6 +7,7 @@ import {
   hasList,
   levelOf,
   recordOf,
+  recordSize,
   type Level,
   type LightState,
   type RecordStatus,
@@ -133,7 +134,11 @@ export function beforeCopy({ lights, removed = [] }: Starter): string | null {
 }
 
 /** Where the options of an edited pool come from: "7 on record, and you removed 1". */
-export function sourcesCopy({ options, recorded, changes: { added, removed } }: Runway): string {
+export function sourcesCopy({
+  options,
+  recorded,
+  changes: { added, removed },
+}: Pick<Runway, 'options' | 'recorded' | 'changes'>): string {
   if (recorded.options === 0 && added > 0) {
     return options === 1 ? 'added by you' : `all ${number(options)} added by you`
   }
@@ -261,8 +266,17 @@ export function headlineCopy(
   const said = (...parts: string[]) => parts.filter(Boolean).join(' ')
   if (result.kind === 'shortest') {
     const { larger } = result
-    const pool = `${player} has ${plural(runway.options, 'comfort pick')} in ${number(windowGames)}`
-    const more = larger && `${larger.starter.player} ${number(larger.options)} in ${number(larger.starter.windowGames)}`
+    // It speaks of whole pools: what the draft takes from them is the number of the runway.
+    const { lights, removed = [] } = runway.starter
+    const recorded = recordSize(runway.starter)
+    const pool = `${player} has ${plural(recorded, 'comfort pick')} in ${number(windowGames)}`
+    const more =
+      larger && `${larger.starter.player} ${number(recordSize(larger.starter))} in ${number(larger.starter.windowGames)}`
+    const start = {
+      options: lights.length,
+      recorded: { options: recorded, left: recorded },
+      changes: { added: lights.filter((light) => light.added).length, removed: removed.length },
+    }
     const whose = !unknown
       ? `${lineups.us.name}'s shortest runway`
       : result.basis === 'record'
@@ -275,7 +289,7 @@ export function headlineCopy(
       detail: runway.edited
         ? said(
             othersCopy(result.others),
-            `${player} starts with ${plural(runway.options, 'champion')}: ${sourcesCopy(runway)}. The record has ${plural(windowGames, 'game')}.`,
+            `${player} starts with ${plural(start.options, 'champion')}: ${sourcesCopy(start)}. The record has ${plural(windowGames, 'game')}.`,
             baseline,
           )
         : more

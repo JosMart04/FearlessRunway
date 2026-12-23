@@ -1,5 +1,5 @@
 import type { Chance } from '../../engine/curve.ts'
-import type { Runway } from '../../engine/runway.ts'
+import { recordSize, type Runway } from '../../engine/runway.ts'
 import type { Planner } from '../../data/planner.ts'
 import { baselineCopy, curveCopy, lastGameCopy, optionsCopy, plural, recordNote, ROLE_NAMES, spentCopy } from './copy.ts'
 import './Panel.css'
@@ -24,7 +24,7 @@ export function RunwayPanel(props: Props) {
   const note = recordNote(record, starter, planner.coverage)
   const last = record === 'known' || record === 'small-sample' ? lastGameCopy(starter, planner.coverage) : null
   const spent = games ? spentCopy(games) : null
-  const recorded = lights.filter((light) => !light.added).length + (starter.removed?.length ?? 0)
+  const recorded = recordSize(starter)
   return (
     <section className="card" aria-labelledby="card-title">
       <header className="card__head">

@@ -683,4 +683,4 @@ number, its sample or its league.
 **What went wrong:** the first new headline broke its line in "83% in Game / 1, 66%", which reads like another number. No test could
 see it: a capture did. The second one was as wide as a phone, and took one more line when the fonts arrived. A test caught that one.
 
-**Status:** on its branch, not published.
+**Result:** published on December 23, at <https://fearlessrunway.vercel.app>.

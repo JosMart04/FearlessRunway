@@ -16,6 +16,10 @@ the LEC after June 7, 2026. The app says it on every screen, under Help, with th
 - **Few games make a pool look short.** Loki has 7 comfort picks in 32 games, and Blaber 15 in 78. The headline that compares
   runways says it when the shortest one has two thirds of the games of another, or fewer. A runway that nothing lights
   is named in the headline, and not left out.
+- **One player has a name that looks like a test.** The five games of G2 Esports on June 7, 2026, in the LEC playoffs (series
+  2950569), have "LECTest1" as their top player, with an ID of its own. The data does not say who played them, so neither
+  does this page. The app keeps the name as it is, and does not add those games to anybody else: whoever played them has
+  five games fewer here. It can be found in Lineups like any other player, and nobody in the lineups of 2027 has that ID.
 - **Two dates, apart:** the day that comfort picks are counted for, which is the start of the Lock-In, and the last game used.
 - **With nothing left there is no percentage.** Nobody can pick a comfort champion then, so 0% would say nothing.
 

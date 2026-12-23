@@ -17,6 +17,7 @@ import {
 import { number, percent, plural } from '../../ui/format.ts'
 import { Term } from '../../ui/Term.tsx'
 import type { SelectionAsked } from './EvidencePanel.tsx'
+import { Fold } from './Fold.tsx'
 import { edgeCopy, teamEdgeCopy } from './selection-copy.ts'
 import type { Subject } from './subject.ts'
 import './FirstSelection.css'
@@ -77,14 +78,44 @@ interface Props {
   onEvidence: OnEvidence
 }
 
+const QUESTION = 'First Selection: the side or the draft order?'
+const LINK = '#first-selection'
+
+/**
+ * One line while nothing is clear, for the league and for the team. The link of Runway opens it, because
+ * it is also where the app says that the first pick is a guess.
+ */
+export function FirstSelectionPart(props: Props) {
+  const { scout, subject } = props
+  const isClear = useMemo(() => {
+    const { selection, opponents } = scout
+    const team = opponents.findIndex(({ lineup }) => lineup === subject.teamIndex)
+    const own = team < 0 ? null : teamSelection(selection, team).edge
+    return CHOICES.some((choice) => leagueEdge(selection, choice).edge !== 0 || (own && own[choice] !== 0))
+  }, [scout, subject.teamIndex])
+  if (isClear) return <FirstSelection {...props} />
+  const { name } = subject.team
+  return (
+    <Fold
+      title="First Selection: no clear edge in the side or the draft order."
+      detail={`${plural(scout.selection.length, 'game')} of the ${scout.league}, all together and those of ${name} alone. Also why the first pick in Runway is a guess.`}
+      action="Open the numbers"
+      startsOpen={window.location.hash === LINK}
+    >
+      {() => <FirstSelection {...props} isInside />}
+    </Fold>
+  )
+}
+
 /** What the season can say of choosing the side or the draft order, and what it cannot. */
-export function FirstSelection({ scout, subject, onEvidence }: Props) {
+export function FirstSelection({ scout, subject, onEvidence, isInside = false }: Props & { isInside?: boolean }) {
   const { selection, league } = scout
   const section = useRef<HTMLElement>(null)
   // The link of Runway leads here. After the screen has settled at its top.
   useEffect(() => {
-    if (window.location.hash !== '#first-selection') return
-    const frame = requestAnimationFrame(() => section.current?.scrollIntoView({ block: 'start' }))
+    if (window.location.hash !== LINK) return
+    const top = () => section.current?.closest('.fold') ?? section.current
+    const frame = requestAnimationFrame(() => top()?.scrollIntoView({ block: 'start' }))
     return () => cancelAnimationFrame(frame)
   }, [])
 
@@ -118,11 +149,13 @@ export function FirstSelection({ scout, subject, onEvidence }: Props) {
   }
 
   return (
-    <section ref={section} id="first-selection" className="part choice" aria-labelledby="choice-title">
-      <h2 id="choice-title" className="question__title">
-        First Selection: the side or the draft order?
-      </h2>
-      <p className="answer">{edgeCopy({ side: edges.side.edge, order: edges.order.edge })}</p>
+    <section ref={section} id="first-selection" className={`choice ${isInside ? '' : 'part'}`} aria-label={QUESTION}>
+      {!isInside && (
+        <>
+          <h2 className="question__title">{QUESTION}</h2>
+          <p className="answer">{edgeCopy({ side: edges.side.edge, order: edges.order.edge })}</p>
+        </>
+      )}
       <p className="sample">
         <strong>No clear edge</strong> means that these games are not enough to see one. It does not mean
         that the choice makes no difference.

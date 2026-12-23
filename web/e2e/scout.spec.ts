@@ -199,16 +199,57 @@ test('our own report opens under what they see in us, with its evidence', async 
   const ours = scout.locator('.report__us')
   await expect(ours.getByText(/^Summit bans Nautilus \d+% of the time\.$/)).toBeVisible()
   await expect(ours.getByRole('heading', { name: 'How does our draft change in Games 3, 4 and 5?' })).toBeVisible()
-  await expect(ours.getByRole('heading', { name: 'Lights of theirs we ban' })).toBeVisible()
+  await expect(ours.getByRole('heading', { name: 'Comfort picks of theirs we ban' })).toBeVisible()
   await ours.locator('.lead .proof').click()
   await expect(scout.getByRole('dialog').getByRole('heading', { name: 'Bans Nautilus' })).toBeVisible()
+})
+
+test('what the players of the opponent pick most, with their wins, their games and a way to try the ban', async ({ scout }) => {
+  await open(scout)
+  const mid = scout.locator('.picks > li').nth(2)
+  await expect(mid.getByRole('heading')).toHaveText('Mid Vespery')
+  const [azir] = await mid.locator('ol > li').all()
+  await expect(azir!).toContainText('Azir 7 of 44, won 4 of 7')
+  await expect(azir!).toContainText('Pros 10% of 105 mid picks.')
+  await azir!.getByText('See the games').click()
+  await expect(azir!.getByRole('listitem')).toHaveCount(7)
+  // Their support has another role now: the picks say which one they are from.
+  await expect(scout.locator('.picks > li').nth(4)).toContainText('usually as top')
+  await azir!.getByRole('button', { name: 'Open Azir in Runway, as our ban' }).click()
+  await expect(scout.getByRole('complementary').getByRole('heading', { name: 'Azir' })).toBeVisible()
+  await expect(scout.locator('.card .button--main')).toHaveText('Harbor bans it')
+  expect(await picks(scout)).toEqual([])
+  // Without a click: who is comfortable on it, and how it went.
+  await expect(scout.getByRole('complementary')).toContainText('Vespery 7 games, won 4 of 7, last on')
+})
+
+test('what is not clear waits in one line, and what changed says first what luck would give', async ({ scout }) => {
+  await open(scout)
+  for (const title of [
+    '2 of 60 patterns moved 20 points or more between halves.',
+    'First Selection: no clear edge in the side or the draft order.',
+  ]) {
+    const fold = scout.locator('.fold').filter({ has: scout.getByRole('heading', { name: title }) })
+    await expect(fold).not.toHaveAttribute('open')
+    await fold.locator('summary').click()
+    await expect(fold.locator('.fold__action')).toHaveText('Close')
+    await expect(fold.locator('.fold__body')).toBeVisible()
+  }
+  await expect(scout.getByText('Luck alone would give about 3.')).toBeVisible()
+  const changed = scout.locator('.changes tbody tr').first()
+  await expect(changed).toContainText('Bans Orianna')
+  await expect(changed).toContainText('0%, 0 of 15')
+  await expect(changed).toContainText('League 13%, 10 of 80')
+  await changed.getByRole('button').last().click()
+  await expect(scout.getByRole('dialog').getByRole('heading', { name: 'Bans Orianna' })).toBeVisible()
 })
 
 test('First Selection opens from the first pick, and every number has its games', async ({ scout }) => {
   await scout.getByRole('link', { name: 'Does it matter?' }).click()
   const block = scout.getByRole('region', { name: 'First Selection: the side or the draft order?' })
-  await expect(block.getByRole('heading', { level: 2 })).toBeInViewport()
-  await expect(block.locator('.answer')).toHaveText('No clear edge in either one.')
+  // It waits closed in one line, and the link opens it.
+  await expect(scout.getByRole('heading', { name: 'First Selection: no clear edge in the side or the draft order.' })).toBeInViewport()
+  await expect(block.getByText('The first pick in Runway is a guess.')).toBeVisible()
   await expect(block.getByText('means that these games are not enough to see one. It does not mean that the choice makes no difference.')).toBeVisible()
   await expect(block.getByText('The data does not say who chose, or what')).toBeVisible()
   await expect(block.getByText(/^The team that won the previous game was on blue \d+ of \d+ times \(\d+%\)\.$/)).toBeVisible()

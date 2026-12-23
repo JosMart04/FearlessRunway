@@ -465,8 +465,46 @@
   background: var(--surface);
 }
 
-.fold[open] .fold__action {
-  display: none;
+.changes {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.changes th,
+.changes td {
+  width: 27%;
+  padding: 9px 16px 9px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.changes thead th {
+  border: 0;
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.changes tbody th {
+  width: auto;
+  font-weight: 500;
+}
+
+.changes .link {
+  display: block;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.changes b {
+  font-weight: 600;
+}
+
+.changes small {
+  display: block;
+  color: var(--text-2);
+  font-size: 14px;
 }
 
 .fold__body {

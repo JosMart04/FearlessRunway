@@ -168,6 +168,20 @@ const record = (role: (typeof ROLES)[number], comfort: Count[]) => ({
   ] as Count[],
 })
 
+const ORIANNA: Tendency = {
+  kind: 'ban',
+  subject: idOf('Orianna'),
+  strength: null,
+  change: 'up',
+  ...split(40, (game) => game > 21 && game % 3 !== 0, (game) => game % 4 !== 3),
+  league: [20, 160],
+  leagueHalves: [
+    [10, 80],
+    [10, 80],
+  ],
+  interval: [19, 49],
+}
+
 const summit: TeamReport = {
   name: 'Summit',
   games: long,
@@ -177,20 +191,10 @@ const summit: TeamReport = {
   tendencies: TENDENCIES,
   bans: [
     TENDENCIES[0]!,
-    {
-      kind: 'ban',
-      subject: idOf('Orianna'),
-      strength: null,
-      change: 'up',
-      ...split(40, (game) => game > 21 && game % 3 !== 0, (game) => game % 4 !== 3),
-      league: [20, 160],
-      leagueHalves: [
-        [10, 80],
-        [10, 80],
-      ],
-      interval: [19, 49],
-    },
+    ORIANNA,
   ],
+  changes: [ORIANNA, TENDENCIES[0]!],
+  changesByChance: 3,
   objectives: OBJECTIVES,
   stages: [stage(31, [140, 180], [84, 110]), stage(33.5, [128, 180], [80, 110]), stage(35, [92, 140], [92, 140])],
   starters: [
@@ -213,6 +217,8 @@ const harbor: TeamReport = {
   lean: { passed: 0, byChance: 0 },
   tendencies: [],
   bans: [],
+  changes: [],
+  changesByChance: 0,
   objectives: (['dragon', 'void_grub', 'rift_herald'] as const).map((objective) => ({
     objective,
     ...split(short.length, (game) => game % 2 === 0),

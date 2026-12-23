@@ -13,6 +13,7 @@ import {
   assignedLast,
   byResultCopy,
   changeCopy,
+  changesCopy,
   commonRoleCopy,
   continuityCopy,
   excludedCopy,
@@ -220,6 +221,14 @@ it('says in the line that the halves were different', () => {
     'Less in the second half',
     null,
   ])
+})
+
+it('what changed says how many luck would give before showing any', () => {
+  expect(changesCopy(summit, exampleScout)).toEqual({
+    title: '2 of 60 patterns moved 20 points or more between halves.',
+    detail: 'Luck alone would give about 3. The ones that moved further from the league go first.',
+  })
+  expect(changesCopy(harbor, exampleScout)).toBeNull()
 })
 
 it('explains which games do not count', () => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { Dataset } from '../../data/load.ts'
 import type { Role, Side } from '../../engine/types.ts'
 import { Credits } from '../../ui/Credits.tsx'
@@ -26,6 +26,13 @@ export function ScoutPage({ dataset, session, report: { state, load } }: Props) 
   const lineups = useMemo(() => lineupsOf(session.teams, plan), [session.teams, plan])
   const game = Math.min(session.game, plan.series.games.length - 1)
   useEffect(load, [load])
+  const { players } = session
+  const asked = useRef(players.data !== null)
+  useEffect(() => {
+    if (asked.current) return
+    asked.current = true
+    players.load()
+  }, [players])
 
   const openInRunway = (ban: BanToOpen) => {
     const name = planner.champions.find(({ id }) => id === ban.championId)?.name ?? 'this champion'
@@ -71,6 +78,8 @@ export function ScoutPage({ dataset, session, report: { state, load } }: Props) 
           onOpen={openInRunway}
           onFill={fill}
           loadVision={dataset.loadVision}
+          loadGames={dataset.loadGames}
+          players={players}
         />
       ) : state.kind === 'loading' ? (
         <p className="message" role="status">

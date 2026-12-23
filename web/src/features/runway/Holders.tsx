@@ -1,5 +1,6 @@
 import type { Dataset } from '../../data/load.ts'
 import { SIDES, type Light, type Lineups, type Side, type Starter } from '../../engine/types.ts'
+import { winsCopy } from '../scout/player-picks.ts'
 import { date, plural, ROLE_NAMES } from './copy.ts'
 import { Evidence } from './Evidence.tsx'
 
@@ -39,10 +40,11 @@ export function Holders({ holders, championId, loadGames }: Props) {
               'added by you'
             ) : (
               <>
-                {plural(light.games, 'game')}, last on {date(light.lastPlayed)}
+                {plural(light.games, 'game')}, {light.wins && `${winsCopy(light.wins)}, `}last on{' '}
+                {date(light.lastPlayed)}
               </>
             )}
-            {light.marked && ', marked by you'}
+            {light.marked && ', highlighted by you'}
             {light.games !== null && (
               <Evidence
                 key={championId}

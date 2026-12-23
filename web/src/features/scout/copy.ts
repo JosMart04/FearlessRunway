@@ -149,6 +149,19 @@ export const leagueCopy = (league: Count, unit = 'game') =>
 export const changeCopy = (change: Tendency['change']) =>
   change === null ? null : change === 'up' ? 'More in the second half' : 'Less in the second half'
 
+/**
+ * One line for the closed list of what changed: how many, out of how many, and what luck would give.
+ * Null without enough games to compare both halves.
+ */
+export function changesCopy(team: TeamReport, { patterns, rule }: Scout): { title: string; detail: string } | null {
+  if (team.games.length < rule.games || team.changes.length + team.changesByChance === 0) return null
+  const luck = team.changesByChance
+  return {
+    title: `${number(team.changes.length)} of ${number(patterns)} patterns moved ${rule.changePoints} points or more between halves.`,
+    detail: `Luck alone would give ${luck === 0 ? 'almost none' : `about ${number(luck)}`}. The ones that moved further from the league go first.`,
+  }
+}
+
 /** Said in the line itself when most of it was against one opponent. */
 export function oneOpponentCopy({ seen }: Counted, { games }: TeamReport, { opponents }: Scout) {
   const main = mainOpponent({ seen }, games)
@@ -290,10 +303,19 @@ export function starterCopy(
 }
 
 /** A strong habit if there is one. Otherwise it says so, with the same calm. */
+const objectiveHabit = (team: TeamReport) =>
+  team.tendencies.find(({ kind, strength }) => kind === 'objective' && strength === 'strong')
+
+export const hasObjectiveHabit = (team: TeamReport): boolean => objectiveHabit(team) !== undefined
+
+/** The three rates in one line, for when none of them is a habit. */
+export const objectivesDetailCopy = (team: TeamReport): string =>
+  `${list.format(
+    team.objectives.map((one) => `first ${OBJECTIVES[one.objective]} ${pair([one.seen.length, one.seen.length + one.rest.length])} games`),
+  ).replace(/^f/, 'F')}. The league is at 50%.`
+
 export function objectivesCopy(team: TeamReport, countOf: (objective: Objective) => Count) {
-  const habit = team.tendencies.find(
-    ({ kind, strength }) => kind === 'objective' && strength === 'strong',
-  )
+  const habit = objectiveHabit(team)
   const objective = team.objectives.find((one) => one.objective === habit?.subject)
   if (!objective) return `No first objective is a clear habit of ${team.name}.`
   const name = OBJECTIVES[objective.objective]

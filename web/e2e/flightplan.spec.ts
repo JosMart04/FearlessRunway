@@ -183,6 +183,7 @@ test('the comparison names what no longer holds, with its plan, game and champio
   await expect(broken).not.toContainText(/better|worse|Plan A/)
   // It opens at its title, also where the warnings make it longer than the screen.
   await expect(table.getByRole('heading')).toBeInViewport({ ratio: 1 })
+  await expect(table.getByRole('heading')).toBeFocused()
   await expect(broken).toBeInViewport()
   await expect(table).toContainText('do not say which plan is better')
   // Before any number, like the other warning.

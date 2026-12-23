@@ -56,6 +56,11 @@
   max-width: none;
 }
 
+/* It gets the keyboard when the dialog opens, and nothing can be done with it. */
+.compare h2 {
+  outline: none;
+}
+
 .compare__scroll {
   max-height: 54vh;
   overflow: auto;

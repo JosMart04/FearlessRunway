@@ -62,12 +62,14 @@ const alertsCopy = ({ low, critical }: Record<'low' | 'critical', number>) =>
 
 function Compare({ plan, lineups, planner, onDrop, onClose }: CompareProps & { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    const element = dialog.current!
-    if (element.open) return
-    element.showModal()
-    // The browser goes down to the first button, and what is said before the numbers would be out of view.
-    element.scrollTop = 0
+    if (dialog.current!.open) return
+    dialog.current!.showModal()
+    // The browser chooses the first button and goes down to it, WebKit a moment later: what is said before the
+    // numbers would be out of view.
+    title.current!.focus({ preventScroll: true })
+    dialog.current!.scrollTop = 0
   }, [])
   const { a, b } = versionsOf(plan)
   const { runways, different, total, alerts } = useMemo(
@@ -82,7 +84,7 @@ function Compare({ plan, lineups, planner, onDrop, onClose }: CompareProps & { o
   const open = versionOf(plan)
   return (
     <dialog ref={dialog} className="confirm compare" aria-labelledby="compare-title" onClose={onClose}>
-      <h2 id="compare-title">
+      <h2 ref={title} id="compare-title" tabIndex={-1}>
         {different === 0
           ? 'Both plans leave the same options.'
           : `${number(different)} of ${number(total)} numbers ${different === 1 ? 'changes' : 'change'} from one plan to the other.`}

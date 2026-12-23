@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ComponentType } from 'react'
 import type { Dataset } from '../../data/load.ts'
 import type { Replays } from '../../data/replay.ts'
+import { arriveIfLost } from '../../ui/arrival.ts'
 import { TopBar } from '../../ui/TopBar.tsx'
 import type { Place } from './place.ts'
 import type { ReplayProps } from './ReplayView.tsx'
@@ -30,6 +31,10 @@ export function ReplayPage({ dataset, place, setPlace }: Props) {
     )
   }, [dataset])
   useEffect(load, [load])
+  // Its bar is another one once the series are here.
+  useEffect(() => {
+    if (state.kind === 'ready') arriveIfLost()
+  }, [state])
 
   if (state.kind === 'ready') return <state.View {...{ dataset, place, setPlace }} replays={state.replays} />
   return (

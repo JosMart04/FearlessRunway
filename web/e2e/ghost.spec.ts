@@ -16,7 +16,7 @@ const test = base.extend<{ app: Page }>({
     // Nothing of it is asked for, or seen, before somebody turns it on.
     await expect(page.locator('.ghost-draft')).toHaveCount(0)
     expect(asked.filter((url) => /ghost/.test(url))).toEqual([])
-    await page.getByRole('button', { name: 'Ghost Draft' }).click()
+    await page.getByRole('button', { name: 'Ghost Draft: league picks' }).click()
     await expect(page.locator('.ghost-draft__rate')).toBeVisible()
     await provide(page)
     expect(errors).toEqual([])
@@ -25,15 +25,15 @@ const test = base.extend<{ app: Page }>({
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
 const panel = (page: Page) => page.locator('.ghost-draft')
-const theirPicks = (page: Page) => page.getByRole('button', { name: /Summit pick: [^,]+,/ })
+const theirPicks = (page: Page) => page.getByRole('button', { name: /Summit pick: (?!empty)[^,]+,/ })
 
 test('the list always goes with what it is worth and where it comes from', async ({ app }) => {
   const worth = [
     'The real pick was in a list like this about 2 of 5 times.',
     '80 of 200 picks',
     'Five available champions at random: about 3%.',
-    'What pros picked most in each role in the last 20 games of the data.',
-    'It does not look at the habits of Summit',
+    'To practice: what pros picked most in each role in the last 20 games of the data.',
+    'They are not the picks of Summit: with the same draft, any team gets the same list.',
   ]
   for (const text of worth) await expect(panel(app)).toContainText(text)
   // We ban first in Game 1: the draft waits for us.
@@ -42,6 +42,21 @@ test('the list always goes with what it is worth and where it comes from', async
   for (const text of worth) await expect(panel(app)).toContainText(text)
   await expect(panel(app)).toContainText('Turn 8: Summit picks, with every role open')
   await expect(panel(app)).not.toContainText(/predict/i)
+})
+
+test('it opens in view with the keyboard on its title, and closing goes back to its button', async ({ app }) => {
+  const title = app.getByRole('heading', { name: /^Ghost Draft/ })
+  const toggle = app.locator('#ghost-toggle')
+  const { width } = app.viewportSize()!
+  for (const size of width < 1200 ? [width] : [1440, 1180, 1024]) {
+    await app.setViewportSize({ width: size, height: 800 })
+    if (await title.isVisible()) await button(app, 'Turn Ghost Draft off').click()
+    await expect(toggle).toBeFocused()
+    await expect(toggle).toBeInViewport({ ratio: 1 })
+    await toggle.click()
+    await expect(title).toBeFocused()
+    await expect(title).toBeInViewport({ ratio: 1 })
+  }
 })
 
 test('five different champions, each with the record of the player of that role', async ({ app }) => {
@@ -58,7 +73,7 @@ test('five different champions, each with the record of the player of that role'
 test('the rival picks one of the five, in its turn, and Undo takes it back', async ({ app }) => {
   await button(app, 'Go to their next pick, turn 8').click()
   const names = await panel(app).locator('li button').allInnerTexts()
-  await button(app, 'Let Summit pick one').click()
+  await button(app, 'Let Summit take a common pick').click()
   await expect(theirPicks(app)).toHaveCount(1)
   const picked = (await theirPicks(app).getAttribute('aria-label'))!
   expect(picked).toMatch(/^Turn 8, /)
@@ -72,13 +87,13 @@ test('it plays a whole draft of the rival, one role each time, and then stops', 
   for (let pick = 0; pick < 5; pick++) {
     const next = app.getByRole('button', { name: /^Go to their next pick/ })
     if (await next.isVisible()) await next.click()
-    await button(app, 'Let Summit pick one').click()
+    await button(app, 'Let Summit take a common pick').click()
     await expect(theirPicks(app)).toHaveCount(pick + 1)
   }
   const roles = await theirPicks(app).evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')!.split(', ').at(-1)))
   expect(new Set(roles).size).toBe(5)
   await expect(app.getByRole('button', { name: /^Go to their next pick/ })).toHaveCount(0)
-  await expect(button(app, 'Let Summit pick one')).toHaveCount(0)
+  await expect(button(app, 'Let Summit take a common pick')).toHaveCount(0)
 })
 
 test('there is no list for bans, and it says why', async ({ app }) => {
@@ -92,8 +107,9 @@ test('a champion of the list shows its cost first, like any other', async ({ app
   await expect(app.getByRole('complementary')).toContainText('Playing Azir now leaves Mid with')
   await button(app, 'Play it with Vespery').click()
   await expect(theirPicks(app)).toHaveAccessibleName(/^Turn 8, Summit pick: Azir, Mid/)
+  // Escape closes what is open: first the panel of the runway, where there is one, and then this.
   await app.keyboard.press('Escape')
-  await button(app, 'Ghost Draft').click()
+  if ((await panel(app).count()) > 0) await app.keyboard.press('Escape')
   await expect(panel(app)).toHaveCount(0)
 })
 
@@ -103,7 +119,7 @@ test('it does not change the size of the page, and nothing of it is saved', asyn
     await button(app, 'Go to their next pick, turn 8').click()
     expect(await app.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0)
     // On a laptop, the whole list and its button are in view.
-    await expect(button(app, 'Let Summit pick one')).toBeInViewport({ ratio: 1 })
+    await expect(button(app, 'Let Summit take a common pick')).toBeInViewport({ ratio: 1 })
   }
   expect(await app.evaluate(() => Object.keys(localStorage))).toEqual([])
 })

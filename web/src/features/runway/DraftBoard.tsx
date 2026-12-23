@@ -1,10 +1,11 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useRef, type CSSProperties, type ReactNode } from 'react'
 import type { Conflict } from '../../engine/editing.ts'
 import { slotsOf, TURNS } from '../../engine/draft.ts'
 import { nextTurn, type GameDraft } from '../../engine/series.ts'
 import { SIDES, type Lineups, type Side } from '../../engine/types.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
-import { ROLE_NAMES } from './copy.ts'
+import { useDock } from '../../ui/useDock.ts'
+import { isLongMessage, ROLE_NAMES } from './copy.ts'
 import './DraftBoard.css'
 
 interface Props {
@@ -13,12 +14,16 @@ interface Props {
   lineups: Lineups
   conflicts: Conflict[]
   championName: (id: string) => string
-  /** Turn chosen by the coach. Without one, the board points at the next empty turn. */
+  /** Turn chosen by the coach. */
   chosen?: number | null
+  /** The turn that the draft waits for. Without one from outside, the one that the order gives. */
+  next?: number | null
   dragging?: boolean
   over?: number | null
   onTurn: (slot: number) => void
   message: string | null
+  /** Changes with each message, also when the words are the same: a screen reader reads only what is new. */
+  messageId?: number
   /** What changes the draft. Without it, the board can only be read. */
   edit?: {
     /** Left out when who picked first is a fact. */
@@ -26,7 +31,12 @@ interface Props {
     /** Where the app says whether the order matters. */
     more?: string
     onRemove: (slot: number) => void
+    /** The draft goes on through picks only, in the whole series. */
+    skipBans: boolean
+    onSkipBans: () => void
     onReset: () => void
+    /** How to go on once every turn is filled. */
+    done: ReactNode
     search: ReactNode
   }
   /** For a real draft: whether each pick was a comfort champion of who played it. */
@@ -47,8 +57,10 @@ const PHASES = [
 
 export function DraftBoard(props: Props) {
   const { game, draft, lineups, conflicts, championName, chosen = null, dragging, over = null } = props
-  const { onTurn, message, edit, comfort, latest = null, children } = props
-  const next = chosen ?? nextTurn(draft)
+  const { onTurn, message, messageId, edit, comfort, latest = null, children } = props
+  const { next = nextTurn(draft) } = props
+  const section = useRef<HTMLElement>(null)
+  useDock(section)
   const empty = draft.slots.every((placement) => !placement)
 
   const turn = (side: Side, slot: number, index: number, starts: boolean) => {
@@ -106,6 +118,8 @@ export function DraftBoard(props: Props) {
             </span>
           )}
           {!champion && slot === next && <span className="turn__role">Next</span>}
+          {/* On a low screen, in the place of the line over the turns that says it. */}
+          {!champion && edit && <span className="turn__kind">{kind === 'ban' ? 'Ban' : 'Pick'}</span>}
         </button>
         {champion && edit && (
           <button
@@ -122,9 +136,23 @@ export function DraftBoard(props: Props) {
   }
 
   return (
-    <section className={`draft ${dragging ? 'draft--dragging' : ''} ${edit ? '' : 'draft--played'}`} aria-labelledby="draft-title">
+    <section
+      ref={section}
+      className={[
+        'draft',
+        dragging && 'draft--dragging',
+        !edit && 'draft--played',
+        edit?.skipBans && 'draft--no-bans',
+        edit && (edit.done || isLongMessage(message)) && 'draft--tight',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      aria-labelledby="draft-title"
+    >
       <header className="draft__head">
-        <h2 id="draft-title">Draft, Game {game + 1}</h2>
+        <h2 id="draft-title">
+          <span className="draft__word">Draft, </span>Game {game + 1}
+        </h2>
         {edit?.onFirstPick ? (
           <fieldset className="first-pick">
             <legend>First pick</legend>
@@ -140,7 +168,13 @@ export function DraftBoard(props: Props) {
               </button>
             ))}
             <span className={draft.firstPickAssumed ? 'first-pick__assumed' : 'first-pick__set'}>
-              {draft.firstPickAssumed ? 'Assumed: it alternates. Choose to set it.' : 'Set by you'}
+              {draft.firstPickAssumed ? (
+                <>
+                  A guess<span className="first-pick__why">, so you can plan</span>.
+                </>
+              ) : (
+                'Set by you'
+              )}
             </span>
             {edit.more && (
               <a className="first-pick__more" href={edit.more}>
@@ -153,14 +187,32 @@ export function DraftBoard(props: Props) {
             First pick <strong>{lineups[draft.firstPick].name}</strong>
           </p>
         )}
+        {edit && (
+          <button
+            type="button"
+            className="chip draft__skip"
+            aria-pressed={edit.skipBans}
+            title="Next goes through picks only, in every game. Bans that are there stay."
+            onClick={edit.onSkipBans}
+          >
+            Skip bans
+          </button>
+        )}
         {children}
         <p className="draft__message" role="status">
-          {message}
+          {message && <span key={messageId}>{message}</span>}
         </p>
+        {edit?.done}
         {edit?.search}
         {edit && (
-          <button type="button" className="button button--small" disabled={empty} onClick={edit.onReset}>
-            Reset game
+          <button
+            type="button"
+            className="button button--small"
+            aria-label="Reset game"
+            disabled={empty}
+            onClick={edit.onReset}
+          >
+            Reset<span className="draft__more"> game</span>
           </button>
         )}
       </header>

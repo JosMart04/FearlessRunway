@@ -97,6 +97,12 @@ export interface TeamReport {
   tendencies: Tendency[]
   /** Bans clearly over the league. The screen shows the ones on a light of the reader. */
   bans: Tendency[]
+  /** Every pattern that was 20 points or more apart between both halves, whatever its label. */
+  changes: Tendency[]
+  /** How many of those a team that only followed the league would show. */
+  changesByChance: number
+  /** Out of how many: the ones with enough games in both halves to be compared, and with the league. */
+  changesCompared: number
   objectives: Objective[]
   stages: LeagueStage[]
   /** In the order of the roles, like the lineup. */
@@ -147,6 +153,7 @@ export function isScout(value: unknown, teams: string[]): value is Scout {
         Array.isArray(team.games) &&
         Array.isArray(team.tendencies) &&
         Array.isArray(team.bans) &&
+        Array.isArray(team.changes) &&
         Array.isArray(team.objectives) &&
         team.starters?.length === 5 &&
         team.stages?.length === (team.games.length > 0 ? 3 : 0),

@@ -1,0 +1,142 @@
+import { useMemo } from 'react'
+import type { Dataset } from '../../data/load.ts'
+import type { Planner } from '../../data/planner.ts'
+import { playersById, type Players } from '../../data/players.ts'
+import { rateOf } from '../../engine/scout.ts'
+import type { Role, Starter, Team } from '../../engine/types.ts'
+import { isOld, notCoveredCopy } from '../../ui/coverage.ts'
+import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
+import { Term } from '../../ui/Term.tsx'
+import { Evidence } from '../runway/Evidence.tsx'
+import type { NameOf } from './copy.ts'
+import type { BanToOpen } from './opening.ts'
+import { picksOf, winsCopy } from './player-picks.ts'
+import './TheirPicks.css'
+
+interface Props {
+  team: Team
+  planner: Planner
+  players: { data: Players | null; failed: boolean; load: () => void }
+  nameOf: NameOf
+  loadGames: Dataset['loadGames']
+  onOpen: (ban: BanToOpen) => void
+}
+
+/** What the five who will play have used most. A habit of each player, and never one of the team. */
+export function TheirPicks({ team, planner, players, nameOf, loadGames, onOpen }: Props) {
+  const byId = useMemo(() => players.data && playersById(players.data), [players.data])
+  const { windowDays, coverage } = planner
+  return (
+    <section className="part" aria-labelledby="picks-title">
+      <h2 id="picks-title" className="question__title">
+        What do their players pick most?
+      </h2>
+      <p className="sample">
+        <Term id="comfort">Comfort picks</Term> of each player of {team.name} in the last {windowDays} days, on any
+        team. They are habits of the player, not of {team.name}. Pros is how often that champion was picked in the
+        same role. Press a champion to see in Runway what banning it would take.
+      </p>
+      {byId ? (
+        <ul className="picks">
+          {team.starters.map((starter) => (
+            <PlayerColumn key={starter.role} {...{ starter, byId, planner, nameOf, loadGames, onOpen, coverage }} />
+          ))}
+        </ul>
+      ) : players.failed ? (
+        <p className="sample" role="alert">
+          The picks of the players could not be loaded.{' '}
+          <button type="button" className="link" onClick={players.load}>
+            Try again
+          </button>
+        </p>
+      ) : (
+        <p className="sample" role="status">
+          Loading the picks of the players…
+        </p>
+      )}
+    </section>
+  )
+}
+
+interface ColumnProps extends Pick<Props, 'planner' | 'nameOf' | 'loadGames' | 'onOpen'> {
+  starter: Starter
+  byId: ReturnType<typeof playersById>
+  coverage: Planner['coverage']
+}
+
+function PlayerColumn({ starter, byId, planner, nameOf, loadGames, onOpen, coverage }: ColumnProps) {
+  const { role, player, playerId, lastPlayed } = starter
+  const known = picksOf(starter, byId, planner)
+  const listed = starter.lights.filter((light) => light.added)
+  const as = known && known.role !== role ? ` as ${known.role}` : ''
+  return (
+    <li>
+      <h3>
+        <span>{ROLE_NAMES[role]}</span> {player ?? 'Open spot'}
+      </h3>
+      <p className="picks__sample">
+        {known
+          ? `${plural(known.games, 'game')}, usually${as || ` as ${role}`}${isOld(lastPlayed, coverage) ? `. The last one is from ${date(lastPlayed!)}` : ''}.`
+          : player === null
+            ? 'Nobody confirmed.'
+            : starter.recordedGames === 0
+              ? `No games in this data. ${notCoveredCopy(coverage)}`
+              : `No comfort picks in the last ${planner.windowDays} days.`}
+      </p>
+      {known && (
+        <ol>
+          {known.picks.map(({ championId, games, wins, lastPlayed: last, league }) => (
+            <Pick
+              key={championId}
+              {...{ championId, games, wins, last, league }}
+              name={nameOf(championId)}
+              total={known.games}
+              playedAs={known.role}
+              playerId={playerId!}
+              loadGames={loadGames}
+              onOpen={() => onOpen({ ban: 'us', championId, side: 'them', role })}
+            />
+          ))}
+        </ol>
+      )}
+      {listed.length > 0 && (
+        <p className="picks__sample">On your list: {listed.map((light) => nameOf(light.championId)).join(', ')}.</p>
+      )}
+    </li>
+  )
+}
+
+interface PickProps {
+  championId: string
+  name: string
+  games: number
+  total: number
+  wins: [number, number]
+  last: string
+  league: [number, number]
+  playedAs: Role
+  playerId: string
+  loadGames: Dataset['loadGames']
+  onOpen: () => void
+}
+
+function Pick({ championId, name, games, total, wins, last, league, playedAs, playerId, loadGames, onOpen }: PickProps) {
+  return (
+    <li>
+      <p>
+        <button type="button" className="picks__champion" aria-label={`Open ${name} in Runway, as our ban`} onClick={onOpen}>
+          {name}
+        </button>{' '}
+        <b>
+          {games} of {total}
+        </b>
+        , {winsCopy(wins)}
+      </p>
+      <p className="picks__more">
+        {percent(rateOf([games, total]))} of their games. Pros {percent(rateOf(league))} of {number(league[1])}{' '}
+        {playedAs} picks. Last {date(last)}.
+      </p>
+      <Evidence load={loadGames} {...{ playerId, championId }} />
+    </li>
+  )
+}

@@ -337,7 +337,7 @@ champions are examples too, and the sheet says who added them:
 
 ![Flight Plan for Cloud9 against LYON on white paper: options and planned picks of each role in five games, the last two only for Cloud9, bans, alerts, three tendencies of LYON with their sample and the league, and four lines of staff notes](docs/showcase/phase-6-flight-plan.png)
 
-## Phase 7 · Review and fixes (in progress, December 22, 2026)
+## Phase 7 · Review and fixes, first part (December 22, 2026)
 
 **Tools:** JetBrains Air running Junie with GPT-6.3 Astra, and Claude Code, Playwright.
 
@@ -371,3 +371,96 @@ with a test that failed first.
 **Screenshot,** the review of Junie in Air:
 
 ![Junie with GPT-6.3 Astra in JetBrains Air, in the worktree air/main-swift-moose: it found eight issues by reading the code, and the first one is that switching to three games can make both saved plans unreadable, with where it is, how to reproduce it, what happens and what was expected](docs/showcase/phase-7-junie-review.png)
+
+## Phase 7 · Review and fixes, second part (December 22, 2026)
+
+**Tools:** JetBrains Air running Claude Code, DuckDB, Playwright.
+
+**A person tried the app.** They know League of Legends and took no part in the project. They used the published app without
+help, with five tasks, and wrote their notes without AI. This part fixes what they found, and then checks the app against
+two public lists of usability rules. Who did what:
+
+**What that person found:**
+
+- The main button said "Play it" in the turn of a ban.
+- Seraphine, Rakan, Neeko and Bard went to the wrong role.
+- Ghost Draft opened out of view, the message of the draft broke into short lines, and the panel covered the draft.
+- The headline forgot Frog, and nothing said that the data has gaps for Frog and Naak Nako.
+- Loki's pool looks shorter than others, with 32 games on record, and nothing said that fewer games do that.
+- A date in the future looked like a mistake, and "0% with 0" said nothing.
+- The blue side of LYON goes with the result of the game before, and the first pick does not take turns.
+- They missed what the players of the opponent pick, their wins without a click, and what changed lately.
+- The same number in every future game seemed to say that nothing is spent.
+- Some parts of Scout conclude nothing, and "Mark" and other words are jargon.
+
+**What the advisor checked or added:** it checked those notes, and added the names over each other at 1240 and 1280 px, the
+draft under the edge of a laptop, the count of the blue side by the result before, and the league next to the bans of Lee
+Sin.
+
+**What the review of the first stop found,** in the captures of the agent: the names of our five players half hidden on a low
+laptop, and Scout saying "not enough games" of a team where four players had already picked.
+
+**What the advisor found in the build of the second stop,** by using it: with the draft complete, "Game 1 is complete." hid every
+other message, such as a pick that was refused; at 1440 x 900 the button to go on sent "Reset game" to a second line, and the
+runways shrank; and the headline said "Blaber 14 in 78" once the draft had taken a champion of a pool of 15.
+
+**What Junie found in a second review,** on December 23, with GPT-6.3 Astra. It read the branch in a worktree of its own, without
+running anything, and found ten faults. The advisor checked them, six by repeating them in the app and four in the code, and
+all of them were real. The agent had written the ten. Six were new, from this same phase:
+
+- After a ban that Scout could not make, Enter made a pick for the other team.
+- With Help open, the keys moved the replay under it.
+- Scout said "changes a lot" of a team whose counts do not show it, 11 of 15 against 9 of 16.
+- What changed, what luck would give and the total were not of the same patterns.
+- The headline said "no games" of a player with a few.
+- "A guess" was hidden on some tablets.
+
+Four were already in the published app, and neither the agent nor the reviews before had seen them:
+
+- With the mouse at rest on a light, choosing a champion by its name and pressing Enter banned the one under the mouse.
+- A turn chosen in Runway stayed chosen after Redo in Crew had filled it, and the next champion replaced it without a word.
+- Escape closed a panel and the keyboard fell out of the page.
+- The invented report showed a ban with 9 games, under the 10 of its own rule.
+
+**What the agent found:** the draft order has the same effect as the side; about as many patterns "change" by luck as the ones
+LYON has, 14 against 12; and one screen said that the data ended a day later than the others. With the keyboard alone, it
+also found 48 presses of Tab from Scout to the button of a ban, seven places where the focus fell out of the page, a
+finished draft that said nothing, and a lost connection that was called a damaged file.
+
+**What the developer decided:** which notes to accept, the audit with the rules of Nielsen and Shneiderman, and to discard the
+chance of winning. They also corrected the plan of the agent: a light of Cloud9 never ends up in LYON, Next does not guess
+what a coach leaves out, and what changed stays closed, because luck gives as many.
+
+**What was not accepted, and why:**
+
+- Bringing data from other sites: the license of the match data does not allow it.
+- Taking out Ghost Draft and "Mark": they are explained better, and "Mark" is now Highlight.
+- Taking one pick away from the real numbers of the future games: it is shown apart, as arithmetic.
+- Changing Jinx and Taliyah in Replay: on that day they did not meet the rule of a comfort pick.
+
+**What the agent fixed:** all of the above, and each fault that they found has a test that failed first. [docs/usability.md](docs/usability.md) has the 18
+rules, with an example, what failed, how serious it was and what is still open.
+
+**What went wrong:**
+
+- The agent said that it had made ten commits, and there were nine. It had counted one twice.
+- The first version of the draft that stays at the bottom hid the names of our five players on a low laptop. The agent had
+  reported it as a limit, and the developer asked for the ten names in view. They fit now, and a test holds it at five sizes.
+- It committed one test in red, because it ran the tests and the commit in the same line. It saw it and fixed it before
+  reporting.
+- Moving the lights to rows of their own counted a margin twice, and cut names that did fit. Measuring the eight real
+  teams showed it.
+- "Lineups" is longer than "Crew", and it sent a button of the bar to a second line at 1440 px. Every test passed, because
+  the invented teams have short names. Measuring the build for publishing showed it, and the test has a long name now.
+- [docs/usability.md](docs/usability.md) said "Fixed" in six rows that were only fixed in part. Its tests looked at the case that had failed, and
+  not at the ones next to it. The page now says which rows, and why.
+- While it fixed the invented report, a new test found more in it that did not follow its rule: three intervals, and two
+  patterns called strong that were not.
+- The notice of a complete draft, added in this same phase, brought two of the three faults of the second stop. The agent had
+  tested that it appeared, and not what it hid or moved. The new tests complete a draft at the seven sizes, in the first game
+  and in the last, with the longest messages and team names. They also caught a jump of 15 px that the first fix brought.
+- Several expected values that it worked out by hand for its tests were wrong. The code was right each time.
+
+**Screenshot,** the second review of Junie in Air:
+
+![Junie with GPT-6.3 Astra in JetBrains Air, in the worktree air/phase-7-usability-cosmic-puffin: it found two serious problems of draft placement by reading the code, and the first one is that Redo in Scout can cause an existing ban to be overwritten silently, with its steps, what happens and what was expected](docs/showcase/phase-7-junie-second-review.png)

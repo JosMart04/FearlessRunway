@@ -1,7 +1,18 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Count, Scout, SelectionRow } from '../data/scout.ts'
-import { countTally, edgeOf, leagueEdge, sideChanges, teamSelection, wilson, winnerOnBlue } from './selection.ts'
+import {
+  afterResult,
+  countTally,
+  edgeOf,
+  firstPickChanged,
+  leagueEdge,
+  loserPickedFirst,
+  sideChanges,
+  teamSelection,
+  wilson,
+  winnerOnBlue,
+} from './selection.ts'
 
 /** Each game as blue, winner and first pick, between team 0 and team 1. The same as in Python. */
 const series = (id: number, ...games: [blue: number, winner: number, first: number][]): SelectionRow[] =>
@@ -36,6 +47,29 @@ describe('the league', () => {
   })
 })
 
+describe('what goes with the result of the game before', () => {
+  it('counts one team by what happened before, next to the games it did not play', () => {
+    // Team A: red after a win of B in game 1 of the first series; blue twice after winning in the other.
+    expect(afterResult(ROWS, A, 'blue')).toEqual({
+      first: { team: [2, 2], league: [0, 0] },
+      won: { team: [2, 2], league: [0, 0] },
+      lost: { team: [0, 1], league: [0, 0] },
+    })
+    expect(afterResult(ROWS, A, 'second')).toMatchObject({ first: { team: [0, 2] }, won: { team: [2, 2] }, lost: { team: [0, 1] } })
+    const rows = [...ROWS, ...series(2, [A, A, A], [B, A, B]).map((row): SelectionRow => [row[0], row[1] + 2, row[2] + 2, row[3], row[4], row[5], 2])]
+    expect(afterResult(rows, A, 'blue')).toMatchObject({
+      first: { team: [2, 2], league: [1, 2] },
+      won: { league: [0, 1] },
+      lost: { league: [1, 1] },
+    })
+  })
+
+  it('counts how often the first pick changed teams, and went to the one that had lost', () => {
+    expect(count(firstPickChanged(ROWS))).toEqual([1, 3])
+    expect(count(loserPickedFirst(ROWS))).toEqual([3, 3])
+  })
+})
+
 describe('one team', () => {
   it('is compared with the games it did not play', () => {
     const rows = [...ROWS, ...series(2, [A, A, A]).map((row): SelectionRow => [row[0], 2, 3, 1, true, false, 2])]
@@ -64,6 +98,19 @@ describe.skipIf(!existsSync(REAL))('with the match data', () => {
     expect([side.edge, order.edge, side.changedSeries, order.changedSeries]).toEqual([0, 0, 42, 49])
     expect(count(winnerOnBlue(scout.selection))).toEqual([120, 137])
     expect(sideChanges(scout.selection)).toEqual({ lost: [58, 71], won: [4, 66] })
+    expect(count(firstPickChanged(scout.selection))).toEqual([71, 137])
+    expect(count(loserPickedFirst(scout.selection))).toEqual([95, 137])
+    const own = scout.opponents.findIndex(({ name }) => name === 'LYON')
+    expect(afterResult(scout.selection, own, 'blue')).toEqual({
+      first: { team: [14, 20], league: [55, 110] },
+      won: { team: [27, 27], league: [80, 96] },
+      lost: { team: [1, 14], league: [16, 96] },
+    })
+    expect(afterResult(scout.selection, own, 'second')).toEqual({
+      first: { team: [14, 20], league: [55, 110] },
+      won: { team: [19, 27], league: [67, 96] },
+      lost: { team: [5, 14], league: [29, 96] },
+    })
     const lyon = teamSelection(scout.selection, scout.opponents.findIndex(({ name }) => name === 'LYON'))
     const ids = ['blue', 'red', 'first', 'second', 'blue-first', 'blue-second', 'red-first', 'red-second'] as const
     expect(ids.map((id) => count(lyon.places[id].won))).toEqual([

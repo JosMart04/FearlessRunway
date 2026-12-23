@@ -34,16 +34,16 @@ describe('when the ban is not possible in that game, it says why', () => {
 
   it('played in an earlier game', () => {
     expect(note(play([[1, 'us', 'pick', 'A', 'support']]), 1)).toBe(
-      'Summit cannot ban Ada in Game 2: it was played in an earlier game.',
+      'Summit cannot ban Ada in Game 2: it was played in an earlier game. Change that pick to be able to ban it.',
     )
   })
 
   it('already in the draft', () => {
-    expect(note(play([[1, 'us', 'ban', 'A']]))).toBe('Summit cannot ban Ada in Game 1: it is already in this draft.')
+    expect(note(play([[1, 'us', 'ban', 'A']]))).toBe('Summit cannot ban Ada in Game 1: it is already in this draft. Remove it first, or go to another game.')
   })
 
   it('no bans left', () => {
     const full = play(['1', '2', '3', '4', '5'].map((id) => [1, 'them', 'ban', id]))
-    expect(note(full)).toBe('Summit has no bans left in Game 1.')
+    expect(note(full)).toBe('Summit has no bans left in Game 1. Remove one, or go to another game.')
   })
 })

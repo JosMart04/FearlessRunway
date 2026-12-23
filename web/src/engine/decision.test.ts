@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chanceAt, type CurveRange } from './curve.ts'
-import { apply, contested, costOf, painOf } from './decision.ts'
+import { apply, contested, costOf, likelyRole, mainAction, painOf } from './decision.ts'
 import { lineups, play, starter } from './fixtures.ts'
 import { createSeries, place } from './series.ts'
 
@@ -174,5 +174,64 @@ describe('contested champions', () => {
   it('no longer hurt anyone once they are gone', () => {
     const series = play([[1, 'us', 'pick', 'A', 'mid']])
     expect(painOf(series, teams, 2, 'A', curve).losses).toEqual({ us: [], them: [] })
+  })
+})
+
+describe('what the main button does', () => {
+  // In Game 1 we pick first: turns 1 and 2 are bans, 7 is our pick, 8 and 9 are theirs.
+  const [empty] = createSeries().games
+  const ours = { championId: 'A', side: 'us', role: 'mid' } as const
+
+  it('bans in the turn of a ban, for the team of the turn, wherever the light is', () => {
+    expect(mainAction(empty!, 0, ours)).toEqual({ kind: 'ban', side: 'us', role: null, championId: 'A', slot: 0 })
+    expect(mainAction(empty!, 1, ours)).toMatchObject({ kind: 'ban', side: 'them', slot: 1 })
+    expect(mainAction(empty!, 0, { ...ours, role: null })).toMatchObject({ kind: 'ban', side: 'us' })
+  })
+
+  it('picks for the team and the player of the light, also in a turn of the other team', () => {
+    expect(mainAction(empty!, 6, ours)).toMatchObject({ kind: 'pick', side: 'us', role: 'mid', slot: 6 })
+    const after = play([[1, 'us', 'pick', 'Q', 'top']])
+    const action = mainAction(after.games[0]!, 7, ours)
+    expect(action).toMatchObject({ kind: 'pick', side: 'us', role: 'mid' })
+    // Our next one is turn 10. Theirs, the one that waits, stays empty.
+    expect(apply(after, 0, action)).toMatchObject({ ok: true, slot: 9 })
+  })
+
+  it('changes the pick of a player who already has one, in the same turn', () => {
+    const after = play([[1, 'us', 'pick', 'B', 'mid']])
+    for (const turn of [7, 9, null]) {
+      expect(apply(after, 0, mainAction(after.games[0]!, turn, ours))).toMatchObject({ ok: true, slot: 6 })
+    }
+  })
+})
+
+describe('who would play a champion that nobody pressed on a runway', () => {
+  const [empty] = createSeries().games
+  const pros = (...picks: number[]) => ({ picks })
+
+  it('is the player who has it, and a free one before one who has picked', () => {
+    const both = lineups({ mid: 'AB', support: 'AK' })
+    expect(likelyRole(empty!, both, 'us', 'A', pros(9, 0, 0, 0, 0))).toBe('mid')
+    const after = play([[1, 'us', 'pick', 'B', 'mid']])
+    expect(likelyRole(after.games[0]!, both, 'us', 'A')).toBe('support')
+  })
+
+  it('is the free role where pros pick it most when nobody has it', () => {
+    const seraphine = pros(0, 0, 0, 2, 79)
+    expect(likelyRole(empty!, teams, 'us', 'M', seraphine)).toBe('support')
+    const after = play([[1, 'us', 'pick', 'N', 'support']])
+    expect(likelyRole(after.games[0]!, teams, 'us', 'M', seraphine)).toBe('bot')
+  })
+
+  it('looks at every game in the data when the last year does not tell', () => {
+    expect(likelyRole(empty!, teams, 'us', 'M', { picks: [1, 0, 1, 0, 0], allPicks: [2, 0, 5, 0, 0] })).toBe('mid')
+    expect(likelyRole(empty!, teams, 'us', 'M', { allPicks: [0, 3, 0, 0, 0] })).toBe('jungle')
+  })
+
+  it('is nobody when there is nothing to go by, instead of the first role', () => {
+    expect(likelyRole(empty!, teams, 'us', 'M')).toBeNull()
+    expect(likelyRole(empty!, teams, 'us', 'M', pros(0, 0, 0, 0, 0))).toBeNull()
+    const after = play([[1, 'us', 'pick', 'N', 'support']])
+    expect(likelyRole(after.games[0]!, teams, 'us', 'M', pros(0, 0, 0, 0, 40))).toBeNull()
   })
 })

@@ -30,7 +30,7 @@ const box = (page: Page) => page.getByLabel('Champion to add')
 const stored = (page: Page) => page.evaluate(() => Object.keys(localStorage))
 const saved = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), KEY)
 const openCrew = async (page: Page) => {
-  await page.getByRole('navigation').getByRole('link', { name: 'Crew', exact: true }).click()
+  await page.getByRole('navigation').getByRole('link', { name: 'Lineups', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('players have enough pro games')
   await expect(page.getByText('They have played together').first()).toBeVisible()
 }
@@ -48,7 +48,7 @@ const back = async (page: Page) => {
 
 test('an empty runway is lit in less than ten seconds, at the pace of a person', async ({ app }) => {
   const top = lane(app, 'us-top')
-  await expect(top).toContainText('No pro games on record for Quillon')
+  await expect(top).toContainText('No games of Quillon in this data. It does not cover the Rival League 2029.')
   const start = Date.now()
   await button(app, 'Add champions').last().click()
   await expect(box(app)).toBeFocused()
@@ -101,7 +101,7 @@ test('everything the coach writes can be undone, one step at a time', async ({ a
   await expect(lane(app, 'us-top').locator('.mark--added')).toHaveCount(1)
   await expect(box(app)).toBeVisible()
   await app.keyboard.press('Control+z')
-  await expect(lane(app, 'us-top')).toContainText('No pro games on record for Quillon')
+  await expect(lane(app, 'us-top')).toContainText('No games of Quillon in this data. It does not cover the Rival League 2029.')
   await app.keyboard.press('Control+y')
   await expect(lane(app, 'us-top').locator('.mark--added')).toHaveCount(1)
 })
@@ -132,7 +132,7 @@ test('a visit alone stores nothing, and the work of the coach comes back after a
 
   await button(app, 'Add champions').last().click()
   await add(app, 'Camille', 'Gnar')
-  await button(app, 'Mark Gnar').click()
+  await button(app, 'Highlight Gnar').click()
   await button(app, 'Done').click()
   await lane(app, 'us-mid').getByRole('button', { name: /^Orianna/ }).click()
   await button(app, 'Play it with Ternby').click()
@@ -143,7 +143,7 @@ test('a visit alone stores nothing, and the work of the coach comes back after a
   await back(app)
   await expect(app.getByText('Your work from last time is back.')).toBeVisible()
   await expect(app.getByRole('button', { name: 'Game 2', exact: true })).toHaveAttribute('aria-current', 'step')
-  await expect(lane(app, 'us-top').getByRole('button', { name: /^Gnar.*added by you.*marked by you$/ })).toBeVisible()
+  await expect(lane(app, 'us-top').getByRole('button', { name: /^Gnar.*added by you.*highlighted by you$/ })).toBeVisible()
   await expect(lane(app, 'us-mid').getByRole('button', { name: /^Orianna, picked in this game/ })).toBeVisible()
 })
 
@@ -165,8 +165,8 @@ test('three ways of starting over, each with its own reach', async ({ app }) => 
   await openCrew(app)
   await app.getByRole('button', { name: /^Mid, Ternby/ }).click()
   await button(app, 'Restore only Ternby').click()
-  await expect(app.getByRole('button', { name: 'Mid, Ternby: 6 lights' })).toBeVisible()
-  await expect(app.getByRole('button', { name: 'Top, Quillon: 1 lights' })).toBeVisible()
+  await expect(app.getByRole('button', { name: 'Mid, Ternby: 6 champions' })).toBeVisible()
+  await expect(app.getByRole('button', { name: 'Top, Quillon: 1 champion' })).toBeVisible()
 
   await button(app, 'Back to the original data').click()
   const question = app.getByRole('dialog')
@@ -178,7 +178,7 @@ test('three ways of starting over, each with its own reach', async ({ app }) => 
   await expect(app.getByText('This is the original data.')).toBeVisible()
   expect(await stored(app)).toEqual([])
   await app.locator('.notices').getByRole('button', { name: 'Undo' }).click()
-  await expect(app.getByRole('button', { name: 'Top, Quillon: 1 lights' })).toBeVisible()
+  await expect(app.getByRole('button', { name: 'Top, Quillon: 1 champion' })).toBeVisible()
   expect(await stored(app)).toEqual([KEY])
 })
 
@@ -208,9 +208,9 @@ test('nobody is in two spots: a starter of another team is swapped, or nothing h
   await app.getByLabel('Player for Harbor Mid').fill('tarn')
   await app.getByLabel('Player for Harbor Mid').press('Enter')
   await expect(question).toHaveCount(0)
-  await expect(app.getByRole('button', { name: 'Mid, Tarnwell: 6 lights' })).toBeVisible()
+  await expect(app.getByRole('button', { name: 'Mid, Tarnwell: 6 champions' })).toBeVisible()
   await back(app)
-  await expect(app.getByRole('button', { name: 'Mid, Tarnwell: 6 lights' })).toBeVisible()
+  await expect(app.getByRole('button', { name: 'Mid, Tarnwell: 6 champions' })).toBeVisible()
   await app.getByRole('navigation').getByRole('link', { name: 'Runway' }).click()
   await expect(lane(app, 'us-mid').getByRole('button', { name: /^Ryze/ })).toBeVisible()
   await lane(app, 'us-mid').getByRole('button', { name: /^Ryze/ }).click()
@@ -225,7 +225,7 @@ test('nobody is in two spots: a starter of another team is swapped, or nothing h
 test('a role that is new starts empty, with the record in the other one still there', async ({ app }) => {
   await openCrew(app)
   await app.getByRole('button', { name: /^Support, Otterby/ }).click()
-  await expect(app.locator('.crew__head')).toContainText('Otterby has 58, but as top: none in this role.')
+  await expect(app.locator('.crew__head')).toContainText('Otterby has 58, usually as top: none in this role.')
   await expect(app.getByText('5 comfort picks as top, which light nothing here')).toBeVisible()
   await app.getByRole('button', { name: '7 games, see them' }).click()
   await expect(app.locator('.record__games').getByRole('listitem')).toHaveCount(7)
@@ -297,12 +297,12 @@ test.describe('the app opens whatever the browser holds', () => {
 
 test('a smaller number from a list does not deny the headline: it says where it comes from', async ({ app }) => {
   const title = app.getByRole('heading', { level: 1 })
-  await expect(title).toHaveText("Mid is Harbor's shortest runway.")
+  await expect(title).toHaveText('Top has no games in this data. Mid is the shortest known runway.')
   await button(app, 'Add champions').last().click()
   await add(app, 'Camille', 'Gnar', 'Jax', 'Renekton', 'Ornn')
   await button(app, 'Done').click()
   await expect(title).toHaveText("Mid is Harbor's shortest runway on record.")
-  await expect(app.locator('.headline')).toContainText('Top has 5, from your list. Ternby starts with 6 comfort picks from 34 games.')
+  await expect(app.locator('.headline')).toContainText('Top has 5, from your list. Few games make a pool look short: Ternby has 6 comfort picks in 34, Mosswick 11 in 53.')
 
   // The same for the opponent, in Runway and in Squeeze.
   await button(app, 'Add champions').first().click()
@@ -378,7 +378,7 @@ test('a file takes the work to another browser, and Undo brings back what was th
   await question.getByRole('button', { name: 'Replace mine with it' }).click()
   await expect(app.getByText('Your file is open.')).toBeVisible()
   await expect(app.getByText('removed')).toHaveCount(0)
-  await expect(app.getByRole('button', { name: 'Top, Quillon: 2 lights' })).toBeVisible()
+  await expect(app.getByRole('button', { name: 'Top, Quillon: 2 champions' })).toBeVisible()
   await app.locator('.notices').getByRole('button', { name: 'Undo' }).click()
   await expect(app.locator('.bar__team--us option:checked')).toHaveText('Summit')
 })
@@ -439,7 +439,7 @@ test('another tab is never overwritten: this one stops saving and says so', asyn
   await other.close()
 })
 
-test('nothing of Crew is asked for before it opens', async ({ page }) => {
+test('nothing of Lineups is asked for before it opens', async ({ page }) => {
   const asked: string[] = []
   page.on('request', (request) => asked.push(new URL(request.url()).pathname))
   await page.goto('/')

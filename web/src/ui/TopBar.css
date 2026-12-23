@@ -7,6 +7,24 @@
   padding: 8px 0;
 }
 
+/* Only there for the keyboard. */
+.bar__skip {
+  position: absolute;
+  z-index: 7;
+  top: 4px;
+  left: 12px;
+  background: var(--surface);
+}
+
+.bar__skip:not(:focus-visible) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+main:focus {
+  outline: none;
+}
+
 .bar__brand {
   font: 600 22px/1 var(--sign);
 }
@@ -75,10 +93,37 @@
   border-bottom: 2px solid var(--them);
 }
 
+.bar__step svg {
+  display: none;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+}
+
+.bar__help {
+  border-color: var(--text-2);
+}
+
 /* A laptop: four screens, both teams and every tool in one line. */
 @media (width >= 1200px) and (width < 1560px) {
   .bar {
-    column-gap: 14px;
+    column-gap: 9px;
+  }
+
+  .bar__screens a {
+    padding: 2px 6px 0;
+  }
+
+  .bar__tools {
+    gap: 4px;
+  }
+
+  /* The name of the button is still the whole one. */
+  .bar__rest {
+    display: none;
   }
 
   .bar__matchup {
@@ -90,13 +135,50 @@
   }
 }
 
+/* A small one: every team box is as wide as its team, where the browser knows how to do it. */
+@media (width >= 760px) and (width < 1440px) {
+  .bar {
+    column-gap: 9px;
+  }
+
+  .bar__team select {
+    field-sizing: content;
+  }
+}
+
+/* Undo and redo keep their arrows, and the tooltip and the name say which is which. */
+@media (width >= 760px) and (width < 1360px) {
+  .bar .bar__step {
+    width: 36px;
+    padding: 0;
+  }
+
+  .bar__step span {
+    display: none;
+  }
+
+  .bar__step svg {
+    display: inline-block;
+  }
+}
+
 @media (width < 760px) {
   .bar__matchup {
+    order: 2;
     width: 100%;
   }
 
   .bar__brand {
     margin-right: auto;
+  }
+
+  .bar__screens {
+    order: 1;
+    width: 100%;
+  }
+
+  .bar__tools {
+    order: 3;
   }
 
   .bar__team {

@@ -4,7 +4,9 @@ import { rateOf } from '../../engine/scout.ts'
 import {
   CHOICES,
   countTally,
+  firstPickChanged,
   leagueEdge,
+  loserPickedFirst,
   sideChanges,
   teamSelection,
   wilson,
@@ -15,6 +17,7 @@ import {
 import { number, percent, plural } from '../../ui/format.ts'
 import { Term } from '../../ui/Term.tsx'
 import type { SelectionAsked } from './EvidencePanel.tsx'
+import { Fold } from './Fold.tsx'
 import { edgeCopy, teamEdgeCopy } from './selection-copy.ts'
 import type { Subject } from './subject.ts'
 import './FirstSelection.css'
@@ -75,37 +78,98 @@ interface Props {
   onEvidence: OnEvidence
 }
 
+const QUESTION = 'First Selection: the side or the draft order?'
+const LINK = '#first-selection'
+
+/**
+ * One line while nothing is clear, for the league and for the team. The link of Runway opens it, because
+ * it is also where the app says that the first pick is a guess.
+ */
+export function FirstSelectionPart(props: Props) {
+  const { scout, subject } = props
+  const isClear = useMemo(() => {
+    const { selection, opponents } = scout
+    const team = opponents.findIndex(({ lineup }) => lineup === subject.teamIndex)
+    const own = team < 0 ? null : teamSelection(selection, team).edge
+    return CHOICES.some((choice) => leagueEdge(selection, choice).edge !== 0 || (own && own[choice] !== 0))
+  }, [scout, subject.teamIndex])
+  if (isClear) return <FirstSelection {...props} />
+  const { name } = subject.team
+  return (
+    <Fold
+      title="First Selection: no clear edge in the side or the draft order."
+      detail={`${plural(scout.selection.length, 'game')} of the ${scout.league}, all together and those of ${name} alone. Also why the first pick in Runway is a guess.`}
+      action="Open the numbers"
+      startsOpen={window.location.hash === LINK}
+    >
+      {() => <FirstSelection {...props} isInside />}
+    </Fold>
+  )
+}
+
 /** What the season can say of choosing the side or the draft order, and what it cannot. */
-export function FirstSelection({ scout, subject, onEvidence }: Props) {
+export function FirstSelection({ scout, subject, onEvidence, isInside = false }: Props & { isInside?: boolean }) {
   const { selection, league } = scout
   const section = useRef<HTMLElement>(null)
   // The link of Runway leads here. After the screen has settled at its top.
   useEffect(() => {
-    if (window.location.hash !== '#first-selection') return
-    const frame = requestAnimationFrame(() => section.current?.scrollIntoView({ block: 'start' }))
+    if (window.location.hash !== LINK) return
+    const top = () => section.current?.closest('.fold') ?? section.current
+    const frame = requestAnimationFrame(() => top()?.scrollIntoView({ block: 'start' }))
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  const { edges, next, changes } = useMemo(
+  const { edges, next, changes, changed, toLoser } = useMemo(
     () => ({
       edges: { side: leagueEdge(selection, 'side'), order: leagueEdge(selection, 'order') },
       next: winnerOnBlue(selection),
       changes: sideChanges(selection),
+      changed: firstPickChanged(selection),
+      toLoser: loserPickedFirst(selection),
     }),
     [selection],
   )
   const [onBlue, after] = countTally(next)
+  /** A count of the paragraph, with its games one click away. */
+  const proof = (tally: Tally, title: string, groups: readonly [string, string]) => {
+    const [times, total] = countTally(tally)
+    return (
+      <>
+        <button
+          type="button"
+          className="proof"
+          aria-label={`${times} of ${total}, see these games`}
+          onClick={() => onEvidence({ tally, title, groups })}
+        >
+          {times}
+        </button>{' '}
+        of {total}
+      </>
+    )
+  }
 
   return (
-    <section ref={section} id="first-selection" className="part choice" aria-labelledby="choice-title">
-      <h2 id="choice-title" className="question__title">
-        First Selection: the side or the draft order?
-      </h2>
-      <p className="answer">{edgeCopy({ side: edges.side.edge, order: edges.order.edge })}</p>
+    <section ref={section} id="first-selection" className={`choice ${isInside ? '' : 'part'}`} aria-label={QUESTION}>
+      {!isInside && (
+        <>
+          <h2 className="question__title">{QUESTION}</h2>
+          <p className="answer">{edgeCopy({ side: edges.side.edge, order: edges.order.edge })}</p>
+        </>
+      )}
       <p className="sample">
         <strong>No clear edge</strong> means that these games are not enough to see one. It does not mean
         that the choice makes no difference.
       </p>
+      {after > 0 && (
+        <p className="choice__guess">
+          <strong>The first pick in Runway is a guess.</strong> It goes to one team and then to the other, only so
+          that a series can be planned, and it is not how it went: in the {league}, the first pick changed teams in{' '}
+          {proof(changed, 'The first pick changed teams', ['It changed', 'It did not'])} games after Game 1, and the
+          team that lost the game before had it in{' '}
+          {proof(toLoser, 'First pick for the team that lost the game before', ['The one that lost', 'The one that won'])}
+          . Choose who picks first in each game when you know it.
+        </p>
+      )}
       <p className="choice__rule">
         Before a game, one team chooses its side or the draft order, and the other team gets the choice
         that is left. The data does not say who chose, or what: only the side and the order each team

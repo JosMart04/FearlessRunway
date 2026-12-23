@@ -51,6 +51,99 @@ def leagues_before(con: duckdb.DuckDBPyConnection, date: datetime) -> list[str]:
     ]
 
 
+NOT_COVERED = {
+    "the LCK 2026": "league = 'LCK' AND season = 2026",
+    "the LPL": "league ILIKE '%LPL%' OR event ILIKE '%LPL%'",
+    "international events": (
+        "regexp_matches(league || ' ' || event, 'World|MSI|Mid-Season|First Stand', 'i')"
+    ),
+}
+"""What a coach could expect to find and is not in the data, with what would show that it is."""
+
+
+def coverage(con: duckdb.DuckDBPyConnection, date: datetime) -> dict:
+    """Which leagues the data has before `date`, from which day to which, and what is not there."""
+    con.execute(
+        """
+        CREATE OR REPLACE TEMP VIEW covered AS
+        SELECT series_id, league, season, event, started_at,
+            -- The day of the series: a game after midnight in UTC goes with the rest of its series.
+            coalesce(scheduled_start, started_at)::DATE AS day
+        FROM main_games JOIN series USING (series_id)
+        """
+    )
+    leagues = con.execute(
+        """
+        SELECT league, season, count(DISTINCT series_id), count(*), min(day), max(day)
+        FROM covered WHERE started_at < ? GROUP BY league, season ORDER BY season, league
+        """,
+        [date],
+    ).fetchall()
+    return {
+        "days": [
+            f"{day:%Y-%m-%d}"
+            for day in (min(row[4] for row in leagues), max(row[5] for row in leagues))
+        ]
+        if leagues
+        else [],
+        "leagues": [
+            {
+                "league": league,
+                "season": season,
+                "series": series,
+                "games": games,
+                "first": f"{first:%Y-%m-%d}",
+                "last": f"{last:%Y-%m-%d}",
+            }
+            for league, season, series, games, first, last in leagues
+        ],
+        "missing": [
+            name
+            for name, there in NOT_COVERED.items()
+            if not con.execute(f"SELECT count(*) FROM covered WHERE {there}").fetchone()[0]
+        ],
+    }
+
+
+def champion_wins(con: duckdb.DuckDBPyConnection, date: datetime) -> dict[tuple[str, str], list]:
+    """Won, out of the games with a valid result: player and champion, in the year before `date`."""
+    return {
+        (player, champion): [won, decided]
+        for player, champion, won, decided in con.execute(
+            """
+            SELECT player_id, champion_id, count(*) FILTER (winner_team_id = team_id), count(*)
+            FROM roster_entries JOIN main_games USING (series_id, session, game_id)
+            WHERE started_at >= $first AND started_at < $date
+            AND session_valid AND winner_team_id IS NOT NULL
+            GROUP BY player_id, champion_id
+            """,
+            {"first": date - WINDOW, "date": date},
+        ).fetchall()
+    }
+
+
+def role_picks(con: duckdb.DuckDBPyConnection, date: datetime) -> dict[str, dict[str, list[int]]]:
+    """How often pros picked each champion in each role: in the year before `date`, and since ever.
+
+    The role is the usual one of the player, as everywhere: the one of a single game can be wrong.
+    """
+    counts = {}
+    for champion, role, recent, total in con.execute(
+        """
+        SELECT champion_id, role, count(*) FILTER (started_at >= $first), count(*)
+        FROM roster_entries JOIN main_games USING (series_id, session, game_id)
+        JOIN players USING (player_id)
+        WHERE started_at < $date AND role IS NOT NULL
+        GROUP BY champion_id, role
+        """,
+        {"first": date - WINDOW, "date": date},
+    ).fetchall():
+        one = counts.setdefault(champion, {"picks": [0] * len(ROLES), "allPicks": [0] * len(ROLES)})
+        one["picks"][ROLES.index(role)] = recent
+        one["allPicks"][ROLES.index(role)] = total
+    return counts
+
+
 def curve_rows(con: duckdb.DuckDBPyConnection, date: datetime | None = None) -> list[dict]:
     """How often a comfort champion was picked, by comfort champions left at that moment.
 

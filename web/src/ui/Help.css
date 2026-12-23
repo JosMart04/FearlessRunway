@@ -1,0 +1,132 @@
+.help {
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.help__body {
+  padding: 18px 24px 22px;
+}
+
+.help header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.help h3,
+.help h4 {
+  margin: 18px 0 4px;
+  color: var(--text);
+  font: 600 20px/1.2 var(--sign);
+}
+
+.help h4 {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 17px;
+}
+
+.help__steps {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0 0 0 26px;
+}
+
+.help__steps li::marker {
+  color: var(--lamp);
+  font: 600 20px/1 var(--sign);
+}
+
+.help table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.help th,
+.help td {
+  padding: 3px 12px 3px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.help thead th {
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.help tbody th {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.help__columns {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px 28px;
+}
+
+.help__keys {
+  display: grid;
+  gap: 5px;
+}
+
+.help__keys div {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  gap: 10px;
+}
+
+.help__keys dt {
+  color: var(--text-2);
+}
+
+.help kbd {
+  display: inline-block;
+  min-width: 24px;
+  margin-right: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--text);
+  font: 600 15px/21px var(--sign);
+  text-align: center;
+}
+
+@media (width < 620px) {
+  .help__body {
+    padding: 14px 16px 20px;
+  }
+
+  .help__columns {
+    grid-template-columns: 1fr;
+  }
+
+  /* The dates take two lines, so that the last day of each league is in view. */
+  .help table {
+    white-space: normal;
+  }
+
+  .help th,
+  .help td {
+    padding-right: 6px;
+    line-height: 1.3;
+    vertical-align: top;
+  }
+
+  .help tr > :nth-child(4) {
+    min-width: 64px;
+  }
+
+  .help tr > :last-child {
+    min-width: 58px;
+    padding-right: 0;
+  }
+}

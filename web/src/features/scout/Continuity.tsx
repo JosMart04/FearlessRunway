@@ -2,6 +2,7 @@ import type { Planner } from '../../data/planner.ts'
 import type { Count, Scout, TeamReport } from '../../data/scout.ts'
 import { rateOf } from '../../engine/scout.ts'
 import type { Team } from '../../engine/types.ts'
+import { notCoveredCopy } from '../../ui/coverage.ts'
 import { percent, ROLE_NAMES } from '../../ui/format.ts'
 import { Term } from '../../ui/Term.tsx'
 import { continuityCopy, STAGES, starterCopy } from './copy.ts'
@@ -95,8 +96,8 @@ export function Continuity({ scout, team, lineup, planner }: Props) {
                       : starter.player === null
                       ? 'Nobody to report on yet.'
                       : starter.recordedGames === 0
-                        ? 'No pro games on record.'
-                        : 'Not enough pro games on record in the last 365 days.'}
+                        ? `No games in this data. ${notCoveredCopy(planner.coverage)}`
+                        : 'Not enough games in this data in the last 365 days.'}
                   </p>
                 )}
               </li>

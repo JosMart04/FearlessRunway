@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { isCovered } from '../runway/useShortcuts.ts'
 
 interface Keys {
   toggle: () => void
@@ -24,6 +25,7 @@ export function usePlaybackKeys(current: Keys) {
       clicked = target instanceof Element ? target.closest(CONTROLS) : null
     }
     const onKeyDown = (event: KeyboardEvent) => {
+      if (isCovered()) return
       const keys = latest.current
       const { target, key } = event
       // The lights of a runway have used the arrow already.

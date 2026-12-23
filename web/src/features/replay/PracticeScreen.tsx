@@ -3,6 +3,7 @@ import type { Dataset } from '../../data/load.ts'
 import type { Planner } from '../../data/planner.ts'
 import type { Replay } from '../../data/replay.ts'
 import { turnSide } from '../../engine/draft.ts'
+import { arriveIfLost } from '../../ui/arrival.ts'
 import { RunwayScreen } from '../runway/RunwayScreen.tsx'
 import { useSession } from '../runway/useSession.ts'
 import { NOTHING } from '../session/store.ts'
@@ -48,6 +49,7 @@ export function PracticeScreen({ dataset, planner, replay, practice, loadGames, 
   // On a phone, the runway that has to choose comes into view.
   useEffect(() => {
     window.scrollTo(0, 0)
+    arriveIfLost()
     if (!window.matchMedia('(width < 760px)').matches) return
     document.querySelector(`[data-lane="${side}-${role}"]`)?.scrollIntoView({ block: 'center' })
   }, [side, role])

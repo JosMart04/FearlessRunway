@@ -1,0 +1,68 @@
+.picks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 20px;
+}
+
+.picks h3 {
+  font: 600 26px/1.2 var(--sign);
+}
+
+.picks h3 span {
+  display: block;
+  color: var(--text-2);
+  font-size: 18px;
+}
+
+.picks__sample {
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.picks ol {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picks ol li {
+  padding: 8px 0 7px;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.picks ol b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.picks__champion {
+  margin-right: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 600 21px/1.2 var(--sign);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.picks__champion:hover {
+  text-decoration-color: currentcolor;
+}
+
+.picks__more {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+@media (width < 1200px) {
+  .picks {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+}

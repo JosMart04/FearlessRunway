@@ -508,7 +508,7 @@ def build_ghost(con: duckdb.DuckDBPyConnection, date: datetime) -> dict:
         game
         for game in con.execute(
             """
-            SELECT game_id, started_at::DATE, league || ' ' || season
+            SELECT game_id, coalesce(scheduled_start, started_at)::DATE, league || ' ' || season
             FROM main_games JOIN series USING (series_id)
             WHERE started_at < ? ORDER BY started_at, game_id
             """,

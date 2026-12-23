@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'react'
+import type { Dataset } from '../../data/load.ts'
 import type { Planner } from '../../data/planner.ts'
+import type { Players } from '../../data/players.ts'
 import type { Scout } from '../../data/scout.ts'
 import type { Vision } from '../../data/vision.ts'
 import { countOf, seriesOf, stagesOf } from '../../engine/scout.ts'
 import type { Series } from '../../engine/series.ts'
 import type { Lineups, Role, Side } from '../../engine/types.ts'
 import { date, plural } from '../../ui/format.ts'
+import { Changes } from './Changes.tsx'
 import { Continuity } from './Continuity.tsx'
-import { answerCopy, continuityCopy, leagueCopy, noTendencyCopy, visionCopy } from './copy.ts'
+import { answerCopy, continuityCopy, isAssigned, leagueCopy, noTendencyCopy, visionCopy } from './copy.ts'
 import { EvidencePanel, type Asked } from './EvidencePanel.tsx'
-import { FirstSelection, TeamPlaces } from './FirstSelection.tsx'
+import { FirstSelectionPart, TeamPlaces } from './FirstSelection.tsx'
 import { Fold } from './Fold.tsx'
 import { Objectives } from './Objectives.tsx'
 import type { BanToOpen } from './opening.ts'
@@ -17,6 +20,7 @@ import { Squeeze } from './Squeeze.tsx'
 import { Stages } from './Stages.tsx'
 import { subjectOf, type Subject } from './subject.ts'
 import { Tendencies } from './Tendencies.tsx'
+import { TheirPicks } from './TheirPicks.tsx'
 import { VisionMap } from './VisionMap.tsx'
 import './Report.css'
 
@@ -31,11 +35,14 @@ export interface ReportProps {
   onOpen: (ban: BanToOpen) => void
   onFill: (role: Role) => void
   loadVision: () => Promise<Vision>
+  players: { data: Players | null; failed: boolean; load: () => void }
+  loadGames: Dataset['loadGames']
 }
 
 /** What a coach needs of the opponent: both questions answered first, and the detail under each. */
 export function Report(props: ReportProps) {
   const { scout, planner, lineups, teams, series, game, onGame, onOpen, onFill, loadVision } = props
+  const { players, loadGames } = props
   const [them, us] = useMemo(
     () => [subjectOf('them', scout, lineups, teams), subjectOf('us', scout, lineups, teams)] as const,
     [scout, lineups, teams],
@@ -71,7 +78,7 @@ export function Report(props: ReportProps) {
     />
   )
 
-  const strongest = us.team.tendencies.find(({ strength }) => strength === 'strong')
+  const strongest = us.team.tendencies.find((one) => one.strength === 'strong' && !isAssigned(one))
   const seen = strongest
     ? `${answerCopy(us.team.name, strongest, countOf(strongest), nameOf)} ${countOf(strongest).join(' of ')} games. ${leagueCopy(strongest.league)}.`
     : (noTendencyCopy(us.team, scout)?.title ?? '')
@@ -101,8 +108,14 @@ export function Report(props: ReportProps) {
         )}
       </header>
       {questions(them, false)}
+      <Changes
+        {...{ scout, nameOf }}
+        subject={them}
+        onEvidence={(tendency) => setAsked({ subject: them, kind: 'tendency', tendency })}
+      />
+      <TheirPicks team={lineups.them} {...{ planner, players, nameOf, loadGames, onOpen }} />
       <Squeeze {...{ series, lineups, planner, game, onGame, nameOf, onOpen, onFill }} />
-      <FirstSelection
+      <FirstSelectionPart
         {...{ scout }}
         subject={them}
         onEvidence={(one) => setAsked({ subject: them, kind: 'selection', ...one })}

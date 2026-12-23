@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from 're
 import type { Dataset } from '../../data/load.ts'
 import type { Side } from '../../engine/types.ts'
 import { Credits } from '../../ui/Credits.tsx'
+import { Steps } from '../../ui/Steps.tsx'
 import { TopBar } from '../../ui/TopBar.tsx'
 import type { Session } from '../runway/useSession.ts'
+import { useStepKeys } from '../runway/useShortcuts.ts'
 import { MatchupNotice } from '../session/MatchupNotice.tsx'
 import { SavedNotice } from '../session/SavedNotice.tsx'
 import type { CrewProps } from './CrewView.tsx'
@@ -11,7 +13,7 @@ import '../scout/ScoutPage.css'
 
 type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; View: ComponentType<CrewProps> }
 
-/** The frame of Crew. The screen itself, and the file of the players, arrive when it opens. */
+/** The frame of Lineups. The screen itself, and the file of the players, arrive when it opens. */
 export function CrewPage({ dataset, session }: { dataset: Dataset; session: Session }) {
   const { planner, invented } = dataset
   const { history, dispatch, teams, players } = session
@@ -29,6 +31,7 @@ export function CrewPage({ dataset, session }: { dataset: Dataset; session: Sess
     )
   }, [])
   useEffect(load, [load])
+  useStepKeys(session)
   useEffect(() => {
     if (asked.current) return
     asked.current = true
@@ -40,11 +43,6 @@ export function CrewPage({ dataset, session }: { dataset: Dataset; session: Sess
     session.setTurn(null)
     dispatch({ type: 'team', side, index })
   }
-  const step = (type: 'undo' | 'redo', name: string, title: string, disabled: boolean) => (
-    <button type="button" className="button" title={title} disabled={disabled} onClick={() => dispatch({ type })}>
-      {name}
-    </button>
-  )
 
   return (
     <div className="scout">
@@ -52,10 +50,11 @@ export function CrewPage({ dataset, session }: { dataset: Dataset; session: Sess
         screen="crew"
         matchup={{ teams, selected: history.present.teams, onTeam }}
         tools={
-          <>
-            {step('undo', 'Undo', 'Ctrl+Z', history.past.length === 0)}
-            {step('redo', 'Redo', 'Ctrl+Y', history.future.length === 0)}
-          </>
+          <Steps
+            past={history.past.length}
+            future={history.future.length}
+            onStep={(type) => dispatch({ type })}
+          />
         }
       />
       <div className="notices">
@@ -71,7 +70,7 @@ export function CrewPage({ dataset, session }: { dataset: Dataset; session: Sess
         <state.View key={`${history.present.teams.us}-${history.present.teams.them}`} {...{ dataset, session }} />
       ) : state.kind === 'loading' ? (
         <p className="message" role="status">
-          Calling the crew…
+          Loading the lineups…
         </p>
       ) : (
         <div className="message" role="alert">

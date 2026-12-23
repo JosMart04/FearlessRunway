@@ -1,0 +1,39 @@
+.menu {
+  position: relative;
+}
+
+.menu summary {
+  display: block;
+  line-height: 34px;
+  list-style: none;
+}
+
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu summary::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 0 3px 7px;
+  border: solid var(--text-2);
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+}
+
+.menu__list {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 4px);
+  right: 0;
+  padding: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.menu__list .button {
+  border-color: transparent;
+}

@@ -1,8 +1,8 @@
 import { chanceAt, type Chance, type CurveRange } from './curve.ts'
 import { TURNS, turnSide } from './draft.ts'
-import { nextSlot, pickSlot, place, type Refusal, type Series } from './series.ts'
+import { nextSlot, pickSlot, place, type GameDraft, type Refusal, type Series } from './series.ts'
 import { runway, teamRunways, type Level, type Runway } from './runway.ts'
-import { SIDES, type ActionKind, type Lineups, type Role, type Side } from './types.ts'
+import { ROLES, SIDES, type ActionKind, type Lineups, type Role, type Side } from './types.ts'
 
 export interface Action {
   kind: ActionKind
@@ -29,6 +29,64 @@ export function apply(series: Series, game: number, action: Action): Applied {
   }
   const result = place(series, game, slot, { championId, role })
   return result.ok ? { ...result, slot } : result
+}
+
+/** A champion, and who would play it. No role: nobody has said, and nothing in the data tells. */
+export interface Target {
+  championId: string
+  side: Side
+  role: Role | null
+}
+
+/**
+ * What the main button does, and a second press on a light. The turn that waits says whether it is a ban
+ * or a pick. A ban is of the team of that turn. A pick is always for the player of the light: a light of
+ * ours never ends up in the other team because it was their turn.
+ */
+export function mainAction(draft: GameDraft, turn: number | null, target: Target): Action {
+  const { championId, side, role } = target
+  const owner = turn === null ? null : turnSide(turn, draft.firstPick)
+  if (turn !== null && TURNS[turn]!.kind === 'ban') {
+    return { kind: 'ban', side: owner!, role: null, championId, slot: turn }
+  }
+  const hasPicked = role !== null && pickSlot(draft, side, role) !== null
+  return { kind: 'pick', side, role, championId, ...(!hasPicked && owner === side && { slot: turn! }) }
+}
+
+/** How often pros picked a champion in each role, in the order of the roles. */
+export interface ProPicks {
+  /** In the last 365 days. Missing where nothing of it may be known, as in a replay. */
+  picks?: number[]
+  /** In every game of the data, for when the last year does not tell one role from the others. */
+  allPicks?: number[]
+}
+
+/** The role with the most picks among some. Null without picks, or when two are even. */
+function mostPicked(picks: readonly number[] = [], among: readonly Role[]): Role | null {
+  const [first, second] = among
+    .map((role) => ({ role, times: picks[ROLES.indexOf(role)] ?? 0 }))
+    .toSorted((a, b) => b.times - a.times)
+  if (!first || first.times === 0 || first.times === second?.times) return null
+  return first.role
+}
+
+/**
+ * Who would play a champion that was not pressed on a runway: a player who has it, better one who has not
+ * picked yet; if nobody does, the free role where pros pick it most. Null when nothing tells.
+ */
+export function likelyRole(
+  draft: GameDraft,
+  lineups: Lineups,
+  side: Side,
+  championId: string,
+  { picks, allPicks }: ProPicks = {},
+): Role | null {
+  const free = ROLES.filter((role) => pickSlot(draft, side, role) === null)
+  const has = (role: Role) =>
+    lineups[side].starters
+      .find((starter) => starter.role === role)!
+      .lights.some((light) => light.championId === championId)
+  return free.find(has) ?? ROLES.find(has) ?? mostPicked(picks, free) ?? mostPicked(allPicks, free)
 }
 
 /** The options of one runway in one game, before and after an action. */

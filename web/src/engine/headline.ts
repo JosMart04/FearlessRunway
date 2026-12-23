@@ -1,12 +1,16 @@
-import { hasList, teamRunways, type Runway } from './runway.ts'
+import { hasList, isCounted, teamRunways, type Runway } from './runway.ts'
 import type { Series } from './series.ts'
 import { SIDES, type Lineups } from './types.ts'
 
 /** The one thing the screen says first. */
-export type Headline =
+export type Headline = (
   | { kind: 'critical' | 'low'; runway: Runway; game: number }
   | ({ kind: 'shortest' } & Comparison)
   | { kind: 'no-data' }
+) & {
+  /** Our runways that nothing lights: there is nothing to compare them with, and they have to be named. */
+  unknown: Runway[]
+}
 
 /** The shortest runway of a team, and what the comparison leaves out. */
 export interface Comparison {
@@ -18,7 +22,12 @@ export interface Comparison {
   basis: 'every-number' | 'record' | 'enough-games'
   /** Runways whose number on the screen would seem to deny the headline. */
   others: Runway[]
+  /** The one of the team with the most games, when the shortest has far fewer behind it. */
+  larger: Runway | null
 }
+
+/** With this share of the games of another player, or less, a pool is expected to look shorter. */
+const FAR_FEWER = 2 / 3
 
 /** Compares records with records. Null when no runway has enough games. */
 export function shortestOf(views: Runway[]): Comparison | null {
@@ -33,7 +42,16 @@ export function shortestOf(views: Runway[]): Comparison | null {
     return (view.edited || view.record !== 'known') && view.options <= runway.options
   })
   const changed = views.some((view) => view.edited)
-  return { runway, basis: changed ? 'record' : others.length > 0 ? 'enough-games' : 'every-number', others }
+  const [most] = views
+    .filter((view) => view.record === 'known')
+    .toSorted((a, b) => b.starter.windowGames - a.starter.windowGames)
+  const isFar = runway.starter.windowGames <= FAR_FEWER * most!.starter.windowGames
+  return {
+    runway,
+    basis: changed ? 'record' : others.length > 0 ? 'enough-games' : 'every-number',
+    others,
+    larger: isFar && !runway.edited && !most!.edited ? most! : null,
+  }
 }
 
 /**
@@ -45,16 +63,18 @@ export function headline(
   lineups: Lineups,
   quiet: (view: Runway) => boolean = () => false,
 ): Headline {
+  const ours = teamRunways(series, 0, 'us', lineups)
+  const unknown = ours.filter((view) => !isCounted(view) && view.starter.lights.length === 0)
   for (const level of ['critical', 'low'] as const) {
     for (const side of SIDES) {
       for (let game = 0; game < series.games.length; game++) {
         const [worst] = teamRunways(series, game, side, lineups)
           .filter((view) => view.level === level && !quiet(view))
           .sort((a, b) => a.options - b.options)
-        if (worst) return { kind: level, runway: worst, game }
+        if (worst) return { kind: level, runway: worst, game, unknown }
       }
     }
   }
-  const shortest = shortestOf(teamRunways(series, 0, 'us', lineups))
-  return shortest ? { kind: 'shortest', ...shortest } : { kind: 'no-data' }
+  const shortest = shortestOf(ours)
+  return shortest ? { kind: 'shortest', ...shortest, unknown } : { kind: 'no-data', unknown }
 }

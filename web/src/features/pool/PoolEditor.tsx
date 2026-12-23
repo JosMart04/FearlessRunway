@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { hasList, type Runway } from '../../engine/runway.ts'
 import type { Edit } from '../../engine/crew.ts'
+import type { Coverage } from '../../data/planner.ts'
 import { ROLE_NAMES } from '../../ui/format.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
+import { addressOf } from '../../ui/useScreen.ts'
 import { recordNote } from '../runway/copy.ts'
 import { changesCopy, gamesCopy, nameOfStarter } from './copy.ts'
 import { PoolActions } from './PoolActions.tsx'
@@ -12,6 +14,7 @@ import './Pool.css'
 interface Props {
   runway: Runway
   champions: { id: string; name: string }[]
+  coverage: Coverage
   championName: (id: string) => string
   onEdit: (championId: string, edit: Edit) => void
   /** Drops every note on this player, and nothing else. */
@@ -20,7 +23,7 @@ interface Props {
 }
 
 /** The pool of a player, next to the runway it lights. */
-export function PoolEditor({ runway, champions, championName, onEdit, onRestore, onClose }: Props) {
+export function PoolEditor({ runway, champions, coverage, championName, onEdit, onRestore, onClose }: Props) {
   const { starter, record, side } = runway
   const { lights, removed = [] } = starter
   const input = useRef<HTMLInputElement>(null)
@@ -29,7 +32,7 @@ export function PoolEditor({ runway, champions, championName, onEdit, onRestore,
 
   const player = nameOfStarter(starter)
   const changes = changesCopy(starter)
-  const note = recordNote(record, starter)
+  const note = recordNote(record, starter, coverage)
   return (
     <section className={`card pool pool--${side}`} aria-labelledby="card-title">
       <header className="card__head">
@@ -74,7 +77,10 @@ export function PoolEditor({ runway, champions, championName, onEdit, onRestore,
         </p>
       )}
       <p className="card__text pool__private">
-        Saved only in this browser. <a href="#crew">See the whole crew</a>
+        Highlight puts a small diamond next to a champion, to find it at a glance. It changes no number.
+      </p>
+      <p className="card__text pool__private">
+        Saved only in this browser. <a href={addressOf('crew')}>See both lineups</a>
       </p>
     </section>
   )

@@ -20,3 +20,7 @@ export const date = (day: string) =>
     year: 'numeric',
     timeZone: 'UTC',
   })
+
+/** "Jul 31": for where the year goes without saying. */
+export const dayOf = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })

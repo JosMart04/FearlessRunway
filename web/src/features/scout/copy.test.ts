@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { examplePlanner, idOf } from '../../data/example.ts'
 import { exampleScout } from '../../data/example-scout.ts'
-import { isScout, type Tendency } from '../../data/scout.ts'
+import { isScout, type Count, type Tendency } from '../../data/scout.ts'
 import { countOf, spreadOf, stagesOf } from '../../engine/scout.ts'
 import { createSeries } from '../../engine/series.ts'
 import { squeezeOf } from '../../engine/squeeze.ts'
+import { ROLE_NAMES } from '../../ui/format.ts'
 import { GLOSSARY, textOf, type Part } from '../../ui/glossary.ts'
 import {
   answerCopy,
+  assignedCopy,
+  assignedLast,
+  byResultCopy,
   changeCopy,
+  changesCopy,
   commonRoleCopy,
   continuityCopy,
   excludedCopy,
@@ -25,6 +30,7 @@ import {
   squeezeAnswerCopy,
   squeezeCostCopy,
   squeezeCurveCopy,
+  squeezeOthersCopy,
   stageAnswerCopy,
   starterCopy,
   strongLuckParts,
@@ -84,14 +90,68 @@ describe('without a strong tendency', () => {
   })
 })
 
+describe('the side and the draft order, which are not only up to the team', () => {
+  const [ban, herald, side, order] = summit.tendencies as [Tendency, Tendency, Tendency, Tendency]
+
+  it('go after every other pattern, and never answer the question', () => {
+    expect(assignedLast([side, ban, order, herald]).map(({ kind }) => kind)).toEqual(['ban', 'objective', 'side', 'order'])
+    const only = { ...summit, tendencies: [side], strong: { passed: 1, byChance: 1 } }
+    expect(noTendencyCopy(only, exampleScout)).toEqual({
+      title: 'Nothing else Summit repeats stands out clearly.',
+      detail: 'Only the side does, and it goes with the result of the game before. It is below, with both.',
+    })
+    // The draft order of Summit is about the same after a win and after a loss.
+    const both = { ...order, strength: 'strong' as const }
+    expect(noTendencyCopy({ ...only, tendencies: [both] }, exampleScout)?.detail).toBe(
+      'Only the draft order does. It is below, after a win and after a loss.',
+    )
+    expect(noTendencyCopy({ ...only, tendencies: [side, both] }, exampleScout)?.detail).toBe(
+      'Only the side and the draft order do, and the side goes with the result of the game before. They are below, with both.',
+    )
+  })
+
+  const after = (won: Count, lost: Count) => ({ first: by([1, 2]), won: by(won), lost: by(lost) })
+  const by = (team: Count) => ({ team, league: [1, 2] as Count })
+
+  it('say that they change with the game before only with enough games, far enough apart', () => {
+    const { rule } = exampleScout
+    expect(assignedCopy(side, after([27, 27], [1, 14]), rule)).toBe(
+      'In these games, the side changes a lot with the result of the game before.',
+    )
+    expect(assignedCopy(order, after([5, 14], [19, 27]), rule)).toBe(
+      'In these games, the draft order changes a lot with the result of the game before.',
+    )
+    // The real counts of Disguised: 73% and 56%.
+    expect(assignedCopy(order, after([11, 15], [9, 16]), rule)).toBeNull()
+    // Exactly 20 points are enough, and nine games are not.
+    expect(assignedCopy(order, after([7, 10], [5, 10]), rule)).not.toBeNull()
+    expect(assignedCopy(order, after([69, 100], [50, 100]), rule)).toBeNull()
+    expect(assignedCopy(order, after([9, 9], [0, 20]), rule)).toBeNull()
+    expect(assignedCopy(ban, after([27, 27], [1, 14]), rule)).toBeNull()
+  })
+
+  it('carry the three counts, each next to the league', () => {
+    const counts = {
+      first: { team: [14, 20], league: [55, 110] },
+      won: { team: [27, 27], league: [80, 96] },
+      lost: { team: [1, 14], league: [16, 96] },
+    } as const
+    expect(byResultCopy(structuredClone(counts) as never)).toEqual([
+      { when: 'Game 1', team: '14 of 20', league: 'League 50% of 110' },
+      { when: 'After a win', team: '27 of 27', league: 'League 83% of 96' },
+      { when: 'After a loss', team: '1 of 14', league: 'League 17% of 96' },
+    ])
+  })
+})
+
 describe('luck', () => {
   it('stands next to what passed, and says what the list leaves out', () => {
     expect(textOf(strongLuckParts(exampleScout, summit))).toBe(
-      '60 patterns checked, 2 passed as strong. By luck alone, about 1 would.',
+      '60 patterns checked, 3 passed as strong. By luck alone, about 1 would.',
     )
     const more = { ...summit, strong: { passed: 5, byChance: 0 } }
     expect(textOf(strongLuckParts(exampleScout, more))).toBe(
-      '60 patterns checked, 5 passed as strong. By luck alone, almost none would. The list has two bans at most, so 3 are not in it.',
+      '60 patterns checked, 5 passed as strong. By luck alone, almost none would. The list has two bans at most, so 2 are not in it.',
     )
     expect(weakLuckCopy(summit)).toBe(
       '1 pattern above the league, but not clearly. By luck alone, about 2 would look like this.',
@@ -135,7 +195,23 @@ describe('squeeze', () => {
   it('answers with a count, never with advice', () => {
     expect(squeezeAnswerCopy(report, 'Summit', 0)).toBe("Summit's shortest runway in Game 1 is Top: 7 comfort picks.")
     expect(squeezeAnswerCopy({ ...none, decided: [report.runways[0]!.runway] }, 'Summit', 1)).toBe('Every Summit role has picked in Game 2.')
-    expect(squeezeAnswerCopy({ ...none, unknown: report.unknown }, 'Summit', 0)).toBe("Not enough games on record to measure Summit's runways in Game 1.")
+    expect(squeezeAnswerCopy({ ...none, unknown: report.unknown }, 'Summit', 0)).toBe("Not enough games in this data to measure Summit's runways in Game 1.")
+  })
+
+  it('says who has picked before saying that somebody cannot be measured', () => {
+    // As with the example series: four of them have picked, and the fifth has no games in the role.
+    const [first, ...rest] = report.runways.map(({ runway }) => runway)
+    const decided = [first!, ...rest.slice(0, 2)]
+    const unknown = report.unknown.slice(0, 1)
+    const [name] = [`${ROLE_NAMES[unknown[0]!.starter.role]} ${unknown[0]!.starter.player}`]
+    const four = { ...none, decided, unknown }
+    expect(squeezeAnswerCopy(four, 'Summit', 3)).toBe(
+      `${new Intl.ListFormat('en-US').format(decided.map(({ starter }) => ROLE_NAMES[starter.role]))} have already picked for Summit in Game 4.`,
+    )
+    expect(squeezeOthersCopy(four)).toBe(`${name} has not, and there are not enough games to measure it.`)
+    expect(squeezeAnswerCopy({ ...four, decided: [first!] }, 'Summit', 3)).toMatch(/^\w+ has already picked for Summit in Game 4\.$/)
+    // The one that is left can be on a list of the coach, too.
+    expect(squeezeOthersCopy({ ...none, unknown })).toBe('')
   })
 
   it('gives the curve with the picks behind it', () => {
@@ -167,6 +243,14 @@ it('says in the line that the halves were different', () => {
     'Less in the second half',
     null,
   ])
+})
+
+it('what changed says how many luck would give before showing any', () => {
+  expect(changesCopy(summit, exampleScout)).toEqual({
+    title: '2 of 52 patterns moved 20 points or more between halves.',
+    detail: 'Luck alone would give about 3. The ones that moved further from the league go first.',
+  })
+  expect(changesCopy(harbor, exampleScout)).toBeNull()
 })
 
 it('explains which games do not count', () => {

@@ -20,13 +20,26 @@
   width: 210px;
 }
 
+/* Two lines of text fit in it without moving anything. */
 .draft__message {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 240px;
+  max-height: 32px;
+  overflow: hidden;
   color: var(--text);
   font-size: 14px;
-  line-height: 1.25;
+  line-height: 16px;
   text-align: right;
+}
+
+.draft__done {
+  display: inline-grid;
+  align-content: center;
+  min-height: 28px;
+  text-decoration: none;
+}
+
+.draft__go {
+  display: block;
 }
 
 .first-pick {
@@ -89,8 +102,22 @@
 }
 
 .first-pick__more {
+  line-height: 24px;
   color: var(--text);
   text-underline-offset: 3px;
+}
+
+.draft__skip {
+  min-height: 28px;
+}
+
+/* Skipped, and still there to be used. */
+.draft--no-bans .turn--ban:not(.turn--filled, .turn--next, .turn--over) .turn__main {
+  border-style: dotted;
+}
+
+.draft--no-bans .turn--ban:not(.turn--filled, .turn--next, .turn--over) .turn__number {
+  opacity: 0.55;
 }
 
 .draft__board {
@@ -188,6 +215,10 @@
   font-size: 14px;
 }
 
+.turn__kind {
+  display: none;
+}
+
 .turn--next .turn__main {
   border-color: var(--lamp);
 }
@@ -254,6 +285,227 @@
   opacity: 1;
 }
 
+/*
+ * The head of the draft is as high with a message, or with the way on of a complete draft, as without them.
+ * Its room for two lines of text is always there, and it never takes one line more than it had.
+ */
+@media (width >= 760px) {
+  .draft:not(.draft--played) .draft__message {
+    display: grid;
+    align-content: safe center;
+    height: 32px;
+  }
+}
+
+/* What is said of the first pick makes way: the reason and the link. "A guess" stays. */
+@media (width >= 760px) and (width < 1600px) {
+  .draft--tight .first-pick__why,
+  .draft--tight .first-pick__more {
+    display: none;
+  }
+}
+
+@media (width >= 1180px) {
+  .draft:not(.draft--played) .draft__head {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .draft:not(.draft--played) :is(.draft__message, .search__results) {
+    white-space: normal;
+  }
+
+  .draft:not(.draft--played) .draft__message {
+    flex-basis: 0;
+    min-width: 0;
+  }
+}
+
+/* A small screen: always two lines, and the second one ends where the first does. */
+@media (width >= 760px) and (width < 1180px) {
+  /* The break is a line of its own: the gap over it and the one under it make one. */
+  .draft:not(.draft--played) .draft__head {
+    row-gap: 3px;
+  }
+
+  .draft:not(.draft--played) .draft__head::after {
+    content: '';
+    flex: 0 0 100%;
+    order: 1;
+  }
+
+  .draft:not(.draft--played) :is(.draft__head > .button, .search) {
+    order: 2;
+  }
+
+  .draft__message + * {
+    margin-left: auto;
+  }
+}
+
+@media (width >= 760px) and (width < 1440px) {
+  .draft__head {
+    column-gap: 14px;
+  }
+
+  .draft__head .search {
+    width: 176px;
+  }
+
+  .first-pick__why {
+    display: none;
+  }
+}
+
+@media (width >= 1240px) and (width < 1440px) {
+  .draft:not(.draft--played) .draft__head {
+    column-gap: 10px;
+  }
+}
+
+@media (width >= 1440px) and (width < 1600px) {
+  .draft--tight .draft__head {
+    column-gap: 12px;
+  }
+}
+
+/* The words that a button can do without. Its name is still the whole one. */
+@media (width >= 1180px) and (width < 1366px) {
+  .draft:not(.draft--played) .draft__head {
+    column-gap: 8px;
+  }
+
+  .draft__done .draft__more {
+    display: none;
+  }
+
+  .draft__go::first-letter {
+    text-transform: uppercase;
+  }
+
+  .draft--tight .draft__head .search {
+    width: 160px;
+  }
+
+  .draft--tight .search input {
+    padding-right: 10px;
+  }
+
+  .draft--tight .search__key {
+    display: none;
+  }
+}
+
+/* A tablet: the title keeps the game, and a screen reader still hears "Draft". "A guess" never goes. */
+@media (width >= 1180px) and (width < 1240px) {
+  .draft--tight .draft__word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .draft--tight .first-pick__team {
+    padding: 0 6px;
+  }
+}
+
+@media (width >= 1180px) and (width < 1280px) {
+  .draft__more {
+    display: none;
+  }
+
+  .draft--tight .draft__head .search {
+    width: 148px;
+  }
+}
+
+@media (width >= 760px) and (height < 880px) {
+  .draft {
+    padding-top: 2px;
+  }
+
+  .draft__board {
+    padding: 1px 0;
+  }
+
+  .draft:not(.draft--played) .draft__team {
+    margin-top: 2px;
+  }
+
+  .draft:not(.draft--played) .turn__main {
+    height: 28px;
+  }
+
+  .draft:not(.draft--played) .turn__remove {
+    height: 26px;
+  }
+
+  .draft:not(.draft--played) .draft__phases {
+    display: none;
+  }
+
+  .turn__kind {
+    display: block;
+    margin-left: auto;
+    color: var(--text-2);
+    font-size: 14px;
+  }
+
+  .turn--next .turn__kind {
+    margin-left: 0;
+    color: var(--lamp);
+    text-transform: lowercase;
+  }
+}
+
+@media (width >= 760px) and (height < 800px) {
+  .draft {
+    padding: 1px 0;
+  }
+
+  .draft__head {
+    row-gap: 2px;
+  }
+
+  .draft__head .search input,
+  .draft__head .button {
+    min-height: 28px;
+    height: 28px;
+  }
+
+  .draft__message {
+    max-height: 28px;
+    line-height: 14px;
+  }
+
+  .draft:not(.draft--played) .draft__message {
+    height: 28px;
+  }
+
+  .draft:not(.draft--played) .draft__head {
+    row-gap: 1px;
+  }
+
+  .draft__board,
+  .draft:not(.draft--played) .draft__board {
+    padding: 0;
+  }
+
+  .draft:not(.draft--played) .draft__team {
+    margin-top: 1px;
+  }
+
+  .draft:not(.draft--played) .turn__main {
+    height: 26px;
+  }
+
+  .draft:not(.draft--played) .turn__remove {
+    height: 24px;
+  }
+}
+
 @media (width < 760px) {
   .draft {
     padding-top: 14px;
@@ -270,6 +522,7 @@
 
   .draft__message {
     flex: 1 0 100%;
+    max-height: none;
     text-align: left;
   }
 

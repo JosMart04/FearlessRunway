@@ -11,9 +11,12 @@
       "champions",
       "curve",
       "baselines",
+      "coverage",
       "teams"
     ],
-    "planner.champions": ["id", "name"],
+    "planner.champions": ["id", "name", "picks", "allPicks"],
+    "planner.coverage": ["days", "leagues", "missing"],
+    "planner.coverage.leagues": ["league", "season", "series", "games", "first", "last"],
     "planner.curve": ["from", "to", "picks", "comfort"],
     "planner.baselines": ["top", "jungle", "mid", "bot", "support"],
     "planner.baselines.*": ["players", "medianLights"],
@@ -26,9 +29,10 @@
       "recordedGames",
       "recordedRole",
       "windowGames",
+      "lastPlayed",
       "lights"
     ],
-    "planner.teams.starters.lights": ["championId", "games", "lastPlayed"]
+    "planner.teams.starters.lights": ["championId", "games", "wins", "lastPlayed"]
   },
   "evidenceRow": ["day", "event", "game"],
   "players": {
@@ -58,6 +62,9 @@
       "lean",
       "tendencies",
       "bans",
+      "changes",
+      "changesByChance",
+      "changesCompared",
       "objectives",
       "stages",
       "starters",
@@ -77,6 +84,17 @@
       "interval"
     ],
     "scout.teams.bans": [
+      "kind",
+      "subject",
+      "strength",
+      "change",
+      "seen",
+      "rest",
+      "league",
+      "leagueHalves",
+      "interval"
+    ],
+    "scout.teams.changes": [
       "kind",
       "subject",
       "strength",

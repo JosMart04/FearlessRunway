@@ -24,7 +24,7 @@ const play = async (page: Page, champion: string) => {
   await page.getByRole('button', { name: /^Play it (with Ternby|instead of)/ }).click()
 }
 const openSheet = async (page: Page) => {
-  await page.getByRole('link', { name: 'Flight Plan' }).click()
+  await page.getByRole('link', { name: 'Staff sheet' }).click()
   await expect(page.locator('.sheet__repeats li').first()).toBeVisible()
 }
 const saved = (page: Page) => page.evaluate(() => localStorage.getItem('fearlessrunway-example'))
@@ -39,7 +39,7 @@ test('the sheet has the plan, the numbers with their sample, and what the rival 
   const mid = sheet.getByRole('row', { name: /Mid Ternby/ })
   await expect(mid).toContainText('6 comfort picks, 34 games. Median 9, 10 players')
   await expect(mid.getByRole('cell').first()).toHaveText(/^6\s*Orianna$/)
-  await expect(sheet.getByRole('row', { name: /Top Quillon/ })).toContainText('No pro games on record')
+  await expect(sheet.getByRole('row', { name: /Top Quillon/ })).toContainText('No games in this data')
   await expect(sheet.locator('.sheet__repeats li').first()).toContainText(/League \d+% of \d+ games\./)
   await expect(sheet).toContainText('Match data provided by GRID.')
   await expect(sheet).toContainText("FearlessRunway isn't endorsed by Riot Games")
@@ -78,7 +78,7 @@ test('the copy as text has the whole plan, also when the browser does not allow 
   await expect(app.getByText('Copied.')).toBeVisible()
   // Windows gives its own line breaks back.
   const text = (await app.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n')
-  expect(text).toMatch(/^FLIGHT PLAN: Harbor against Summit/)
+  expect(text).toMatch(/^STAFF SHEET: Harbor against Summit/)
   for (const part of ['Ban Vi first.', 'G1 6 (picks Orianna)', 'ALERTS', 'Match data provided by GRID.']) {
     expect(text).toContain(part)
   }

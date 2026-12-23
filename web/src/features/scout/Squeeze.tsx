@@ -154,23 +154,21 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
           {rows(longer)}
         </details>
       )}
-      {(unknown.length > 0 || costUnknown.length > 0) && (
+      {runways.length + lists.length > 0 && unknown.length + costUnknown.length > 0 && (
         <p className="luck">
           {unknown.length > 0 && `Not enough games to measure for ${them.name}: ${starterList(unknown)}. `}
           {costUnknown.length > 0 &&
-            runways.length + lists.length > 0 &&
             `What it would cost ${us.name} is not known for ${starterList(costUnknown)}: not enough games. `}
-          {runways.length + lists.length > 0 &&
-            costUnknown.map(({ starter }) => (
-              <button
-                key={starter.role}
-                type="button"
-                className="link squeeze__fill"
-                onClick={() => onFill(starter.role)}
-              >
-                Add champions for {starter.player ?? ROLE_NAMES[starter.role]}
-              </button>
-            ))}
+          {costUnknown.map(({ starter }) => (
+            <button
+              key={starter.role}
+              type="button"
+              className="link squeeze__fill"
+              onClick={() => onFill(starter.role)}
+            >
+              Add champions for {starter.player ?? ROLE_NAMES[starter.role]}
+            </button>
+          ))}
         </p>
       )}
       {decided.length > 0 && (

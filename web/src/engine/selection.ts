@@ -1,4 +1,4 @@
-import type { Count, SelectionRow } from '../data/scout.ts'
+import type { Count, Scout, SelectionRow } from '../data/scout.ts'
 import { rateOf } from './scout.ts'
 
 /**
@@ -203,4 +203,69 @@ export function teamSelection(rows: readonly SelectionRow[], team: number): Team
       order: ownEdge(count('first'), count('second'), count('game1-first'), count('game1-second')),
     },
   }
+}
+
+/** What a team can end up with that also depends on the game before. */
+export type Assigned = 'blue' | 'red' | 'first' | 'second'
+
+export interface ByResult {
+  team: Count
+  /** Both teams of every game that this one did not play. */
+  league: Count
+}
+
+/** How often a team had a place in Game 1, after winning a game and after losing one. */
+export function afterResult(
+  rows: readonly SelectionRow[],
+  team: number,
+  place: Assigned,
+): Record<'first' | 'won' | 'lost', ByResult> {
+  const before = beforeOf(rows)
+  const none = (): ByResult => ({ team: [0, 0], league: [0, 0] })
+  const result = { first: none(), won: none(), lost: none() }
+  for (const row of rows) {
+    const last = before(row)
+    if (!last && row[3] !== 1) continue
+    const playing = [row[1], row[2]]
+    const own = playing.includes(team)
+    for (const one of own ? [team] : playing) {
+      const situation = result[!last ? 'first' : winnerOf(last) === one ? 'won' : 'lost']
+      const count = situation[own ? 'team' : 'league']
+      count[1]++
+      if (PLACES[place](row, one)) count[0]++
+    }
+  }
+  return result
+}
+
+/**
+ * Whether a place goes with the result of the game before: enough games after a win and after a loss, and
+ * far enough apart. The sizes are the ones that already say that a pattern changed between two halves.
+ */
+export function goesWithResult(
+  { won: { team: won }, lost: { team: lost } }: Pick<ReturnType<typeof afterResult>, 'won' | 'lost'>,
+  { changeGames, changePoints }: Pick<Scout['rule'], 'changeGames' | 'changePoints'>,
+): boolean {
+  if (Math.min(won[1], lost[1]) < changeGames) return false
+  return 100 * Math.abs(won[0] * lost[1] - lost[0] * won[1]) >= changePoints * won[1] * lost[1]
+}
+
+/** After each game, whether the other team had the first pick in the next one. */
+export function firstPickChanged(rows: readonly SelectionRow[]): Tally {
+  const before = beforeOf(rows)
+  return tally(
+    rows,
+    (row) => holderOf(row, 'order') !== holderOf(before(row)!, 'order'),
+    (row) => before(row) !== undefined,
+  )
+}
+
+/** After each game, whether the team that lost it had the first pick in the next one. */
+export function loserPickedFirst(rows: readonly SelectionRow[]): Tally {
+  const before = beforeOf(rows)
+  return tally(
+    rows,
+    (row) => holderOf(row, 'order') !== winnerOf(before(row)!),
+    (row) => before(row) !== undefined,
+  )
 }

@@ -40,7 +40,7 @@ export function GameList({ load, playerId, championId }: Props) {
     <div className="evidence">
       {state.kind === 'loading' && <p>Loading the games…</p>}
       {state.kind === 'failed' && <p>The games could not be loaded. Close and open to try again.</p>}
-      {state.kind === 'ready' && state.games.length === 0 && <p>No games found for this light.</p>}
+      {state.kind === 'ready' && state.games.length === 0 && <p>No games found for this champion.</p>}
       {state.kind === 'ready' && (
         <ul>
           {state.games.map(([day, event, game]) => (

@@ -7,6 +7,19 @@
   font-weight: 600;
 }
 
+.choice__guess {
+  max-width: 900px;
+  margin-top: 12px;
+  padding: 6px 12px;
+  border-left: 3px solid var(--low);
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+.choice__guess strong {
+  color: var(--text);
+}
+
 .choice__rule {
   max-width: 92ch;
   margin-top: 10px;

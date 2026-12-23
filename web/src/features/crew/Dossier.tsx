@@ -77,7 +77,7 @@ export function Dossier(props: Props) {
             {starter.changed && <span> · Changed by you</span>}
           </p>
           <h2 id="player-title">{starter.player ?? 'Open spot'}</h2>
-          <p>{recordCopy(starter)}</p>
+          <p>{recordCopy(starter, planner.coverage)}</p>
         </div>
         {players.data ? (
           <PlayerSearch
@@ -109,13 +109,13 @@ export function Dossier(props: Props) {
 
       <div className={`dossier__pool ${lights.length + removed.length === 0 ? 'dossier__pool--empty' : ''}`}>
         <h3>
-          {lights.length === 0 ? 'Nothing lights this runway yet' : `${plural(lights.length, 'light')} for ${name}`}
+          {lights.length === 0 ? 'No champions for this runway yet' : `${plural(lights.length, 'champion')} for ${name}`}
         </h3>
         {lights.length + removed.length === 0 && (
           <p className="dossier__empty">
             {starter.player === null
               ? 'When you know who plays here, add the champions they play.'
-              : `Add the champions you know ${starter.player} plays as ${role}. Each one is a light, with your mark.`}
+              : `Add the champions you know ${starter.player} plays as ${role}. Each one lights the runway as a diamond.`}
           </p>
         )}
         <PoolSearch ref={box} {...{ starter, onEdit }} champions={planner.champions} />
@@ -145,6 +145,12 @@ export function Dossier(props: Props) {
             {elsewhere.map((champion) => row(champion, 'elsewhere'))}
           </ul>
         </details>
+      )}
+      {lights.length > 0 && (
+        <p className="dossier__note">
+          Highlight puts a small diamond next to a champion in Runway, Scout and here, to find it at a glance. It
+          changes no number.
+        </p>
       )}
       {(lights.some((light) => light.games !== null) || elsewhere.length > 0) && (
         <p className="dossier__note">
@@ -182,7 +188,7 @@ function PoolRow({ light, kind, name, champion, leagues, playerId, loadGames, on
       />
       <strong>
         {name}
-        {light.marked && <span className="visually-hidden">, marked by you</span>}
+        {light.marked && <span className="visually-hidden">, highlighted by you</span>}
       </strong>
       {games === null || lastPlayed === null ? (
         <span className="record__yours">{gamesCopy(light)}</span>

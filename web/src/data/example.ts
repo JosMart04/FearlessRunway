@@ -11,7 +11,13 @@ const REFERENCE = '2030-01-20'
 const DAY = 24 * 60 * 60 * 1000
 
 /** Champions from the most recent to the least, as `Name games`. */
-type Player = [name: string, pool: string, overrides?: Partial<Starter<RecordLight>>]
+type Player = [
+  name: string,
+  pool: string,
+  overrides?: Partial<Starter<RecordLight>>,
+  /** The last game was this many days before those of everybody else. */
+  earlier?: number,
+]
 
 const TEAMS: Record<string, Record<Role, Player>> = {
   Harbor: {
@@ -35,16 +41,19 @@ const TEAMS: Record<string, Record<Role, Player>> = {
       'Vespery',
       'Azir 7, Orianna 5, Ahri 4, Taliyah 6, Syndra 3, Galio 2, Viktor 3, Hwei 4, Corki 2, Yone 2',
     ],
-    bot: ['Cindral', 'Kai\'Sa 5, Jinx 4, Varus 6, Ashe 3, Zeri 3, Aphelios 4, Caitlyn 2'],
-    support: ['Otterby', '', { manualPool: true, recordedGames: 58, recordedRole: 'top', windowGames: 31 }],
+    bot: ['Cindral', 'Kai\'Sa 5, Jinx 4, Varus 6, Ashe 3, Zeri 3, Aphelios 4, Caitlyn 2', {}, 90],
+    support: ['Otterby', '', { manualPool: true, recordedGames: 58, recordedRole: 'top', windowGames: 31, lastPlayed: '2029-12-11' }],
   },
 }
 
-/** Champions nobody has as a comfort pick, so the search has something to find. */
-const OTHERS = [
-  'Akali', 'Bard', 'Camille', 'Cassiopeia', 'Draven', 'Fiora', 'Gragas', 'Gwen', 'Jayce', 'Kindred',
-  'LeBlanc', 'Malphite', 'Milio', 'Neeko', 'Nidalee', 'Pantheon', 'Ryze', 'Senna', 'Tristana', 'Zyra',
-]
+/** Champions nobody has as a comfort pick, so the search has something to find, and who picks them. */
+const OTHERS: Record<Role, string> = {
+  top: 'Camille 12, Fiora 4, Gwen 9, Jayce 11, Malphite 3',
+  jungle: 'Gragas 5, Kindred 4, Nidalee 8, Pantheon 10',
+  mid: 'Akali 9, Cassiopeia 6, LeBlanc 10, Neeko 1, Ryze 13',
+  bot: 'Draven 9, Senna 4, Tristana 8',
+  support: 'Bard 14, Milio 9, Neeko 12, Senna 2, Zyra 4',
+}
 
 /** Champions without a single game, even here: their ID is of our own. */
 const UNPLAYED = ['Illaoi', 'Kayle', 'Teemo']
@@ -64,7 +73,26 @@ const CURVE: CurveRange[] = [
 export const idOf = (name: string) => `example-${name.toLowerCase().replaceAll(/[^a-z]/g, '')}`
 
 const evidence: Evidence = {}
-const names = new Set(OTHERS)
+const names = new Set<string>()
+/** Picks of each champion in each role, by name. */
+const picks: Record<string, number[]> = {}
+
+const addPicks = (name: string, role: Role, games: number) => {
+  names.add(name)
+  ;(picks[name] ??= ROLES.map(() => 0))[ROLES.indexOf(role)]! += games
+}
+
+const parse = (entry: string) => {
+  const [, name, count] = /^(.*) (\d+)$/.exec(entry)!
+  return { name: name!, games: Number(count) }
+}
+
+for (const role of ROLES) {
+  for (const { name, games } of OTHERS[role].split(', ').map(parse)) addPicks(name, role, games)
+}
+
+/** Won in an invented but steady way, and never every game. */
+export const winsOf = (games: number): [number, number] => [Math.ceil(games * 0.55), games]
 
 const dayBefore = (days: number, from: string) =>
   new Date(Date.parse(from) - days * DAY).toISOString().slice(0, 10)
@@ -75,21 +103,21 @@ export const playedFrom = (list: string, from = REFERENCE) =>
     .split(', ')
     .filter(Boolean)
     .map((entry, index) => {
-      const [, name, count] = /^(.*) (\d+)$/.exec(entry)!
-      const games = Array.from({ length: Number(count) }, (_, i): PlayedGame => [
+      const { name, games: count } = parse(entry)
+      const games = Array.from({ length: count }, (_, i): PlayedGame => [
         dayBefore(40 + index * 6 + i * 25, from),
         'Example Cup 2029',
         1 + ((index + i) % 5),
       ])
-      return { name: name!, championId: idOf(name!), games }
+      return { name, championId: idOf(name), games }
     })
 
-function starterFrom(role: Role, [player, list, overrides]: Player): Starter<RecordLight> {
+function starterFrom(role: Role, [player, list, overrides, earlier = 0]: Player): Starter<RecordLight> {
   const playerId = `example-${player.toLowerCase()}`
-  const lights = playedFrom(list).map(({ name, championId, games }) => {
-    names.add(name)
+  const lights = playedFrom(list, dayBefore(earlier, REFERENCE)).map(({ name, championId, games }) => {
+    addPicks(name, role, games.length)
     ;(evidence[playerId] ??= {})[championId] = games
-    return { championId, games: games.length, lastPlayed: games[0]![0] }
+    return { championId, games: games.length, wins: winsOf(games.length), lastPlayed: games[0]![0] }
   })
   const comfort = lights.reduce((sum, light) => sum + light.games, 0)
   return {
@@ -100,6 +128,7 @@ function starterFrom(role: Role, [player, list, overrides]: Player): Starter<Rec
     recordedGames: comfort + 20,
     recordedRole: role,
     windowGames: comfort + 6,
+    lastPlayed: lights[0]?.lastPlayed ?? null,
     lights,
     ...overrides,
   }
@@ -120,7 +149,7 @@ export const examplePlanner: Planner = {
   minimumGames: 15,
   leagues: ['Example League 2029'],
   champions: [
-    ...[...names].map((name) => ({ id: idOf(name), name })),
+    ...[...names].map((name) => ({ id: idOf(name), name, picks: picks[name]!, allPicks: picks[name]! })),
     ...UNPLAYED.map((name) => ({ id: `${NO_GAMES}${name.toLowerCase()}`, name })),
   ].toSorted((a, b) => (a.name < b.name ? -1 : 1)),
   curve: CURVE,
@@ -130,6 +159,21 @@ export const examplePlanner: Planner = {
     mid: { players: 10, medianLights: 9 },
     bot: { players: 10, medianLights: 8 },
     support: { players: 10, medianLights: 8 },
+  },
+  coverage: {
+    days: ['2029-02-03', dayBefore(40, REFERENCE)],
+    leagues: [
+      {
+        league: 'Example League',
+        season: 2029,
+        series: 48,
+        games: 121,
+        first: '2029-02-03',
+        last: dayBefore(40, REFERENCE),
+      },
+      { league: 'Example Cup', season: 2029, series: 9, games: 24, first: '2029-02-10', last: '2029-08-26' },
+    ],
+    missing: ['the Rival League 2029'],
   },
   teams,
 }

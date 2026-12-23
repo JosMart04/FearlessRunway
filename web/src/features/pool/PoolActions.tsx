@@ -8,7 +8,7 @@ interface Props {
   onEdit: (championId: string, edit: Edit) => void
 }
 
-/** What the coach can do with one champion of a pool. The same in Runway and in Crew. */
+/** What the coach can do with one champion of a pool. The same in Runway and in Lineups. */
 export function PoolActions({ light, removed, name, onEdit }: Props) {
   const { championId, marked, added } = light
   if (removed) {
@@ -31,14 +31,14 @@ export function PoolActions({ light, removed, name, onEdit }: Props) {
         type="button"
         className="pool__action"
         aria-pressed={marked === true}
-        aria-label={`Mark ${name}`}
-        title="Point at it. It changes no number."
+        aria-label={`Highlight ${name}`}
+        title="A small diamond next to it, to find it at a glance. It changes no number."
         onClick={() => onEdit(championId, marked ? 'unmark' : 'mark')}
       >
         <svg viewBox="0 0 12 12" aria-hidden="true">
           <path d="M6 .8 11.2 6 6 11.2.8 6Z" />
         </svg>
-        {marked ? 'Marked' : 'Mark'}
+        {marked ? 'Highlighted' : 'Highlight'}
       </button>
       <button
         type="button"

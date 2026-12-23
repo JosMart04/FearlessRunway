@@ -6,7 +6,7 @@ import { Sideways } from '../../ui/Sideways.tsx'
 import { lineupsOf } from '../runway/plan.ts'
 import type { Session } from '../runway/useSession.ts'
 import { NOTES, toNotes } from '../session/saved.ts'
-import { sheetOf, sheetText, type Sheet, type SheetTeam } from './sheet.ts'
+import { mayBanTitle, sheetOf, sheetText, type Sheet, type SheetTeam } from './sheet.ts'
 import './FlightPlan.css'
 
 export interface FlightPlanProps {
@@ -50,7 +50,7 @@ export function FlightPlanView({ dataset, session }: FlightPlanProps) {
   // The name that a browser gives to the PDF.
   useEffect(() => {
     const before = document.title
-    document.title = `${sheet.title}, Flight Plan`
+    document.title = `${sheet.title}, Staff sheet`
     return () => {
       document.title = before
     }
@@ -131,12 +131,12 @@ interface PaperProps {
 }
 
 function Paper({ sheet, onNotes, scouting }: PaperProps) {
-  const { title, detail, teams, curve, alerts, tendencies, notes, terms } = sheet
+  const { title, detail, teams, curve, alerts, tendencies, theyMayBan, notes, terms } = sheet
   return (
-    <article className="sheet" aria-label="Flight Plan">
+    <article className="sheet" aria-label="Staff sheet">
       <header className="sheet__head">
         <h1>{title}</h1>
-        <p className="sheet__brand">Flight Plan</p>
+        <p className="sheet__brand">Staff sheet</p>
         <p>{detail}</p>
       </header>
 
@@ -179,6 +179,11 @@ function Paper({ sheet, onNotes, scouting }: PaperProps) {
             )}
             <p className="sheet__small">{tendencies.about.join(' ')}</p>
           </>
+        )}
+        {theyMayBan && (
+          <p className="sheet__may-ban">
+            <strong>{mayBanTitle(sheet)}:</strong> {theyMayBan}
+          </p>
         )}
       </section>
 

@@ -14,6 +14,8 @@ export interface Light {
   /** Null when only the coach knows of it: a note has no games, and never becomes a statistic. */
   games: number | null
   lastPlayed: string | null
+  /** Won, out of the games with a valid result. Missing where the file does not have it. */
+  wins?: [won: number, decided: number]
   /** The coach added it: the record does not have it as a comfort pick. */
   added?: true
   /** The coach pointed at it. It changes no number. */
@@ -36,6 +38,8 @@ export interface Starter<L extends Light = Light> {
   recordedGames: number
   recordedRole: Role | null
   windowGames: number
+  /** Last day with a game in the data, in any role. Missing where the file does not have it. */
+  lastPlayed?: string | null
   /** What the player can take. From the record, most recently used first; then what the coach added. */
   lights: L[]
   /** Comfort champions of the record that the coach took out. They do not count, and can come back. */

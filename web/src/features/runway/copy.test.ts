@@ -13,8 +13,10 @@ import {
   optionsCopy,
   outsideCopy,
   painCopy,
+  prosCopy,
   recordNote,
   removedCopy,
+  turnCopy,
 } from './copy.ts'
 
 const same = (id: string) => id
@@ -61,6 +63,36 @@ describe('the lines next to the big number', () => {
       'Not enough games',
     )
     expect(laneCopy(runway(picked, 0, 'us', rookie), planner, same)[0]).toBe('Not enough games')
+  })
+})
+
+describe('the turn that waits, next to the button that fills it', () => {
+  const [empty] = createSeries().games
+
+  it('says whose it is, and that a pick for the other team goes somewhere else', () => {
+    expect(turnCopy(0, 0, empty!, teams)).toBe('Next: turn 1, Harbor bans.')
+    expect(turnCopy(6, 6, empty!, teams)).toBe('Next: turn 7, Harbor picks.')
+    expect(turnCopy(7, 9, empty!, teams)).toBe(
+      'Next: turn 8, Summit picks. This one goes in turn 10, for Harbor.',
+    )
+  })
+
+  it('says nothing when the button changes a pick, or nothing waits', () => {
+    const [draft] = play([[1, 'us', 'pick', 'A', 'mid']]).games
+    expect(turnCopy(7, 6, draft!, teams)).toBeNull()
+    expect(turnCopy(null, null, empty!, teams)).toBeNull()
+  })
+})
+
+describe('where pros pick a champion that nobody here has', () => {
+  it('goes with its sample, and with the time it is from', () => {
+    expect(prosCopy('support', { picks: [0, 0, 0, 2, 79] }, 365)).toBe(
+      'Pros picked it as Support 79 of 81 times in the last 365 days.',
+    )
+    expect(prosCopy('top', { picks: [0, 0, 0, 0, 0], allPicks: [5, 0, 1, 0, 0] }, 365)).toBe(
+      'Pros picked it as Top 5 of 6 times since the data starts.',
+    )
+    expect(prosCopy('mid', {}, 365)).toBe('')
   })
 })
 
@@ -223,7 +255,7 @@ describe('work that a change throws away', () => {
 
 it('does not claim more than the record shows for a player who changes role', () => {
   const player = starter('support', '', { manualPool: true, recordedGames: 99, recordedRole: 'top' })
-  expect(recordNote('new-role', player)).toBe(
-    '99 pro games on record, usual role top. This runway starts empty because the role is new.',
+  expect(recordNote('new-role', player, planner.coverage)).toBe(
+    '99 games, usually as top. No record as support.',
   )
 })

@@ -3,6 +3,26 @@
 This page explains the numbers of the app, how each rule was set, and what happens when a coach writes
 over the data. It grows with the project.
 
+## What the data covers
+
+The data has 745 series and 1,739 games that were played, from January 15, 2025 to October 12, 2026: the LCK 2025, the
+LEC 2025 and 2026, the LTA 2025 and the LCS 2026. **It does not have** the LCK 2026, the LPL, any international event, or
+the LEC after June 7, 2026. The app says it on every screen, under Help, with the dates counted from the data.
+
+- **A player without games here is not a player without games.** Frog has none in this data, and the app says that, next to
+  what the data does not cover. It does not say where anybody else played.
+- **A last game far from the end is said.** The last one of Naak Nako is from May 31, 2026. The app gives the date when it is
+  60 days or more before the end of the data.
+- **Few games make a pool look short.** Loki has 7 comfort picks in 32 games, and Blaber 15 in 78. The headline that compares
+  runways says it when the shortest one has two thirds of the games of another, or fewer. A runway that nothing lights
+  is named in the headline, and not left out.
+- **One player has a name that looks like a test.** The five games of G2 Esports on June 7, 2026, in the LEC playoffs (series
+  2950569), have "LECTest1" as their top player, with an ID of its own. The data does not say who played them, so neither
+  does this page. The app keeps the name as it is, and does not add those games to anybody else: whoever played them has
+  five games fewer here. It can be found in Lineups like any other player, and nobody in the lineups of 2027 has that ID.
+- **Two dates, apart:** the day that comfort picks are counted for, which is the start of the Lock-In, and the last game used.
+- **With nothing left there is no percentage.** Nobody can pick a comfort champion then, so 0% would say nothing.
+
 ## What counts as a tendency
 
 For every team, the app checks the same list of patterns in its LCS 2026 games: the side and the draft
@@ -75,6 +95,32 @@ It compares the team with itself, so it can also follow a change of the whole le
 the league in each half. And it can be luck. With about 25 games per half, a team that never changed
 would still show a gap of 20 points between one time in ten and one in five.
 
+**How much of this can be luck.** A pattern is compared only with 10 games of the team in each half, and with something of the
+league in both. That leaves 124 patterns of LYON, 123 of Cloud9 and of Team Liquid, and 105 of Shopify Rebellion. Of those, 14
+of LYON were 20 points or more apart, 15 of Cloud9 and 7 of Team Liquid. A team that did in each half exactly what the league
+did would show about 12, 14 and 14 of the same patterns. So the list of
+what changed stays closed, in a line that says both numbers, and it is not on the sheet. Inside, every line has the
+league in the same half: LYON went from banning Lee Sin in 0 of 32 games to 11 of 21, and the league from 1 of 127 to 20 of 112.
+
+## The side and the draft order go with the game before
+
+LYON was on blue side in 42 of 61 games, and passes the rule as Strong. It is not a habit of its own:
+
+| On blue side | LYON | League, without LYON |
+|---|---|---|
+| Game 1 | 14 of 20 | 55 of 110 |
+| After a win | 27 of 27 | 80 of 96 |
+| After a loss | 1 of 14 | 16 of 96 |
+
+The draft order does the same: LYON picked second after a win 19 of 27 times, and the league 67 of 96, both 70%. The rule
+and the label did not change. These lines go after every other one, with the three counts and the league in each, and
+they stay out of the sheet while the team repeats anything else.
+
+The app says that they change a lot with the result of the game before only when the counts show it: 10 games or more
+after a win and after a loss, and 20 points apart or more, the sizes that already compare two halves. Disguised picked
+second after a win 11 of 15 times, and after a loss 9 of 16: 17 points, so it has the three counts and nothing else. The
+app never says why.
+
 ## Where a tendency happened
 
 The evidence says in how many series and against how many opponents a pattern happened, and how many of
@@ -111,8 +157,8 @@ Two warnings go right under the main sentence, for any team that meets them:
 
 ## What a coach writes
 
-The data does not know everything: Frog has no pro games on record, and Impact has 99 but as a top
-player who will play support in 2027. A coach can add, remove and mark champions for any player, and change who
+The data does not know everything: Frog has no games in it, and Impact has 99 but as a top
+player who will play support in 2027. A coach can add, remove and highlight champions for any player, and change who
 plays in each spot. One rule keeps that apart from the record: **the number counts, the percentage only
 describes the record.**
 
@@ -123,7 +169,7 @@ describes the record.**
   your change", because its count is not the number on the screen.
 - **A list alone has no percentage.** The curve describes players with 15 games or more on record. It says
   nothing about a list that somebody wrote.
-- **A removed champion** stays in sight with its games, and can come back. A mark changes no number.
+- **A removed champion** stays in sight with its games, and can come back. A highlight changes no number.
 - **A headline that compares runways** compares records with records. When the coach has changed something it
   says "on record", and names any smaller number on the screen: "Top has 6, from your list".
 - **A player who changes role** starts with an empty runway, because what somebody plays as top does not say
@@ -167,15 +213,43 @@ This rule was written on December 22, 2026, after seeing the first table of the 
 clear edge**, by side or by order, for the league and for LYON, Team Liquid and Cloud9. It means that these games are
 not enough to see one, not that the choice makes no difference.
 
-## Lights they may ban
+**The first pick in Runway is a guess.** It goes to one team and then to the other, only so that a series can be planned. In
+the LCS 2026 the first pick changed teams in 71 of 137 games after Game 1, and the team that had lost the game before had
+it in 95 of 137. Taking turns from the first pick of Game 1 would have been right 70 times of 137, like a coin.
+
+## Comfort picks they may ban
 
 These are comfort picks of our 2027 starters that the opponent banned more than the league in 2026. They
 meet the first three conditions of a tendency: 20 games where the ban was possible, 10 times, and 8 points
 over the league. Both halves are not required, because a ban that started late is worth knowing. The line
 says when the halves were very different, with the same size as above.
 
+The sheet has up to three of them, without the ones that are already a tendency there.
+
 They are bans of the past. The data does not say why they were made: many came before the player who is
 now comfortable on that champion joined the team.
+
+## What their players pick most
+
+Five comfort picks at most of each player of the opponent, in the last 365 days and on any team, with the games, the wins
+and the last day. They are habits of the player and are never added to those of the team. Next to each one is how often
+pros picked that champion in the same role, in the same days: it counts the player too. A player who changes role keeps
+the role of those games. Wins are a count with its sample, and not a judgement.
+
+## The turn that waits, and who would play a champion
+
+- **Next** is the turn that the coach chooses. If there is none, the first empty one after the last one filled, and after the
+  end, the first gap. Skip bans applies the same rule to the picks alone.
+- **The main button** bans in the turn of a ban, for the team of that turn. In the turn of a pick it is always for the player of
+  the light that was pressed, in the next free turn of their team.
+- **A champion from the search** goes to a player who has it. If nobody does, to the free role where pros picked it most in
+  the last 365 days, or in all the data if that does not tell. Without any game, the app asks for the role.
+
+## What would be left with one spent a game
+
+Under the numbers of each game, a thinner row has what would be left if the player spent one comfort pick in every game
+before it that has no pick planned: 7, 6, 5, 4 and 3. It is a subtraction and not a forecast. No alert, headline, sheet
+or replay counts with it. On a low screen, where it would hide a light, it is in the panel of the player.
 
 ## Where can we squeeze them?
 
@@ -237,7 +311,7 @@ Things to know about this test:
   2027 will. In January the last 100 games of the data will be more than three months old.
 - **There is no list for bans.** Nobody has measured one.
 
-"Let them pick one" is for practice. It draws one of the five, the most picked ones more often.
+"Let them take a common pick" is for practice. It draws one of the five, the most picked ones more often.
 
 ## Replay
 
@@ -256,7 +330,7 @@ shown; the export stops otherwise.
 - **Trying a different pick** opens a copy with the lineups and pools of that day. It keeps nothing, and the plan of the
   coach is not touched.
 
-## Flight Plan and two plans
+## The staff sheet and two plans
 
 - **The sheet** repeats what the app shows, with the same words and samples, and calculates nothing new. It has up to
   three tendencies of the opponent: the strong ones first, and weaker signals under that name if there are fewer.
@@ -303,6 +377,12 @@ the three wide stretches of the vision map.
 With 124 patterns, some pass by accident. To know how many, the app works out what a team without any
 habit would show: one that does in each half exactly what the league does. On average, about one Strong
 and two Lean patterns would still pass. The exact figure of each team is next to its tendencies.
+
+## No chance of winning
+
+The brief left one thing to decide: a model that gave each draft a chance of winning. It was discarded on December 22,
+2026. There are 212 games of the LCS 2026, which are few to train on and to test with games that the model has not seen.
+And it is not what the app is for: it describes and counts what happened, and does not predict who wins.
 
 ## Limits
 

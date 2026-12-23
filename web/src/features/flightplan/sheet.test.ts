@@ -27,9 +27,9 @@ describe('the numbers of the sheet', () => {
   })
 
   it('say what is not known instead of a number', () => {
-    expect(rowOf(start, 0, 0)).toMatchObject({ player: 'Quillon', pool: 'No pro games on record' })
+    expect(rowOf(start, 0, 0)).toMatchObject({ player: 'Quillon', pool: 'No games in this data' })
     expect(rowOf(start, 0, 0).cells[0]).toMatchObject({ options: '–', alert: null })
-    expect(rowOf(start, 1, 4).pool).toBe('New role: 58 games as top')
+    expect(rowOf(start, 1, 4).pool).toBe('New role: 58 games, usually as top')
     expect(rowOf(start, 1, 1).pool).toBe('3 comfort picks, only 9 games')
   })
 
@@ -115,7 +115,7 @@ describe('the plan on the sheet', () => {
   })
 
   it('names the plan only when there are two', () => {
-    expect(sheet(plan).detail).toMatch(/^Best of 5\. Pools as of Jan 20, 2030/)
+    expect(sheet(plan).detail).toMatch(/^Best of 5\. Comfort picks counted for Jan 20, 2030, from Example League 2029\. Last game used: Dec 11, 2029\.$/)
     const { present } = reduce(startPlan(plan), { type: 'version', to: 'b' })
     expect(sheet(present).detail).toMatch(/^Best of 5, Plan B\./)
   })
@@ -146,6 +146,52 @@ describe('what the opponent repeats', () => {
   })
 })
 
+describe('the side and the draft order on the sheet', () => {
+  const withSide = (keep: (kind: string) => boolean) => {
+    const scout = structuredClone(exampleScout)
+    const team = scout.teams.at(-1)!
+    // First in the file, as if it were the strongest.
+    team.tendencies = team.tendencies
+      .toSorted((a, b) => Number(b.kind === 'side') - Number(a.kind === 'side'))
+      .filter(({ kind }) => keep(kind))
+    return sheet(start, scout).tendencies!.items
+  }
+
+  it('stay out while the opponent repeats anything else', () => {
+    const items = withSide(() => true)
+    expect(items.map(({ title }) => title)).toHaveLength(2)
+    expect(items.map(({ title }) => title).join(' ')).not.toMatch(/side|picking/)
+  })
+
+  it('go with what happened in the game before when there is nothing else', () => {
+    const [side] = withSide((kind) => kind === 'side')
+    expect(side!.title).toMatch(/^Summit ends up on blue side/)
+    expect(side!.asides[0]).toBe('In these games, the side changes a lot with the result of the game before.')
+    expect(side!.asides[1]).toMatch(/^Game 1: \d+ of \d+\. League \d+% of \d+\. After a win: .* After a loss: /)
+    // The draft order hardly moves with it: only the counts, and nothing concluded from them.
+    const [order] = withSide((kind) => kind === 'order')
+    expect(order!.asides.join(' ')).not.toMatch(/changes a lot/)
+    expect(order!.asides[0]).toMatch(/^Game 1: \d+ of \d+\. /)
+  })
+})
+
+describe('our comfort picks that the opponent tends to ban', () => {
+  it('are the ones of Scout, without those that are already a tendency, each with the league', () => {
+    // Nautilus is the first tendency of Summit, so only Orianna is left, with both halves.
+    expect(sheet(start).theyMayBan).toBe(
+      'Orianna (Ternby) 0 of 15, then 10 of 15. League 13% of 80, then 13% of 80.',
+    )
+    expect(sheetText(sheet(start))).toContain('OUR COMFORT PICKS THAT SUMMIT TENDS TO BAN\nOrianna (Ternby)')
+  })
+
+  it('say nothing without the report, or when nobody of ours has them', () => {
+    expect(sheet(start, null).theyMayBan).toBeNull()
+    const none = structuredClone(exampleScout)
+    none.teams.at(-1)!.bans = []
+    expect(sheet(start, none).theyMayBan).toBeNull()
+  })
+})
+
 describe('the copy as text', () => {
   const plan = { ...start, notes: 'Ban Vi first.\n<b>Not bold</b>' }
 
@@ -161,7 +207,7 @@ describe('the copy as text', () => {
 
   it('works before the report is here, and promises nothing', () => {
     const text = sheetText(sheet(plan, null))
-    expect(text).toMatch(/^FLIGHT PLAN: Harbor against Summit\n/)
+    expect(text).toMatch(/^STAFF SHEET: Harbor against Summit\n/)
     expect(text).toContain('not a chance of winning')
     expect(text).not.toMatch(/\bwhy\b|will win|because/i)
   })

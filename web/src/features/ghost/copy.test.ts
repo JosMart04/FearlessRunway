@@ -31,7 +31,7 @@ describe('what the list is worth', () => {
 it('says that it comes from the league, and never calls it a prediction of the rival', () => {
   const text = `${sourceCopy(exampleGhost, 'Summit')} ${gamesCopy(exampleGhost)}`
   expect(text).toBe(
-    'What pros picked most in each role in the last 20 games of the data. It does not look at the habits of Summit: with the same draft, any team gets the same list. Those 20 games are of the Example League 2029, Oct 1, 2029 to Dec 10, 2029.',
+    'To practice: what pros picked most in each role in the last 20 games of the data. They are not the picks of Summit: with the same draft, any team gets the same list. Those 20 games are of the Example League 2029, Oct 1, 2029 to Dec 10, 2029.',
   )
   expect(text).not.toMatch(/predict|will pick|likely/i)
 })
@@ -48,7 +48,7 @@ describe('the record of the player, next to a champion', () => {
   })
 
   it('says what is not on record, and why', () => {
-    expect(copy('A', starter('mid', '', { recordedGames: 0, windowGames: 0 }))).toBe('mid player: no pro games on record')
+    expect(copy('A', starter('mid', '', { recordedGames: 0, windowGames: 0 }))).toBe('mid player: no games in this data')
     expect(copy('A', starter('support', '', { manualPool: true }))).toBe('support player: no record in this role')
     expect(copy('A', starter('top', '', { windowGames: 0 }))).toBe('top player: no games in the last 365 days')
     expect(copy('A', starter('bot', '', { player: null }))).toBe('Nobody confirmed in this spot')
@@ -58,7 +58,7 @@ describe('the record of the player, next to a champion', () => {
     const [removed, kept] = mid.lights
     const added = { championId: 'Z', games: null, lastPlayed: null, added: true as const }
     const edited = { ...mid, lights: [kept!, added], removed: [removed!] }
-    expect(copy('Z', edited)).toBe('mid player: on your list, no games on record')
+    expect(copy('Z', edited)).toBe('mid player: on your list, no games in this data')
     expect(copy('A', edited)).toBe('mid player: 2 games on it, last on Jan 1, 2030, removed by you')
     // Of a player from outside the lineups, single games are not in the file.
     expect(copy('D', { ...mid, playerId: 'other', changed: true })).toBe(

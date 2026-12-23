@@ -10,8 +10,6 @@ export function followPointer() {
   for (const type of ['pointermove', 'pointerover', 'pointerout'] as const) {
     window.addEventListener(type, see, true)
   }
-  // Going on with the keyboard counts as moving away.
-  window.addEventListener('keydown', () => (place = ''), true)
 }
 
 export const pointerPlace = () => place

@@ -62,8 +62,8 @@ test('every number has as many games in its list', async ({ scout }) => {
   // Those of First Selection have a test of their own.
   const numbers = scout.locator('.proof:not(#first-selection *)')
   const total = await numbers.count()
-  // Three tendencies, two lights they may ban, three stages and three objectives.
-  expect(total).toBe(11)
+  // Four tendencies, two bans on our comfort picks, three stages and three objectives.
+  expect(total).toBe(12)
   for (let index = 0; index < total; index++) {
     const said = Number.parseInt(await numbers.nth(index).innerText())
     await numbers.nth(index).click()
@@ -89,7 +89,7 @@ test('a ban of theirs opens ready to confirm, with its cost, and places nothing'
   await scout.locator('.lead').getByRole('button', { name: 'Open in Runway' }).click()
   const panel = scout.getByRole('complementary')
   await expect(panel.getByRole('heading', { name: 'Nautilus' })).toBeVisible()
-  await expect(panel.getByText('Banning Nautilus turns off a light in Game 1 only.')).toBeVisible()
+  await expect(panel.getByText('Banning Nautilus takes a comfort pick away in Game 1 only.')).toBeVisible()
   await expect(panel.getByText('Support Junipry 8 to 7 in Game 1')).toBeVisible()
   const ban = panel.getByRole('button', { name: 'Summit bans it' })
   await expect(ban).toHaveClass(/button--main/)
@@ -143,7 +143,7 @@ test('the map says what it counts, and follows its filters', async ({ scout }) =
   await expect(scout.getByText('Control Wards only: trinket wards are not included.')).toBeVisible()
   const sample = scout.locator('.vision__sample')
   await expect(sample).toContainText('in 40 games')
-  await scout.getByRole('button', { name: 'Blue side' }).click()
+  await scout.getByRole('button', { name: 'Blue side', exact: true }).click()
   await expect(sample).toContainText('in 20 games')
   await scout.getByRole('button', { name: 'Difference with the league' }).click()
   await expect(scout.locator('.vision__list').getByRole('listitem')).toHaveCount(1)
@@ -178,7 +178,7 @@ test('the map can be read without a pointer: every square, with the numbers it s
   for (const square of [0, 45, 27, 72, 99]) await compare(square)
   await expect(table.getByRole('row', { name: /Column 6, row 5/ })).toContainText('Clearly more')
   // It follows the filters, as the map does.
-  await scout.getByRole('button', { name: 'Blue side' }).click()
+  await scout.getByRole('button', { name: 'Blue side', exact: true }).click()
   await expect(table).toHaveAccessibleName(/, blue side, whole game: /)
   for (const square of [45, 27]) await compare(square)
 
@@ -199,24 +199,65 @@ test('our own report opens under what they see in us, with its evidence', async 
   const ours = scout.locator('.report__us')
   await expect(ours.getByText(/^Summit bans Nautilus \d+% of the time\.$/)).toBeVisible()
   await expect(ours.getByRole('heading', { name: 'How does our draft change in Games 3, 4 and 5?' })).toBeVisible()
-  await expect(ours.getByRole('heading', { name: 'Lights of theirs we ban' })).toBeVisible()
+  await expect(ours.getByRole('heading', { name: 'Comfort picks of theirs we ban' })).toBeVisible()
   await ours.locator('.lead .proof').click()
   await expect(scout.getByRole('dialog').getByRole('heading', { name: 'Bans Nautilus' })).toBeVisible()
+})
+
+test('what the players of the opponent pick most, with their wins, their games and a way to try the ban', async ({ scout }) => {
+  await open(scout)
+  const mid = scout.locator('.picks > li').nth(2)
+  await expect(mid.getByRole('heading')).toHaveText('Mid Vespery')
+  const [azir] = await mid.locator('ol > li').all()
+  await expect(azir!).toContainText('Azir 7 of 44, won 4 of 7')
+  await expect(azir!).toContainText('Pros 10% of 105 mid picks.')
+  await azir!.getByText('See the games').click()
+  await expect(azir!.getByRole('listitem')).toHaveCount(7)
+  // Their support has another role now: the picks say which one they are from.
+  await expect(scout.locator('.picks > li').nth(4)).toContainText('usually as top')
+  await azir!.getByRole('button', { name: 'Open Azir in Runway, as our ban' }).click()
+  await expect(scout.getByRole('complementary').getByRole('heading', { name: 'Azir' })).toBeVisible()
+  await expect(scout.locator('.card .button--main')).toHaveText('Harbor bans it')
+  expect(await picks(scout)).toEqual([])
+  // Without a click: who is comfortable on it, and how it went.
+  await expect(scout.getByRole('complementary')).toContainText('Vespery 7 games, won 4 of 7, last on')
+})
+
+test('what is not clear waits in one line, and what changed says first what luck would give', async ({ scout }) => {
+  await open(scout)
+  for (const title of [
+    '2 of 52 patterns moved 20 points or more between halves.',
+    'First Selection: no clear edge in the side or the draft order.',
+  ]) {
+    const fold = scout.locator('.fold').filter({ has: scout.getByRole('heading', { name: title }) })
+    await expect(fold).not.toHaveAttribute('open')
+    await fold.locator('summary').click()
+    await expect(fold.locator('.fold__action')).toHaveText('Close')
+    await expect(fold.locator('.fold__body')).toBeVisible()
+  }
+  await expect(scout.getByText('Luck alone would give about 3.')).toBeVisible()
+  const changed = scout.locator('.changes tbody tr').first()
+  await expect(changed).toContainText('Bans Orianna')
+  await expect(changed).toContainText('0%, 0 of 15')
+  await expect(changed).toContainText('League 13%, 10 of 80')
+  await changed.getByRole('button').last().click()
+  await expect(scout.getByRole('dialog').getByRole('heading', { name: 'Bans Orianna' })).toBeVisible()
 })
 
 test('First Selection opens from the first pick, and every number has its games', async ({ scout }) => {
   await scout.getByRole('link', { name: 'Does it matter?' }).click()
   const block = scout.getByRole('region', { name: 'First Selection: the side or the draft order?' })
-  await expect(block.getByRole('heading', { level: 2 })).toBeInViewport()
-  await expect(block.locator('.answer')).toHaveText('No clear edge in either one.')
+  // It waits closed in one line, and the link opens it.
+  await expect(scout.getByRole('heading', { name: 'First Selection: no clear edge in the side or the draft order.' })).toBeInViewport()
+  await expect(block.getByText('The first pick in Runway is a guess.')).toBeVisible()
   await expect(block.getByText('means that these games are not enough to see one. It does not mean that the choice makes no difference.')).toBeVisible()
   await expect(block.getByText('The data does not say who chose, or what')).toBeVisible()
   await expect(block.getByText(/^The team that won the previous game was on blue \d+ of \d+ times \(\d+%\)\.$/)).toBeVisible()
 
   const numbers = block.locator('.proof:visible')
   const total = await numbers.count()
-  // Six of the league, the fact between them, and eight of the opponent.
-  expect(total).toBe(15)
+  // Six of the league, the fact between them, eight of the opponent, and two on who picks first.
+  expect(total).toBe(17)
   for (let index = 0; index < total; index++) {
     const said = Number.parseInt(await numbers.nth(index).innerText())
     await numbers.nth(index).click()
@@ -322,4 +363,32 @@ test.describe('on a computer', () => {
     await scout.getByRole('button', { name: 'Void Grubs' }).focus()
     await expect(scout.getByRole('tooltip')).toBeInViewport({ ratio: 1 })
   })
+})
+
+test('the side has its three counts next to the league, and says that it goes with the result only when it does', async ({ scout }) => {
+  await open(scout)
+  const line = (name: string) => scout.locator('.repeat, .weaker li').filter({ hasText: name })
+  const side = line('Ends up on blue side')
+  await expect(side.getByText('In these games, the side changes a lot with the result of the game before.')).toBeVisible()
+  const order = line('Ends up picking second')
+  await expect(order).toBeVisible()
+  await expect(order).not.toContainText('changes a lot')
+  for (const one of [side, order]) {
+    const counts = one.locator('.after-result__counts > span')
+    await expect(counts).toHaveText([
+      /^Game 1 \d+ of \d+ League \d+% of \d+$/,
+      /^After a win \d+ of \d+ League \d+% of \d+$/,
+      /^After a loss \d+ of \d+ League \d+% of \d+$/,
+    ])
+    // The three are every game of the line, no more and no less.
+    const said = (await counts.allInnerTexts()).map((text) => /(\d+) of (\d+)/.exec(text)!.slice(1).map(Number))
+    const [times, games] = said.reduce(([a, b], [c, d]) => [a! + c!, b! + d!], [0, 0])
+    await expect(one).toContainText(new RegExp(`${times} of ${games} games`))
+    // On a phone too, inside its line.
+    const box = (await one.boundingBox())!
+    for (const count of await counts.all()) {
+      const { x, width } = (await count.boundingBox())!
+      expect(x + width).toBeLessThanOrEqual(box.x + box.width + 1)
+    }
+  }
 })

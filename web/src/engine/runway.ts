@@ -91,6 +91,10 @@ export function draftStates(
   return states
 }
 
+/** Comfort picks on record, as if the coach had written nothing and before any draft takes from them. */
+export const recordSize = ({ lights, removed = [] }: Starter): number =>
+  lights.filter((light) => !light.added).length + removed.length
+
 /** Comfort champions left. The base count behind every runway. */
 export const countLeft = (
   pool: Iterable<string>,

@@ -111,6 +111,13 @@ class Finding:
         return self.interval[0] - self.league.rate
 
     @property
+    def is_comparable(self) -> bool:
+        """Whether one half can be put next to the other, and both next to the league."""
+        return all(
+            half.team.games >= CHANGE_GAMES and half.league.games > 0 for half in self.halves
+        )
+
+    @property
     def change(self) -> Change | None:
         """Whether the team did it clearly more, or less, in the second half of its season.
 
@@ -268,6 +275,55 @@ def expected_by_chance(findings: Iterable[Finding]) -> dict[Strength, float]:
                 if strength := labels[times + more]:
                     expected[strength] += chance * other
     return expected
+
+
+def comparable(findings: Iterable[Finding]) -> list[Finding]:
+    """What `changes` and `changed_by_chance` look at, and the total that the screen gives them."""
+    return [finding for finding in findings if finding.is_comparable]
+
+
+def changes(findings: Iterable[Finding]) -> list[Finding]:
+    """Patterns whose rate changed between both halves, whatever their label.
+
+    First the ones that moved further from the league, which has a season of its own.
+    """
+
+    def moved(finding: Finding) -> float:
+        first, second = finding.halves
+        own = second.team.rate - first.team.rate
+        return abs(own - (second.league.rate - first.league.rate))
+
+    return sorted(
+        (finding for finding in comparable(findings) if finding.change),
+        key=lambda finding: (-moved(finding), finding.pattern),
+    )
+
+
+def changed_by_chance(findings: Iterable[Finding]) -> float:
+    """How many patterns would seem to change for a team that follows the league in each half.
+
+    An exact average, like `expected_by_chance`, with the size that `Finding.change` asks for.
+    """
+    total = 0.0
+    for finding in comparable(findings):
+        sizes = [half.team.games for half in finding.halves]
+        before, after = (_binomial(half) for half in finding.halves)
+        total += sum(
+            chance * other
+            for times, chance in enumerate(before)
+            for more, other in enumerate(after)
+            if 100 * abs(more * sizes[0] - times * sizes[1]) >= CHANGE_POINTS * sizes[0] * sizes[1]
+        )
+    return total
+
+
+def _binomial(half: Half) -> list[float]:
+    """How likely each number of times is in a half, with the rate of the league."""
+    games, rate = half.team.games, half.league.rate
+    return [
+        comb(games, times) * rate**times * (1 - rate) ** (games - times)
+        for times in range(games + 1)
+    ]
 
 
 def _passing(half: Half) -> Iterable[tuple[int, float]]:

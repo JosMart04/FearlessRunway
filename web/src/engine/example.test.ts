@@ -51,6 +51,6 @@ describe('headline', () => {
 
   it('does not call an alert on players without enough games', () => {
     const rookies = lineups({ mid: starter('mid', 'A', { windowGames: 5 }) })
-    expect(headline(createSeries(), rookies)).toEqual({ kind: 'no-data' })
+    expect(headline(createSeries(), rookies).kind).toBe('no-data')
   })
 })

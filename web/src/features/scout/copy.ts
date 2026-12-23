@@ -10,6 +10,7 @@ import type {
 } from '../../data/scout.ts'
 import { mainOpponent, rateOf, type Spread, type Stage } from '../../engine/scout.ts'
 import { shortestOf } from '../../engine/headline.ts'
+import { afterResult, goesWithResult, type Assigned, type ByResult } from '../../engine/selection.ts'
 import type { Runway } from '../../engine/runway.ts'
 import type { SqueezedRunway, SqueezeReport } from '../../engine/squeeze.ts'
 import { ROLES, type Role, type Starter, type Team } from '../../engine/types.ts'
@@ -73,8 +74,48 @@ export function answerCopy(team: string, tendency: Tendency, count: Count, nameO
 
 const lower = (text: string) => text[0]!.toLowerCase() + text.slice(1)
 
+/**
+ * The side and the draft order of a game are not only up to the team, and they change with who won the
+ * game before. They keep their label, but they go after everything else and never answer the question.
+ */
+export const isAssigned = ({ kind }: Pattern): boolean => kind === 'side' || kind === 'order'
+
+export const assignedLast = <T extends Pattern>(patterns: T[]): T[] => [
+  ...patterns.filter((one) => !isAssigned(one)),
+  ...patterns.filter(isAssigned),
+]
+
+const ASSIGNED: Partial<Record<Pattern['kind'], string>> = { side: 'the side', order: 'the draft order' }
+
+type Results = ReturnType<typeof afterResult>
+
+/** What a team had in Game 1, after a win and after a loss. Null for what does not depend on them. */
+export function resultsOf(tendency: Pattern, name: string, { opponents, teams, selection }: Scout): Results | null {
+  const team = opponents.findIndex(({ lineup }) => lineup !== null && teams[lineup]!.name === name)
+  return isAssigned(tendency) && team >= 0 ? afterResult(selection, team, tendency.subject as Assigned) : null
+}
+
+/** Next to the label. It says what happens, and not why. Null when the counts do not tell it. */
+export const assignedCopy = ({ kind }: Pattern, results: Results, rule: Scout['rule']): string | null =>
+  ASSIGNED[kind] && goesWithResult(results, rule)
+    ? `In these games, ${ASSIGNED[kind]} changes a lot with the result of the game before.`
+    : null
+
+/** The same rate in Game 1, after a win and after a loss, each next to the league. */
+export const byResultCopy = (counts: Record<'first' | 'won' | 'lost', ByResult>) =>
+  ([
+    ['Game 1', counts.first],
+    ['After a win', counts.won],
+    ['After a loss', counts.lost],
+  ] as const).map(([when, { team, league }]) => ({
+    when,
+    team: pair(team),
+    league: league[1] === 0 ? 'League: no games' : `League ${percent(rateOf(league))} of ${number(league[1])}`,
+  }))
+
 /** Why there is no strong tendency to answer with. Null when there is one. */
-export function noTendencyCopy(team: TeamReport, { league, rule, patterns }: Scout) {
+export function noTendencyCopy(team: TeamReport, scout: Scout) {
+  const { league, rule, patterns } = scout
   if (team.games.length === 0) {
     return {
       title: `${team.name} has no ${league} games as a team.`,
@@ -85,6 +126,22 @@ export function noTendencyCopy(team: TeamReport, { league, rule, patterns }: Sco
     return {
       title: 'Not enough games to call anything a habit.',
       detail: `${team.name} has ${plural(team.games.length, 'game')} in the ${league}, and it takes ${rule.games}.`,
+    }
+  }
+  const strong = team.tendencies.filter(({ strength }) => strength === 'strong')
+  if (strong.length > 0 && strong.every(isAssigned)) {
+    const name = (some: Tendency[]) => list.format(some.map(({ kind }) => ASSIGNED[kind]!))
+    const one = strong.length === 1
+    const going = strong.filter((tendency) => {
+      const results = resultsOf(tendency, team.name, scout)
+      return results !== null && goesWithResult(results, rule)
+    })
+    const who = going.length < strong.length ? name(going) : one ? 'it' : 'they'
+    const goes = `, and ${who} ${going.length === 1 ? 'goes' : 'go'} with the result of the game before`
+    const where = going.length === 0 ? 'after a win and after a loss' : 'with both'
+    return {
+      title: `Nothing else ${team.name} repeats stands out clearly.`,
+      detail: `Only ${name(strong)} ${one ? 'does' : 'do'}${going.length === 0 ? '' : goes}. ${one ? 'It is' : 'They are'} below, ${where}.`,
     }
   }
   if (team.strong.passed === 0) {
@@ -109,6 +166,19 @@ export const leagueCopy = (league: Count, unit = 'game') =>
 /** Said in the line itself when both halves of the season were very different. */
 export const changeCopy = (change: Tendency['change']) =>
   change === null ? null : change === 'up' ? 'More in the second half' : 'Less in the second half'
+
+/**
+ * One line for the closed list of what changed: how many, out of how many, and what luck would give.
+ * Null without enough games to compare both halves.
+ */
+export function changesCopy(team: TeamReport, { rule }: Scout): { title: string; detail: string } | null {
+  if (team.games.length < rule.games || team.changes.length + team.changesByChance === 0) return null
+  const luck = team.changesByChance
+  return {
+    title: `${number(team.changes.length)} of ${number(team.changesCompared)} patterns moved ${rule.changePoints} points or more between halves.`,
+    detail: `Luck alone would give ${luck === 0 ? 'almost none' : `about ${number(luck)}`}. The ones that moved further from the league go first.`,
+  }
+}
 
 /** Said in the line itself when most of it was against one opponent. */
 export function oneOpponentCopy({ seen }: Counted, { games }: TeamReport, { opponents }: Scout) {
@@ -251,10 +321,19 @@ export function starterCopy(
 }
 
 /** A strong habit if there is one. Otherwise it says so, with the same calm. */
+const objectiveHabit = (team: TeamReport) =>
+  team.tendencies.find(({ kind, strength }) => kind === 'objective' && strength === 'strong')
+
+export const hasObjectiveHabit = (team: TeamReport): boolean => objectiveHabit(team) !== undefined
+
+/** The three rates in one line, for when none of them is a habit. */
+export const objectivesDetailCopy = (team: TeamReport): string =>
+  `${list.format(
+    team.objectives.map((one) => `first ${OBJECTIVES[one.objective]} ${pair([one.seen.length, one.seen.length + one.rest.length])} games`),
+  ).replace(/^f/, 'F')}. The league is at 50%.`
+
 export function objectivesCopy(team: TeamReport, countOf: (objective: Objective) => Count) {
-  const habit = team.tendencies.find(
-    ({ kind, strength }) => kind === 'objective' && strength === 'strong',
-  )
+  const habit = objectiveHabit(team)
   const objective = team.objectives.find((one) => one.objective === habit?.subject)
   if (!objective) return `No first objective is a clear habit of ${team.name}.`
   const name = OBJECTIVES[objective.objective]
@@ -299,9 +378,10 @@ export function squeezeAnswerCopy(report: SqueezeReport, team: string, game: num
   const { lists, unknown, decided } = report
   const shortest = shortestRival(report)
   if (!shortest) {
-    return decided.length > 0 && unknown.length + lists.length === 0
-      ? `Every ${team} role has picked in Game ${game + 1}.`
-      : `Not enough games on record to measure ${team}'s runways in Game ${game + 1}.`
+    if (decided.length === 0) return `Not enough games in this data to measure ${team}'s runways in Game ${game + 1}.`
+    if (unknown.length + lists.length === 0) return `Every ${team} role has picked in Game ${game + 1}.`
+    const who = list.format(decided.map(({ starter }) => ROLE_NAMES[starter.role]))
+    return `${who} ${decided.length === 1 ? 'has' : 'have'} already picked for ${team} in Game ${game + 1}.`
   }
   const { runway, basis } = shortest
   const count = runway.edited
@@ -310,9 +390,19 @@ export function squeezeAnswerCopy(report: SqueezeReport, team: string, game: num
   return `${team}'s shortest runway${BASIS[basis]} in Game ${game + 1} is ${ROLE_NAMES[runway.starter.role]}: ${count}.`
 }
 
-/** The numbers that would seem to deny that answer, and where they come from. */
-export const squeezeOthersCopy = (report: SqueezeReport): string =>
-  othersCopy(shortestRival(report)?.others ?? report.lists.map(({ runway }) => runway))
+/**
+ * What the answer leaves out: the numbers that would seem to deny it, where they come from, and who has
+ * not picked yet and cannot be measured, when the answer is about the ones who have.
+ */
+export function squeezeOthersCopy(report: SqueezeReport): string {
+  const shortest = shortestRival(report)
+  if (shortest) return othersCopy(shortest.others)
+  const { decided, unknown, lists } = report
+  const not = `${starterList(unknown)} ${unknown.length === 1 ? 'has' : 'have'} not, and there are not enough games to measure ${unknown.length === 1 ? 'it' : 'them'}.`
+  return [decided.length > 0 && unknown.length > 0 && not, othersCopy(lists.map(({ runway }) => runway))]
+    .filter(Boolean)
+    .join(' ')
+}
 
 /** How the chance of a comfort pick moves with one option fewer, with the picks behind each. */
 export function squeezeCurveCopy({ runway, now, without }: SqueezedRunway): string {
@@ -325,7 +415,9 @@ export function squeezeCurveCopy({ runway, now, without }: SqueezedRunway): stri
   if (!now || !without) return 'Nothing left to take.'
   const { left } = edited ? runway.recorded : runway
   const text =
-    now.rate === without.rate
+    left === 1
+      ? `This is the last one: ${percent(now.rate)} with 1 left (${number(now.picks)} picks).`
+      : now.rate === without.rate
       ? `One fewer changes nothing: ${percent(now.rate)} with ${left} or ${left - 1} left (${number(now.picks)} picks).`
       : `One fewer: ${percent(now.rate)} (${number(now.picks)} picks) to ${percent(without.rate)} (${number(without.picks)} picks).`
   return edited ? `On record, ${beforeCopy(runway.starter)}. ${text}` : text

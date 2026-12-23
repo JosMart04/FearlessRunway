@@ -2,7 +2,6 @@ import type { Ghost } from '../../data/ghost.ts'
 import type { Candidate, GhostTurn } from '../../engine/ghost.ts'
 import { starterOf } from '../../engine/runway.ts'
 import type { Lineups } from '../../engine/types.ts'
-import { ROLE_NAMES } from '../../ui/format.ts'
 import { gamesCopy, measuredCopy, openCopy, playerCopy, rolesCopy, shareCopy, sourceCopy } from './copy.ts'
 import './Ghost.css'
 
@@ -23,7 +22,7 @@ interface Props {
   onClose: () => void
 }
 
-/** Five likely champions for a pick of the rival, where they come from and how often they are right. */
+/** Five common champions for a pick of the rival, where they come from and how often they are right. */
 export function GhostPanel(props: Props) {
   const { ghost, failed, turn, list, lineups, championName } = props
   const { onLook, onDraw, onNext, onRetry, onClose } = props
@@ -32,7 +31,9 @@ export function GhostPanel(props: Props) {
   return (
     <section className="ghost-draft" aria-labelledby="ghost-title">
       <header className="card__head">
-        <h2 id="ghost-title">Ghost Draft</h2>
+        <h2 id="ghost-title" tabIndex={-1}>
+          Ghost Draft: <small>league picks</small>
+        </h2>
         <button type="button" className="card__close" aria-label="Turn Ghost Draft off" onClick={onClose}>
           ×
         </button>
@@ -79,10 +80,10 @@ export function GhostPanel(props: Props) {
               </ol>
               {list.length === 0 && <p>Nothing that pros picked in those roles is left.</p>}
               <button type="button" className="button button--main" disabled={list.length === 0} onClick={onDraw}>
-                Let {them.name} pick one
+                Let {them.name} take a common pick
               </button>
               <p className="ghost-draft__small">
-                For practice. It takes one of these, the most picked ones more often, and Undo takes it back.
+                It takes one of these, the most picked ones more often, and Undo takes it back.
               </p>
             </>
           ) : (
@@ -107,7 +108,3 @@ export function GhostPanel(props: Props) {
     </section>
   )
 }
-
-/** "Ryze for Saint", said after the rival has picked. */
-export const drawnCopy = (team: string, champion: string, player: string | null, role: keyof typeof ROLE_NAMES) =>
-  `${team} picks ${champion} for ${player ?? ROLE_NAMES[role]}. Undo takes it back.`

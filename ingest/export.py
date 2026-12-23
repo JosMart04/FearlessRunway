@@ -18,11 +18,14 @@ from ingest.paths import CHAMPIONS, DATABASE, WEB_DATA
 from ingest.players import build_players
 from ingest.record import (
     baselines,
+    champion_wins,
+    coverage,
     curve_rows,
     every_champion,
     games_behind,
     last_used,
     leagues_before,
+    role_picks,
 )
 from ingest.reference import LOCK_IN
 from ingest.replay import build_replays
@@ -61,6 +64,8 @@ def export(con: duckdb.DuckDBPyConnection, target: Path = WEB_DATA, date: dateti
 
 
 def build_planner(con: duckdb.DuckDBPyConnection, history: History, date: datetime) -> dict:
+    picked = role_picks(con, date)
+    nobody = {"picks": [0] * len(ROLES), "allPicks": [0] * len(ROLES)}
     return {
         "schema": 1,
         "referenceDate": f"{date:%Y-%m-%d}",
@@ -68,10 +73,13 @@ def build_planner(con: duckdb.DuckDBPyConnection, history: History, date: dateti
         "comfortGames": COMFORT_GAMES,
         "minimumGames": MINIMUM_GAMES,
         "leagues": leagues_before(con, date),
-        "champions": every_champion(
-            con.execute("SELECT champion_id, name FROM champions").fetchall(),
-            json.loads(CHAMPIONS.read_text(encoding="utf-8"))["names"],
-        ),
+        "champions": [
+            champion | picked.get(champion["id"], nobody)
+            for champion in every_champion(
+                con.execute("SELECT champion_id, name FROM champions").fetchall(),
+                json.loads(CHAMPIONS.read_text(encoding="utf-8"))["names"],
+            )
+        ],
         "curve": curve_rows(con),
         "baselines": baselines(
             con.execute(
@@ -80,6 +88,7 @@ def build_planner(con: duckdb.DuckDBPyConnection, history: History, date: dateti
             history,
             date,
         ),
+        "coverage": coverage(con, date),
         "teams": _teams(con, history, date),
     }
 
@@ -97,6 +106,10 @@ def _teams(con: duckdb.DuckDBPyConnection, history: History, date: datetime) -> 
         ).fetchall()
     }
     last = last_used(con, date)
+    wins = champion_wins(con, date)
+    last_game = {}
+    for (player, _), (moment, day) in last.items():
+        last_game[player] = max(last_game.get(player, (moment, day)), (moment, day))
 
     teams = {}
     for team, role, player, player_id, manual in con.execute(
@@ -120,10 +133,12 @@ def _teams(con: duckdb.DuckDBPyConnection, history: History, date: datetime) -> 
             "recordedGames": games,
             "recordedRole": recorded_role,
             "windowGames": sum(used.values()),
+            "lastPlayed": f"{last_game[player_id][1]:%Y-%m-%d}" if player_id in last_game else None,
             "lights": [
                 {
                     "championId": champion,
                     "games": used[champion],
+                    "wins": wins.get((player_id, champion), [0, 0]),
                     "lastPlayed": f"{last[player_id, champion][1]:%Y-%m-%d}",
                 }
                 for champion in lights

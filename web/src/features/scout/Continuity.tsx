@@ -6,6 +6,7 @@ import { notCoveredCopy } from '../../ui/coverage.ts'
 import { percent, ROLE_NAMES } from '../../ui/format.ts'
 import { Term } from '../../ui/Term.tsx'
 import { continuityCopy, STAGES, starterCopy } from './copy.ts'
+import { Fold } from './Fold.tsx'
 
 interface Props {
   scout: Scout
@@ -25,21 +26,10 @@ export function Continuity({ scout, team, lineup, planner }: Props) {
     count[1] >= ENOUGH ? `${percent(rateOf(count))} of ${count[1]}` : `${count[0]} of ${count[1]}`
 
   return (
-    <section className="part" id="starters" aria-labelledby="starters-title">
-      <div className="part__head">
-        <h2 id="starters-title" className="part__title">
-          {title}
-        </h2>
-        {team.games.length > 0 && (
-          <span className="stay" aria-hidden="true">
-            {team.starters.map((starter, index) => (
-              <i key={index} className={starter.stays ? 'stay__lit' : undefined} />
-            ))}
-          </span>
-        )}
-        <p>{detail}</p>
-      </div>
-      <ul className="who">
+    <Fold id="starters" title={title} detail={detail} action="See the starters">
+      {() => (
+        <>
+          <ul className="who">
         {lineup.starters.map((starter, index) => {
           const report = team.starters[index]!
           return (
@@ -105,6 +95,8 @@ export function Continuity({ scout, team, lineup, planner }: Props) {
           })}
         </ul>
       </details>
-    </section>
+        </>
+      )}
+    </Fold>
   )
 }

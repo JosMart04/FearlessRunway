@@ -1,0 +1,199 @@
+/*
+ * What goes to the meeting: with both questions, it fits in one screen of 1440 x 900.
+ * What a part counts goes in the line of its title, where there is room.
+ */
+.brief__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  align-items: baseline;
+}
+
+.brief__head p {
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.brief__picks {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.brief__players {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin-top: 6px;
+}
+
+/* The list arrives after the report: its room is there before. */
+.brief__waiting {
+  min-height: 190px;
+}
+
+.brief__players h3 {
+  font: 600 22px/1.15 var(--sign);
+}
+
+.brief__players h3 span {
+  color: var(--text-2);
+}
+
+.brief__sample {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.brief__players ol {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.brief__players ol li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 2px 0;
+}
+
+.brief__players ol p {
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.brief__champion {
+  margin-right: 3px;
+}
+
+.brief__players b {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.brief__players .stretched .brief__champion::after {
+  inset: 0 -8px;
+}
+
+.brief__level {
+  margin-top: 3px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.brief__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 64px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.lights.brief__bans {
+  margin-top: 0;
+}
+
+.lights.brief__bans ul {
+  margin-top: 4px;
+}
+
+.lights.brief__bans li {
+  align-items: center;
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+
+/* The three rates of the second answer. The chart of them waits with every number behind it. */
+.brief__stages {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 0 40px;
+  width: fit-content;
+  margin-top: 12px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.brief__stages dt {
+  font: 600 17px/1.2 var(--sign);
+}
+
+.brief__stages b {
+  margin-right: 5px;
+  color: var(--text);
+  font: 600 30px/1.1 var(--sign);
+}
+
+.brief__bans .lights__who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  align-items: center;
+}
+
+.brief__bans .roles {
+  margin-top: 3px;
+}
+
+.brief__bans .roles p {
+  margin-top: 4px;
+}
+
+.lights.brief__bans .brief__halves li {
+  display: block;
+  padding: 5px 0;
+  box-shadow: none;
+}
+
+.brief__halves strong {
+  color: var(--text);
+}
+
+.brief__answer {
+  margin-top: 4px;
+  font: 600 32px/1.1 var(--sign);
+  text-wrap: balance;
+}
+
+.brief__shortest .sample {
+  margin-top: 6px;
+  font-size: 16px;
+}
+
+.brief__curve {
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.brief__shortest .button {
+  margin-top: 10px;
+}
+
+@media (width < 1200px) {
+  .brief__players {
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  }
+}
+
+@media (width < 1000px) {
+  .brief__pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+}
+
+@media (width < 760px) {
+  .brief__players {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  /* One under the other, as wide as a thumb needs. */
+  .brief__players ol li {
+    padding: 6px 0;
+  }
+}

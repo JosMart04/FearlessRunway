@@ -7,7 +7,7 @@ export const NO_GAMES = 'no-games:'
 
 export const hasGames = (championId: string) => !championId.startsWith(NO_GAMES)
 
-export const NO_GAMES_COPY = 'no games in the data'
+export const NO_GAMES_COPY = 'no games in this data'
 
 /** The name of a champion in an ID of our own, and in the file of its picture. */
 export const slugOf = (name: string) => name.toLowerCase().replaceAll(/[^a-z]/g, '')

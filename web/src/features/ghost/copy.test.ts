@@ -47,7 +47,7 @@ describe('the record of the player, next to a champion', () => {
     expect(copy('D')).toBe('mid player: no games on it in the last 365 days')
   })
 
-  it('says what is not on record, and why', () => {
+  it('says what is not in this data, and why', () => {
     expect(copy('A', starter('mid', '', { recordedGames: 0, windowGames: 0 }))).toBe('mid player: no games in this data')
     expect(copy('A', starter('support', '', { manualPool: true }))).toBe('support player: no record in this role')
     expect(copy('A', starter('top', '', { windowGames: 0 }))).toBe('top player: no games in the last 365 days')

@@ -3,6 +3,7 @@
  * few games.
  */
 import { expect, test as base, type Page } from '@playwright/test'
+import { unfold, unfoldAll } from './unfold.ts'
 
 const test = base.extend<{ scout: Page }>({
   scout: async ({ page }, provide) => {
@@ -20,10 +21,18 @@ const test = base.extend<{ scout: Page }>({
   },
 })
 
+/** The two questions of the category, word for word. */
+const QUESTIONS = [
+  'Which opponent pick/ban tendencies repeat most?',
+  'How does their draft change in Fearless Game 3, 4 or 5?',
+] as const
+
 const open = async (page: Page) => {
   await page.getByRole('link', { name: 'Scout' }).click()
-  await expect(page.getByRole('heading', { name: 'Which tendencies repeat most?' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: QUESTIONS[0] })).toBeVisible()
 }
+/** The title of that part is its main message. */
+const OBJECTIVES = /dragon|objective|Void Grubs|Rift Herald/
 const picks = (page: Page) => page.locator('.turn--filled').allTextContents()
 
 test('going to Scout and back keeps the series, the game and what was open', async ({ scout }) => {
@@ -73,6 +82,7 @@ test('Scout and its map wait until they open, and the bans that Runway needs com
 
 test('every number has as many games in its list', async ({ scout }) => {
   await open(scout)
+  for (const part of ['Everything that repeats', 'Their draft, game by game', OBJECTIVES]) await unfold(scout, part)
   // Those of First Selection have a test of their own.
   const numbers = scout.locator('.proof:not(#first-selection *)')
   const total = await numbers.count()
@@ -128,6 +138,7 @@ test('a ban that is not possible in the current game says why', async ({ scout }
 test('squeeze follows the series, and a champion opens with our ban', async ({ scout }) => {
   await open(scout)
   const block = scout.getByRole('region', { name: 'Where can we squeeze them?' })
+  await unfold(scout, 'Where can we squeeze them?')
   await expect(block.getByText("Summit's shortest runway in Game 1 is Top: 7 comfort picks.")).toBeVisible()
   await expect(block.getByText(/Not enough games to measure for Summit: Jungle Reedmoor and Support Otterby/)).toBeVisible()
   await expect(block.getByText(/What it would cost Harbor is not known for Top Quillon/)).toBeVisible()
@@ -140,6 +151,7 @@ test('squeeze follows the series, and a champion opens with our ban', async ({ s
   await panel.getByRole('button', { name: 'Play it with Basaltine' }).click()
 
   await open(scout)
+  await unfold(scout, 'Where can we squeeze them?')
   await expect(block.getByText(/Already picked in Game 1: Top Basaltine/)).toBeVisible()
   await block.getByRole('button', { name: 'Game 2' }).click()
   await expect(block.getByText("Summit's shortest runway in Game 2 is Top: 6 comfort picks.")).toBeVisible()
@@ -212,7 +224,7 @@ test('our own report opens under what they see in us, with its evidence', async 
   await scout.getByText('Open our report').click()
   const ours = scout.locator('.report__us')
   await expect(ours.getByText(/^Summit bans Nautilus \d+% of the time\.$/)).toBeVisible()
-  await expect(ours.getByRole('heading', { name: 'How does our draft change in Games 3, 4 and 5?' })).toBeVisible()
+  await expect(ours.getByRole('heading', { name: 'How does our draft change in Fearless Game 3, 4 or 5?' })).toBeVisible()
   await expect(ours.getByRole('heading', { name: 'Comfort picks of theirs we ban' })).toBeVisible()
   await ours.locator('.lead .proof').click()
   await expect(scout.getByRole('dialog').getByRole('heading', { name: 'Bans Nautilus' })).toBeVisible()
@@ -220,6 +232,7 @@ test('our own report opens under what they see in us, with its evidence', async 
 
 test('what the players of the opponent pick most, with their wins, their games and a way to try the ban', async ({ scout }) => {
   await open(scout)
+  await unfold(scout, 'What their players pick, in full')
   const mid = scout.locator('.picks > li').nth(2)
   await expect(mid.getByRole('heading')).toHaveText('Mid Vespery')
   const [azir] = await mid.locator('ol > li').all()
@@ -260,6 +273,7 @@ test('what is not clear waits in one line, and what changed says first what luck
 
 test('a player with a new role has the picks of the other one apart, and it says whose they are', async ({ scout }) => {
   await open(scout)
+  await unfold(scout, 'What their players pick, in full')
   const [support, mid] = [scout.locator('.picks > li').nth(4), scout.locator('.picks > li').nth(2)]
   await expect(support.locator('h3')).toHaveText('Support Otterby')
   await expect(support).toContainText('No record as support.')
@@ -309,13 +323,13 @@ test('a new opponent says what it took, and Undo brings back both', async ({ sco
   await scout.getByRole('button', { name: 'Load example series' }).click()
   const before = await picks(scout)
   await open(scout)
-  await scout.getByLabel('Opponent').selectOption({ label: 'Harbor' })
+  await scout.getByRole('combobox', { name: 'Opponent' }).selectOption({ label: 'Harbor' })
   const notice = scout.locator('.notice--example')
   await expect(notice).toHaveText(/^Now Summit against Harbor: \d+ picks removed\. Undo brings them back\. Undo$/)
   await expect(notice).toBeInViewport({ ratio: 1 })
 
   await notice.getByRole('button', { name: 'Undo' }).click()
-  await expect(scout.getByLabel('Opponent').locator('option:checked')).toHaveText('Summit')
+  await expect(scout.getByRole('combobox', { name: 'Opponent' }).locator('option:checked')).toHaveText('Summit')
   await expect(notice).toHaveCount(0)
   await scout.getByRole('link', { name: 'Runway' }).click()
   await expect(scout.locator('.turn--filled').first()).toBeVisible()
@@ -324,10 +338,23 @@ test('a new opponent says what it took, and Undo brings back both', async ({ sco
 
 test('a team with few games gets an answer, never a tendency', async ({ scout }) => {
   await open(scout)
-  await scout.getByLabel('Opponent').selectOption({ label: 'Harbor' })
+  await scout.getByRole('combobox', { name: 'Opponent' }).selectOption({ label: 'Harbor' })
   await expect(scout.getByText('Not enough games to call anything a habit.')).toBeVisible()
   await expect(scout.getByText('Only 2 games from Game 3 on: too few to compare.')).toBeVisible()
   await expect(scout.locator('.lead, .repeat, .weaker')).toHaveCount(0)
+})
+
+test('without the pictures of the champions, nobody asks for them', async ({ scout }) => {
+  const asked: string[] = []
+  scout.on('request', (request) => asked.push(new URL(request.url()).pathname))
+  await scout.getByRole('button', { name: 'Load example series' }).click()
+  await scout.locator('[data-lane="them-top"] .light__button').first().click()
+  await expect(scout.getByRole('complementary').getByRole('heading', { level: 2 })).toBeVisible()
+  await open(scout)
+  await unfoldAll(scout)
+  await expect(scout.locator('.picks__champion').first()).toBeVisible()
+  await expect(scout.locator('img')).toHaveCount(0)
+  expect(asked.filter((path) => path.includes('champions'))).toEqual([])
 })
 
 test('nothing is wider than the screen', async ({ scout }) => {
@@ -337,8 +364,8 @@ test('nothing is wider than the screen', async ({ scout }) => {
   const extra = () =>
     scout.evaluate((screen) => document.documentElement.scrollWidth - screen, width)
   expect(await extra()).toBe(0)
-  // With everything open, also what waits folded.
-  for (const summary of await scout.locator('summary').all()) await summary.click()
+  // With everything open, also what waits folded inside of a part.
+  await unfoldAll(scout)
   await expect(scout.locator('.rift')).toBeVisible()
   expect(await extra()).toBe(0)
   await scout.locator('.stages .proof').nth(2).click()
@@ -353,7 +380,7 @@ test.describe('on a computer', () => {
     test(`both answers are there at ${size.width} x ${size.height} without scrolling`, async ({ scout }) => {
       await scout.setViewportSize(size)
       await open(scout)
-      for (const question of ['Which tendencies repeat most?', 'How does their draft change in Games 3, 4 and 5?']) {
+      for (const question of QUESTIONS) {
         const block = scout.getByRole('region', { name: question })
         await expect(block.getByRole('heading', { name: question })).toBeInViewport({ ratio: 1 })
         await expect(block.locator('.answer')).toBeInViewport({ ratio: 1 })
@@ -362,6 +389,27 @@ test.describe('on a computer', () => {
       }
     })
   }
+
+  test('what goes to the meeting is all in the first screen, and the rest waits closed under it', async ({ scout }) => {
+    await open(scout)
+    await expect(scout.locator('.brief__players ol').first()).toBeVisible()
+    for (const part of [
+      ...QUESTIONS,
+      'What do their players pick?',
+      'Which of our comfort picks do they ban?',
+      'Which of their runways is shortest?',
+    ]) {
+      await expect(scout.getByRole('region', { name: part })).toBeInViewport({ ratio: 1 })
+    }
+    const folds = scout.locator('.fold')
+    expect(await folds.count()).toBeGreaterThanOrEqual(8)
+    for (const fold of await folds.all()) {
+      await expect(fold).not.toHaveAttribute('open')
+      // One row for each part: a long title takes two lines of it.
+      expect((await fold.boundingBox())!.height).toBeLessThanOrEqual(70)
+    }
+    expect(await scout.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(2000)
+  })
 
   test('the light that was opened stays, even with the pointer resting on another one', async ({ scout }) => {
     const light = (await scout.getByRole('button', { name: /^Azir,/ }).first().boundingBox())!
@@ -396,6 +444,7 @@ test.describe('on a computer', () => {
     await keyboard.press('Escape')
     await expect(scout.getByRole('tooltip')).toHaveCount(0)
     // Far below: the page scrolls to the word, and the explanation stays with it.
+    await unfold(scout, OBJECTIVES)
     await scout.getByRole('button', { name: 'Void Grubs' }).focus()
     await expect(scout.getByRole('tooltip')).toBeInViewport({ ratio: 1 })
   })
@@ -403,6 +452,7 @@ test.describe('on a computer', () => {
 
 test('the side has its three counts next to the league, and says that it goes with the result only when it does', async ({ scout }) => {
   await open(scout)
+  await unfold(scout, 'Everything that repeats')
   const line = (name: string) => scout.locator('.repeat, .weaker li').filter({ hasText: name })
   const side = line('Ends up on blue side')
   await expect(side.getByText('In these games, the side changes a lot with the result of the game before.')).toBeVisible()
@@ -427,4 +477,87 @@ test('the side has its three counts next to the league, and says that it goes wi
       expect(x + width).toBeLessThanOrEqual(box.x + box.width + 1)
     }
   }
+})
+
+test.describe('what goes to the meeting', () => {
+  const player = (page: Page, role: string) =>
+    page.locator('.brief__players > li').filter({ has: page.getByRole('heading', { name: new RegExp(`^${role} `) }) })
+
+  test('has the first picks of each player, and says who is level with the last one', async ({ scout }) => {
+    await open(scout)
+    const mid = player(scout, 'Mid')
+    await expect(mid.locator('ol > li')).toHaveCount(3)
+    await expect(mid.locator('ol > li').first()).toContainText('Azir 7 of 44')
+    await expect(mid.locator('ol > li').first()).toContainText('Won 4 of 7. Pros 10% of 105')
+    await expect(mid).not.toContainText('Also with')
+    // Jinx and Aphelios, both with 4 games: the cut leaves one of them out, and says it.
+    const bot = player(scout, 'Bot')
+    await expect(bot.locator('ol > li')).toHaveCount(3)
+    await expect(bot).toContainText('Also with 4 games:')
+    const third = await bot.locator('ol > li').last().getByRole('button').innerText()
+    const level = bot.locator('.brief__level').getByRole('button')
+    expect([third, await level.innerText()].toSorted()).toEqual(['Aphelios', 'Jinx'])
+    await level.click()
+    await expect(scout.locator('.card .button--main')).toHaveText('Harbor bans it')
+    expect(await picks(scout)).toEqual([])
+  })
+
+  test('never gives a player with a new role the picks of the other one', async ({ scout }) => {
+    await open(scout)
+    const support = player(scout, 'Support')
+    await expect(support).toContainText('No record as support. 31 games as top.')
+    await expect(support.getByRole('button')).toHaveCount(0)
+  })
+
+  test('has their shortest runway in plain words, and opens it', async ({ scout }) => {
+    await open(scout)
+    const shortest = scout.getByRole('region', { name: 'Which of their runways is shortest?' })
+    await expect(shortest).toContainText("Summit's shortest runway in Game 1 is Top: 7 comfort picks.")
+    await expect(shortest).toContainText(
+      'With 7 options, pros picked a comfort champion 80% of the time (200 picks). With 6, 75% (100 picks).',
+    )
+    await expect(shortest).toContainText(/Basaltine, \d+ games\. League median for Top: \d+/)
+    await shortest.getByRole('button', { name: 'Open Top in Runway' }).click()
+    await expect(scout.getByRole('complementary').getByRole('heading', { level: 2 })).toContainText('Basaltine')
+  })
+
+  test('opens the starters from the first line, with the keyboard on them', async ({ scout }) => {
+    await open(scout)
+    const way = scout.locator('.report__head').getByRole('button')
+    await way.focus()
+    await scout.keyboard.press('Enter')
+    const starters = scout.locator('#starters')
+    await expect(starters).toHaveAttribute('open')
+    await expect(starters.locator('> summary')).toBeFocused()
+    await expect(starters.locator('> summary')).toBeInViewport({ ratio: 1 })
+  })
+})
+
+test('a ban that the series does not allow any more says so wherever Scout offers it, and still opens', async ({ scout }) => {
+  await scout.getByRole('button', { name: /^Nautilus,/ }).first().click()
+  await scout.getByRole('button', { name: 'Play it with Junipry' }).click()
+  await scout.locator('[data-lane="them-mid"]').getByRole('button', { name: /^Azir,/ }).click()
+  await scout.getByRole('button', { name: 'Play it with Vespery' }).click()
+
+  await open(scout)
+  await expect(scout.locator('.lead')).toContainText('Not possible in Game 1: already picked.')
+  await scout.getByRole('link', { name: 'Runway' }).click()
+  await scout.getByRole('button', { name: 'Game 2', exact: true }).click()
+  await open(scout)
+  const played = 'Not possible in Game 2: played in Game 1.'
+  await expect(scout.locator('.lead')).toContainText(played)
+  // In the narrow places, with fewer words.
+  const short = 'No ban: played in Game 1.'
+  await expect(scout.locator('.brief__players li', { hasText: 'Azir' }).last()).toContainText(short)
+  await expect(scout.locator('.brief__bans li', { hasText: 'Nautilus' }).first()).toContainText(short)
+  const list = await unfold(scout, 'What their players pick, in full')
+  await expect(list.locator('ol > li', { hasText: 'Azir' })).toContainText(played)
+  // Only next to those two: the lead, the bans on our picks, the short list and the whole one.
+  await expect(scout.locator('.blocked')).toHaveCount(4)
+  await scout.locator('.lead .proof').click()
+  await expect(scout.getByRole('dialog')).toContainText(played)
+  await scout.keyboard.press('Escape')
+
+  await scout.getByRole('button', { name: 'Open Azir in Runway, as our ban' }).first().click()
+  await expect(scout.getByRole('complementary')).toContainText('Harbor cannot ban Azir in Game 2: it was played in an earlier game.')
 })

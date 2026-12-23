@@ -34,7 +34,7 @@ export function cannotAdd(starter: Starter, championId: string, name: string): s
   const onRecord = addedNotes - starter.lights.filter((one) => one.added).length
   const most = `${MAX_ADDED} champions is the most you can add to one player.`
   if (onRecord === 0) return most
-  return `${most} ${onRecord} of yours ${onRecord === 1 ? 'is on record now, and still counts' : 'are on record now, and still count'}.`
+  return `${most} ${onRecord} of yours ${onRecord === 1 ? 'is in this data now, and still counts' : 'are in this data now, and still count'}.`
 }
 
 /** What you wrote about this player, in numbers. Null when it is nothing. */

@@ -108,7 +108,8 @@
   position: relative;
 }
 
-.proof {
+.proof,
+.brief__champion {
   padding: 0;
   border: 0;
   background: none;
@@ -126,23 +127,46 @@
   cursor: default;
 }
 
-.stretched .proof::after {
+.stretched :is(.proof, .brief__champion)::after {
   content: '';
   position: absolute;
   inset: -8px -14px;
   border-radius: 8px;
 }
 
-.stretched:hover .proof::after {
+.stretched:hover :is(.proof, .brief__champion)::after {
   background: color-mix(in srgb, var(--analyzed) 9%, transparent);
 }
 
-.stretched .proof:focus-visible {
+.stretched :is(.proof, .brief__champion):focus-visible {
   outline: none;
 }
 
-.stretched .proof:focus-visible::after {
+.stretched :is(.proof, .brief__champion):focus-visible::after {
   outline: 2px solid var(--text);
+}
+
+/* A ban that this series does not allow any more. */
+.blocked {
+  display: block;
+  color: var(--low);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.runway-link .blocked {
+  width: 100%;
+}
+
+.lights .blocked {
+  grid-column: 1 / -1;
+}
+
+/* In the narrow places it goes whole to the next line, and never in two. */
+.brief__level .blocked,
+.brief__bans .blocked {
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .lead .season {
@@ -426,15 +450,23 @@
   inset: 0;
 }
 
+/* One line for each part: its message, what is behind it, and the way in. */
 .fold {
-  padding-bottom: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.brief__pair + .fold {
+  margin-top: 28px;
+  border-color: var(--line-strong);
 }
 
 .fold > summary {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 0.76fr) minmax(0, 1fr) 160px;
   gap: 4px 28px;
   align-items: center;
+  min-height: 56px;
+  padding: 6px 0;
   border-radius: 8px;
   list-style: none;
   cursor: pointer;
@@ -445,18 +477,19 @@
 }
 
 .fold__title {
-  font: 600 clamp(28px, 2.1vw, 36px) / 1.12 var(--sign);
+  font: 600 23px/1.15 var(--sign);
 }
 
 .fold__detail {
-  grid-column: 1;
   color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.35;
 }
 
 .fold__action {
-  grid-row: 1 / 3;
-  grid-column: 2;
-  padding: 7px 14px;
+  padding: 5px 0;
+  text-align: center;
+  font-size: 15px;
   border: 1px solid var(--line-strong);
   border-radius: 6px;
   font-weight: 500;
@@ -510,7 +543,12 @@
 }
 
 .fold__body {
-  margin-top: 26px;
+  padding: 12px 0 40px;
+}
+
+/* Under the line that opened it, a part starts with what it has, and not with room for a title. */
+.fold__body > :first-child {
+  margin-top: 0;
 }
 
 .report__us .choice {
@@ -781,12 +819,12 @@
 
   .fold > summary {
     grid-template-columns: minmax(0, 1fr);
+    padding: 12px 0;
   }
 
   .fold__action {
-    grid-row: auto;
-    grid-column: 1;
     width: fit-content;
     margin-top: 6px;
+    padding: 5px 14px;
   }
 }

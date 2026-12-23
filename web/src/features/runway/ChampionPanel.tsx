@@ -19,6 +19,7 @@ import {
   type PainCopy,
 } from './copy.ts'
 import { BanMark } from '../../ui/BanMark.tsx'
+import { ChampionArt } from '../../ui/ChampionArt.tsx'
 import type { Focus } from './focus.ts'
 import { Holders, holdersIn } from './Holders.tsx'
 import './Panel.css'
@@ -111,7 +112,7 @@ export function ChampionPanel(props: Props) {
       <ul>
         {takenOut.map(({ team, starter }) => (
           <li key={`${team}${starter.role}`} className={`card__holder card__holder--${team}`}>
-            <strong>{starter.player}</strong> It does not count, and its games are still on record.{' '}
+            <strong>{starter.player}</strong> It does not count, and its games are still in this data.{' '}
             <button type="button" className="link" onClick={() => onEdit(team, starter.role, 'add')}>
               Restore
             </button>
@@ -148,7 +149,10 @@ export function ChampionPanel(props: Props) {
   return (
     <section className="card" aria-labelledby="card-title">
       <header className="card__head">
-        <h2 id="card-title">{name}</h2>
+        <h2 id="card-title">
+          <ChampionArt name={name} size={40} />
+          {name}
+        </h2>
         <button type="button" className="card__close" aria-label="Close" onClick={onClose}>
           ×
         </button>
@@ -202,7 +206,7 @@ export function ChampionPanel(props: Props) {
 
       {!hasGames(championId) && (
         <p className="card__text">
-          No games in the data: it knows {name} only by name, so there is nothing to count.
+          No games in this data: it knows {name} only by name, so there is nothing to count.
         </p>
       )}
       {nobody && (
@@ -218,7 +222,7 @@ export function ChampionPanel(props: Props) {
           {!banTeam && own && target?.record === 'known' && (
             <p className="card__text">{curveCopy(target, chance, own.recorded)}</p>
           )}
-          {!role && <p className="card__cost">Nothing in the data says who would play it. Choose the role.</p>}
+          {!role && <p className="card__cost">Nothing in this data says who would play it. Choose the role.</p>}
           <div className="card__target" role="group" aria-label="Team that plays it">
             {SIDES.map((team) => (
               <button

@@ -381,7 +381,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
     detail: `${best}${plan.twin ? `, Plan ${versionOf(plan).toUpperCase()}` : ''}. Comfort picks counted for ${date(planner.referenceDate)}, from ${list.format(planner.leagues)}. Last game used: ${date(planner.coverage.days[1])}.`,
     teams,
     curve: `How often pros picked a comfort champion with that many left: ${chances.join(', ')}. With 0, none is left.${
-      isEdited ? ' These percentages describe pools on record, before your changes.' : ''
+      isEdited ? ' These percentages describe the pools in this data, before your changes.' : ''
     }`,
     alerts,
     tendencies: scout && tendenciesOf(scout, lineups, plan, nameOf),

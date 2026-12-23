@@ -100,30 +100,30 @@ describe('Loki, with one light removed', () => {
 
   it('has a smaller number, and says that the curve is the one from before', () => {
     expect(six.options).toBe(6)
-    expect(lane(six)).toEqual(['7 on record, 1 removed', 'league median 9'])
+    expect(lane(six)).toEqual(['7 in this data, 1 removed', 'league median 9'])
     expect(optionsCopy(six, 0, same)).toBe(
-      'Loki has 6 champions to choose from in Game 1: 7 on record, and you removed 1.',
+      'Loki has 6 champions to choose from in Game 1: 7 in this data, and you removed 1.',
     )
     // The invented curve gives 80% to 7 and 75% to 6: the record still has 7.
     expect(curveCopy(six, chance)).toBe(
-      'On record, before your change: with 7 left, pros picked a comfort champion 80% of the time (200 picks).',
+      'In this data, before your change: with 7 left, pros picked a comfort champion 80% of the time (200 picks).',
     )
   })
 
   it('says it next to every percentage: headline, contested and squeeze', () => {
     const teams = lineups({ mid: six.starter }, { mid: six.starter })
     const pain = painCopy(painOf(createSeries(), teams, 0, 'A', planner.curve), teams, 'A')!
-    expect(pain.lines[0]!.change).toMatch(/^80% with 7 left on record, before your change \(200 picks\), 75% with 6/)
+    expect(pain.lines[0]!.change).toMatch(/^80% with 7 left in this data, before your change \(200 picks\), 75% with 6/)
     const [squeezed] = squeezeOf(createSeries(), teams, 0, planner.curve).runways
     expect(squeezed!.runway.left).toBe(6)
     expect(squeezeCurveCopy(squeezed!)).toBe(
-      'On record, before your change. One fewer: 80% (200 picks) to 75% (100 picks).',
+      'In this data, before your change. With 7 options, pros picked a comfort champion 80% of the time (200 picks). With 6, 75% (100 picks).',
     )
     expect(squeezePoolCopy(squeezed!.runway)).toBe('Pool from 32 games. You changed it.')
     const short = write(loki, 'remove', 'ABCD')
     const alone = lineups({ ...long, mid: short })
     expect(headlineCopy(headline(createSeries(), alone), alone, planner, chance).detail).toBe(
-      'Loki has 3 champions to choose from: 7 on record, and you removed 4. On record, before your changes: with 7 left, pros picked a comfort champion 80% of the time (200 picks).',
+      'Loki has 3 champions to choose from: 7 in this data, and you removed 4. In this data, before your changes: with 7 left, pros picked a comfort champion 80% of the time (200 picks).',
     )
   })
 
@@ -148,7 +148,7 @@ describe('a headline that compares runways', () => {
 
   it('compares records, and explains the smaller number of a list', () => {
     const { title, detail } = say({ top: write(frog, 'add', 'UVWXYZ'), mid: loki })
-    expect(title).toBe("Mid is Harbor's shortest runway on record.")
+    expect(title).toBe("Mid is Harbor's shortest runway in this data.")
     expect(detail).toMatch(/^Top has 6, from your list\. Loki has 7 comfort picks in 32 games\./)
   })
 
@@ -163,10 +163,10 @@ describe('a headline that compares runways', () => {
     const bot = starter('bot', 'HIJKLMNO', { player: 'Bot' }) as Starter<RecordLight>
     // On the screen: mid 9 and bot 8. On record: mid 7 and bot 8.
     const { title, detail } = say({ mid: write(loki, 'add', 'XY'), bot })
-    expect(title).toBe("Mid is Harbor's shortest runway on record.")
-    expect(detail).toMatch(/^Loki starts with 9 champions: 7 on record, and you added 2\./)
+    expect(title).toBe("Mid is Harbor's shortest runway in this data.")
+    expect(detail).toMatch(/^Loki starts with 9 champions: 7 in this data, and you added 2\./)
     const fewer = say({ mid: loki, bot: write(bot, 'remove', 'HI') })
-    expect(fewer.title).toBe("Mid is Harbor's shortest runway on record.")
+    expect(fewer.title).toBe("Mid is Harbor's shortest runway in this data.")
     expect(fewer.detail).toMatch(/^Bot has 6 after your changes\. Loki has 7/)
   })
 
@@ -181,7 +181,7 @@ describe('a headline that compares runways', () => {
     const list = write({ ...impact, lights: [] }, 'add', 'WXYZ')
     const report = squeezeOf(createSeries(), lineups({ mid: 'M' }, { mid: loki, support: list }), 0, planner.curve)
     expect(squeezeAnswerCopy(report, 'Summit', 0)).toBe(
-      "Summit's shortest runway on record in Game 1 is Mid: 7 comfort picks.",
+      "In this data, Summit's shortest runway in Game 1 is Mid: 7 comfort picks.",
     )
     expect(squeezeOthersCopy(report)).toBe('Support has 4, from your list.')
     expect(report.runways.map(({ runway }) => runway.starter.role)).toEqual(['mid'])
@@ -199,16 +199,16 @@ describe('a headline that compares runways', () => {
 describe('Loki, with one light added', () => {
   const plus = write(loki, 'add', 'X')
 
-  it('says how many are on record and how many are not', () => {
-    expect(lane(at(plus))).toEqual(['7 on record + 1 yours', 'league median 9'])
-    expect(curveCopy(at(plus), chance)).toMatch(/^On record, before your change: with 7 left/)
+  it('says how many are in this data and how many are not', () => {
+    expect(lane(at(plus))).toEqual(['7 in this data + 1 yours', 'league median 9'])
+    expect(curveCopy(at(plus), chance)).toMatch(/^In this data, before your change: with 7 left/)
   })
 
   it('shows when the note alone keeps the alert away', () => {
     const series = play([...'ABC'].map((id, game) => [game + 1, 'us', 'pick', id, 'mid']))
     const view = at(plus, 3, series)
     expect([view.options, view.level]).toEqual([5, 'clear'])
-    expect(lane(view)).toEqual(['4 on record + 1 yours', 'on record: low'])
+    expect(lane(view)).toEqual(['4 in this data + 1 yours', 'in this data: low'])
     expect(curveCopy(view, chance)).toMatch(/with 4 left, pros picked a comfort champion 60%/)
   })
 
@@ -246,11 +246,11 @@ describe('the rest of the app', () => {
   it('says of a champion without games only that, wherever it is', () => {
     const kayle = 'no-games:kayle'
     const list = applyNotes(frog, [{ championId: kayle, change: 'added', marked: false }])
-    expect(gamesCopy(list.lights[0]!)).toBe('Added by you, no games in the data')
-    expect(lightCopy('Kayle', { kind: 'available' }, false, null, 'no-games', { added: true, note: 'no games in the data' })).toBe(
-      'Kayle, available, added by you, no games in the data',
+    expect(gamesCopy(list.lights[0]!)).toBe('Added by you, no games in this data')
+    expect(lightCopy('Kayle', { kind: 'available' }, false, null, 'no-games', { added: true, note: 'no games in this data' })).toBe(
+      'Kayle, available, added by you, no games in this data',
     )
-    expect(outsideNote(at(loki), kayle)).toBe('no games in the data')
+    expect(outsideNote(at(loki), kayle)).toBe('no games in this data')
     // It counts like any other, and is played and banned like any other.
     expect(at(list)).toMatchObject({ options: 1, recorded: { options: 0 } })
     const series = play([[1, 'them', 'pick', kayle, 'top']])
@@ -261,7 +261,7 @@ describe('the rest of the app', () => {
     const full = { jungle: 'A', mid: 'A', bot: 'A', support: 'A' }
     const teams = lineups({ ...full, top: write(frog, 'add', 'X') }, { ...full, top: 'A' })
     expect(nobodyCopy(teams)).toBe(
-      'Not a comfort pick for any player with enough games on record. Not on your list for Frog.',
+      'Not a comfort pick for any player with enough games in this data. Not on your list for Frog.',
     )
   })
 
@@ -273,8 +273,8 @@ describe('the rest of the app', () => {
     expect(cost(write(frog, 'add', 'X'))).toBeNull()
   })
 
-  it('does not call free "on record" what the coach took out of the record', () => {
-    expect(squeezeCostCopy([])).toBe('Costs us nothing on record')
+  it('does not call free "in this data" what the coach took out of the record', () => {
+    expect(squeezeCostCopy([])).toBe('Costs us nothing in this data')
     expect(squeezeCostCopy([], true)).toBe('Costs us nothing, counting your changes')
   })
 

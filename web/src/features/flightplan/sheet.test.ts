@@ -43,8 +43,8 @@ describe('the numbers of the sheet', () => {
     }
     const plan = { ...start, crew }
     expect(rowOf(plan, 0, 0).pool).toBe('1 champion: added by you')
-    expect(rowOf(plan, 0, 2).pool).toBe('5 champions: 6 on record, and you removed 1, 34 games')
-    expect(sheet(plan).curve).toMatch(/These percentages describe pools on record, before your changes\.$/)
+    expect(rowOf(plan, 0, 2).pool).toBe('5 champions: 6 in this data, and you removed 1, 34 games')
+    expect(sheet(plan).curve).toMatch(/These percentages describe the pools in this data, before your changes\.$/)
     expect(sheet(start).curve).not.toMatch(/your changes/)
   })
 })

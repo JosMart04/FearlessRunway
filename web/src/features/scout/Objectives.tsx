@@ -3,7 +3,6 @@ import { countOf, rateOf } from '../../engine/scout.ts'
 import { percent } from '../../ui/format.ts'
 import { Copy } from '../../ui/Term.tsx'
 import {
-  hasObjectiveHabit,
   leagueCopy,
   minuteCopy,
   objectivesCopy,
@@ -56,7 +55,7 @@ export function Objectives({ subject: { team, side }, nested, onEvidence }: Prop
       })}
     </ul>
   )
-  if (!nested && !hasObjectiveHabit(team)) {
+  if (!nested) {
     return (
       <Fold title={title} detail={objectivesDetailCopy(team)} action="See the three">
         {() => list}

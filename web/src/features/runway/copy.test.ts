@@ -203,7 +203,7 @@ describe('a contested champion', () => {
 })
 
 describe('a pick from outside the lights', () => {
-  it('is only called "not a comfort pick" with enough games on record', () => {
+  it('is only called "not a comfort pick" with enough games in this data', () => {
     expect(outsideCopy('known')).toBe('not a comfort pick')
     expect(outsideCopy('no-games')).toBe('no record in this role')
     expect(outsideCopy('new-role')).toBe('no record in this role')
@@ -237,7 +237,7 @@ describe('a pick from outside the lights', () => {
       us: { ...known.us, starters: [{ ...frog!, player: 'Frog', recordedGames: 0 }, ...others] },
     }
     expect(nobodyCopy(partly)).toBe(
-      'Not a comfort pick for any player with enough games on record. Unknown for Frog.',
+      'Not a comfort pick for any player with enough games in this data. Unknown for Frog.',
     )
   })
 })

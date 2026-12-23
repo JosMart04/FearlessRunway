@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { examplePlanner as planner } from '../../data/example.ts'
 import { examplePlayers } from '../../data/example-players.ts'
 import { playersById } from '../../data/players.ts'
-import { picksOf, winsCopy } from './player-picks.ts'
+import { firstPicks, picksOf, winsCopy } from './player-picks.ts'
 
 const byId = playersById(examplePlayers)
 const [, summit] = planner.teams
@@ -32,8 +32,26 @@ describe('the picks that a rival player uses most', () => {
     expect(picks[0]!.league[1]).toBe(planner.champions.reduce((sum, { picks: all }) => sum + (all?.[0] ?? 0), 0))
   })
 
-  it('are nothing for a player without games in the data', () => {
+  it('are nothing for a player without games in this data', () => {
     expect(picksOf(planner.teams[0]!.starters[0]!, byId, planner)).toBeNull()
+  })
+})
+
+describe('the first picks, for what goes to the meeting', () => {
+  const cut = (pick: string) => {
+    const { first, level } = firstPicks(of(pick)!.all)
+    return [first.map(({ games }) => games), level.map(({ games }) => games)]
+  }
+
+  it('say who is level with the last one, and nobody else', () => {
+    expect(cut('bot')).toEqual([[6, 5, 4], [4]])
+    expect(cut('top')).toEqual([[6, 5, 4], [4]])
+    expect(cut('mid')).toEqual([[7, 6, 5], []])
+  })
+
+  it('are all of them when there are three or fewer', () => {
+    expect(cut('jungle')).toEqual([[3, 2, 2], []])
+    expect(firstPicks([])).toEqual({ first: [], level: [] })
   })
 })
 

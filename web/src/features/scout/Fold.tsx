@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 
 interface Props {
   title: string
@@ -10,14 +10,15 @@ interface Props {
   startsOpen?: boolean
 }
 
-/** A part that says its main message closed. What is inside only exists once it opens. */
+/** A part of the report in one line, with its main message. What is inside only exists once it opens. */
 export function Fold({ title, detail, action, children, id, startsOpen = false }: Props) {
+  const name = useId()
   const [open, setOpen] = useState(startsOpen)
   const [opened, setOpened] = useState(startsOpen)
   return (
     <details
       id={id}
-      className="part fold"
+      className="fold"
       open={open}
       onToggle={(event) => {
         setOpen(event.currentTarget.open)
@@ -25,13 +26,17 @@ export function Fold({ title, detail, action, children, id, startsOpen = false }
       }}
     >
       <summary>
-        <h2 className="fold__title">{title}</h2>
+        <h2 id={name} className="fold__title">{title}</h2>
         <span className="fold__detail">{detail}</span>
         <span className="fold__action" aria-hidden="true">
           {open ? 'Close' : action}
         </span>
       </summary>
-      {opened && <div className="fold__body">{children()}</div>}
+      {opened && (
+        <section className="fold__body" aria-labelledby={name}>
+          {children()}
+        </section>
+      )}
     </details>
   )
 }

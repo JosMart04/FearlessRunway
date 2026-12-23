@@ -17,11 +17,16 @@ export interface PlayerPicks {
   role: Role
   /** Every game of the player in the last 365 days. */
   games: number
+  /** The first five, for the whole list. */
   picks: PlayerPick[]
+  /** Every comfort pick, from more games to fewer. */
+  all: PlayerPick[]
 }
 
 /** What fits next to the other four, and what a ban can do something about. */
 const SHOWN = 5
+/** What fits of each player in what goes to the meeting. */
+const FIRST = 3
 
 /** The comfort picks that one player used most, on any team. Null without any game to count. */
 export function picksOf(
@@ -34,20 +39,26 @@ export function picksOf(
   const at = ROLES.indexOf(player.role)
   const picked = new Map(champions.map(({ id, picks }) => [id, picks?.[at] ?? 0]))
   const all = [...picked.values()].reduce((sum, times) => sum + times, 0)
-  return {
-    role: player.role,
-    games: player.windowGames,
-    picks: player.champions
-      .toSorted((a, b) => b.games - a.games || (a.lastPlayed < b.lastPlayed ? 1 : -1))
-      .slice(0, SHOWN)
-      .map(({ championId, games, wins, lastPlayed }) => ({
-        championId,
-        games,
-        wins,
-        lastPlayed,
-        league: [picked.get(championId) ?? 0, all],
-      })),
-  }
+  const picks = player.champions
+    .toSorted((a, b) => b.games - a.games || (a.lastPlayed < b.lastPlayed ? 1 : -1))
+    .map(({ championId, games, wins, lastPlayed }): PlayerPick => ({
+      championId,
+      games,
+      wins,
+      lastPlayed,
+      league: [picked.get(championId) ?? 0, all],
+    }))
+  return { role: player.role, games: player.windowGames, picks: picks.slice(0, SHOWN), all: picks }
+}
+
+/**
+ * The first picks of a player, and the ones left out with as many games as the last of them. Those are not
+ * behind the others: cutting there without a word would say that they are.
+ */
+export function firstPicks(all: PlayerPick[], shown = FIRST): { first: PlayerPick[]; level: PlayerPick[] } {
+  const first = all.slice(0, shown)
+  const least = first.at(-1)?.games
+  return { first, level: all.slice(shown).filter(({ games }) => games === least) }
 }
 
 /** "won 1 of 6", and how many of the games are not in that count. Empty where the file does not have it. */

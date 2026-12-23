@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react'
 import type { Scout, TeamReport, Tendency } from '../../data/scout.ts'
 import { countOf, halvesOf, rateOf } from '../../engine/scout.ts'
-import { percent } from '../../ui/format.ts'
+import { percent, plural } from '../../ui/format.ts'
 import { Copy, Term } from '../../ui/Term.tsx'
 import { AfterResult } from './AfterResult.tsx'
 import {
@@ -36,57 +37,71 @@ interface Props {
   onOpen: (ban: BanToOpen) => void
 }
 
-/** What repeats. Only strong tendencies answer the question; the rest go apart and smaller. */
-export function Tendencies({ scout, subject, nameOf, nested, onEvidence, onOpen }: Props) {
-  const { team, side } = subject
-  const Title = nested ? 'h3' : 'h2'
-  const Part = nested ? 'h4' : 'h3'
-  const id = `repeat-${side}`
-  const ordered = assignedLast(team.tendencies)
+/** Only strong tendencies answer the question, and the first one is the answer when it is a choice of theirs. */
+function sorted({ tendencies }: TeamReport) {
+  const ordered = assignedLast(tendencies)
   const strong = ordered.filter(({ strength }) => strength === 'strong')
   const lean = ordered.filter(({ strength }) => strength === 'lean')
   const [first] = strong
   const main = first && !isAssigned(first) ? first : null
-  const others = main ? strong.slice(1) : strong
+  return { strong, lean, main, others: main ? strong.slice(1) : strong }
+}
+
+/** What waits closed under the answer. Null when nothing repeats: the answer says it all. */
+export function restCopy(team: TeamReport): string | null {
+  const { strong, lean } = sorted(team)
+  if (strong.length + lean.length === 0) return null
+  return `${plural(strong.length, 'strong tendency', 'strong tendencies')} and ${plural(lean.length, 'weaker signal')}, with what luck alone would give.`
+}
+
+/** The number is the way to its list, and makes the whole line a button. */
+function Sample({ tendency, short = false, onEvidence }: { tendency: Tendency; short?: boolean } & Pick<Props, 'onEvidence'>) {
+  const [times, total] = countOf(tendency)
+  return (
+    <>
+      <button type="button" className="proof" aria-label={`${times}, see these games`} onClick={() => onEvidence(tendency)}>
+        {times}
+      </button>{' '}
+      <Copy parts={sampleParts(short ? 'side' : tendency.kind, total)} />
+    </>
+  )
+}
+
+/** What repeats, whole: for our own report, inside another block. */
+export function Tendencies(props: Props) {
+  const { scout, subject, nameOf, nested, onEvidence, onOpen } = props
+  return (
+    <TendencyAnswer {...props}>
+      <TendencyRest {...props} />
+      <LightsTheyBan {...{ scout, subject, nameOf, onEvidence, onOpen }} Title={nested ? 'h4' : 'h3'} />
+    </TendencyAnswer>
+  )
+}
+
+/** The question of the category and its answer. */
+export function TendencyAnswer({ scout, subject, nameOf, nested, onEvidence, onOpen, children }: Props & { children?: ReactNode }) {
+  const { team, side } = subject
+  const Title = nested ? 'h3' : 'h2'
+  const id = `repeat-${side}`
+  const { main } = sorted(team)
   const nothing = noTendencyCopy(team, scout)
-
-  /** The number is the way to its list, and makes the whole line a button. */
-  const sample = (tendency: Tendency, short = false) => {
-    const [times, total] = countOf(tendency)
-    return (
-      <>
-        <button
-          type="button"
-          className="proof"
-          aria-label={`${times}, see these games`}
-          onClick={() => onEvidence(tendency)}
-        >
-          {times}
-        </button>{' '}
-        <Copy parts={sampleParts(short ? 'side' : tendency.kind, total)} />
-      </>
-    )
-  }
-
   return (
     <section className="question" aria-labelledby={id}>
       <Title id={id} className="question__title">
-        Which tendencies repeat most?
+        Which {side === 'them' ? 'opponent' : 'of our'} pick/ban tendencies repeat most?
       </Title>
       {main ? (
         <div className="lead stretched">
           <p className="answer">{answerCopy(team.name, main, countOf(main), nameOf)}</p>
           <Caution notes={[rosterCaution(team), luckCaution(team)]} />
           <p className="sample">
-            {sample(main)}. <Term id="league">League</Term>
+            <Sample tendency={main} onEvidence={onEvidence} />. <Term id="league">League</Term>
             {leagueCopy(main.league).slice('League'.length)}.
           </p>
           <OneOpponent {...{ tendency: main, team, scout }} />
           <Season entry={main} firstHalf={team.firstHalf} />
           <Halves tendency={main} firstHalf={team.firstHalf} />
-          {main.kind === 'ban' && (
-            <RunwayLink championId={main.subject} subject={subject} onOpen={onOpen} />
-          )}
+          {main.kind === 'ban' && <RunwayLink championId={main.subject} subject={subject} onOpen={onOpen} />}
         </div>
       ) : (
         <>
@@ -94,7 +109,18 @@ export function Tendencies({ scout, subject, nameOf, nested, onEvidence, onOpen 
           <p className="sample">{nothing?.detail}</p>
         </>
       )}
+      {children}
+    </section>
+  )
+}
 
+/** The rest of what repeats: the other strong ones, and the weaker ones apart and smaller. */
+export function TendencyRest({ scout, subject, nameOf, nested, onEvidence, onOpen }: Props) {
+  const { team } = subject
+  const Part = nested ? 'h4' : 'h3'
+  const { strong, lean, others } = sorted(team)
+  return (
+    <>
       {others.length > 0 && (
         <ul className="repeats">
           {others.map((tendency) => (
@@ -105,7 +131,7 @@ export function Tendencies({ scout, subject, nameOf, nested, onEvidence, onOpen 
                   <Copy parts={patternParts(tendency, nameOf)} />
                 </Part>
                 <p className="repeat__sample">
-                  {sample(tendency)}. {leagueCopy(tendency.league)}
+                  <Sample {...{ tendency, onEvidence }} />. {leagueCopy(tendency.league)}
                 </p>
                 <AfterResult {...{ tendency, scout, subject }} />
                 <OneOpponent {...{ tendency, team, scout }} />
@@ -147,7 +173,7 @@ export function Tendencies({ scout, subject, nameOf, nested, onEvidence, onOpen 
                     <OneOpponent {...{ tendency, team, scout }} />
                   </span>
                   <span>
-                    {percent(rateOf(countOf(tendency)))}, {sample(tendency, true)}
+                    {percent(rateOf(countOf(tendency)))}, <Sample {...{ tendency, onEvidence }} short />
                   </span>
                   <span>{leagueCopy(tendency.league)}</span>
                   <AfterResult {...{ tendency, scout, subject }} />
@@ -157,11 +183,7 @@ export function Tendencies({ scout, subject, nameOf, nested, onEvidence, onOpen 
           </ul>
         </div>
       )}
-      <LightsTheyBan
-        {...{ scout, subject, nameOf, onEvidence, onOpen }}
-        Title={Part}
-      />
-    </section>
+    </>
   )
 }
 

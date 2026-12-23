@@ -21,7 +21,7 @@ const Marks = ({ day }: { day: string }) => (
     <li>
       <LightMark state={{ kind: 'picked' }} outside />
       <span>
-        <strong>Not a comfort pick:</strong> fewer than that, on record.
+        <strong>Not a comfort pick:</strong> fewer than that in this data.
       </span>
     </li>
   </ul>

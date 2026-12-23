@@ -107,11 +107,8 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
   const longer = runways.slice(OPEN)
 
   return (
-    <section className="part" aria-labelledby="squeeze-title">
+    <>
       <div className="squeeze__head">
-        <h2 id="squeeze-title" className="question__title">
-          Where can we squeeze them?
-        </h2>
         <div className="squeeze__games" role="group" aria-label="Game of your series">
           {series.games.map((_, index) => (
             <button
@@ -132,8 +129,7 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
         {runways.length + lists.length > 0 && (
           <>
             Each champion here takes one of {them.name}'s <Term id="comfort">comfort picks</Term> out of
-            Game {game + 1}, from the ones that cost {us.name} least. The percentage is how often pros
-            picked a comfort champion with that many left.{' '}
+            Game {game + 1}, from the ones that cost {us.name} least.{' '}
           </>
         )}
         It counts your series as it is now, and it is not advice.
@@ -149,7 +145,7 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
         <details className="roles">
           <summary>
             {plural(longer.length, 'longer runway')}
-            {[...runways, ...lists].some(({ runway }) => runway.edited) && ' on record'}: {starterList(longer.map(({ runway }) => runway))}
+            {[...runways, ...lists].some(({ runway }) => runway.edited) && ' in this data'}: {starterList(longer.map(({ runway }) => runway))}
           </summary>
           {rows(longer)}
         </details>
@@ -176,6 +172,6 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
           Already picked in Game {game + 1}: {starterList(decided)}.
         </p>
       )}
-    </section>
+    </>
   )
 }

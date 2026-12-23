@@ -79,7 +79,7 @@ describe('a player without games', () => {
   it('counts a pool that the coach changed before the draft takes from it', () => {
     const lights = [...loki.lights, ...starter('mid', 'XY').lights.map((light) => ({ ...light, added: true as const }))]
     const pools = { top: frog, jungle: blaber, mid: { ...loki, lights }, ...others }
-    expect(say(pools).detail).toMatch(/^Loki starts with 9 champions: 7 on record, and you added 2\./)
+    expect(say(pools).detail).toMatch(/^Loki starts with 9 champions: 7 in this data, and you added 2\./)
     expect(say(pools, play([[1, 'them', 'ban', 'A'], [1, 'them', 'ban', 'X']])).detail).toBe(say(pools).detail)
   })
 
@@ -154,6 +154,8 @@ describe('with nothing left, there is no percentage: it is 0 by definition', () 
     const pain = painCopy(painOf(last, one, 1, 'A', planner.curve), one, 'A')!
     expect(pain.lines[0]!.change).toBe('20% with 1 left (100 picks), and it is the last one')
     const [squeezed] = squeezeOf(last, lineups({}, { mid: 'AB' }), 1, planner.curve).runways
-    expect(squeezeCurveCopy(squeezed!)).toBe('This is the last one: 20% with 1 left (100 picks).')
+    expect(squeezeCurveCopy(squeezed!)).toBe(
+      'This is the last one. With 1 option, pros picked a comfort champion 20% of the time (100 picks).',
+    )
   })
 })

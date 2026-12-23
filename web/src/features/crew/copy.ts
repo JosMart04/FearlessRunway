@@ -51,7 +51,7 @@ export function recordCopy(starter: Starter, coverage: Coverage): string {
   if (player === null) return 'Nobody is confirmed for this spot.'
   if (recordedGames === 0) return `No games in this data. ${notCoveredCopy(coverage)}`
   const role = recordedRole ? `, usual role ${recordedRole}` : ''
-  return `${plural(recordedGames, 'pro game')} on record since 2025${role}. ${number(windowGames)} in the last 365 days.${isOld(lastPlayed, coverage) ? ` The last one is from ${date(lastPlayed!)}: the data goes on until ${date(coverage.days[1])}.` : ''}`
+  return `${plural(recordedGames, 'pro game')} in this data since 2025${role}. ${number(windowGames)} in the last 365 days.${isOld(lastPlayed, coverage) ? ` The last one is from ${date(lastPlayed!)}: the data goes on until ${date(coverage.days[1])}.` : ''}`
 }
 
 export interface History {

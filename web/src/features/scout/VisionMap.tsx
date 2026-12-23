@@ -86,7 +86,7 @@ export function VisionMap({ load, index, team, planner, league }: Props) {
   const first = report.team ? null : report.players.findIndex((one) => one !== null)
   const who = player ?? first
   const view = viewOf(vision, index, who, filter)
-  if (!view) return <p>No Control Wards on record.</p>
+  if (!view) return <p>No Control Wards in this data.</p>
 
   const starter = who === null ? null : team.starters[who]!
   const role = who === null ? null : report.players[who]!.role

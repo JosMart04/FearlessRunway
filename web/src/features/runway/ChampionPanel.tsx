@@ -18,6 +18,7 @@ import {
   turnCopy,
   type PainCopy,
 } from './copy.ts'
+import { BanMark } from '../../ui/BanMark.tsx'
 import type { Focus } from './focus.ts'
 import { Holders, holdersIn } from './Holders.tsx'
 import './Panel.css'
@@ -47,6 +48,8 @@ interface Props {
   costs: Cost[]
   /** The same for playing it, while the draft waits for a ban. */
   playCosts: Cost[]
+  /** The opponent often bans it, or nobody could check. Only of a champion of ours. */
+  warning: { text: string; isBan: boolean; retry?: () => void } | null
   /** What Look ahead can say of it, and of the pool of the player. Empty in a replay. */
   spending: { text: string; isMain: boolean }[]
   /** In which roles pros pick it. */
@@ -72,7 +75,7 @@ interface Props {
 
 export function ChampionPanel(props: Props) {
   const { focus, name, game, state, placed, lineups, views, championName, play, ban } = props
-  const { draft, next, action, slot, costs, playCosts, spending, pros, windowDays, lastGame, chance, pain } = props
+  const { draft, next, action, slot, costs, playCosts, warning, spending, pros, windowDays, lastGame, chance, pain } = props
   const { loadGames, onTarget, onPlay, onBan, onRemove, picked, onEdit, onClose, mainAction } = props
   const { side, role, championId } = focus
 
@@ -165,6 +168,22 @@ export function ChampionPanel(props: Props) {
       {state.kind === 'banned' && <p className="card__state">Banned in Game {game + 1} only.</p>}
       {state.kind === 'picked' && <p className="card__state">Picked in Game {game + 1}.</p>}
 
+      {warning && (
+        <p className={warning.isBan ? 'card__warning' : 'card__text'} role="note">
+          {warning.isBan && <BanMark />}
+          <span>
+            {warning.text}
+            {warning.retry && (
+              <>
+                {' '}
+                <button type="button" className="link" onClick={warning.retry}>
+                  Try again
+                </button>
+              </>
+            )}
+          </span>
+        </p>
+      )}
       {picked && (
         <div className="card__actions">
           <button type="button" className="button" onClick={picked.onGo}>

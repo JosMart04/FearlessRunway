@@ -46,6 +46,22 @@
   font-weight: 500;
 }
 
+/* Before the buttons: it is for whoever is about to pick it. */
+.card__warning {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--low);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.card__warning .ban-mark {
+  margin-top: 2px;
+}
+
 .card__part {
   margin-top: 14px;
   color: var(--text-2);

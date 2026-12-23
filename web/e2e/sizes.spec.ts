@@ -449,7 +449,7 @@ test('what would be left is next to the big number at every size, and in a row w
     }
     await bot.locator('.lane__threshold').click()
     await expect(page.locator('.card__ahead'), where).toContainText(
-      `Look ahead: about ${left[0]} comfort picks in Game 2, ${left[1]} in Game 3, ${left[2]} in Game 4, and ${left[3]} in Game 5.`,
+      `About ${left[0]} comfort picks in Game 2, ${left[1]} in Game 3, ${left[2]} in Game 4, and ${left[3]} in Game 5.`,
     )
     await page.keyboard.press('Escape')
   }

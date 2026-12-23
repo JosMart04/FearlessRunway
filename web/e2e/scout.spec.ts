@@ -39,16 +39,28 @@ test('going to Scout and back keeps the series, the game and what was open', asy
   await expect(scout.locator('.notice--example')).toContainText('Example series.')
 })
 
-test('nothing of Scout is asked for before it opens', async ({ page }) => {
+test('Scout and its map wait until they open, and the bans that Runway needs come after the lights', async ({ page }) => {
   const asked: string[] = []
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.querySelector('[data-lane]')) return
+      performance.mark('lights')
+      observer.disconnect()
+    }).observe(document, { childList: true, subtree: true })
+  })
   page.on('request', (request) => asked.push(new URL(request.url()).pathname))
   await page.goto('/')
   await expect(page.locator('[data-lane]').first()).toBeVisible()
   await page.waitForLoadState('networkidle')
   const files = (name: RegExp) => asked.filter((path) => name.test(path)).length
-  expect(files(/scout|Report|vision/)).toBe(0)
+  expect(files(/Report|vision/)).toBe(0)
+  const [lights, bans] = await page.evaluate(() => [
+    performance.getEntriesByName('lights')[0]!.startTime,
+    performance.getEntriesByType('resource').find(({ name }) => /scout/.test(name))!.startTime,
+  ])
+  expect(bans).toBeGreaterThan(lights!)
   await open(page)
-  expect(files(/scout|Report/)).toBeGreaterThan(0)
+  expect(files(/Report/)).toBeGreaterThan(0)
   // The map waits until somebody opens it.
   await page.waitForLoadState('networkidle')
   expect(files(/vision/)).toBe(0)

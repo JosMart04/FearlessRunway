@@ -97,7 +97,10 @@ export function Lane(props: Props) {
 
   const status = LEVEL_NAMES[level]
   const now = ahead?.[game] ?? null
-  const [first, second] = laneCopy(runway, planner, championName, now !== null)
+  const previewed = preview && preview.runway.options !== options ? preview.runway : null
+  /** While the big number shows what a pick would leave, the estimate of now would not go with it. */
+  const beside = previewed ? null : now
+  const [first, second] = laneCopy(runway, planner, championName, beside !== null)
   const lineClass = `lane__line ${runway.pickedBefore === null ? '' : 'lane__line--broken'}`
   const here = selected?.side === side && selected.role === role ? selected : null
   const chosen = here?.kind === 'champion' ? here.championId : null
@@ -146,7 +149,6 @@ export function Lane(props: Props) {
     return added && !hasGames(championId) ? NO_GAMES_COPY : undefined
   }
   const turnsCritical = wave && level === 'critical' && wave.runway.level !== 'critical'
-  const previewed = preview && preview.runway.options !== options ? preview.runway : null
 
   const onArrow = (event: KeyboardEvent) => {
     const away = side === 'us' ? 'ArrowUp' : 'ArrowDown'
@@ -286,10 +288,10 @@ export function Lane(props: Props) {
           <strong>{ROLE_NAMES[role]}</strong> {starter.player ?? 'Open spot'}
         </span>
         {status && <span className="lane__status">{status}</span>}
-        {now && counted && (
-          <span className={`lane__ahead lane__ahead--${now.method}`}>
+        {beside && counted && (
+          <span className={`lane__ahead lane__ahead--${beside.method}`}>
             <span aria-hidden="true">· </span>
-            {aheadCopy(now)}
+            {aheadCopy(beside)}
             <span className="visually-hidden"> by Game {game + 1}</span>
           </span>
         )}

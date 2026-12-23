@@ -6,7 +6,7 @@ import { Sideways } from '../../ui/Sideways.tsx'
 import { lineupsOf } from '../runway/plan.ts'
 import type { Session } from '../runway/useSession.ts'
 import { NOTES, toNotes } from '../session/saved.ts'
-import { mayBanTitle, sheetOf, sheetText, type Sheet, type SheetTeam } from './sheet.ts'
+import { mayBanTitle, plannedBansTitle, sheetOf, sheetText, type Sheet, type SheetTeam } from './sheet.ts'
 import './FlightPlan.css'
 
 export interface FlightPlanProps {
@@ -98,6 +98,7 @@ export function FlightPlanView({ dataset, session }: FlightPlanProps) {
       )}
       <Paper
         sheet={sheet}
+        isLoading={loading}
         onNotes={(text) => dispatch({ type: 'notes', text: toNotes(text) })}
         scouting={
           loading ? (
@@ -128,10 +129,12 @@ interface PaperProps {
   onNotes: (text: string) => void
   /** In the place of the tendencies while they are not here. */
   scouting: ReactNode
+  /** The report is on its way: what it says of the plan waits, and is not missing. */
+  isLoading: boolean
 }
 
-function Paper({ sheet, onNotes, scouting }: PaperProps) {
-  const { title, detail, teams, curve, alerts, tendencies, theyMayBan, notes, terms } = sheet
+function Paper({ sheet, onNotes, scouting, isLoading }: PaperProps) {
+  const { title, detail, teams, curve, alerts, tendencies, plannedBans, ahead, theyMayBan, notes, terms } = sheet
   return (
     <article className="sheet" aria-label="Staff sheet">
       <header className="sheet__head">
@@ -180,6 +183,11 @@ function Paper({ sheet, onNotes, scouting }: PaperProps) {
             <p className="sheet__small">{tendencies.about.join(' ')}</p>
           </>
         )}
+        {plannedBans.length > 0 && !isLoading && (
+          <p className="sheet__may-ban">
+            <strong>{plannedBansTitle(sheet)}:</strong> {plannedBans.join(' ')}
+          </p>
+        )}
         {theyMayBan && (
           <p className="sheet__may-ban">
             <strong>{mayBanTitle(sheet)}:</strong> {theyMayBan}
@@ -209,6 +217,7 @@ function Paper({ sheet, onNotes, scouting }: PaperProps) {
       </section>
 
       <footer className="sheet__foot">
+        {ahead && <p>{ahead}</p>}
         <p>{terms}</p>
         <p>
           Match data provided by GRID. FearlessRunway isn't endorsed by Riot Games and doesn't reflect the
@@ -240,17 +249,19 @@ function TeamTable({ team: { side, name, rows, bans, brokenBans } }: { team: She
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ role, player, pool, league, cells }) => (
+            {rows.map(({ role, player, pool, league, earlier, cells }) => (
               <tr key={role}>
                 <th scope="row">
                   <strong>{ROLE_NAMES[role]}</strong> {player}
                   <small>
                     {pool}. {league}
                   </small>
+                  {earlier && <small>{earlier}</small>}
                 </th>
-                {cells.map(({ options, alert, level, pick, broken }, game) => (
+                {cells.map(({ options, ahead, alert, level, pick, broken }, game) => (
                   <td key={game} className={`sheet__cell sheet__cell--${level}`}>
                     <b>{options}</b>
+                    {ahead && <span className="sheet__ahead"> · {ahead}</span>}
                     {alert && <span className="sheet__alert">{alert}</span>}
                     {pick && (
                       <span className="sheet__pick">

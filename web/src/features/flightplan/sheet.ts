@@ -3,16 +3,19 @@ import type { Count, Scout, TeamReport, Tendency } from '../../data/scout.ts'
 import { chanceAt } from '../../engine/curve.ts'
 import { slotsOf } from '../../engine/draft.ts'
 import { conflicts } from '../../engine/editing.ts'
+import { lookAhead, referenceOf } from '../../engine/lookahead.ts'
 import { hasList, type Level, type RecordStatus, type Runway } from '../../engine/runway.ts'
 import { countOf, halvesOf, rateOf } from '../../engine/scout.ts'
 import type { Series } from '../../engine/series.ts'
 import type { Lineups, Role, Side } from '../../engine/types.ts'
-import { isOld } from '../../ui/coverage.ts'
+import { isOld, methodCopy } from '../../ui/coverage.ts'
 import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { textOf } from '../../ui/glossary.ts'
 import { LEVEL_NAMES, sourcesCopy } from '../runway/copy.ts'
+import { aheadCopy, EARLIER, errorCopy, orderCopy } from '../runway/look-ahead-copy.ts'
 import { versionOf, type Plan } from '../runway/plan.ts'
 import { allRunways } from '../runway/wave.ts'
+import { banOf, fewGamesCopy, uncheckedCopy } from '../scout/ban-warning.ts'
 import {
   about,
   answerCopy,
@@ -45,6 +48,10 @@ export interface Sheet {
   curve: string
   alerts: { side: Side; who: string; text: string }[]
   tendencies: { title: string; about: string[]; items: SheetTendency[] } | null
+  /** Planned picks of ours that the opponent bans more than the league, or that nobody could check. */
+  plannedBans: string[]
+  /** The last game used and what the numbers of the games to come are. Null where there are none. */
+  ahead: string | null
   /** Comfort picks of ours that the opponent bans more than the league, and are not a tendency above. */
   theyMayBan: string | null
   notes: string
@@ -66,12 +73,16 @@ export interface SheetRow {
   player: string
   pool: string
   league: string
+  /** Which champions usually go before the others. Null with old data, where nothing tells. */
+  earlier: string | null
   cells: SheetCell[]
 }
 
 export interface SheetCell {
   /** Comfort picks to choose from. A dash when there is nothing to count. */
   options: string
+  /** "about 8", or "usually 5", in a game to come without everything before it planned. */
+  ahead: string | null
   alert: string | null
   level: Level
   pick: string | null
@@ -186,26 +197,52 @@ function tendenciesOf(scout: Scout, lineups: Lineups, plan: Plan, nameOf: NameOf
   }
 }
 
+/** How often a champion was banned, next to the league. Both halves when they differ. */
+function banLine(who: string, ban: Tendency, { firstHalf }: TeamReport): string {
+  const pair = ([times, total]: Count) => `${number(times)} of ${number(total)}`
+  const rate = (count: Count) => `${percent(rateOf(count))} of ${number(count[1])}`
+  if (!ban.change) return `${who} ${pair(countOf(ban))}. League ${rate(ban.league)}.`
+  const [first, second] = halvesOf(ban, firstHalf)
+  const [before, after] = ban.leagueHalves
+  return `${who} ${pair(first)}, then ${pair(second)}. League ${rate(before)}, then ${rate(after)}.`
+}
+
 /** With more, it would not be a line. */
 const MAY_BAN = 3
 
 /** By the rule of Scout: over the league, whatever the halves. The halves are said when they differ. */
-function mayBanOf(scout: Scout, lineups: Lineups, plan: Plan, nameOf: NameOf): string | null {
+function mayBanOf(scout: Scout, lineups: Lineups, plan: Plan, nameOf: NameOf, planned: ReadonlySet<string>): string | null {
   const { team, reader } = subjectOf('them', scout, lineups, plan.teams)
   if (team.games.length < scout.rule.games) return null
   const said = new Set(tendenciesShown(team).map(({ kind, subject }) => `${kind} ${subject}`))
-  const pair = ([times, total]: Count) => `${number(times)} of ${number(total)}`
-  const rate = (count: Count) => `${percent(rateOf(count))} of ${number(count[1])}`
   const lines = team.bans.flatMap((ban) => {
     const [holder] = holdersOf(ban.subject, reader)
-    if (!holder || said.has(`${ban.kind} ${ban.subject}`)) return []
-    const who = `${nameOf(ban.subject)} (${holder.player})`
-    if (!ban.change) return [`${who} ${pair(countOf(ban))}. League ${rate(ban.league)}.`]
-    const [first, second] = halvesOf(ban, team.firstHalf)
-    const [before, after] = ban.leagueHalves
-    return [`${who} ${pair(first)}, then ${pair(second)}. League ${rate(before)}, then ${rate(after)}.`]
+    if (!holder || planned.has(ban.subject) || said.has(`${ban.kind} ${ban.subject}`)) return []
+    return [banLine(`${nameOf(ban.subject)} (${holder.player})`, ban, team)]
   })
   return lines.length === 0 ? null : lines.slice(0, MAY_BAN).join(' ')
+}
+
+/**
+ * What the opponent does with each pick that is planned for us, in the order of the games. When that could
+ * not be checked it says so: an empty list would look like nobody bans them.
+ */
+function plannedBansOf(scout: Scout | null, plan: Plan, lineups: Lineups, picks: OurPick[], nameOf: NameOf): string[] {
+  if (picks.length === 0) return []
+  if (!scout) return [uncheckedCopy(lineups.them.name)]
+  const { them } = plan.teams
+  const found = picks.flatMap(({ championId, game, player }) => {
+    const ban = banOf(scout, them, championId)
+    return ban ? [banLine(`${nameOf(championId)} (${player}, Game ${game + 1})`, ban, scout.teams[them]!)] : []
+  })
+  const few = fewGamesCopy(scout, them)
+  return found.length === 0 && few !== null ? [few] : found
+}
+
+interface OurPick {
+  championId: string
+  game: number
+  player: string
 }
 
 /** The bans of a team in each game. `playedIn` is the earlier game that makes one impossible. */
@@ -239,6 +276,15 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
   const views = allRunways(series, lineups)
   const empty = allRunways({ ...series, games: series.games.map((game) => ({ ...game, slots: game.slots.map(() => null) })) }, lineups)[0]!
   const sides = ['us', 'them'] as const
+  const reference = referenceOf(planner)
+  const picks = views.flatMap((game, index) =>
+    game.us.flatMap(({ picked, pickedBefore, starter }): OurPick[] =>
+      picked && pickedBefore === null
+        ? [{ championId: picked, game: index, player: starter.player ?? ROLE_NAMES[starter.role] }]
+        : [],
+    ),
+  )
+  const planned = new Set(picks.map(({ championId }) => championId))
   const bans = { us: bansOf(series, 'us', nameOf), them: bansOf(series, 'them', nameOf) }
 
   const teams = sides.map((side): SheetTeam => ({
@@ -246,15 +292,20 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
     name: lineups[side].name,
     rows: lineups[side].starters.map(({ role, player }, index): SheetRow => {
       const { players, medianLights } = planner.baselines[role]
+      const lane = views.map((game) => game[side][index]!)
+      const ahead = planner.lookAhead ? lookAhead(reference, series, lane) : []
+      const [order] = orderCopy(planner, lineups[side].starters[index]!, nameOf)
       return {
         role,
         player: player ?? 'Open spot',
         pool: poolCopy(views[0]![side][index]!, empty[side][index]!, planner.coverage),
         league: medianLights === null ? 'No league median' : `Median ${medianLights}, ${plural(players, 'player')}`,
-        cells: views.map((game): SheetCell => {
-          const view = game[side][index]!
+        earlier: order?.title === EARLIER ? `${order.title}: ${order.text}` : null,
+        cells: lane.map((view, game): SheetCell => {
+          const then = ahead[game]
           return {
             options: view.lights.length === 0 ? '–' : number(view.options),
+            ahead: then ? aheadCopy(then) : null,
             alert: LEVEL_NAMES[view.level],
             level: view.level,
             pick: view.picked && nameOf(view.picked),
@@ -285,6 +336,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
     return ofBans.length === 0 ? ofRunways : [...ofRunways, { side, who: 'bans', text: ofBans.join(' ') }]
   })
 
+  const hasAhead = teams.some(({ rows }) => rows.some(({ cells }) => cells.some(({ ahead }) => ahead !== null)))
   const chances = [4, 3, 2, 1].flatMap((left) => {
     const chance = chanceAt(planner.curve, left)
     return chance ? [`${percent(chance.rate)} with ${left} (${number(chance.picks)} picks)`] : []
@@ -302,7 +354,9 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
     }`,
     alerts,
     tendencies: scout && tendenciesOf(scout, lineups, plan, nameOf),
-    theyMayBan: scout && mayBanOf(scout, lineups, plan, nameOf),
+    plannedBans: plannedBansOf(scout, plan, lineups, picks, nameOf),
+    ahead: hasAhead ? [methodCopy(planner), errorCopy(planner)].filter(Boolean).join(' ') : null,
+    theyMayBan: scout && mayBanOf(scout, lineups, plan, nameOf, planned),
     notes: plan.notes ?? '',
     terms: `A comfort pick is a champion the player used in ${planner.comfortGames} or more pro games in the ${planner.windowDays} days before. The number of each game is how many are left when the role picks, or after the planned picks and bans if it has none. Low is 3 or 4, critical 0 to 2.${
       isListed ? ' Champions added by you count, and have no games behind.' : ''
@@ -312,19 +366,20 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
 
 /** The same sheet to paste in a chat or a document. */
 export function sheetText(sheet: Sheet): string {
-  const { title, detail, teams, curve, alerts, tendencies, theyMayBan, notes, terms } = sheet
+  const { title, detail, teams, curve, alerts, tendencies, plannedBans, ahead, theyMayBan, notes, terms } = sheet
   const lines = [`STAFF SHEET: ${title}`, detail]
   const part = (name: string, ...content: string[]) => lines.push('', name.toUpperCase(), ...content)
   if (notes) part('Staff notes', notes)
   for (const { name, rows, bans, brokenBans } of teams) {
     part(name)
-    for (const { role, player, pool, league, cells } of rows) {
+    for (const { role, player, pool, league, earlier, cells } of rows) {
       lines.push(`${ROLE_NAMES[role]} ${player}: ${pool}. League: ${lower(league)}.`)
-      const games = cells.map(({ options, alert, pick, broken }, game) => {
-        const marks = [alert?.toLowerCase(), pick && `picks ${pick}`, broken && 'no longer possible'].filter(Boolean)
+      const games = cells.map(({ options, ahead: then, alert, pick, broken }, game) => {
+        const marks = [then, alert?.toLowerCase(), pick && `picks ${pick}`, broken && 'no longer possible'].filter(Boolean)
         return `G${game + 1} ${options === '–' ? 'not known' : options}${marks.length > 0 ? ` (${marks.join(', ')})` : ''}`
       })
       lines.push(`  ${games.join(' | ')}`)
+      if (earlier) lines.push(`  ${earlier}.`)
     }
     const planned = bans.flatMap((names, game) => {
       const said = names.map((ban) => (brokenBans[game]!.includes(ban) ? `${ban} (no longer possible)` : ban))
@@ -340,12 +395,16 @@ export function sheetText(sheet: Sheet): string {
       ...tendencies.about,
     )
   }
+  if (plannedBans.length > 0) part(plannedBansTitle(sheet), ...plannedBans)
   if (theyMayBan) part(mayBanTitle(sheet), theyMayBan)
+  if (ahead) part('Look ahead', ahead)
   lines.push('', terms, 'Match data provided by GRID. Made with FearlessRunway, which is not endorsed by Riot Games.')
   return `${lines.join('\n')}\n`
 }
 
-/** The same over the line on the page and in the text. */
+/** The same over the lines on the page and in the text. */
+export const plannedBansTitle = ({ teams }: Sheet) => `Our planned picks that ${teamName(teams, 'them')} tends to ban`
+
 export const mayBanTitle = ({ teams }: Sheet) => `Our comfort picks that ${teamName(teams, 'them')} tends to ban`
 
 const lower = (text: string) => text[0]!.toLowerCase() + text.slice(1)

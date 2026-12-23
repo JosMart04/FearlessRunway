@@ -29,13 +29,13 @@ const everything = (planner: Planner) =>
 describe('after a long time without games', () => {
   it('is a subtraction with its measured error, and never a habit', () => {
     expect(gamesAheadCopy(ahead(old))).toBe(
-      'Look ahead: about 5 comfort picks in Game 2, 4 in Game 3, 3 in Game 4, and 2 in Game 5.',
+      'About 5 comfort picks in Game 2, 4 in Game 3, 3 in Game 4, and 2 in Game 5.',
     )
     expect(methodCopy(old)).toBe(
       'Last game used: Dec 11, 2029, 103 days before Jan 20, 2030. After more than 30 days without games, Look ahead only takes one comfort pick away for each game without a plan.',
     )
     expect(errorCopy(old)).toBe(
-      'Tested on 48 series of the Example League 2029 with 100 days without games: off by 0.8 comfort picks on average. Counting champion by champion, by 0.9.',
+      'Tested on 48 series of the Example League 2029 with 100 days without games: off by 0.80 comfort picks on average. Counting champion by champion, by 0.90.',
     )
     expect(everything(old)).not.toMatch(/usually/i)
   })
@@ -53,10 +53,10 @@ describe('after a long time without games', () => {
 
 describe('with recent games', () => {
   it('counts champion by champion, and says from which game each one is usually gone', () => {
-    expect(gamesAheadCopy(ahead(fresh))).toMatch(/^Look ahead: usually 5 comfort picks in Game 2, /)
+    expect(gamesAheadCopy(ahead(fresh))).toMatch(/^Usually 5 comfort picks in Game 2, /)
     expect(methodCopy(fresh)).toMatch(/12 days before Jan 20, 2030\. With 30 days or less, Look ahead counts how often pros spent each champion in the last 100 games\.$/)
     expect(errorCopy(fresh)).toBe(
-      'Tested on 48 series of the Example League 2029 with 30 days without games: off by 0.7 comfort picks on average.',
+      'Tested on 48 series of the Example League 2029 with 30 days without games: off by 0.70 comfort picks on average.',
     )
     expect(goneCopy(fresh, idOf('Orianna'), 5)).toBe('Usually gone by Game 3, whoever picks it.')
     expect(goneText(null, 5)).toBe('Usually still there in Game 5.')

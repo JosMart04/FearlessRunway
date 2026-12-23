@@ -61,6 +61,8 @@ import { Legend } from './Legend.tsx'
 import { exampleState, lineupsOf, versionOf, type PlanAction, type Version } from './plan.ts'
 import { RunwayPanel } from './RunwayPanel.tsx'
 import { spendingCopy } from './look-ahead-copy.ts'
+import { banWarning, fewGamesCopy, uncheckedCopy } from '../scout/ban-warning.ts'
+import { useBans } from './useBans.ts'
 import { Stage } from './Stage.tsx'
 import { useDrag } from './useDrag.ts'
 import type { Session } from './useSession.ts'
@@ -125,6 +127,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
 
   const plan = history.present
   const { series, teams } = plan
+  const bans = useBans(dataset, practice !== undefined)
   const wave = waveOn(lastWave, plan)
   const game = Math.min(selectedGame, series.games.length - 1)
   const draft = series.games[game]!
@@ -432,6 +435,16 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
       ? allRunways(attempt.series, lineups)
       : null
   const chance = (options: number) => chanceAt(planner.curve, options)
+  /** What the opponent does with a champion of ours, said before it is picked. */
+  const warningOf = (championId: string) => {
+    if (practice || bans.kind === 'waiting') return null
+    if (bans.kind === 'failed') return { text: uncheckedCopy(lineups.them.name), isBan: false, retry: bans.retry }
+    const { scout } = bans
+    const found = banWarning(scout, teams.them, championId)
+    if (found) return { text: found.text, isBan: true }
+    const few = fewGamesCopy(scout, teams.them)
+    return few === null ? null : { text: few, isBan: false }
+  }
   /** Its pick, when that is what is in the way: in an earlier game, or in this one for who came to ban it. */
   const pickedAt = champion && pickOf(series, game, champion.championId)
   const isInTheWay = pickedAt && (pickedAt.game < game || champion.note !== undefined)
@@ -669,6 +682,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               draft={draft}
               windowDays={planner.windowDays}
               pros={champions.get(champion.championId)}
+              warning={champion.side === 'us' ? warningOf(champion.championId) : null}
               spending={spendingCopy(
                 planner,
                 champion.championId,
@@ -771,6 +785,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
         dragging={drag !== null}
         over={drag?.over ?? null}
         onTurn={onTurn}
+        warningOf={(id) => (bans.kind === 'ready' && !practice ? (banWarning(bans.scout, teams.them, id)?.short ?? null) : null)}
         message={said}
         messageId={message?.id}
         edit={{

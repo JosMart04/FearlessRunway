@@ -123,7 +123,7 @@ test.describe('Look ahead in Runway', () => {
     await expect(app.locator('.card')).toContainText('Picked in 26 of the 71 games where it was still open (37%)')
     await expect(app.locator('body')).not.toContainText(/usually (gone|left|still)/i)
     await mid.locator('.lane__threshold').click()
-    await expect(app.locator('.card')).toContainText('Look ahead: about 5 comfort picks in Game 2')
+    await expect(app.locator('.card')).toContainText('About 5 comfort picks in Game 2')
   })
 
   test('with games of 30 days ago or less counts champion by champion', async ({ app }) => {

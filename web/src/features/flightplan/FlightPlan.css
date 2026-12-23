@@ -138,6 +138,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* An estimate next to a real number: lighter and leaning, like on the screen. */
+.sheet__ahead {
+  color: var(--ink-2);
+  font-style: italic;
+  white-space: nowrap;
+}
+
 .sheet__pick {
   display: block;
   font-weight: 500;

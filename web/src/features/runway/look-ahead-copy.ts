@@ -32,8 +32,8 @@ export const aheadCopy = ({ method, left, there }: Ahead): string =>
 export const chanceNote = (chance: number, game: number): string =>
   `still open about ${percent(chance)} of the time by Game ${game + 1}`
 
-/** "0.8" of 77 hundredths. */
-const off = (hundredths: number) => (hundredths / 100).toFixed(1)
+/** Two decimals: with one, 0.77 and 0.85 would be the same. */
+const off = (hundredths: number) => (hundredths / 100).toFixed(2)
 
 /** How far it was from what happened. Null where nobody has measured it. */
 export function errorCopy({ lookAhead }: Pick<Planner, 'lookAhead'>): string | null {
@@ -45,13 +45,13 @@ export function errorCopy({ lookAhead }: Pick<Planner, 'lookAhead'>): string | n
     : `${where(measured.old.days)}: off by ${off(measured.old.oneAGame)} comfort picks on average. Counting champion by champion, by ${off(measured.old.rule)}.`
 }
 
-/** "Look ahead: about 6 comfort picks in Game 2, 5 in Game 3 and 4 in Game 4." */
+/** "About 6 comfort picks in Game 2, 5 in Game 3 and 4 in Game 4." */
 export function gamesAheadCopy(ahead: readonly (Ahead | null)[]): string | null {
-  const said = ahead.flatMap((one, game) => (one ? [{ one, game }] : []))
-  const [first, ...rest] = said
+  const [first, ...rest] = ahead.flatMap((one, game) => (one ? [{ one, game }] : []))
   if (!first) return null
   const start = `${aheadCopy(first.one)} ${first.one.left === 1 ? 'comfort pick' : 'comfort picks'} in Game ${first.game + 1}`
-  return `Look ahead: ${list.format([start, ...rest.map(({ one, game }) => `${number(one.left)} in Game ${game + 1}`)])}.`
+  const said = list.format([start, ...rest.map(({ one, game }) => `${number(one.left)} in Game ${game + 1}`)])
+  return `${said[0]!.toUpperCase()}${said.slice(1)}.`
 }
 
 const span = ({ games, days: [first, last] }: SpentGames) =>
@@ -93,6 +93,8 @@ function oldCopy({ lookAhead }: Planner): string | null {
   return days ? `In the test with ${days} days without games, this count did not tell which champion goes first.` : null
 }
 
+export const EARLIER = 'Usually gone earlier'
+
 /** Which ones go before and after the rest of the pool, with their counts. Empty with old data. */
 export function orderCopy(planner: Planner, { lights }: Starter, nameOf: (id: string) => string) {
   const reference = referenceOf(planner)
@@ -101,7 +103,7 @@ export function orderCopy(planner: Planner, { lights }: Starter, nameOf: (id: st
   const say = (some: string[]) =>
     some.map((championId) => `${nameOf(championId)} ${outOf(reference.spentOf(championId).count)}`).join(', ')
   return [
-    { title: 'Usually gone earlier', text: say(order.earlier) },
+    { title: EARLIER, text: say(order.earlier) },
     { title: 'Usually still there later', text: say(order.later) },
   ].filter(({ text }) => text !== '')
 }

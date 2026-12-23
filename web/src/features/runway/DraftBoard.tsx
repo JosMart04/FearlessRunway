@@ -3,6 +3,7 @@ import type { Conflict } from '../../engine/editing.ts'
 import { slotsOf, TURNS } from '../../engine/draft.ts'
 import { nextTurn, type GameDraft } from '../../engine/series.ts'
 import { SIDES, type Lineups, type Side } from '../../engine/types.ts'
+import { BanMark } from '../../ui/BanMark.tsx'
 import { LightMark } from '../../ui/LightMark.tsx'
 import { useDock } from '../../ui/useDock.ts'
 import { isLongMessage, ROLE_NAMES } from './copy.ts'
@@ -39,6 +40,8 @@ interface Props {
     done: ReactNode
     search: ReactNode
   }
+  /** What to know of a pick that the opponent often bans. */
+  warningOf?: (championId: string) => string | null
   /** For a real draft: whether each pick was a comfort champion of who played it. */
   comfort?: ReadonlyMap<number, boolean>
   /** The turn that has just happened. */
@@ -57,7 +60,7 @@ const PHASES = [
 
 export function DraftBoard(props: Props) {
   const { game, draft, lineups, conflicts, championName, chosen = null, dragging, over = null } = props
-  const { onTurn, message, messageId, edit, comfort, latest = null, children } = props
+  const { onTurn, message, messageId, edit, comfort, warningOf, latest = null, children } = props
   const { next = nextTurn(draft) } = props
   const section = useRef<HTMLElement>(null)
   useDock(section)
@@ -69,6 +72,7 @@ export function DraftBoard(props: Props) {
     const conflict = conflicts.find((c) => c.game === game && c.slot === slot)
     const champion = placement && championName(placement.championId)
     const where = `Turn ${slot + 1}, ${lineups[side].name} ${kind}`
+    const warning = placement && kind === 'pick' && side === 'us' ? (warningOf?.(placement.championId) ?? null) : null
     const isComfort = comfort?.get(slot)
     const said = isComfort === undefined ? '' : isComfort ? ', comfort pick' : ', not a comfort pick'
     const classes = [
@@ -94,15 +98,18 @@ export function DraftBoard(props: Props) {
           className="turn__main"
           aria-label={
             champion
-              ? `${where}: ${champion}${placement.role ? `, ${ROLE_NAMES[placement.role]}` : ''}${said}${conflict ? `. Played in Game ${conflict.playedIn + 1}: no longer valid` : ''}`
+              ? `${where}: ${champion}${placement.role ? `, ${ROLE_NAMES[placement.role]}` : ''}${said}${warning ? `. ${warning}` : ''}${conflict ? `. Played in Game ${conflict.playedIn + 1}: no longer valid` : ''}`
               : `${where}: empty${slot === next ? ', next' : ''}`
           }
           aria-pressed={edit ? slot === chosen : undefined}
           disabled={!edit && !placement}
-          title={conflict ? `Played in Game ${conflict.playedIn + 1}: no longer valid` : undefined}
+          title={conflict ? `Played in Game ${conflict.playedIn + 1}: no longer valid` : (warning ?? undefined)}
           onClick={() => onTurn(slot)}
         >
-          {isComfort === undefined ? (
+          {warning && !conflict ? (
+            // In the place of its number, so the name does not lose any room.
+            <BanMark />
+          ) : isComfort === undefined ? (
             <span className="turn__number">{conflict ? '!' : slot + 1}</span>
           ) : (
             <LightMark state={{ kind: 'picked' }} outside={!isComfort} />

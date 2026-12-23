@@ -17,7 +17,7 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLTextAreaElement
 
 /** A dialog covers the plan: no key may change what is under it, and Escape belongs to the dialog. */
-const isCovered = () => document.querySelector('dialog[open]') !== null
+export const isCovered = () => document.querySelector('dialog[open]') !== null
 
 /** The two steps of the plan by themselves, for the screens that only show it. */
 export const useStepKeys = ({ history, dispatch }: Pick<Session, 'history' | 'dispatch'>) =>

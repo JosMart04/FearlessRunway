@@ -16,6 +16,7 @@ import { TopBar } from '../../ui/TopBar.tsx'
 import { headlineCopy } from '../runway/copy.ts'
 import { DraftBoard } from '../runway/DraftBoard.tsx'
 import { panelSide, sameFocus, type Focus } from '../runway/focus.ts'
+import { isLeaving, laneButton } from '../runway/keyboard.ts'
 import { startPlan } from '../runway/plan.ts'
 import { RunwayPanel } from '../runway/RunwayPanel.tsx'
 import { Stage } from '../runway/Stage.tsx'
@@ -129,7 +130,25 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
     playback.stop()
     setPlace({ ...place, practice: { game, slot, work: { plan, game } } })
   }
-  usePlaybackKeys({ ...playback, game: goTo, escape: () => setFocus(null) })
+  /** The keyboard goes to the player that the panel was about, or to what plays where there are no runways. */
+  const panel = useRef<HTMLElement>(null)
+  const closed = useRef<Focus | null>(null)
+  const closePanel = () => {
+    closed.current = focus
+    setFocus(null)
+  }
+  useEffect(() => {
+    const { current: last } = closed
+    closed.current = null
+    if (!last?.role) return
+    const next = laneButton(last.side, last.role) ?? document.querySelector<HTMLElement>('.transport button:not(:disabled)')
+    next?.focus({ preventScroll: true })
+  })
+  usePlaybackKeys({
+    ...playback,
+    game: goTo,
+    escape: () => (isLeaving(panel.current) ? closePanel() : setFocus(null)),
+  })
 
   // On a phone the runways are under the fold: playing brings all ten into view, and the end its table.
   const { playing } = playback
@@ -210,7 +229,7 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
           />
         )}
 
-        <aside className={`panel ${focus ? 'panel--open' : ''} ${panelSide(focus)}`}>
+        <aside ref={panel} className={`panel ${focus ? 'panel--open' : ''} ${panelSide(focus)}`}>
           {focus?.kind === 'champion' ? (
             <PlayedChampion
               championId={focus.championId}
@@ -221,13 +240,13 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
               views={views[game]!}
               day={replay.day}
               loadGames={loadGames}
-              onClose={() => setFocus(null)}
+              onClose={closePanel}
             />
           ) : focus ? (
             <RunwayPanel
               runway={views[game]![focus.side].find((view) => view.starter.role === focus.role)!}
               {...{ game, chance, planner, championName }}
-              onClose={() => setFocus(null)}
+              onClose={closePanel}
             />
           ) : place.recap ? (
             <RecapNotes {...{ replay }} fiveGames={replays.fiveGames} />

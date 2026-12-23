@@ -43,7 +43,8 @@ interface Props {
   preview: { runway: Runway; games: Runway[] } | null
   /** The same runway before the last action, while the change is being shown. */
   wave: { id: number; runway: Runway; games: Runway[]; delay: number } | null
-  onHover?: (focus: Focus | null) => void
+  /** What the mouse is over, or what the keyboard is on. Null when it leaves. */
+  onHover?: (focus: Focus | null, by: 'pointer' | 'keyboard') => void
   /** Click, or Enter with the keyboard. */
   onActivate: (focus: Focus) => void
   onDragStart?: (event: PointerEvent, dragged: Dragged) => void
@@ -189,14 +190,14 @@ export function Lane(props: Props) {
           onClick={() => onActivate({ kind: 'champion', championId, side, role })}
           onKeyDown={onArrow}
           onPointerEnter={(event) =>
-            event.pointerType !== 'touch' && onHover?.({ kind: 'champion', championId, side, role })
+            event.pointerType !== 'touch' && onHover?.({ kind: 'champion', championId, side, role }, 'pointer')
           }
-          onPointerLeave={() => onHover?.(null)}
+          onPointerLeave={() => onHover?.(null, 'pointer')}
           onFocus={(event) =>
             event.currentTarget.matches(':focus-visible') &&
-            onHover?.({ kind: 'champion', championId, side, role })
+            onHover?.({ kind: 'champion', championId, side, role }, 'keyboard')
           }
-          onBlur={() => onHover?.(null)}
+          onBlur={() => onHover?.(null, 'keyboard')}
           onPointerDown={(event) =>
             state.kind === 'available' && !isOut && onDragStart?.(event, { championId, side, role })
           }

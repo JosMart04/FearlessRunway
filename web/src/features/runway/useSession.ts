@@ -56,7 +56,10 @@ export interface Session {
   setGame: (game: number) => void
   focus: Focus | null
   setFocus: Dispatch<SetStateAction<Focus | null>>
-  /** The turn of the draft that waits for a champion. A ban turn makes banning the main action. */
+  /**
+   * The turn that the coach chose, in the game that is open. Null as soon as it is not empty, whatever
+   * filled it: another screen can undo, redo or open the other plan.
+   */
   turn: number | null
   setTurn: (turn: number | null) => void
   /** The draft goes on through picks only, in every game. Bans that are there stay. Never saved. */
@@ -90,7 +93,7 @@ export function useSession(
   const [history, dispatch] = useReducer(planReducer(planner.teams, byId), opened.plan, startPlan)
   const [game, setGame] = useState(opened.game)
   const [focus, setFocus] = useState(firstFocus)
-  const [turn, setTurn] = useState(firstTurn)
+  const [chosen, setChosen] = useState({ game: opened.game, turn: firstTurn })
   const [skipBans, setSkipBans] = useState(false)
   const [fromFile, setFromFile] = useState<Plan | null>(null)
 
@@ -104,6 +107,10 @@ export function useSession(
       setFailed(true)
     })
   }, [dataset])
+
+  const { games } = plan.series
+  const shown = Math.min(game, games.length - 1)
+  const waits = chosen.game === shown && chosen.turn !== null && !games[shown]!.slots[chosen.turn]
 
   const keyOfPool = (side: Side, role: Role) => {
     const crew = byId ? plan.crew : { ...plan.crew, seats: {} }
@@ -130,15 +137,15 @@ export function useSession(
     setGame,
     focus,
     setFocus,
-    turn,
-    setTurn,
+    turn: waits ? chosen.turn : null,
+    setTurn: (turn) => setChosen({ game: shown, turn }),
     skipBans,
     setSkipBans,
     ghost: useGhost(dataset),
     saving: useSaving(dataset, opened, plan, game, keep),
     open: (work) => {
       setFocus(null)
-      setTurn(null)
+      setChosen({ game: work.game, turn: null })
       setGame(work.game)
       setFromFile(work.plan)
       dispatch({ type: 'open', plan: work.plan })

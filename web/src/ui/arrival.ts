@@ -3,6 +3,8 @@
  * without this the focus falls out of the page: whoever uses the keyboard starts again from nothing.
  */
 const PLACES = [
+  // What it was opened for cannot be done: the reason, and never a button that does something else.
+  '.panel--open .card__reason',
   // Another screen opened a champion here: what it was opened for is the main button.
   '.panel--open .card .button--main:not(:disabled)',
   '.panel--open .card__close',

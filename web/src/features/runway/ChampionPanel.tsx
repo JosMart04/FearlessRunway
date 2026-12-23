@@ -147,7 +147,11 @@ export function ChampionPanel(props: Props) {
         </button>
       </header>
 
-      {focus.note && <p className="card__state">{focus.note}</p>}
+      {focus.note && (
+        <p className="card__state card__reason" tabIndex={-1}>
+          {focus.note}
+        </p>
+      )}
       {state.kind === 'used' && (
         <p className="card__state">
           Played in Game {state.game + 1}. Gone for both teams for the rest of the series.

@@ -54,6 +54,7 @@ import {
 } from './copy.ts'
 import { DraftBoard } from './DraftBoard.tsx'
 import { panelSide, sameFocus, type Focus } from './focus.ts'
+import { isInUse, isLeaving, laneButton, useChoice } from './keyboard.ts'
 import { Legend } from './Legend.tsx'
 import { exampleState, lineupsOf, versionOf, type PlanAction, type Version } from './plan.ts'
 import { RunwayPanel } from './RunwayPanel.tsx'
@@ -95,8 +96,9 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const [hovered, setHovered] = useState<Focus | null>(null)
   const [lastWave, setWave] = useState<Wave | null>(null)
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  /** Arriving from Scout with a champion open: the pointer rests on whatever light is there. */
+  /** Where the mouse was when something else was chosen. While it rests there, it shows nothing. */
   const restsAt = useRef(focus?.kind === 'champion' ? pointerPlace() : null)
+  const panel = useRef<HTMLElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const mainAction = useRef<HTMLButtonElement>(null)
   const cameFromSearch = useRef(false)
@@ -158,12 +160,28 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     return () => clearTimeout(timer)
   }, [lastWave])
 
-  const hover = (next: Focus | null) => {
-    if (restsAt.current === pointerPlace()) return
-    restsAt.current = null
+  const hover = (next: Focus | null, by: 'pointer' | 'keyboard') => {
+    if (by === 'pointer') {
+      if (restsAt.current === pointerPlace()) return
+      restsAt.current = null
+      // The panel never changes under the keyboard: its main button would be about another champion.
+      if (isInUse(panel.current)) return
+    }
     clearTimeout(hoverTimer.current)
     hoverTimer.current = setTimeout(() => setHovered(next), HOVER_DELAY)
   }
+
+  /** Choosing something wins over looking at anything, also over what was about to be shown. */
+  const stopLooking = () => {
+    clearTimeout(hoverTimer.current)
+    setHovered(null)
+    restsAt.current = pointerPlace()
+  }
+  const select = (next: Focus | null) => {
+    stopLooking()
+    setFocus(next)
+  }
+
 
   /** What a pick or a ban did, and also that it was the last one of its game. */
   const sayPlaced = (after: Series, text: string, undo = '') => {
@@ -178,12 +196,10 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     next: Focus | null = null,
     origin: Wave['origin'] = null,
   ) => {
-    clearTimeout(hoverTimer.current)
-    setHovered(null)
     setWave({ id: (lastWave?.id ?? 0) + 1, before: views, teams, origin })
     setChosenTurn(null)
     say(null)
-    setFocus(next)
+    select(next)
     dispatch(action)
   }
 
@@ -216,7 +232,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const goTo = (index: number) => {
     if (index >= series.games.length) return
     setWave(null)
-    setHovered(null)
+    stopLooking()
     setSelectedGame(index)
     setChosenTurn(null)
     say(null)
@@ -265,15 +281,16 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
 
   /** First activation selects. The second one does what the main button of the panel says. */
   const activate = (pressed: Focus) => {
-    const again = sameFocus(focus, pressed)
+    // What another screen asked for and cannot be done was not chosen here: the first press only looks.
+    const again = sameFocus(focus, pressed) && !(focus?.kind === 'champion' && focus.note)
     if (!again) {
       cameFromSearch.current = false
       say(null)
-      setFocus(pressed)
+      select(pressed)
     } else if (pressed.kind === 'champion' && stateOf(pressed.championId).kind === 'available') {
       act(mainActionOf(draft, next, pressed))
     } else {
-      setFocus(null)
+      select(null)
     }
   }
 
@@ -282,13 +299,13 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     cameFromSearch.current = true
     focusNext.current = () => mainAction.current
     say(null)
-    setFocus({ kind: 'champion', championId, side, role: whoPlays(side, championId) })
+    select({ kind: 'champion', championId, side, role: whoPlays(side, championId) })
   }
 
   /** Closing a panel leaves the keyboard on the runway that it was about. */
   const closePanel = () => {
     if (focus) settle(focus.side, focus.role)
-    setFocus(null)
+    select(null)
   }
 
   /** The button that had the focus is gone after an action of the panel. */
@@ -296,7 +313,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     focusNext.current = () =>
       cameFromSearch.current || role === null
         ? search.current
-        : document.querySelector<HTMLElement>(`[data-lane="${side}-${role}"] button`)
+        : laneButton(side, role)
   }
 
   const onTurn = (slot: number) => {
@@ -305,7 +322,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
       const side = turnSide(slot, draft.firstPick)
       const role = placement.role ?? whoPlays(side, placement.championId)
       setChosenTurn(null)
-      setFocus({ kind: 'champion', championId: placement.championId, side, role })
+      select({ kind: 'champion', championId: placement.championId, side, role })
     } else if (slot === chosenTurn) {
       setChosenTurn(null)
     } else {
@@ -337,7 +354,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   /** It opens far below on a small screen: it comes into view, and the keyboard goes with it. */
   const toggleGhost = () => {
     const target = ghost.on ? 'ghost-toggle' : 'ghost-title'
-    setFocus(null)
+    select(null)
     ghost.toggle()
     focusNext.current = () => {
       const element = document.getElementById(target)
@@ -352,7 +369,9 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     redo: () => history.future.length > 0 && step('redo'),
     escape: () => {
       if (!focus && chosenTurn === null && ghostIsOn) return toggleGhost()
-      setFocus(null)
+      // Like Close and Done, unless the keyboard is on something that stays.
+      if (isLeaving(panel.current)) closePanel()
+      else select(null)
       setChosenTurn(null)
     },
   })
@@ -372,7 +391,16 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   // Looking is enough to see the cost. Only where the panel fits next to the runways.
   // Not while a pool is being written: the box would go away with what was typed.
   const writing = focus?.kind === 'pool' ? focus : null
-  const looking = hovered && !drag && !writing && hasSidePanel() ? hovered : focus
+  const seen = hovered && !drag && !writing && hasSidePanel() ? hovered : null
+  const looking = seen ?? focus
+  /** To what was chosen or, when nothing was, to what the panel shows. */
+  const goBack = () => {
+    select(focus ?? seen)
+    // Not every button of one champion is there for another.
+    focusNext.current = () =>
+      document.activeElement === document.body ? document.querySelector<HTMLElement>('.card__close') : null
+  }
+  useChoice(panel, seen && goBack)
   const champion = looking?.kind === 'champion' ? looking : null
   const main = champion && mainActionOf(draft, next, champion)
   const attempt = main && apply(series, game, main)
@@ -579,10 +607,11 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
           onActivate={activate}
           onDragStart={start}
           onHover={hover}
-          onFill={practice ? undefined : (side, role) => setFocus({ kind: 'pool', side, role })}
+          onFill={practice ? undefined : (side, role) => select({ kind: 'pool', side, role })}
         />
 
         <aside
+          ref={panel}
           className={`panel ${focus ? 'panel--open' : ''} ${writing ? 'panel--pool' : ''} ${panelSide(focus)}`}
         >
           {champion && main ? (
@@ -689,7 +718,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               list={likely}
               onLook={({ championId, roles }) => {
                 if (waiting.kind === 'pick') setChosenTurn(waiting.slot)
-                setFocus({ kind: 'champion', championId, side: 'them', role: roles[0]!.role })
+                select({ kind: 'champion', championId, side: 'them', role: roles[0]!.role })
               }}
               onDraw={letThemPick}
               onNext={setChosenTurn}

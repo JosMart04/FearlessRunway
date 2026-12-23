@@ -39,7 +39,7 @@ test('the sheet has the plan, the numbers with their sample, and what the rival 
   const mid = sheet.getByRole('row', { name: /Mid Ternby/ })
   await expect(mid).toContainText('6 comfort picks, 34 games. Median 9, 10 players')
   await expect(mid.getByRole('cell').first()).toHaveText(/^6\s*Orianna$/)
-  await expect(sheet.getByRole('row', { name: /Top Quillon/ })).toContainText('No pro games on record')
+  await expect(sheet.getByRole('row', { name: /Top Quillon/ })).toContainText('No games in this data')
   await expect(sheet.locator('.sheet__repeats li').first()).toContainText(/League \d+% of \d+ games\./)
   await expect(sheet).toContainText('Match data provided by GRID.')
   await expect(sheet).toContainText("FearlessRunway isn't endorsed by Riot Games")

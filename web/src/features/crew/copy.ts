@@ -1,6 +1,8 @@
+import type { Coverage } from '../../data/planner.ts'
 import type { Duo, Players } from '../../data/players.ts'
 import { hasList, MINIMUM_GAMES, recordOf } from '../../engine/runway.ts'
 import type { Starter } from '../../engine/types.ts'
+import { isOld, notCoveredCopy } from '../../ui/coverage.ts'
 import { date, number, plural, ROLE_NAMES } from '../../ui/format.ts'
 
 const list = new Intl.ListFormat('en-US')
@@ -9,10 +11,11 @@ const list = new Intl.ListFormat('en-US')
  * How many of the ten the record can speak for in the role they will play, and why not the others.
  * A player with many games in another role is not a player without games.
  */
-export function crewCopy(starters: Starter[]): { title: string; detail: string } {
+export function crewCopy(starters: Starter[], coverage: Coverage): { title: string; detail: string } {
   const known = starters.filter((starter) => recordOf(starter) === 'known').length
   const others = starters.filter((starter) => recordOf(starter) !== 'known')
   const count = known === starters.length ? 'All' : number(known)
+  const missing = others.some((starter) => recordOf(starter) === 'no-games') ? ` ${notCoveredCopy(coverage)}` : ''
   return {
     title: `${count} of ${starters.length} players have enough pro games in their role.`.replace(
       /^All of (\d+)/,
@@ -21,7 +24,7 @@ export function crewCopy(starters: Starter[]): { title: string; detail: string }
     detail:
       others.length === 0
         ? `Enough is ${MINIMUM_GAMES} games in the last 365 days.`
-        : `${others.map(whyNot).join(' ')}${others.every(hasList) ? '' : ' Add the champions you know they play.'}`,
+        : `${others.map(whyNot).join(' ')}${missing}${others.every(hasList) ? '' : ' Add the champions you know they play.'}`,
   }
 }
 
@@ -32,7 +35,7 @@ function whyNot(starter: Starter): string {
     case 'open-spot':
       return `The ${ROLE_NAMES[role]} spot is open.${wrote}`
     case 'no-games':
-      return `${player} has no pro games on record.${wrote}`
+      return `${player} has no games in this data.${wrote}`
     case 'new-role':
       return `${player} has ${number(recordedGames)}, but as ${recordedRole}: none in this role.${wrote}`
     case 'no-recent-games':
@@ -43,11 +46,12 @@ function whyNot(starter: Starter): string {
 }
 
 /** Everything on record about a player, before any champion. */
-export function recordCopy({ player, recordedGames, recordedRole, windowGames }: Starter): string {
+export function recordCopy(starter: Starter, coverage: Coverage): string {
+  const { player, recordedGames, recordedRole, windowGames, lastPlayed } = starter
   if (player === null) return 'Nobody is confirmed for this spot.'
-  if (recordedGames === 0) return 'No pro games on record.'
+  if (recordedGames === 0) return `No games in this data. ${notCoveredCopy(coverage)}`
   const role = recordedRole ? `, usual role ${recordedRole}` : ''
-  return `${plural(recordedGames, 'pro game')} on record since 2025${role}. ${number(windowGames)} in the last 365 days.`
+  return `${plural(recordedGames, 'pro game')} on record since 2025${role}. ${number(windowGames)} in the last 365 days.${isOld(lastPlayed, coverage) ? ` The last one is from ${date(lastPlayed!)}: the data goes on until ${date(coverage.days[1])}.` : ''}`
 }
 
 export interface History {

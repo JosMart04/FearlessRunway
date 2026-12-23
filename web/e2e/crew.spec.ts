@@ -48,7 +48,7 @@ const back = async (page: Page) => {
 
 test('an empty runway is lit in less than ten seconds, at the pace of a person', async ({ app }) => {
   const top = lane(app, 'us-top')
-  await expect(top).toContainText('No pro games on record for Quillon')
+  await expect(top).toContainText('No games of Quillon in this data. It does not cover the Rival League 2029.')
   const start = Date.now()
   await button(app, 'Add champions').last().click()
   await expect(box(app)).toBeFocused()
@@ -101,7 +101,7 @@ test('everything the coach writes can be undone, one step at a time', async ({ a
   await expect(lane(app, 'us-top').locator('.mark--added')).toHaveCount(1)
   await expect(box(app)).toBeVisible()
   await app.keyboard.press('Control+z')
-  await expect(lane(app, 'us-top')).toContainText('No pro games on record for Quillon')
+  await expect(lane(app, 'us-top')).toContainText('No games of Quillon in this data. It does not cover the Rival League 2029.')
   await app.keyboard.press('Control+y')
   await expect(lane(app, 'us-top').locator('.mark--added')).toHaveCount(1)
 })
@@ -297,12 +297,12 @@ test.describe('the app opens whatever the browser holds', () => {
 
 test('a smaller number from a list does not deny the headline: it says where it comes from', async ({ app }) => {
   const title = app.getByRole('heading', { level: 1 })
-  await expect(title).toHaveText("Mid is Harbor's shortest runway.")
+  await expect(title).toHaveText('Top has no games in this data. Mid is the shortest known runway.')
   await button(app, 'Add champions').last().click()
   await add(app, 'Camille', 'Gnar', 'Jax', 'Renekton', 'Ornn')
   await button(app, 'Done').click()
   await expect(title).toHaveText("Mid is Harbor's shortest runway on record.")
-  await expect(app.locator('.headline')).toContainText('Top has 5, from your list. Ternby starts with 6 comfort picks from 34 games.')
+  await expect(app.locator('.headline')).toContainText('Top has 5, from your list. Ternby has 6 comfort picks from 34 games, Mosswick 11 from 53.')
 
   // The same for the opponent, in Runway and in Squeeze.
   await button(app, 'Add champions').first().click()

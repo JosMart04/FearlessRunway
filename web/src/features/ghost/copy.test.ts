@@ -48,7 +48,7 @@ describe('the record of the player, next to a champion', () => {
   })
 
   it('says what is not on record, and why', () => {
-    expect(copy('A', starter('mid', '', { recordedGames: 0, windowGames: 0 }))).toBe('mid player: no pro games on record')
+    expect(copy('A', starter('mid', '', { recordedGames: 0, windowGames: 0 }))).toBe('mid player: no games in this data')
     expect(copy('A', starter('support', '', { manualPool: true }))).toBe('support player: no record in this role')
     expect(copy('A', starter('top', '', { windowGames: 0 }))).toBe('top player: no games in the last 365 days')
     expect(copy('A', starter('bot', '', { player: null }))).toBe('Nobody confirmed in this spot')
@@ -58,7 +58,7 @@ describe('the record of the player, next to a champion', () => {
     const [removed, kept] = mid.lights
     const added = { championId: 'Z', games: null, lastPlayed: null, added: true as const }
     const edited = { ...mid, lights: [kept!, added], removed: [removed!] }
-    expect(copy('Z', edited)).toBe('mid player: on your list, no games on record')
+    expect(copy('Z', edited)).toBe('mid player: on your list, no games in this data')
     expect(copy('A', edited)).toBe('mid player: 2 games on it, last on Jan 1, 2030, removed by you')
     // Of a player from outside the lineups, single games are not in the file.
     expect(copy('D', { ...mid, playerId: 'other', changed: true })).toBe(

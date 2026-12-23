@@ -43,7 +43,7 @@ export function PlayerSearch({ planner, players, crew, team, role, onChange }: P
     return [
       ...known.map((person) => ({ ...person, name: nameOf.get(person.id) ?? person.name })),
       ...starters.flatMap(({ id, name, role: usual }) =>
-        ids.has(id) || name === null ? [] : [{ id, name, about: `${ROLE_NAMES[usual]}, no pro games` }],
+        ids.has(id) || name === null ? [] : [{ id, name, about: `${ROLE_NAMES[usual]}, no games in this data` }],
       ),
     ]
   }, [players, teams])

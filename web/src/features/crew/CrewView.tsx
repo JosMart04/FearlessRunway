@@ -38,7 +38,7 @@ export function CrewView({ dataset, session }: CrewProps) {
   })
   const starter = lineups[selected.side].starters.find((one) => one.role === selected.role)!
   const team = lineups[selected.side].name
-  const title = crewCopy(SIDES.flatMap((side) => lineups[side].starters))
+  const title = crewCopy(SIDES.flatMap((side) => lineups[side].starters), planner.coverage)
 
   useShortcuts({
     game: () => {},

@@ -10,6 +10,7 @@ import type {
 } from '../../data/scout.ts'
 import { mainOpponent, rateOf, type Spread, type Stage } from '../../engine/scout.ts'
 import { shortestOf } from '../../engine/headline.ts'
+import type { ByResult } from '../../engine/selection.ts'
 import type { Runway } from '../../engine/runway.ts'
 import type { SqueezedRunway, SqueezeReport } from '../../engine/squeeze.ts'
 import { ROLES, type Role, type Starter, type Team } from '../../engine/types.ts'
@@ -73,6 +74,35 @@ export function answerCopy(team: string, tendency: Tendency, count: Count, nameO
 
 const lower = (text: string) => text[0]!.toLowerCase() + text.slice(1)
 
+/**
+ * The side and the draft order of a game are not only up to the team, and they change with who won the
+ * game before. They keep their label, but they go after everything else and never answer the question.
+ */
+export const isAssigned = ({ kind }: Pattern): boolean => kind === 'side' || kind === 'order'
+
+export const assignedLast = <T extends Pattern>(patterns: T[]): T[] => [
+  ...patterns.filter((one) => !isAssigned(one)),
+  ...patterns.filter(isAssigned),
+]
+
+const ASSIGNED: Partial<Record<Pattern['kind'], string>> = { side: 'the side', order: 'the draft order' }
+
+/** Next to the label. It says what happens, and not why. Null for anything else. */
+export const assignedCopy = ({ kind }: Pattern): string | null =>
+  ASSIGNED[kind] ? `In these games, ${ASSIGNED[kind]} changes a lot with the result of the game before.` : null
+
+/** The same rate in Game 1, after a win and after a loss, each next to the league. */
+export const byResultCopy = (counts: Record<'first' | 'won' | 'lost', ByResult>) =>
+  ([
+    ['Game 1', counts.first],
+    ['After a win', counts.won],
+    ['After a loss', counts.lost],
+  ] as const).map(([when, { team, league }]) => ({
+    when,
+    team: pair(team),
+    league: league[1] === 0 ? 'League: no games' : `League ${percent(rateOf(league))} of ${number(league[1])}`,
+  }))
+
 /** Why there is no strong tendency to answer with. Null when there is one. */
 export function noTendencyCopy(team: TeamReport, { league, rule, patterns }: Scout) {
   if (team.games.length === 0) {
@@ -85,6 +115,15 @@ export function noTendencyCopy(team: TeamReport, { league, rule, patterns }: Sco
     return {
       title: 'Not enough games to call anything a habit.',
       detail: `${team.name} has ${plural(team.games.length, 'game')} in the ${league}, and it takes ${rule.games}.`,
+    }
+  }
+  const strong = team.tendencies.filter(({ strength }) => strength === 'strong')
+  if (strong.length > 0 && strong.every(isAssigned)) {
+    const what = list.format(strong.map(({ kind }) => ASSIGNED[kind]!))
+    const one = strong.length === 1
+    return {
+      title: `Nothing else ${team.name} repeats stands out clearly.`,
+      detail: `Only ${what} ${one ? 'does, and it goes' : 'do, and they go'} with the result of the game before. ${one ? 'It is' : 'They are'} below, with both.`,
     }
   }
   if (team.strong.passed === 0) {
@@ -325,7 +364,9 @@ export function squeezeCurveCopy({ runway, now, without }: SqueezedRunway): stri
   if (!now || !without) return 'Nothing left to take.'
   const { left } = edited ? runway.recorded : runway
   const text =
-    now.rate === without.rate
+    left === 1
+      ? `This is the last one: ${percent(now.rate)} with 1 left (${number(now.picks)} picks).`
+      : now.rate === without.rate
       ? `One fewer changes nothing: ${percent(now.rate)} with ${left} or ${left - 1} left (${number(now.picks)} picks).`
       : `One fewer: ${percent(now.rate)} (${number(now.picks)} picks) to ${percent(without.rate)} (${number(without.picks)} picks).`
   return edited ? `On record, ${beforeCopy(runway.starter)}. ${text}` : text

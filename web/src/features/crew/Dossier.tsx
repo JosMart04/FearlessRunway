@@ -77,7 +77,7 @@ export function Dossier(props: Props) {
             {starter.changed && <span> · Changed by you</span>}
           </p>
           <h2 id="player-title">{starter.player ?? 'Open spot'}</h2>
-          <p>{recordCopy(starter)}</p>
+          <p>{recordCopy(starter, planner.coverage)}</p>
         </div>
         {players.data ? (
           <PlayerSearch

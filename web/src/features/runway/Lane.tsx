@@ -280,7 +280,7 @@ export function Lane(props: Props) {
         )}
         {!counted && (
           <div className="lane__note">
-            <p>{recordNote(record, starter)}</p>
+            <p>{recordNote(record, starter, planner.coverage)}</p>
             {onFill && (
               <button type="button" className="button lane__fill" onClick={onFill}>
                 Add champions

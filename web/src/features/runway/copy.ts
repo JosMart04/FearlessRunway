@@ -22,8 +22,9 @@ import {
   type Side,
   type Starter,
 } from '../../engine/types.ts'
-import type { Planner } from '../../data/planner.ts'
-import { number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
+import type { Coverage, Planner } from '../../data/planner.ts'
+import { isOld, notCoveredCopy } from '../../ui/coverage.ts'
+import { date, dayOf, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import type { ExampleState } from './plan.ts'
 
 export { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
@@ -38,17 +39,19 @@ export const LEVEL_NAMES: Record<Level, string | null> = {
 const list = new Intl.ListFormat('en-US')
 
 /** Why a runway has no lights, or not enough of them to judge. Null when it can be judged. */
-export function recordNote(record: RecordStatus, starter: Starter): string | null {
-  const { player, recordedGames, recordedRole, role, windowGames } = starter
+export function recordNote(record: RecordStatus, starter: Starter, coverage: Coverage): string | null {
+  const { player, recordedGames, recordedRole, role, windowGames, lastPlayed } = starter
   const listed = hasList(starter)
-  const lights = listed ? 'These lights are your list.' : 'This runway starts empty.'
+  const yours = 'These comfort picks are your list.'
+  const lights = listed ? yours : 'This runway starts empty.'
+  const said = (...parts: (string | false)[]) => parts.filter(Boolean).join(' ')
   switch (record) {
     case 'known':
       return null
     case 'open-spot':
       return `No ${ROLE_NAMES[role]} starter confirmed. ${lights}`
     case 'no-games':
-      return `No pro games on record for ${player}. ${lights}`
+      return said(`No games of ${player} in this data.`, notCoveredCopy(coverage), listed && yours)
     case 'new-role': {
       // The usual role, not "all": the role of a single game is inferred and can be wrong.
       const elsewhere = recordedRole ? `, usual role ${recordedRole}` : ''
@@ -58,10 +61,20 @@ export function recordNote(record: RecordStatus, starter: Starter): string | nul
         : `${games} This runway starts empty because the role is new.`
     }
     case 'no-recent-games':
-      return `No pro games in the last 365 days for ${player}. ${lights}`
+      return said(
+        `No games of ${player} in the last 365 days.`,
+        lastPlayed != null && `The last one in this data is from ${date(lastPlayed)}.`,
+        listed && yours,
+      )
     case 'small-sample':
       return `Not enough games: ${number(windowGames)} in the last 365 days.`
   }
+}
+
+/** Until when the data has a player, when that is long before its end. Null when there is nothing to warn of. */
+export function lastGameCopy({ player, lastPlayed }: Starter, coverage: Coverage): string | null {
+  if (lastPlayed == null || !isOld(lastPlayed, coverage)) return null
+  return `The last game of ${player} in this data is from ${date(lastPlayed)}. The data goes on until ${date(coverage.days[1])}.`
 }
 
 /** What to say of a pick from outside the known comfort picks. Never more than the record holds. */
@@ -187,6 +200,24 @@ export const BASIS: Record<Comparison['basis'], string> = {
   'enough-games': ' with enough games',
 }
 
+/** What the headline leaves out because nothing lights it. Empty when every runway is there. */
+export function unknownCopy(unknown: Runway[]): string {
+  const [one] = unknown
+  if (!one) return ''
+  const names = unknown.map(({ starter }) => ROLE_NAMES[starter.role])
+  if (unknown.length > 1) return `${list.format(names)} are not known.`
+  switch (one.record) {
+    case 'open-spot':
+      return `${names[0]} has no starter yet.`
+    case 'new-role':
+      return `${names[0]} is new in the role.`
+    case 'no-recent-games':
+      return `${names[0]} has no games in the last 365 days.`
+    default:
+      return `${names[0]} has no games in this data.`
+  }
+}
+
 /** Why a smaller number on the screen does not deny the headline. Empty when there is none. */
 export function othersCopy(others: Runway[]): string {
   return others
@@ -214,17 +245,32 @@ export function headlineCopy(
     }
   }
   const { runway } = result
-  const { role, player } = runway.starter
-  const { edited } = runway
+  const { role, player, windowGames } = runway.starter
+  // Where neither team is ours, every player has a record.
+  const unknown = nameBoth ? '' : unknownCopy(result.unknown)
+  const said = (...parts: string[]) => parts.filter(Boolean).join(' ')
   if (result.kind === 'shortest') {
-    const pool = edited
-      ? `${plural(runway.options, 'champion')}: ${sourcesCopy(runway)}. The record has ${plural(runway.starter.windowGames, 'game')}.`
-      : `${plural(runway.options, 'comfort pick')} from ${plural(runway.starter.windowGames, 'game')}.`
+    const { larger } = result
+    const pool = `${player} has ${plural(runway.options, 'comfort pick')} from ${plural(windowGames, 'game')}`
+    const more = larger && `${larger.starter.player} ${number(larger.options)} from ${number(larger.starter.windowGames)}`
+    const whose = !unknown
+      ? `${lineups.us.name}'s shortest runway`
+      : result.basis === 'record'
+        ? 'the shortest runway'
+        : 'the shortest known runway'
+    // The runway itself has the median of the league. A title that names somebody else leaves less room.
+    const baseline = unknown ? '' : baselineCopy(role, planner)
     return {
-      title: `${ROLE_NAMES[role]} is ${lineups.us.name}'s shortest runway${BASIS[result.basis]}.`,
-      detail: [othersCopy(result.others), `${player} starts with ${pool}`, baselineCopy(role, planner)]
-        .filter(Boolean)
-        .join(' '),
+      title: said(unknown, `${ROLE_NAMES[role]} is ${whose}${BASIS[result.basis]}.`),
+      detail: runway.edited
+        ? said(
+            othersCopy(result.others),
+            `${player} starts with ${plural(runway.options, 'champion')}: ${sourcesCopy(runway)}. The record has ${plural(windowGames, 'game')}.`,
+            baseline,
+          )
+        : more
+          ? said(othersCopy(result.others), `${pool}, ${more}. Fewer games make a pool look shorter.`)
+          : said(othersCopy(result.others), `${pool}.`, baseline),
     }
   }
   const name = nameOf(runway.side, role, lineups, nameBoth)
@@ -236,20 +282,26 @@ export function headlineCopy(
         : 'is almost out of runway'
   return {
     title: `${name} ${verb} in Game ${result.game + 1}.`,
-    detail: `${player ?? 'The open spot'} ${runway.picked ? 'had' : 'has'} ${choiceCopy(runway)}. ${curveCopy(runway, chance)}`,
+    detail: said(
+      unknown,
+      `${player ?? 'The open spot'} ${runway.picked ? 'had' : 'has'} ${choiceCopy(runway)}.`,
+      curveCopy(runway, chance),
+    ),
   }
 }
 
 /** "5 comfort picks to choose from", and where they come from when the coach changed the pool. */
 const choiceCopy = (runway: Runway) =>
-  runway.edited
+  runway.options === 0
+    ? `no ${runway.edited ? 'champion' : 'comfort pick'} left to choose from`
+    : runway.edited
     ? `${plural(runway.options, 'champion')} to choose from: ${sourcesCopy(runway)}`
     : `${plural(runway.options, 'comfort pick')} to choose from`
 
+/** Empty with none left: nobody can pick a comfort champion then, and a percentage would say nothing. */
 export function chanceCopy(options: number, chance: Chance | null): string {
-  if (!chance) return ''
-  const situation = options === 0 ? 'none left' : `${number(options)} left`
-  return `With ${situation}, pros picked a comfort champion ${percent(chance.rate)} of the time (${number(chance.picks)} picks).`
+  if (!chance || options === 0) return ''
+  return `With ${number(options)} left, pros picked a comfort champion ${percent(chance.rate)} of the time (${number(chance.picks)} picks).`
 }
 
 export function baselineCopy(role: Role, { baselines, leagues }: Planner): string {
@@ -261,7 +313,7 @@ export function baselineCopy(role: Role, { baselines, leagues }: Planner): strin
 /** The two lines next to the big number: what it counts, then its sample and league median. */
 export function laneCopy(
   runway: Runway,
-  { baselines }: Planner,
+  { baselines, coverage }: Planner,
   championName: (id: string) => string,
 ): [string | null, string | null] {
   const { starter, record, picked, pickedBefore, options, left, lights, edited } = runway
@@ -270,22 +322,19 @@ export function laneCopy(
   }
   if (edited) return editedLaneCopy(runway, baselines[starter.role].medianLights)
   if (lights.length === 0) return [null, null]
+  const { lastPlayed, windowGames } = starter
+  const games = plural(windowGames, 'game')
+  const sample = isOld(lastPlayed, coverage) ? `${games}, to ${dayOf(lastPlayed!)}` : `from ${games}`
   if (record === 'small-sample') {
-    return [
-      'Not enough games',
-      picked ? `at pick, ${left} left now` : `from ${plural(starter.windowGames, 'game')}`,
-    ]
+    return ['Not enough games', picked ? `at pick, ${left} left now` : sample]
   }
   if (picked) return [options === 1 ? 'option at pick' : 'options at pick', `${left} left now`]
-  return [
-    `from ${plural(starter.windowGames, 'game')}`,
-    `league median ${baselines[starter.role].medianLights}`,
-  ]
+  return [sample, `league median ${baselines[starter.role].medianLights}`]
 }
 
 const SHORT_RECORD: Record<Exclude<RecordStatus, 'known' | 'new-role'>, string> = {
   'open-spot': 'nobody confirmed',
-  'no-games': 'no pro games on record',
+  'no-games': 'no games in this data',
   'no-recent-games': 'no games in 365 days',
   'small-sample': 'not enough games',
 }
@@ -322,7 +371,9 @@ function editedLaneCopy(runway: Runway, median: number | null): [string, string]
 export function optionsCopy(runway: Runway, game: number, championName: (id: string) => string) {
   const { starter, picked, pickedBefore, options, left, lights, edited } = runway
   const player = starter.player ?? ROLE_NAMES[starter.role]
+  const none = `no ${edited ? 'champion' : 'comfort pick'} left`
   if (!picked) {
+    if (options === 0 && lights.length > 0) return `${player} has ${none} in Game ${game + 1}.`
     return edited
       ? `${player} has ${plural(options, 'champion')} to choose from in Game ${game + 1}: ${sourcesCopy(runway)}.`
       : `${player} has ${plural(options, 'comfort pick')} to choose from in Game ${game + 1}.`
@@ -335,6 +386,7 @@ export function optionsCopy(runway: Runway, game: number, championName: (id: str
   }
   // Without a single light there is nothing to compare the pick with.
   if (lights.length === 0) return `${player} picked ${name}.`
+  if (options === 0) return `${player} had ${none} when picking ${name}.`
   const comfort = lights.some((light) => light.championId === picked)
   const pool = edited
     ? `${plural(options, 'champion')} to choose from (${sourcesCopy(runway)})`
@@ -538,6 +590,8 @@ export function painCopy({ losses, total, hurtsMore }: Pain, lineups: Lineups, n
             ? 'on your list, so it has no percentage'
             : drop === null || !now || !without
               ? 'not enough games to give a chance'
+              : left === 1
+                ? `${percent(now.rate)} with 1 ${where} (${number(now.picks)} picks), and it is the last one`
               : drop === 0
                 ? `stays at ${percent(now.rate)} with ${left} or ${left - 1} ${where} (${number(now.picks)} picks)`
                 : `${percent(now.rate)} with ${left} ${where} (${number(now.picks)} picks), ${percent(without.rate)} with ${left - 1} (${number(without.picks)} picks)`,

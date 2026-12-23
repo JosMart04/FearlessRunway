@@ -1,12 +1,14 @@
-import type { Planner } from '../../data/planner.ts'
-import type { Scout, TeamReport, Tendency } from '../../data/scout.ts'
+import type { Coverage, Planner } from '../../data/planner.ts'
+import type { Scout, Tendency } from '../../data/scout.ts'
 import { chanceAt } from '../../engine/curve.ts'
 import { slotsOf } from '../../engine/draft.ts'
 import { conflicts } from '../../engine/editing.ts'
 import { hasList, type Level, type RecordStatus, type Runway } from '../../engine/runway.ts'
 import { countOf, halvesOf, rateOf } from '../../engine/scout.ts'
+import { afterResult, type Assigned } from '../../engine/selection.ts'
 import type { Series } from '../../engine/series.ts'
 import type { Lineups, Role, Side } from '../../engine/types.ts'
+import { isOld } from '../../ui/coverage.ts'
 import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { textOf } from '../../ui/glossary.ts'
 import { LEVEL_NAMES, sourcesCopy } from '../runway/copy.ts'
@@ -15,8 +17,11 @@ import { allRunways } from '../runway/wave.ts'
 import {
   about,
   answerCopy,
+  assignedCopy,
+  byResultCopy,
   changeCopy,
   continuityCopy,
+  isAssigned,
   leagueCopy,
   luckCaution,
   noTendencyCopy,
@@ -25,7 +30,7 @@ import {
   sampleParts,
   type NameOf,
 } from '../scout/copy.ts'
-import { subjectOf } from '../scout/subject.ts'
+import { subjectOf, type Subject } from '../scout/subject.ts'
 
 /**
  * Everything on the sheet of the staff, in words. The page and the copy as text come from here, so they
@@ -84,22 +89,23 @@ const TENDENCIES = 3
 const list = new Intl.ListFormat('en-US')
 const NO_RECORD: Partial<Record<RecordStatus, string>> = {
   'open-spot': 'Nobody confirmed',
-  'no-games': 'No pro games on record',
+  'no-games': 'No games in this data',
   'no-recent-games': 'No games in the last 365 days',
 }
 
 /** What a player can take, where it comes from, and out of how many games. */
-export function poolCopy({ starter, record, edited, lights }: Runway, start: Runway): string {
-  const { windowGames, recordedGames, recordedRole } = starter
+export function poolCopy({ starter, record, edited, lights }: Runway, start: Runway, coverage: Coverage): string {
+  const { windowGames, recordedGames, recordedRole, lastPlayed } = starter
+  const last = windowGames > 0 && isOld(lastPlayed, coverage) ? `, last on ${date(lastPlayed!)}` : ''
   if (edited) {
-    const games = windowGames > 0 && record !== 'new-role' ? `, ${plural(windowGames, 'game')}` : ''
+    const games = windowGames > 0 && record !== 'new-role' ? `, ${plural(windowGames, 'game')}${last}` : ''
     return `${plural(start.options, 'champion')}: ${sourcesCopy(start)}${games}`
   }
   if (record === 'new-role') return `New role: ${plural(recordedGames, 'game')} as ${recordedRole ?? 'another role'}`
   const missing = NO_RECORD[record]
   if (missing) return missing
   const only = record === 'small-sample' ? 'only ' : ''
-  return `${plural(lights.length, 'comfort pick')}, ${only}${plural(windowGames, 'game')}`
+  return `${plural(lights.length, 'comfort pick')}, ${only}${plural(windowGames, 'game')}${last}`
 }
 
 /** "Game 4", "Games 4 and 5" or "Games 2 to 5". */
@@ -124,28 +130,40 @@ function alertCopy(views: Runway[]): string | null {
   return sentences.length === 0 ? null : sentences.join(' ')
 }
 
-function tendencyOf(tendency: Tendency, team: TeamReport, scout: Scout, nameOf: NameOf): SheetTendency {
+function tendencyOf(
+  tendency: Tendency,
+  { team, teamIndex }: Subject,
+  scout: Scout,
+  nameOf: NameOf,
+): SheetTendency {
   const count = countOf(tendency)
   const [first, second] = halvesOf(tendency, team.firstHalf)
   const change = changeCopy(tendency.change)
+  const own = scout.opponents.findIndex(({ lineup }) => lineup === teamIndex)
+  const byResult = isAssigned(tendency) && byResultCopy(afterResult(scout.selection, own, tendency.subject as Assigned))
   return {
     title: answerCopy(team.name, tendency, count, nameOf),
     sample: `${number(count[0])} ${textOf(sampleParts(tendency.kind, count[1]))}. ${leagueCopy(tendency.league)}.`,
     asides: [
+      assignedCopy(tendency),
+      byResult && byResult.map(({ when, team: count, league }) => `${when}: ${count}. ${league}.`).join(' '),
       tendency.strength === 'strong' ? null : 'Weaker signal: it can be luck.',
       change &&
         `${change}: ${percent(rateOf(first))}, ${first[0]} of ${first[1]}, then ${percent(rateOf(second))}, ${second[0]} of ${second[1]}.`,
       oneOpponentCopy(tendency, team, scout)?.concat('.') ?? null,
-    ].filter((one) => one !== null),
+    ].filter((one): one is string => typeof one === 'string'),
   }
 }
 
 /** Up to three of the opponent: the strong ones first, and never more than there are. */
 function tendenciesOf(scout: Scout, lineups: Lineups, plan: Plan, nameOf: NameOf): Sheet['tendencies'] {
-  const { team } = subjectOf('them', scout, lineups, plan.teams)
+  const subject = subjectOf('them', scout, lineups, plan.teams)
+  const { team } = subject
   const rank = ({ strength }: Tendency) => (strength === 'strong' ? 0 : 1)
-  const items = team.tendencies
-    .filter(({ strength }) => strength !== null)
+  const passed = team.tendencies.filter(({ strength }) => strength !== null)
+  const own = passed.filter((one) => !isAssigned(one))
+  // The side and the order only when there is nothing else that the team repeats.
+  const items = (own.length > 0 ? own : passed)
     .toSorted((a, b) => rank(a) - rank(b))
     .slice(0, TENDENCIES)
   const nothing = items.length === 0 ? noTendencyCopy(team, scout) : null
@@ -160,7 +178,7 @@ function tendenciesOf(scout: Scout, lineups: Lineups, plan: Plan, nameOf: NameOf
           luckCaution(team),
           `${number(scout.patterns)} patterns checked, ${number(team.strong.passed)} passed as strong. By luck alone, ${about(team.strong.byChance)} would.`,
         ].filter((one) => one !== null),
-    items: items.map((one) => tendencyOf(one, team, scout, nameOf)),
+    items: items.map((one) => tendencyOf(one, subject, scout, nameOf)),
   }
 }
 
@@ -205,7 +223,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
       return {
         role,
         player: player ?? 'Open spot',
-        pool: poolCopy(views[0]![side][index]!, empty[side][index]!),
+        pool: poolCopy(views[0]![side][index]!, empty[side][index]!, planner.coverage),
         league: medianLights === null ? 'No league median' : `Median ${medianLights}, ${plural(players, 'player')}`,
         cells: views.map((game): SheetCell => {
           const view = game[side][index]!
@@ -241,7 +259,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
     return ofBans.length === 0 ? ofRunways : [...ofRunways, { side, who: 'bans', text: ofBans.join(' ') }]
   })
 
-  const chances = [4, 3, 2, 1, 0].flatMap((left) => {
+  const chances = [4, 3, 2, 1].flatMap((left) => {
     const chance = chanceAt(planner.curve, left)
     return chance ? [`${percent(chance.rate)} with ${left} (${number(chance.picks)} picks)`] : []
   })
@@ -251,9 +269,9 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
 
   return {
     title: `${lineups.us.name} against ${lineups.them.name}`,
-    detail: `${best}${plan.twin ? `, Plan ${versionOf(plan).toUpperCase()}` : ''}. Pools as of ${date(planner.referenceDate)}, from ${list.format(planner.leagues)}.`,
+    detail: `${best}${plan.twin ? `, Plan ${versionOf(plan).toUpperCase()}` : ''}. Comfort picks counted for ${date(planner.referenceDate)}, from ${list.format(planner.leagues)}. Last game used: ${date(planner.coverage.days[1])}.`,
     teams,
-    curve: `How often pros picked a comfort champion with that many left: ${chances.join(', ')}.${
+    curve: `How often pros picked a comfort champion with that many left: ${chances.join(', ')}. With 0, none is left.${
       isEdited ? ' These percentages describe pools on record, before your changes.' : ''
     }`,
     alerts,

@@ -618,6 +618,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
           ) : writing ? (
             <PoolEditor
               key={`${writing.side}-${writing.role}`}
+              coverage={planner.coverage}
               runway={viewOf(writing.side, writing.role)}
               champions={planner.champions}
               championName={championName}

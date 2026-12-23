@@ -208,7 +208,7 @@ export const BASIS: Record<Comparison['basis'], string> = {
   'enough-games': ' with enough games',
 }
 
-/** What the headline leaves out because nothing lights it. Empty when every runway is there. */
+/** What the headline leaves out because nothing lights it. It goes after the finding. Empty when every runway is there. */
 export function unknownCopy(unknown: Runway[]): string {
   const [one] = unknown
   if (!one) return ''
@@ -280,7 +280,7 @@ export function headlineCopy(
     // The runway itself has the median of the league. A title that names somebody else leaves less room.
     const baseline = unknown ? '' : baselineCopy(role, planner)
     return {
-      title: said(unknown, `${ROLE_NAMES[role]} is ${whose}${BASIS[result.basis]}.`),
+      title: said(`${ROLE_NAMES[role]} is ${whose}${BASIS[result.basis]}.`, unknown),
       detail: runway.edited
         ? said(
             othersCopy(result.others),
@@ -302,9 +302,9 @@ export function headlineCopy(
   return {
     title: `${name} ${verb} in Game ${result.game + 1}.`,
     detail: said(
-      unknown,
       `${player ?? 'The open spot'} ${runway.picked ? 'had' : 'has'} ${choiceCopy(runway)}.`,
       curveCopy(runway, chance),
+      unknown,
     ),
   }
 }

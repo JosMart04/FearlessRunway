@@ -297,7 +297,7 @@ test.describe('the app opens whatever the browser holds', () => {
 
 test('a smaller number from a list does not deny the headline: it says where it comes from', async ({ app }) => {
   const title = app.getByRole('heading', { level: 1 })
-  await expect(title).toHaveText('Top has no games in this data. Mid is the shortest known runway.')
+  await expect(title).toHaveText('Mid is the shortest known runway. Top has no games in this data.')
   await button(app, 'Add champions').last().click()
   await add(app, 'Camille', 'Gnar', 'Jax', 'Renekton', 'Ornn')
   await button(app, 'Done').click()

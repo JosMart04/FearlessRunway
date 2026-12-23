@@ -155,7 +155,7 @@ describe('a headline that compares runways', () => {
   it('stays as it was while the coach has changed nothing', () => {
     expect(say({ mid: loki }).title).toBe("Mid is Harbor's shortest runway.")
     expect(say({ top: frog, mid: loki }).title).toBe(
-      'Top has no games in this data. Mid is the shortest known runway.',
+      'Mid is the shortest known runway. Top has no games in this data.',
     )
   })
 

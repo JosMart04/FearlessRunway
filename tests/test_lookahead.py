@@ -1,16 +1,20 @@
 """The rule of Look ahead on invented games. The real test runs once the rule is written."""
 
 from collections import Counter
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
+from ingest.ghost import champions_of_the_game
 from ingest.lookahead import (
+    FRESH,
     GAP,
+    GROUPS,
     Pick,
     Played,
     Spending,
     Spent,
+    build_look_ahead,
     by_champion,
     error_of,
     gain_over,
@@ -73,7 +77,7 @@ def reference(rates, roles=None, average=0.1):
     return Spending(
         100,
         {c: Spent(n, 100, Counter((roles or {}).get(c, {"mid": n}))) for c, n in rates.items()},
-        average,
+        (average * 1000, 1000),
     )
 
 
@@ -86,7 +90,7 @@ def test_each_game_without_a_plan_multiplies_by_what_was_not_spent():
 
 def test_with_few_open_games_the_average_speaks():
     spent = {"Azir": Spent(19, 19, Counter(mid=19)), "Vi": Spent(5, 20, Counter())}
-    few = Spending(100, spent, 0.1)
+    few = Spending(100, spent, (1, 10))
     assert few.rate("Azir") == 0.1
     assert few.rate("Vi") == 0.25
 
@@ -104,7 +108,7 @@ def test_a_planned_slot_takes_half_of_the_share_of_its_role():
 
 
 def test_a_champion_that_nobody_picked_goes_by_the_role_of_its_player():
-    found = Spending(10, {}, 0.2)
+    found = Spending(10, {}, (1, 5))
     assert found.open_part("Kayle", "top", ["top"]) == 0.5
     assert found.open_part("Kayle", "top", ["mid"]) == 1
     # Fewer than 20 open games: the average speaks for it, and so its role matters.
@@ -236,3 +240,51 @@ def test_games_come_from_the_database_with_their_series_day(con):  # noqa: F811
     assert len(last.picks) == 10
     assert last.gone >= {"home-top-1", "away-mid-2"}
     assert "home-top-3" not in last.gone
+
+
+def test_the_app_gets_the_reference_its_age_and_every_champion(con):  # noqa: F811
+    day = datetime(2030, 7, 11)
+    look, champions = build_look_ahead(con, day, ["home-top-1", "nobody"])
+    assert (look["games"], look["days"]) == (19, ["2030-02-21", "2030-06-01"])
+    assert (look["age"], look["freshDays"], look["minimumOpen"]) == (40, 30, 20)
+    # 8 old games and the first one of the final, which took it from the other two.
+    assert champions["home-top-1"] == {"spent": [9, 17], "spentAs": [9, 0, 0, 0, 0]}
+    assert champions["nobody"] == {"spent": [0, 19], "spentAs": [0, 0, 0, 0, 0]}
+    # Without the LCS 2026 there is nothing measured.
+    assert look["measured"] is None
+
+
+@pytest.fixture(scope="module")
+def real(database):
+    return load_games(database), champions_of_the_game(database)
+
+
+def errors(real, group, days):
+    estimates = walk(*real, timedelta(days=days), GROUPS[group]).estimates
+    return [round(error_of(estimates, way), 3) for way in ("ahead", "one a game", "pool")]
+
+
+@pytest.mark.real_data
+@pytest.mark.parametrize(
+    ("group", "fresh", "limit", "old"),
+    [
+        ("2025", [0.609, 1.021, 2.47], [0.681, 0.89], [0.774, 0.805]),
+        ("2026", [0.658, 1.029, 2.468], [0.775, 0.918], [0.917, 0.807]),
+        ("LCS 2026", [0.634, 0.946, 2.409], [0.76, 0.826], [0.885, 0.772]),
+    ],
+)
+def test_the_run_on_the_real_series_repeats(real, group, fresh, limit, old):
+    """What was seen on December 23, 2026. The rule was not touched after it."""
+    assert errors(real, group, 0) == fresh
+    # Up to 30 days the rule is ahead in every group, and that is where the app uses it.
+    assert errors(real, group, FRESH.days)[:2] == limit
+    assert limit[0] < limit[1]
+    # With 100 it is not, except in 2025.
+    assert errors(real, group, GAP.days)[:2] == old
+
+
+@pytest.mark.real_data
+def test_with_old_data_no_champion_is_known_to_go_first(real):
+    """So the screen says it, and dims no light by its champion."""
+    gain = by_champion(walk(*real, GAP, GROUPS["2026"]).estimates).gain
+    assert gain.value < 0 < gain.high

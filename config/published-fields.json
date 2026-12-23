@@ -9,12 +9,16 @@
       "minimumGames",
       "leagues",
       "champions",
+      "lookAhead",
       "curve",
       "baselines",
       "coverage",
       "teams"
     ],
-    "planner.champions": ["id", "name", "picks", "allPicks"],
+    "planner.champions": ["id", "name", "picks", "allPicks", "spent", "spentAs"],
+    "planner.lookAhead": ["games", "days", "minimumOpen", "everybody", "age", "freshDays", "measured"],
+    "planner.lookAhead.measured": ["season", "series", "eve", "fresh", "old"],
+    "planner.lookAhead.measured.old": ["days", "oneAGame", "rule"],
     "planner.coverage": ["days", "leagues", "missing"],
     "planner.coverage.leagues": ["league", "season", "series", "games", "first", "last"],
     "planner.curve": ["from", "to", "picks", "comfort"],
@@ -147,8 +151,11 @@
       "baselines",
       "teams",
       "games",
-      "inFiveGames"
+      "lineups",
+      "inFiveGames",
+      "nightBefore"
     ],
+    "replay.series.nightBefore": ["games", "days", "minimumOpen", "everybody", "champions"],
     "replay.series.curve": ["from", "to", "picks", "comfort"],
     "replay.series.baselines": ["top", "jungle", "mid", "bot", "support"],
     "replay.series.baselines.*": ["players", "medianLights"],
@@ -167,6 +174,7 @@
     "replay.series.games": ["firstPick", "winner", "turns"]
   },
   "replayTurn": ["champion", "role"],
+  "replayNightRow": ["champion", "picks", "open"],
   "ghost": {
     "ghost": ["schema", "games", "days", "leagues", "roles", "once", "measured"],
     "ghost.roles": ["top", "jungle", "mid", "bot", "support"],

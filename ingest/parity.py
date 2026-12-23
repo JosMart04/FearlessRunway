@@ -6,15 +6,18 @@ ignores and the web app never copies.
 
 import json
 from collections import defaultdict
+from datetime import timedelta
 from pathlib import Path
 
 import duckdb
 
 from ingest.comfort import comfort_pool
 from ingest.database import load_history
-from ingest.ghost import BASE, CHOSEN, candidates, load_turns
-from ingest.paths import DATABASE, GHOST_PARITY, PARITY
+from ingest.ghost import BASE, CHOSEN, candidates, champions_of_the_game, load_turns
+from ingest.lookahead import GROUPS, MINIMUM_OPEN, load_games, look_at
+from ingest.paths import DATABASE, GHOST_PARITY, LOOK_AHEAD_PARITY, PARITY
 from ingest.reference import LCS_2026
+from ingest.roles import ROLES
 
 
 def write_parity(con: duckdb.DuckDBPyConnection, target: Path = PARITY) -> Path:
@@ -111,11 +114,49 @@ def write_ghost(con: duckdb.DuckDBPyConnection, target: Path = GHOST_PARITY) -> 
     return target
 
 
+def write_look_ahead(con: duckdb.DuckDBPyConnection, target: Path = LOOK_AHEAD_PARITY) -> Path:
+    """What was known before each series of the season, and what is left by the rule: of each player
+    before each game, without any plan and with their real picks as the plan."""
+    games, champions = load_games(con), champions_of_the_game(con)
+    content = []
+    for played, spending, players in look_at(games, champions, timedelta(0), GROUPS["LCS 2026"]):
+        content.append(
+            {
+                "series": played[0].series_id,
+                "minimumOpen": MINIMUM_OPEN,
+                "everybody": spending.everybody,
+                "champions": [
+                    {
+                        "id": champion,
+                        "spent": [spending.of(champion).picks, spending.of(champion).open],
+                        "spentAs": [spending.of(champion).roles[role] for role in ROLES],
+                    }
+                    for champion in sorted({c for one in players for c in one.pool})
+                ],
+                "players": [
+                    {
+                        "role": one.role,
+                        "pool": one.pool,
+                        "picks": [
+                            next((p.champion for p in game.picks if p.player == one.player), None)
+                            for game in played
+                        ],
+                        "estimates": [[e.game, e.ahead, e.planned["role"]] for e in one.estimates],
+                    }
+                    for one in players
+                ],
+            }
+        )
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(content), encoding="utf-8")
+    return target
+
+
 def main() -> None:
     if not DATABASE.exists():
         raise SystemExit("No database yet. Run: uv run python -m ingest")
     with duckdb.connect(DATABASE, read_only=True) as con:
-        print(f"{write_parity(con)}\n{write_ghost(con)}")
+        print(f"{write_parity(con)}\n{write_ghost(con)}\n{write_look_ahead(con)}")
         print("Now run the web tests: npm --prefix web test")
 
 

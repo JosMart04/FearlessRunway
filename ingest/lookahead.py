@@ -65,7 +65,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from math import floor
 
 import duckdb
@@ -73,7 +73,7 @@ import duckdb
 from ingest.comfort import COMFORT_GAMES, MINIMUM_GAMES, WINDOW
 from ingest.ghost import champions_of_the_game, interval
 from ingest.paths import DATABASE
-from ingest.roles import usual_role
+from ingest.roles import ROLES, usual_role
 
 REFERENCE_GAMES = 100
 MINIMUM_OPEN = 20
@@ -124,8 +124,15 @@ class Spending:
     games: int
     champions: dict[str, Spent]
     """Only the ones that somebody picked there, or earlier in one of those series."""
-    average: float
-    """Of every champion of the game, also the ones that nobody picked."""
+    everybody: tuple[int, int]
+    """Picks and open games of every champion of the game, also the ones that nobody picked."""
+    days: tuple[date, date] | None = None
+    """First and last day of those games."""
+
+    @property
+    def average(self) -> float:
+        picks, open_games = self.everybody
+        return picks / open_games if open_games else 0.0
 
     def of(self, champion: str) -> Spent:
         return self.champions.get(champion) or Spent(0, self.games, Counter())
@@ -200,13 +207,21 @@ def spending_of(before: Sequence[Played], champions: int) -> Spending:
     return Spending(
         games,
         {c: Spent(picks[c], games - taken[c], roles[c]) for c in picks.keys() | taken.keys()},
-        picks.total() / open_games if open_games else 0.0,
+        (picks.total(), open_games),
+        (min(one.day for one in reference), max(one.day for one in reference))
+        if reference
+        else None,
     )
 
 
 def usually_gone_by(rate: float, games: int) -> int | None:
     """The first game where the chance of being still open is under 50%. None if there is none."""
     return next((game for game in range(2, games + 1) if (1 - rate) ** (game - 1) < 0.5), None)
+
+
+def played_before(games: Iterable[Played], day: date) -> list[Played]:
+    """What was known the night before a day: nothing of the day itself."""
+    return [game for game in games if game.day < day]
 
 
 @dataclass(frozen=True)
@@ -245,7 +260,19 @@ def rounded(value: float) -> int:
     return floor(value + 0.5)
 
 
-def walk(games: Sequence[Played], champions: int, gap: timedelta, wanted) -> Walk:
+@dataclass(frozen=True)
+class Seen:
+    """One player before a series: the usual role, the comfort picks and what each way says."""
+
+    player: str
+    role: str | None
+    pool: list[str]
+    estimates: list[Estimate]
+
+
+def look_at(
+    games: Sequence[Played], champions: int, gap: timedelta, wanted
+) -> Iterable[tuple[list[Played], Spending, list[Seen]]]:
     """The series that `wanted` chooses, each with what was known `gap` before its day."""
     series: dict[str, list[Played]] = defaultdict(list)
     history: dict[str, list[tuple[date, Pick]]] = defaultdict(list)
@@ -254,14 +281,12 @@ def walk(games: Sequence[Played], champions: int, gap: timedelta, wanted) -> Wal
         for pick in game.picks:
             history[pick.player].append((game.day, pick))
 
-    estimates: list[Estimate] = []
-    averaged = short = 0
     for played in series.values():
         if len(played) < 2 or not wanted(played[0]):
             continue
         day = played[0].day
         cut = day - gap
-        spending = spending_of([game for game in games if game.day < cut], champions)
+        spending = spending_of(played_before(games, cut), champions)
         found = []
         players = {pick.player for game in played[1:] for pick in game.picks}
         for player in sorted(players):
@@ -271,10 +296,19 @@ def walk(games: Sequence[Played], champions: int, gap: timedelta, wanted) -> Wal
                 continue
             pool = sorted(c for c, times in year.items() if times >= COMFORT_GAMES)
             role = usual_role(pick.role for _, pick in known if pick.role)
-            averaged += sum(spending.of(c).open < MINIMUM_OPEN for c in pool)
-            found += _estimates_of(player, role, pool, played, spending)
-        estimates += found
-        short += bool(found) and spending.games < REFERENCE_GAMES
+            estimates = list(_estimates_of(player, role, pool, played, spending))
+            found.append(Seen(player, role, pool, estimates))
+        yield played, spending, found
+
+
+def walk(games: Sequence[Played], champions: int, gap: timedelta, wanted) -> Walk:
+    estimates: list[Estimate] = []
+    averaged = short = 0
+    for _, spending, players in look_at(games, champions, gap, wanted):
+        for one in players:
+            averaged += sum(spending.of(c).open < MINIMUM_OPEN for c in one.pool)
+            estimates += one.estimates
+        short += bool(players) and spending.games < REFERENCE_GAMES
     return Walk(estimates, averaged, short)
 
 
@@ -382,6 +416,77 @@ def by_champion(estimates: Sequence[Estimate]) -> ByChampion:
             average += theirs
             rows.append((series_id, theirs - ours))
     return ByChampion(len(rows), own / len(rows), average / len(rows), _gain(rows))
+
+
+def _says(spending: Spending) -> dict:
+    """Where the numbers of a reference come from."""
+    return {
+        "games": spending.games,
+        "days": [f"{day:%Y-%m-%d}" for day in spending.days or ()],
+        "minimumOpen": MINIMUM_OPEN,
+        "everybody": list(spending.everybody),
+    }
+
+
+def build_look_ahead(
+    con: duckdb.DuckDBPyConnection, date: datetime, ids: Iterable[str]
+) -> tuple[dict, dict[str, dict]]:
+    """For the app on a date: the reference and what the test measured, and then each champion."""
+    ids = list(ids)
+    games = load_games(con)
+    before = played_before(games, date.date())
+    spending = spending_of(before, len(ids))
+    look = _says(spending) | {
+        # From the last game that the app uses to the day that the comfort picks are counted for.
+        "age": (date.date() - max(game.day for game in before)).days if before else None,
+        "freshDays": FRESH.days,
+        "measured": measured(games, len(ids)),
+    }
+    return look, {
+        champion: {
+            "spent": [spending.of(champion).picks, spending.of(champion).open],
+            "spentAs": [spending.of(champion).roles[role] for role in ROLES],
+        }
+        for champion in ids
+    }
+
+
+def measured(games: Sequence[Played], champions: int) -> dict | None:
+    """The mean errors that go on the screen, in hundredths, of the whole numbers that it shows."""
+    group = "LCS 2026"
+    found = {
+        name: walk(games, champions, gap, GROUPS[group]).estimates
+        for name, gap in (("eve", timedelta(0)), ("fresh", FRESH), ("old", GAP))
+    }
+    if not all(found.values()):
+        return None
+
+    def error(name: str, way: str) -> int:
+        return round(100 * error_of(found[name], way))
+
+    return {
+        "season": group,
+        "series": len({one.series_id for one in found["eve"]}),
+        "eve": error("eve", "rounded"),
+        "fresh": error("fresh", "rounded"),
+        "old": {
+            "days": GAP.days,
+            "oneAGame": error("old", "one a game"),
+            "rule": error("old", "rounded"),
+        },
+    }
+
+
+def night_before(games: Sequence[Played], champions: int, day: date, pool: Iterable[str]) -> dict:
+    """What the rule knew the night before a series, of the champions of its ten players."""
+    spending = spending_of(played_before(games, day), champions)
+    return _says(spending) | {
+        # The champion, the games where somebody picked it, and the ones where it was open.
+        "champions": [
+            [champion, spending.of(champion).picks, spending.of(champion).open]
+            for champion in sorted(set(pool))
+        ]
+    }
 
 
 def main() -> None:

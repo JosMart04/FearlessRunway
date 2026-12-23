@@ -63,6 +63,8 @@ def assert_only_allowed_fields(
     for one in replay["series"]:
         for game in one["games"]:
             assert all(len(turn) == len(PUBLISHED["replayTurn"]) for turn in game["turns"])
+        night = one["nightBefore"]["champions"]
+        assert all(len(row) == len(PUBLISHED["replayNightRow"]) for row in night)
     assert_fields(players, PUBLISHED["players"], "players")
     assert_fields(vision, PUBLISHED["vision"], "vision")
     assert_fields(scout, PUBLISHED["scout"], "scout")

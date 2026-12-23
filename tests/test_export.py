@@ -72,6 +72,7 @@ def assert_only_allowed_fields(
     assert set(planner) == ALLOWED["planner"]
     assert all(set(row) == ALLOWED["planner.champions"] for row in planner["champions"])
     assert all(set(row) == ALLOWED["planner.curve"] for row in planner["curve"])
+    assert_fields(planner["coverage"], PUBLISHED["planner"], "planner.coverage")
     assert set(planner["baselines"]) == ALLOWED["planner.baselines"]
     assert all(set(row) == ALLOWED["planner.baselines.*"] for row in planner["baselines"].values())
     for team in planner["teams"]:
@@ -165,10 +166,60 @@ def test_only_allowed_fields_are_published(files):
 
 def test_lights_are_comfort_champions_sorted_by_recent_use(files):
     assert starter(files, "top")["lights"] == [
-        {"championId": "b", "games": 2, "lastPlayed": "2030-01-15"},
-        {"championId": "a", "games": 2, "lastPlayed": "2029-12-31"},
+        {"championId": "b", "games": 2, "wins": [2, 2], "lastPlayed": "2030-01-15"},
+        {"championId": "a", "games": 2, "wins": [2, 2], "lastPlayed": "2029-12-31"},
     ]
     assert starter(files, "top")["windowGames"] == 5
+
+
+def test_the_wins_of_a_light_leave_out_games_without_a_valid_result(con, tmp_path):
+    con.execute("UPDATE games SET session_valid = false WHERE game_id = 'g7'")
+    con.execute("UPDATE games SET winner_team_id = '2' WHERE game_id = 'g6'")
+    files = load(export(con, tmp_path / "web", DATE))
+    light = starter(files, "top")["lights"][0]
+    assert (light["championId"], light["games"], light["wins"]) == ("b", 2, [0, 1])
+
+
+def test_every_starter_has_the_last_day_with_a_game_whatever_the_champion_and_the_role(files, con):
+    assert starter(files, "top")["lastPlayed"] == "2030-01-15"
+    # Ben lights nothing as support, and his last game is known all the same.
+    assert starter(files, "support")["lastPlayed"] == "2030-01-15"
+    assert starter(files, "mid")["lastPlayed"] is None
+
+
+def test_champions_say_in_which_role_pros_pick_them(files):
+    champions = {one["name"]: one for one in files["planner.json"]["champions"]}
+    # Both players are top by their usual role. Dov was only played more than a year ago.
+    assert champions["Ada"]["picks"] == [4, 0, 0, 0, 0]
+    assert champions["Dov"]["picks"] == [0, 0, 0, 0, 0]
+    assert champions["Dov"]["allPicks"] == [4, 0, 0, 0, 0]
+    assert champions["Kayle"]["allPicks"] == [0, 0, 0, 0, 0]
+
+
+def test_the_coverage_is_counted_by_league_and_season(files, con, tmp_path):
+    coverage = files["planner.json"]["coverage"]
+    assert coverage["days"] == ["2028-12-16", "2030-01-15"]
+    rows = [tuple(one.values()) for one in coverage["leagues"]]
+    assert rows == [
+        ("LEAGUE", 2028, 2, 2, "2028-12-16", "2028-12-17"),
+        ("LEAGUE", 2029, 2, 2, "2029-12-21", "2029-12-31"),
+        ("LEAGUE", 2030, 3, 3, "2030-01-05", "2030-01-15"),
+    ]
+    # Nothing after the day of the plan: it was not known then.
+    before = load(export(con, tmp_path / "before", DATE - timedelta(days=19)))["planner.json"]
+    assert before["coverage"]["days"][1] == "2029-12-31"
+
+
+def test_what_the_data_is_said_not_to_have_goes_away_once_it_has_it(files, con, tmp_path):
+    said = ["the LCK 2026", "the LPL", "international events"]
+    assert files["planner.json"]["coverage"]["missing"] == said
+    con.execute("UPDATE series SET league = 'LPL' WHERE series_id = 's7'")
+    con.execute("UPDATE series SET league = 'LCK', season = 2026 WHERE series_id = 's6'")
+    now = load(export(con, tmp_path / "now", DATE))["planner.json"]
+    assert now["coverage"]["missing"] == ["international events"]
+    con.execute("UPDATE series SET event = 'World Championship 2030' WHERE series_id = 's5'")
+    now = load(export(con, tmp_path / "worlds", DATE))["planner.json"]
+    assert now["coverage"]["missing"] == []
 
 
 def test_a_manual_pool_stays_dark_but_keeps_its_record(files):
@@ -224,8 +275,9 @@ def test_a_team_of_2027_has_its_short_name_joined_by_id(con, tmp_path):
 def test_champions_without_games_are_there_with_an_id_of_our_own(files):
     champions = files["planner.json"]["champions"]
     own = [champion for champion in champions if champion["id"].startswith(NO_GAMES)]
-    assert {"id": "no-games:kayle", "name": "Kayle"} in own
-    assert {"id": "no-games:nunuwillump", "name": "Nunu & Willump"} in own
+    assert {("no-games:kayle", "Kayle"), ("no-games:nunuwillump", "Nunu & Willump")} <= {
+        (champion["id"], champion["name"]) for champion in own
+    }
     assert champions == sorted(champions, key=lambda champion: champion["name"])
     assert len({champion["id"] for champion in champions}) == len(champions)
 
@@ -327,9 +379,10 @@ def test_real_export(database, tmp_path):
             person = people[s["playerId"]]
             assert (person["role"], person["windowGames"]) == (s["role"], s["windowGames"])
             assert [
-                {key: one[key] for key in ("championId", "games", "lastPlayed")}
+                {key: one[key] for key in ("championId", "games", "wins", "lastPlayed")}
                 for one in person["champions"]
             ] == s["lights"]
+            assert person["lastPlayed"] == s["lastPlayed"]
     games_of = files["evidence.json"], files["players-evidence.json"]
     for person in people.values():
         for one in person["champions"]:
@@ -345,6 +398,18 @@ def test_real_export(database, tmp_path):
     assert (len(recorded), len(own)) == (155, 18)
     assert len(planner["champions"]) == 173
     assert {"Kayle", "Illaoi", "Teemo"} <= {c["name"] for c in own}
+
+    # What the app says that the data has, and what it says that is not there.
+    covered = planner["coverage"]
+    assert covered["days"] == ["2025-01-15", "2026-10-12"]
+    assert covered["missing"] == ["the LCK 2026", "the LPL", "international events"]
+    last = {(one["league"], one["season"]): one["last"] for one in covered["leagues"]}
+    assert last["LEC", 2026] == "2026-06-07"
+    # One of the 1,740 games of the index never started: no hour, no players and no draft.
+    assert sum(one["games"] for one in covered["leagues"]) == 1739
+    assert files["ghost.json"]["days"][1] == covered["days"][1]
+    seraphine = next(c for c in planner["champions"] if c["name"] == "Seraphine")
+    assert seraphine["picks"] == [0, 0, 0, 2, 79]
 
     duos = {
         frozenset(files["players.json"]["players"][i]["name"] for i in duo["players"]): duo

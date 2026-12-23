@@ -19,7 +19,7 @@ export interface PlayerPicks {
   games: number
   /** The first five, for the whole list. */
   picks: PlayerPick[]
-  /** Every comfort pick, from more games to fewer. */
+  /** Every comfort pick, from more games to fewer, then from the latest one, then by name. */
   all: PlayerPick[]
 }
 
@@ -27,6 +27,8 @@ export interface PlayerPicks {
 const SHOWN = 5
 /** What fits of each player in what goes to the meeting. */
 const FIRST = 3
+
+const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
 /** The comfort picks that one player used most, on any team. Null without any game to count. */
 export function picksOf(
@@ -39,8 +41,15 @@ export function picksOf(
   const at = ROLES.indexOf(player.role)
   const picked = new Map(champions.map(({ id, picks }) => [id, picks?.[at] ?? 0]))
   const all = [...picked.values()].reduce((sum, times) => sum + times, 0)
+  const names = new Map(champions.map(({ id, name }) => [id, name]))
   const picks = player.champions
-    .toSorted((a, b) => b.games - a.games || (a.lastPlayed < b.lastPlayed ? 1 : -1))
+    // By name when the games and the day are the same. Without a tie, each browser put them in an order of its own.
+    .toSorted(
+      (a, b) =>
+        b.games - a.games ||
+        compare(b.lastPlayed, a.lastPlayed) ||
+        compare(names.get(a.championId) ?? '', names.get(b.championId) ?? ''),
+    )
     .map(({ championId, games, wins, lastPlayed }): PlayerPick => ({
       championId,
       games,

@@ -636,3 +636,32 @@ plan goes in the part of the address after the `#`, which browsers do not send.
 - Only Chromium is tested. Firefox and Safari are a task apart, for the whole app.
 
 **Result:** published on December 23, at <https://fearlessrunway.vercel.app>.
+
+**Fourth part, other browsers (December 23, 2026):**
+
+**Tools:** JetBrains Air running Claude Code, Playwright with Firefox 162 and WebKit 27.2.
+
+**Delegated:** the app had only been tested in Chromium. The agent ran every browser test in the other two, looked at the
+captures, and gave a list with the severity of each fault. It could not fix anything until the developer had read it.
+
+**What it found:** 71 failed tests, and most of them were of the test browser. Thirteen faults were of the app, and some of them
+were in Chromium too:
+
+- **On a phone, the panel covered the light that had just been pressed,** in the three browsers. It was published. The panel took
+  62% of the screen, and another file kept 58% free for it. Now both come from one value.
+- The key that confirms a ban could take the champion under the mouse instead of the chosen one, for 3 ms in Chromium and up to 30 in
+  WebKit.
+
+**What the developer decided:** which eight to fix and which five to leave written down; that the first lights could not be late
+because of the fonts; and that no test is relaxed to make it pass.
+
+**What went wrong:**
+
+- The first test in WebKit pasted from the clipboard of the developer's computer, because that browser has none of its own. It
+  showed some words of a message, and nothing left the computer. Now each page of the tests has a clipboard of its own.
+- The first fix of the fonts also covered WebKit, and made its first lights 30 ms late on a slow line. The agent took that part out:
+  Firefox does not jump any more, and WebKit on Windows still does. A Mac or an iPhone has to say if Safari does.
+- In Scout, two champions with the same games and the same day had no order, so each browser chose one. Two players of the 30 have
+  another champion in their first three, and no number changed.
+
+**Result:** published on December 23, at <https://fearlessrunway.vercel.app>.

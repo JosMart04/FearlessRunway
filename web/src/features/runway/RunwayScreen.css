@@ -24,6 +24,12 @@
 /* What the draft covers while it stays at the bottom. Focusing something never leaves it under there. */
 html {
   scroll-padding-bottom: var(--dock, 0px);
+  /*
+   * The most that the panel takes when it opens over the page, and so what a light needs under it to stay in view.
+   * In svh: the smallest screen of a phone, with the bars of its browser. With dvh the panel would change its height
+   * while somebody scrolls, and with vh it would be cut under those bars.
+   */
+  --panel-height: min(62svh, 100svh - var(--docked, 0px) - 12px);
 }
 
 .bar__format {
@@ -338,7 +344,7 @@ html {
     bottom: var(--docked, 0px);
     width: 380px;
     max-width: 100%;
-    max-height: min(62vh, 100vh - var(--docked, 0px) - 12px);
+    max-height: var(--panel-height);
     padding: 14px 16px 18px;
     overflow-y: auto;
     overscroll-behavior: contain;

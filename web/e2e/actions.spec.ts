@@ -193,6 +193,29 @@ test.describe('with the mouse at rest on a light', () => {
     })
   }
 
+  test('a key pressed in the very moment that the mouse shows another one finds somebody listening', async ({ app }) => {
+    await go(app, 'Scout')
+    await app.locator('.lead').getByRole('button', { name: 'Open in Runway' }).click()
+    await expect(card(app)).toHaveText('Nautilus')
+    await expect(button(app, 'Summit bans it')).toBeFocused()
+    // Sooner than any hand: as the name changes, before the screen is painted. WebKit left up to 30 ms there.
+    await app.evaluate(() => {
+      const press = () => {
+        if (document.querySelector('#card-title')?.textContent !== 'Orianna') return
+        seen.disconnect()
+        const key = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+        document.activeElement!.dispatchEvent(key)
+        Object.assign(window, { wasHeld: key.defaultPrevented })
+      }
+      const seen = new MutationObserver(press)
+      seen.observe(document.body, { childList: true, subtree: true, characterData: true })
+    })
+    await light(app, 'us-mid', 'Orianna').hover()
+    await expect.poll(() => app.evaluate(() => (window as { wasHeld?: boolean }).wasHeld)).toBe(true)
+    await expect(card(app)).toHaveText('Nautilus')
+    await expect(app.locator('.turn--filled')).toHaveCount(0)
+  })
+
   test('looking still shows what each one costs, before and after choosing', async ({ app }) => {
     await light(app, 'us-mid', 'Orianna').hover()
     await expect(card(app)).toHaveText('Orianna')

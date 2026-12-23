@@ -126,7 +126,8 @@
 }
 
 .lane__who {
-  overflow: hidden;
+  /* Cut at the side, and never under the letters: the line that says that it can be pressed goes there. */
+  overflow: clip visible;
   font: 500 18px/1.15 var(--sign);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -596,7 +597,7 @@
 
   /* The panel covers the bottom of the page and the games stick to the top. */
   .light__button {
-    scroll-margin: 92px 0 58vh;
+    scroll-margin: 92px 0 calc(var(--panel-height) + var(--docked, 0px) + 6px);
   }
 
   .light:nth-child(2) .light__button {

@@ -37,6 +37,21 @@ describe('the picks that a rival player uses most', () => {
   })
 })
 
+describe('champions with as many games and the same last day', () => {
+  const id = (name: string) => planner.champions.find((one) => one.name === name)!.id
+  const player = examplePlayers.players.find((one) => one.id === summit!.starters.find(({ role }) => role === 'mid')!.playerId)!
+  const played = (name: string, games: number, lastPlayed: string) => ({ championId: id(name), games, wins: [1, games] as [number, number], lastPlayed, leagues: [0] })
+  const tied = [played('Zeri', 3, '2029-12-01'), played('Ahri', 3, '2029-12-01'), played('Jinx', 3, '2029-12-01'), played('Azir', 3, '2029-12-02'), played('Orianna', 5, '2029-01-01')]
+  const orderOf = (champions: typeof tied) =>
+    picksOf({ playerId: player.id }, new Map([[player.id, { ...player, champions }]]), planner)!.all.map(({ championId }) => championId)
+
+  it('go by name, whatever order they come in: each browser had its own', () => {
+    const right = ['Orianna', 'Azir', 'Ahri', 'Jinx', 'Zeri'].map(id)
+    const turned = tied.map((_, start) => [...tied.slice(start), ...tied.slice(0, start)])
+    for (const all of [...turned, ...turned.map((one) => one.toReversed())]) expect(orderOf(all)).toEqual(right)
+  })
+})
+
 describe('the first picks, for what goes to the meeting', () => {
   const cut = (pick: string) => {
     const { first, level } = firstPicks(of(pick)!.all)

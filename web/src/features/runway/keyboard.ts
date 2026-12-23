@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react'
+import { useLayoutEffect, type RefObject } from 'react'
 import type { Role, Side } from '../../engine/types.ts'
 
 /** Closing this panel would take the keyboard with it, or nothing has the keyboard. */
@@ -19,9 +19,12 @@ export const isInUse = (panel: HTMLElement | null): boolean =>
  * While the mouse makes the panel show something that was not chosen, `goBack` returns to what was. It
  * does when the keyboard goes in, and with a key that would press a button of what is only being shown:
  * that key does nothing else.
+ *
+ * It listens before the panel is painted. After it, a key pressed at once found the button of the wrong champion
+ * and nobody listening: up to 30 ms in WebKit.
  */
 export function useChoice(panel: RefObject<HTMLElement | null>, goBack: (() => void) | null) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const box = panel.current
     if (!box || !goBack) return
     const onKeyDown = (event: KeyboardEvent) => {

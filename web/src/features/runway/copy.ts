@@ -346,6 +346,9 @@ export function laneCopy(
   return [hasMedian ? `${first?.replace(/^from /, '')}, median ${medianLights}` : first, null]
 }
 
+/** Nothing where the league has no median, like the night before a series: the line goes away. */
+const medianCopy = (median: number | null) => (median === null ? null : `league median ${median}`)
+
 function bothLines(
   runway: Runway,
   { baselines, coverage }: Pick<Planner, 'baselines' | 'coverage'>,
@@ -364,7 +367,7 @@ function bothLines(
     return ['Not enough games', picked ? `at pick, ${left} left now` : sample]
   }
   if (picked) return [options === 1 ? 'option at pick' : 'options at pick', `${left} left now`]
-  return [sample, `league median ${baselines[starter.role].medianLights}`]
+  return [sample, medianCopy(baselines[starter.role].medianLights)]
 }
 
 const SHORT_RECORD: Record<Exclude<RecordStatus, 'known' | 'new-role'>, string> = {
@@ -375,7 +378,7 @@ const SHORT_RECORD: Record<Exclude<RecordStatus, 'known' | 'new-role'>, string> 
 }
 
 /** With a pool that the coach changed: what is theirs, and what the record says without them. */
-function editedLaneCopy(runway: Runway, median: number | null): [string, string] {
+function editedLaneCopy(runway: Runway, median: number | null): [string, string | null] {
   const { starter, record, picked, options, left, level, recorded, changes } = runway
   const first = picked
     ? options === 1
@@ -397,7 +400,7 @@ function editedLaneCopy(runway: Runway, median: number | null): [string, string]
   return [
     first,
     alone === level
-      ? `league median ${median}`
+      ? medianCopy(median)
       : `on record: ${LEVEL_NAMES[alone]?.toLowerCase() ?? 'no alert'}`,
   ]
 }

@@ -48,7 +48,7 @@ function season(lengths: number[], opponents: number[]): GameRow[] {
 
 /** Summit in Game 1 takes turns, and after it the team that won the game before is on blue. */
 const onBlueIn = (own: GameRow[], row: number) =>
-  own[row]![2] === 1 ? own[row]![4] % 3 !== 0 : own[row - 1]![3]
+  own[row]![2] === 1 ? own[row]![4] % 5 !== 0 : own[row - 1]![3]
 
 /** The same season of Summit seen as games of the league, and some that it did not play. */
 function selection(own: GameRow[]): SelectionRow[] {
@@ -95,10 +95,10 @@ const TENDENCIES: Tendency[] = [
     ...split(40, (game) => game % 7 === 0 || (game > 20 && game % 2 === 0), (game) => game % 5 !== 4),
     league: [18, 150],
     leagueHalves: [
-      [9, 72],
-      [9, 78],
+      [8, 72],
+      [10, 78],
     ],
-    interval: [27, 57],
+    interval: [20, 52],
   },
   {
     kind: 'objective',
@@ -124,7 +124,7 @@ const TENDENCIES: Tendency[] = [
       [45, 90],
       [45, 90],
     ],
-    interval: [51, 79],
+    interval: [52, 80],
   },
   {
     kind: 'order',
@@ -173,13 +173,13 @@ const ORIANNA: Tendency = {
   subject: idOf('Orianna'),
   strength: null,
   change: 'up',
-  ...split(40, (game) => game > 21 && game % 3 !== 0, (game) => game % 4 !== 3),
+  ...split(40, (game) => game > 19 && game % 3 !== 0, (game) => game % 4 !== 3),
   league: [20, 160],
   leagueHalves: [
     [10, 80],
     [10, 80],
   ],
-  interval: [19, 49],
+  interval: [19, 51],
 }
 
 const summit: TeamReport = {
@@ -195,6 +195,7 @@ const summit: TeamReport = {
   ],
   changes: [ORIANNA, TENDENCIES[0]!],
   changesByChance: 3,
+  changesCompared: 52,
   objectives: OBJECTIVES,
   stages: [stage(31, [140, 180], [84, 110]), stage(33.5, [128, 180], [80, 110]), stage(35, [92, 140], [92, 140])],
   starters: [
@@ -219,6 +220,7 @@ const harbor: TeamReport = {
   bans: [],
   changes: [],
   changesByChance: 0,
+  changesCompared: 0,
   objectives: (['dragon', 'void_grub', 'rift_herald'] as const).map((objective) => ({
     objective,
     ...split(short.length, (game) => game % 2 === 0),

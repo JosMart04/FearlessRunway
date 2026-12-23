@@ -226,7 +226,7 @@ test('what the players of the opponent pick most, with their wins, their games a
 test('what is not clear waits in one line, and what changed says first what luck would give', async ({ scout }) => {
   await open(scout)
   for (const title of [
-    '2 of 60 patterns moved 20 points or more between halves.',
+    '2 of 52 patterns moved 20 points or more between halves.',
     'First Selection: no clear edge in the side or the draft order.',
   ]) {
     const fold = scout.locator('.fold').filter({ has: scout.getByRole('heading', { name: title }) })
@@ -363,4 +363,32 @@ test.describe('on a computer', () => {
     await scout.getByRole('button', { name: 'Void Grubs' }).focus()
     await expect(scout.getByRole('tooltip')).toBeInViewport({ ratio: 1 })
   })
+})
+
+test('the side has its three counts next to the league, and says that it goes with the result only when it does', async ({ scout }) => {
+  await open(scout)
+  const line = (name: string) => scout.locator('.repeat, .weaker li').filter({ hasText: name })
+  const side = line('Ends up on blue side')
+  await expect(side.getByText('In these games, the side changes a lot with the result of the game before.')).toBeVisible()
+  const order = line('Ends up picking second')
+  await expect(order).toBeVisible()
+  await expect(order).not.toContainText('changes a lot')
+  for (const one of [side, order]) {
+    const counts = one.locator('.after-result__counts > span')
+    await expect(counts).toHaveText([
+      /^Game 1 \d+ of \d+ League \d+% of \d+$/,
+      /^After a win \d+ of \d+ League \d+% of \d+$/,
+      /^After a loss \d+ of \d+ League \d+% of \d+$/,
+    ])
+    // The three are every game of the line, no more and no less.
+    const said = (await counts.allInnerTexts()).map((text) => /(\d+) of (\d+)/.exec(text)!.slice(1).map(Number))
+    const [times, games] = said.reduce(([a, b], [c, d]) => [a! + c!, b! + d!], [0, 0])
+    await expect(one).toContainText(new RegExp(`${times} of ${games} games`))
+    // On a phone too, inside its line.
+    const box = (await one.boundingBox())!
+    for (const count of await counts.all()) {
+      const { x, width } = (await count.boundingBox())!
+      expect(x + width).toBeLessThanOrEqual(box.x + box.width + 1)
+    }
+  }
 })

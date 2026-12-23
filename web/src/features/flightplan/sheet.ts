@@ -5,7 +5,6 @@ import { slotsOf } from '../../engine/draft.ts'
 import { conflicts } from '../../engine/editing.ts'
 import { hasList, type Level, type RecordStatus, type Runway } from '../../engine/runway.ts'
 import { countOf, halvesOf, rateOf } from '../../engine/scout.ts'
-import { afterResult, type Assigned } from '../../engine/selection.ts'
 import type { Series } from '../../engine/series.ts'
 import type { Lineups, Role, Side } from '../../engine/types.ts'
 import { isOld } from '../../ui/coverage.ts'
@@ -27,6 +26,7 @@ import {
   luckCaution,
   noTendencyCopy,
   oneOpponentCopy,
+  resultsOf,
   rosterCaution,
   sampleParts,
   type NameOf,
@@ -135,21 +135,20 @@ function alertCopy(views: Runway[]): string | null {
 
 function tendencyOf(
   tendency: Tendency,
-  { team, teamIndex }: Subject,
+  { team }: Subject,
   scout: Scout,
   nameOf: NameOf,
 ): SheetTendency {
   const count = countOf(tendency)
   const [first, second] = halvesOf(tendency, team.firstHalf)
   const change = changeCopy(tendency.change)
-  const own = scout.opponents.findIndex(({ lineup }) => lineup === teamIndex)
-  const byResult = isAssigned(tendency) && byResultCopy(afterResult(scout.selection, own, tendency.subject as Assigned))
+  const results = resultsOf(tendency, team.name, scout)
   return {
     title: answerCopy(team.name, tendency, count, nameOf),
     sample: `${number(count[0])} ${textOf(sampleParts(tendency.kind, count[1]))}. ${leagueCopy(tendency.league)}.`,
     asides: [
-      assignedCopy(tendency),
-      byResult && byResult.map(({ when, team: count, league }) => `${when}: ${count}. ${league}.`).join(' '),
+      results && assignedCopy(tendency, results, scout.rule),
+      results && byResultCopy(results).map(({ when, team: count, league }) => `${when}: ${count}. ${league}.`).join(' '),
       tendency.strength === 'strong' ? null : 'Weaker signal: it can be luck.',
       change &&
         `${change}: ${percent(rateOf(first))}, ${first[0]} of ${first[1]}, then ${percent(rateOf(second))}, ${second[0]} of ${second[1]}.`,

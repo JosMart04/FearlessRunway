@@ -168,6 +168,10 @@ describe('the side and the draft order on the sheet', () => {
     expect(side!.title).toMatch(/^Summit ends up on blue side/)
     expect(side!.asides[0]).toBe('In these games, the side changes a lot with the result of the game before.')
     expect(side!.asides[1]).toMatch(/^Game 1: \d+ of \d+\. League \d+% of \d+\. After a win: .* After a loss: /)
+    // The draft order hardly moves with it: only the counts, and nothing concluded from them.
+    const [order] = withSide((kind) => kind === 'order')
+    expect(order!.asides.join(' ')).not.toMatch(/changes a lot/)
+    expect(order!.asides[0]).toMatch(/^Game 1: \d+ of \d+\. /)
   })
 })
 
@@ -175,7 +179,7 @@ describe('our comfort picks that the opponent tends to ban', () => {
   it('are the ones of Scout, without those that are already a tendency, each with the league', () => {
     // Nautilus is the first tendency of Summit, so only Orianna is left, with both halves.
     expect(sheet(start).theyMayBan).toBe(
-      'Orianna (Ternby) 0 of 15, then 9 of 15. League 13% of 80, then 13% of 80.',
+      'Orianna (Ternby) 0 of 15, then 10 of 15. League 13% of 80, then 13% of 80.',
     )
     expect(sheetText(sheet(start))).toContain('OUR COMFORT PICKS THAT SUMMIT TENDS TO BAN\nOrianna (Ternby)')
   })

@@ -10,7 +10,7 @@ import type {
 } from '../../data/scout.ts'
 import { mainOpponent, rateOf, type Spread, type Stage } from '../../engine/scout.ts'
 import { shortestOf } from '../../engine/headline.ts'
-import type { ByResult } from '../../engine/selection.ts'
+import { afterResult, goesWithResult, type Assigned, type ByResult } from '../../engine/selection.ts'
 import type { Runway } from '../../engine/runway.ts'
 import type { SqueezedRunway, SqueezeReport } from '../../engine/squeeze.ts'
 import { ROLES, type Role, type Starter, type Team } from '../../engine/types.ts'
@@ -87,9 +87,19 @@ export const assignedLast = <T extends Pattern>(patterns: T[]): T[] => [
 
 const ASSIGNED: Partial<Record<Pattern['kind'], string>> = { side: 'the side', order: 'the draft order' }
 
-/** Next to the label. It says what happens, and not why. Null for anything else. */
-export const assignedCopy = ({ kind }: Pattern): string | null =>
-  ASSIGNED[kind] ? `In these games, ${ASSIGNED[kind]} changes a lot with the result of the game before.` : null
+type Results = ReturnType<typeof afterResult>
+
+/** What a team had in Game 1, after a win and after a loss. Null for what does not depend on them. */
+export function resultsOf(tendency: Pattern, name: string, { opponents, teams, selection }: Scout): Results | null {
+  const team = opponents.findIndex(({ lineup }) => lineup !== null && teams[lineup]!.name === name)
+  return isAssigned(tendency) && team >= 0 ? afterResult(selection, team, tendency.subject as Assigned) : null
+}
+
+/** Next to the label. It says what happens, and not why. Null when the counts do not tell it. */
+export const assignedCopy = ({ kind }: Pattern, results: Results, rule: Scout['rule']): string | null =>
+  ASSIGNED[kind] && goesWithResult(results, rule)
+    ? `In these games, ${ASSIGNED[kind]} changes a lot with the result of the game before.`
+    : null
 
 /** The same rate in Game 1, after a win and after a loss, each next to the league. */
 export const byResultCopy = (counts: Record<'first' | 'won' | 'lost', ByResult>) =>
@@ -104,7 +114,8 @@ export const byResultCopy = (counts: Record<'first' | 'won' | 'lost', ByResult>)
   }))
 
 /** Why there is no strong tendency to answer with. Null when there is one. */
-export function noTendencyCopy(team: TeamReport, { league, rule, patterns }: Scout) {
+export function noTendencyCopy(team: TeamReport, scout: Scout) {
+  const { league, rule, patterns } = scout
   if (team.games.length === 0) {
     return {
       title: `${team.name} has no ${league} games as a team.`,
@@ -119,11 +130,18 @@ export function noTendencyCopy(team: TeamReport, { league, rule, patterns }: Sco
   }
   const strong = team.tendencies.filter(({ strength }) => strength === 'strong')
   if (strong.length > 0 && strong.every(isAssigned)) {
-    const what = list.format(strong.map(({ kind }) => ASSIGNED[kind]!))
+    const name = (some: Tendency[]) => list.format(some.map(({ kind }) => ASSIGNED[kind]!))
     const one = strong.length === 1
+    const going = strong.filter((tendency) => {
+      const results = resultsOf(tendency, team.name, scout)
+      return results !== null && goesWithResult(results, rule)
+    })
+    const who = going.length < strong.length ? name(going) : one ? 'it' : 'they'
+    const goes = `, and ${who} ${going.length === 1 ? 'goes' : 'go'} with the result of the game before`
+    const where = going.length === 0 ? 'after a win and after a loss' : 'with both'
     return {
       title: `Nothing else ${team.name} repeats stands out clearly.`,
-      detail: `Only ${what} ${one ? 'does, and it goes' : 'do, and they go'} with the result of the game before. ${one ? 'It is' : 'They are'} below, with both.`,
+      detail: `Only ${name(strong)} ${one ? 'does' : 'do'}${going.length === 0 ? '' : goes}. ${one ? 'It is' : 'They are'} below, ${where}.`,
     }
   }
   if (team.strong.passed === 0) {
@@ -153,11 +171,11 @@ export const changeCopy = (change: Tendency['change']) =>
  * One line for the closed list of what changed: how many, out of how many, and what luck would give.
  * Null without enough games to compare both halves.
  */
-export function changesCopy(team: TeamReport, { patterns, rule }: Scout): { title: string; detail: string } | null {
+export function changesCopy(team: TeamReport, { rule }: Scout): { title: string; detail: string } | null {
   if (team.games.length < rule.games || team.changes.length + team.changesByChance === 0) return null
   const luck = team.changesByChance
   return {
-    title: `${number(team.changes.length)} of ${number(patterns)} patterns moved ${rule.changePoints} points or more between halves.`,
+    title: `${number(team.changes.length)} of ${number(team.changesCompared)} patterns moved ${rule.changePoints} points or more between halves.`,
     detail: `Luck alone would give ${luck === 0 ? 'almost none' : `about ${number(luck)}`}. The ones that moved further from the league go first.`,
   }
 }

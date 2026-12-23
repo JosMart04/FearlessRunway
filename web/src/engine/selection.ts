@@ -1,4 +1,4 @@
-import type { Count, SelectionRow } from '../data/scout.ts'
+import type { Count, Scout, SelectionRow } from '../data/scout.ts'
 import { rateOf } from './scout.ts'
 
 /**
@@ -236,6 +236,18 @@ export function afterResult(
     }
   }
   return result
+}
+
+/**
+ * Whether a place goes with the result of the game before: enough games after a win and after a loss, and
+ * far enough apart. The sizes are the ones that already say that a pattern changed between two halves.
+ */
+export function goesWithResult(
+  { won: { team: won }, lost: { team: lost } }: Pick<ReturnType<typeof afterResult>, 'won' | 'lost'>,
+  { changeGames, changePoints }: Pick<Scout['rule'], 'changeGames' | 'changePoints'>,
+): boolean {
+  if (Math.min(won[1], lost[1]) < changeGames) return false
+  return 100 * Math.abs(won[0] * lost[1] - lost[0] * won[1]) >= changePoints * won[1] * lost[1]
 }
 
 /** After each game, whether the other team had the first pick in the next one. */

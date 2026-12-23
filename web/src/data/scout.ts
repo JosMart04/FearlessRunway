@@ -101,6 +101,8 @@ export interface TeamReport {
   changes: Tendency[]
   /** How many of those a team that only followed the league would show. */
   changesByChance: number
+  /** Out of how many: the ones with enough games in both halves to be compared, and with the league. */
+  changesCompared: number
   objectives: Objective[]
   stages: LeagueStage[]
   /** In the order of the roles, like the lineup. */

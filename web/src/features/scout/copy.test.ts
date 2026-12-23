@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { examplePlanner, idOf } from '../../data/example.ts'
 import { exampleScout } from '../../data/example-scout.ts'
-import { isScout, type Tendency } from '../../data/scout.ts'
+import { isScout, type Count, type Tendency } from '../../data/scout.ts'
 import { countOf, spreadOf, stagesOf } from '../../engine/scout.ts'
 import { createSeries } from '../../engine/series.ts'
 import { squeezeOf } from '../../engine/squeeze.ts'
@@ -100,12 +100,34 @@ describe('the side and the draft order, which are not only up to the team', () =
       title: 'Nothing else Summit repeats stands out clearly.',
       detail: 'Only the side does, and it goes with the result of the game before. It is below, with both.',
     })
+    // The draft order of Summit is about the same after a win and after a loss.
+    const both = { ...order, strength: 'strong' as const }
+    expect(noTendencyCopy({ ...only, tendencies: [both] }, exampleScout)?.detail).toBe(
+      'Only the draft order does. It is below, after a win and after a loss.',
+    )
+    expect(noTendencyCopy({ ...only, tendencies: [side, both] }, exampleScout)?.detail).toBe(
+      'Only the side and the draft order do, and the side goes with the result of the game before. They are below, with both.',
+    )
   })
 
-  it('say that they change with the game before, without a reason', () => {
-    expect(assignedCopy(side)).toBe('In these games, the side changes a lot with the result of the game before.')
-    expect(assignedCopy(order)).toBe('In these games, the draft order changes a lot with the result of the game before.')
-    expect(assignedCopy(ban)).toBeNull()
+  const after = (won: Count, lost: Count) => ({ first: by([1, 2]), won: by(won), lost: by(lost) })
+  const by = (team: Count) => ({ team, league: [1, 2] as Count })
+
+  it('say that they change with the game before only with enough games, far enough apart', () => {
+    const { rule } = exampleScout
+    expect(assignedCopy(side, after([27, 27], [1, 14]), rule)).toBe(
+      'In these games, the side changes a lot with the result of the game before.',
+    )
+    expect(assignedCopy(order, after([5, 14], [19, 27]), rule)).toBe(
+      'In these games, the draft order changes a lot with the result of the game before.',
+    )
+    // The real counts of Disguised: 73% and 56%.
+    expect(assignedCopy(order, after([11, 15], [9, 16]), rule)).toBeNull()
+    // Exactly 20 points are enough, and nine games are not.
+    expect(assignedCopy(order, after([7, 10], [5, 10]), rule)).not.toBeNull()
+    expect(assignedCopy(order, after([69, 100], [50, 100]), rule)).toBeNull()
+    expect(assignedCopy(order, after([9, 9], [0, 20]), rule)).toBeNull()
+    expect(assignedCopy(ban, after([27, 27], [1, 14]), rule)).toBeNull()
   })
 
   it('carry the three counts, each next to the league', () => {
@@ -225,7 +247,7 @@ it('says in the line that the halves were different', () => {
 
 it('what changed says how many luck would give before showing any', () => {
   expect(changesCopy(summit, exampleScout)).toEqual({
-    title: '2 of 60 patterns moved 20 points or more between halves.',
+    title: '2 of 52 patterns moved 20 points or more between halves.',
     detail: 'Luck alone would give about 3. The ones that moved further from the league go first.',
   })
   expect(changesCopy(harbor, exampleScout)).toBeNull()

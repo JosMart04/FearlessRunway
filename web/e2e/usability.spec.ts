@@ -3,6 +3,8 @@
  * of every screen. Always on the invented teams.
  */
 import { expect, test as base, type Page } from '@playwright/test'
+import { exampleScout } from '../src/data/example-scout.ts'
+import { examplePlanner } from '../src/data/example.ts'
 
 const PAGE = { contentType: 'text/html', body: '<!doctype html>' }
 const test = base.extend<{ app: Page }>({
@@ -34,6 +36,36 @@ test('an empty pool from Scout arrives with the keyboard in the box to write', a
   await app.getByRole('link', { name: 'Scout' }).click()
   await press(app, 'Add champions for Quillon')
   await expect(app.getByLabel('Champion to add')).toBeFocused()
+})
+
+test('nor when something arrives in the same moment as a button is pressed', async ({ page }) => {
+  let arrive = () => {}
+  const waits = new Promise<void>((done) => (arrive = done))
+  await page.route('**/data/planner.json', (route) => route.fulfill({ json: examplePlanner }))
+  await page.route('**/data/scout.json', async (route) => {
+    await waits
+    await route.fulfill({ json: exampleScout })
+  })
+  await page.goto('/')
+  await expect(page.locator('.lane').first()).toBeVisible()
+  await button(page, 'Skip bans').click()
+  await light(page, 'us-jungle', 'Vi').click()
+  await button(page, 'Play it with Mosswick').click()
+  // Its panel gets a line when the bans of the opponent arrive. Right then, before anything else runs, a press.
+  await light(page, 'us-mid', 'Orianna').click()
+  await page.evaluate(() => {
+    const reset = document.querySelector<HTMLButtonElement>('[aria-label="Reset game"]')!
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('.card [role="note"]')) return
+      observer.disconnect()
+      reset.focus()
+      reset.click()
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+  })
+  arrive()
+  await expect(button(page, 'Reset game')).toBeDisabled()
+  await expect.poll(() => hasFocus(page)).toBe(true)
 })
 
 test('the keyboard never falls out of the page', async ({ app }) => {

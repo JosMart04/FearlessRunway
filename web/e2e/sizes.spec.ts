@@ -321,6 +321,16 @@ for (const [names, pick] of [['short', [0, 1]], ['the longest', [2, 3]]] as cons
         // A panel that is open over the page would be in the way of the light.
         await page.keyboard.press('Escape')
         const complete = await heightsOf(page)
+        const search = await page.getByLabel('Search champion').evaluate((box) => {
+          const { font, paddingLeft, paddingRight } = getComputedStyle(box)
+          const pen = document.createElement('canvas').getContext('2d')!
+          pen.font = font
+          const words = (box as HTMLInputElement).placeholder
+          // With its two borders. The clientWidth of a text box is already without its padding.
+          const room = box.getBoundingClientRect().width - 2 - parseFloat(paddingLeft) - parseFloat(paddingRight)
+          return { words, needs: Math.ceil(pen.measureText(words).width), room }
+        })
+        expect.soft(search.needs, `${where}, ${JSON.stringify(search)}`).toBeLessThanOrEqual(search.room)
         await page
           .locator('[data-lane="us-jungle"] .light--available .light__button')
           .first()

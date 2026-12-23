@@ -108,4 +108,25 @@
   .help__columns {
     grid-template-columns: 1fr;
   }
+
+  /* The dates take two lines, so that the last day of each league is in view. */
+  .help table {
+    white-space: normal;
+  }
+
+  .help th,
+  .help td {
+    padding-right: 6px;
+    line-height: 1.3;
+    vertical-align: top;
+  }
+
+  .help tr > :nth-child(4) {
+    min-width: 64px;
+  }
+
+  .help tr > :last-child {
+    min-width: 58px;
+    padding-right: 0;
+  }
 }

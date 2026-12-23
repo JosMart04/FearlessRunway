@@ -135,3 +135,32 @@ test('a file that does not arrive says what to do, and is not called damaged', a
   await button(page, 'Try again').click()
   await expect(page.locator('.lane').first()).toBeVisible()
 })
+
+test('every control is 24 px high or more on every screen', async ({ app }) => {
+  // A word inside a sentence is as high as its line, and WCAG 2.5.8 leaves it out.
+  const WORDS = '.link, .proof, .term__word, .picks__champion'
+  const low = () =>
+    app.locator('button, summary, a[href], select, input, textarea').evaluateAll(
+      (all, words) =>
+        all
+          .filter((one) => {
+            const { width, height } = one.getBoundingClientRect()
+            return width > 1 && height < 23.9 && getComputedStyle(one).display !== 'inline' && !one.matches(words)
+          })
+          .map((one) => `${one.className} ${one.textContent}`),
+      WORDS,
+    )
+  await press(app, 'Load example series')
+  await app.locator('[data-lane="them-top"] .light__button').first().click()
+  for (const [screen, ready] of [
+    ['runway', '.lane'],
+    ['scout', '.picks'],
+    ['lineups', '.dossier'],
+    ['replay', '.transport'],
+    ['staff-sheet', '.sheet'],
+  ] as const) {
+    await app.goto(`/#${screen}`)
+    await expect(app.locator(ready).first()).toBeVisible()
+    expect(await low(), screen).toEqual([])
+  }
+})

@@ -50,3 +50,20 @@ test('it has three steps, the keys, and each league with its dates and what is n
   await app.keyboard.press('Escape')
   await expect(app.locator('.games__game').first()).toHaveAttribute('aria-current', 'step')
 })
+
+test('the last day of each league is in view, also on a phone', async ({ app }) => {
+  await app.getByRole('button', { name: 'Help', exact: true }).click()
+  // The longest word that a real league has in its name.
+  await help(app).locator('tbody th').first().evaluate((name) => (name.textContent = 'LTA Cross-Conference 2029'))
+  await expect(help(app).getByRole('columnheader', { name: 'Last' })).toBeInViewport({ ratio: 1 })
+  await expect(help(app).getByText('More columns to the right')).toHaveCount(0)
+  // The month and the day in one line, and the year under them at most.
+  const lines = await help(app).locator('tbody td:nth-child(n + 4)').evaluateAll((cells) =>
+    cells.map((cell) => {
+      const text = document.createRange()
+      text.selectNodeContents(cell)
+      return new Set([...text.getClientRects()].map(({ top }) => Math.round(top))).size
+    }),
+  )
+  expect(Math.max(...lines)).toBeLessThanOrEqual(2)
+})

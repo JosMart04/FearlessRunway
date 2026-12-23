@@ -228,6 +228,19 @@ test.describe('trying a different pick', () => {
     await expect(replay.lane('us-top')).toContainText('Dunmore')
   })
 
+  test('before the series starts it brings the bans of before that pick, as it says', async ({ replay }) => {
+    const { page } = replay
+    await expect(replay.message()).toHaveText('Game 1 starts.')
+    await replay.button('Try a different pick').click()
+    await expect(page.locator('.practice')).toContainText(/Game 1 of .* just before \w+ picked/)
+    await expect(page.locator('.turn--ban.turn--filled')).toHaveCount(6)
+    await expect(page.locator('.turn--pick.turn--filled')).toHaveCount(0)
+    await expect(page.locator('.turn--chosen')).toHaveAttribute('data-slot', '6')
+    // And the replay is still where it was.
+    await replay.button('Back to the replay').click()
+    await expect(replay.filled()).toHaveCount(0)
+  })
+
   test('never touches the plan: what is saved, its Undo, its game and its panel', async ({ replay }) => {
     const { page } = replay
     await plan(replay)

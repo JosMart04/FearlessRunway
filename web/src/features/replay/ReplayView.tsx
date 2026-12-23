@@ -150,7 +150,7 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
       ([id, role], slot) => role !== null && slot < turns && focus?.kind === 'champion' && focus.championId === id,
     )
     const slot = looked >= 0 ? looked : turnToTry(moment)
-    const plan = { ...startPlan().present, series: branchAt(replay, game, slot, turns) }
+    const plan = { ...startPlan().present, series: branchAt(replay, game, slot) }
     playback.stop()
     setPlace({ ...place, practice: { game, slot, work: { plan, game } } })
   }

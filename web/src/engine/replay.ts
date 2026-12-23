@@ -84,11 +84,12 @@ export function turnToTry({ turns }: Moment): number {
 }
 
 /**
- * The series just before a turn, to go on from there by hand. What was played later has not happened:
+ * The series just before a turn, to go on from there by hand: everything of before is there, also what the
+ * replay had not shown yet. What was played later has not happened:
  * the rest of that draft is empty, and so are the games that the format still allows.
  */
-export function branchAt(replay: Replay, game: number, slot: number, turns = slot): Series {
-  const before = seriesAt(replay, { game, turns: Math.min(slot, turns) })
+export function branchAt(replay: Replay, game: number, slot: number): Series {
+  const before = seriesAt(replay, { game, turns: slot })
   const empty = createSeries(replay.format).games
   return {
     ...before,

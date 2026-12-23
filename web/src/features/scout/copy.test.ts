@@ -290,7 +290,7 @@ it('describes where it happened', () => {
 describe('Games 3, 4 and 5', () => {
   it('always answers with comfort picks', () => {
     expect(stageAnswerCopy(summit, stagesOf(summit), exampleScout).title).toMatch(
-      /^Comfort picks: \d+% in Game\u00a01 and \d+% from Game\u00a03 on\.$/,
+      /^Comfort picks: \d+%, then \d+% from Game\u00a03 on\.$/,
     )
     // The rates of the league go in the sentence, or right under it, and its picks always do.
     expect(stageSampleCopy(stagesOf(summit))).toMatch(/^\d+ of \d+ picks in \d+ series, then \d+ of \d+ in \d+\.$/)

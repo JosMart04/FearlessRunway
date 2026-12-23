@@ -258,9 +258,9 @@ export function stageAnswerCopy(team: TeamReport, stages: Stage[], { league, rul
       detail: `${team.name} would need ${rule.championGames}.`,
     }
   }
-  // The number of a game never starts a line: "1 and 66%" would be read as two rates.
+  // The first rate is the one of Game 1, which is right under it with its sample. In two lines on a phone, with any font.
   return {
-    title: `Comfort picks: ${percent(rateOf(first.comfort))} in Game\u00a01 and ${percent(rateOf(last.comfort))} from Game\u00a03 on.`,
+    title: `Comfort picks: ${percent(rateOf(first.comfort))}, then ${percent(rateOf(last.comfort))} from Game\u00a03 on.`,
     detail: null,
   }
 }

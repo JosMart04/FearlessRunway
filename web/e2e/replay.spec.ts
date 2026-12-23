@@ -349,6 +349,21 @@ test.describe('at 1440 x 900', () => {
 test.describe('at 390 px', () => {
   test.skip(({ isMobile }) => !isMobile)
 
+  test('no control and no message is cut at the side', async ({ replay }) => {
+    const { page } = replay
+    await replay.press('ArrowRight', 1)
+    const cut = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.draft__head button, .draft__message, .draft__head .first-pick, .played button')].flatMap((one) => {
+          const { left, right } = one.getBoundingClientRect()
+          return left < 0 || right > document.documentElement.clientWidth ? [`${one.textContent} ${Math.round(left)} to ${Math.round(right)}`] : []
+        }),
+      )
+    expect(await cut()).toEqual([])
+    await replay.button('The night before').click()
+    expect(await cut()).toEqual([])
+  })
+
   test('both teams and the controls are in view while it plays', async ({ replay }) => {
     await replay.button('Play').click()
     await replay.pass(1500)

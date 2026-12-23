@@ -447,6 +447,10 @@
     gap: 0 10px;
   }
 
+  .played button {
+    margin: 4px 0;
+  }
+
   .played__apart {
     margin: 0;
   }
@@ -566,7 +570,8 @@
     z-index: 2;
     bottom: 0;
     grid-area: draft;
-    align-self: end;
+    /* The page is a column here: at its end it would be as wide as its content, and cut at the left. */
+    align-self: stretch;
     gap: 4px 12px;
     margin: 8px -16px 0;
     padding: 8px 16px 10px;

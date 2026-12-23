@@ -11,20 +11,20 @@ and the lights go out as champions are played or banned.
 
 Built for *Sky's The Limit 2026*, the Cloud9 x JetBrains hackathon, Category 2 (League of Legends).
 
-> **Status:** in development. Everything listed below is in the live demo: Runway with its two plans, Scout, Crew,
-> Replay, Ghost Draft and Flight Plan.
+> **Status:** in development. The live demo can be one version behind this page.
 
 ## What it does
 
-- **Runway:** plan a whole series and see how many comfort picks each role has left in every game. Keep two plans of the
-  same series and compare them.
-- **Scout:** what the opponent repeats, how their draft changes from Game 3 on, and where they place vision, with the
-  games behind each number one click away.
-- **Crew:** the players of 2027 with their record, and the champions that only the coach knows about.
+- **Runway:** plan a whole series and see how many comfort picks each role has left in every game, and how many would be
+  left if one is spent a game. Keep two plans of the same series and compare them.
+- **Scout:** what the opponent repeats, how their draft changes from Game 3 on, what their players pick most, and where they
+  place vision, with the games behind each number one click away.
+- **Lineups:** the players of 2027 with their record, and the champions that only the coach knows about.
 - **Replay:** a real series turn by turn, with only what was known on that day, and a way to try a different pick.
-- **Ghost Draft:** five champions for the next pick of the opponent, from what pros picked most in each role. The real
+- **Ghost Draft:** five common picks of the league, to practice against. They are not the picks of that opponent. The real
   one was in the list about 2 of 5 times (852 of 2,120 picks, LCS 2026).
-- **Flight Plan:** the plan on one page for the staff, to print, save as PDF or copy as text.
+- **Staff sheet:** the plan on one page, to print, save as PDF or copy as text.
+- **Help:** three steps, the keys, and what the data covers and does not, on every screen.
 
 ## Run it
 
@@ -72,7 +72,7 @@ uv run pytest                         # data pipeline, on invented data
 cd web
 npm test                              # series rules and texts
 npx playwright install chromium       # once
-npm run test:e2e                      # the main path in a browser, at 1440 and 390 px
+npm run test:e2e                      # the main path in a browser, from 390 to 1920 px
 ```
 
 With the match data, `uv run python -m ingest.parity` writes local files with real drafts. `npm test`
@@ -86,7 +86,7 @@ then also compares the series rules and the list of Ghost Draft in TypeScript wi
 3. The result goes to a local DuckDB file that git ignores.
 4. A small export goes to the web app: champion pools, what each team repeats with the date, opponent,
    game and result behind every number, and Control Wards counted in 100 coarse squares. No raw events
-   and no coordinates. The players without a spot travel in files of their own, which only Crew asks for.
+   and no coordinates. The players without a spot travel in files of their own, which only Lineups and Scout ask for.
    Three real series, as public draft records with who won, are asked for when Replay opens.
    The only timings are the average minute of three early objectives, rounded to
    half a minute, and three wide stretches of the game for the wards.
@@ -95,15 +95,16 @@ then also compares the series rules and the list of Ghost Draft in TypeScript wi
    files. The host is not connected to this repository. A check lists every file and field first, and
    stops on anything outside `config/published-fields.json`.
 
-How Scout decides what counts as a tendency, how much of it can be luck, what First Selection can and
+What the data covers, how Scout decides what counts as a tendency, how much of it can be luck, what First Selection can and
 cannot say, how Ghost Draft was tested, what Replay knows, and how the notes of a coach stay apart from the
 record are in
-[docs/methodology.md](docs/methodology.md).
+[docs/methodology.md](docs/methodology.md). [docs/usability.md](docs/usability.md) checks the app against the heuristics of
+Nielsen and the golden rules of Shneiderman, with what failed, what was fixed and what is still open.
 
 ### What a coach writes
 
-The data does not know every player. In Crew, or on an empty runway, a coach adds the champions they know
-somebody plays, removes or marks others, and changes who plays in each spot. Those lights are diamonds. They
+The data does not know every player. In Lineups, or on an empty runway, a coach adds the champions they know
+somebody plays, removes or highlights others, and changes who plays in each spot. Those lights are diamonds. They
 count as options, and never change a percentage, a sample or a median.
 
 All of it, both plans of the series and the staff notes are saved only in that browser. There is no account, server, cookie or

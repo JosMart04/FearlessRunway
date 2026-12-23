@@ -81,18 +81,6 @@ export function Help({ planner, onClose }: { planner: Planner; onClose: () => vo
           the picks of this opponent.
         </p>
 
-        {planner.lookAhead && (
-          <>
-            <h3>What would be left in a game to come</h3>
-            <p>
-              Next to the big number of a game to come,{' '}
-              <strong>“{isFresh(planner.lookAhead) ? 'usually 5 left' : 'about 8 left'}”</strong> is what that player would
-              still have by then, for the games before it without a plan. The big number and its alerts never count with
-              it. {methodCopy(planner)} {errorCopy(planner)} {whyCopy(planner)}
-            </p>
-          </>
-        )}
-
         <h3>What the data covers</h3>
         <Sideways className="help__scroll">
           <table>
@@ -124,6 +112,18 @@ export function Help({ planner, onClose }: { planner: Planner; onClose: () => vo
           <strong>{missingCopy(coverage)}</strong> A player from there can have fewer games here than they have
           played, or none. Comfort picks use the last {windowDays} days before {date(planner.referenceDate)}.
         </p>
+
+        {planner.lookAhead && (
+          <>
+            <h3>What would be left in a game to come</h3>
+            <p>
+              Next to the big number of a game to come,{' '}
+              <strong>“{isFresh(planner.lookAhead) ? 'usually 5 left' : 'about 8 left'}”</strong> is what that player would
+              still have by then, for the games before it without a plan. The big number and its alerts never count with
+              it. {methodCopy(planner)} {errorCopy(planner)} {whyCopy(planner)}
+            </p>
+          </>
+        )}
 
         <h3>Keys</h3>
         <div className="help__columns">

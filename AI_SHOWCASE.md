@@ -428,4 +428,6 @@ rules, with an example, what failed, how serious it was and what is still open.
   reporting.
 - Moving the lights to rows of their own counted a margin twice, and cut names that did fit. Measuring the eight real
   teams showed it.
+- "Lineups" is longer than "Crew", and it sent a button of the bar to a second line at 1440 px. Every test passed, because
+  the invented teams have short names. Measuring the build for publishing showed it, and the test has a long name now.
 - Several expected values that it worked out by hand for its tests were wrong. The code was right each time.

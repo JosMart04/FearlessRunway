@@ -46,11 +46,24 @@ groups and with both cuts. Each champion "beats the average" only if the whole i
 difference is above zero in 2026, with the gap. If not, the screen says so.
 
 `python -m ingest.lookahead test` prints the three tables. Nothing in the rule changes after them.
+
+WHAT HAPPENED, on December 23, 2026. With the gap the rule was worse than "one spent a game" in
+2026 and in the LCS 2026, so the work stopped. The rule was not touched. What changed is where it is
+used:
+
+- With data of 30 days or less, the rule. With older data, "one spent a game", which is a
+  subtraction and says nothing of any champion.
+- The advisor chose the limit after measuring gaps of 0, 14, 30, 45, 60 and 100 days, so it was seen
+  before it was set. `python -m ingest.lookahead ages` repeats that count apart.
+- What it had to show: up to 30 days, the rule has a smaller mean error than "one spent a game" in
+  2025, in 2026 and in the LCS 2026. If not, the limit fell, and no other one was looked for. It
+  does. At 45 days it is already behind in the LCS 2026.
 """
 
 import argparse
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from datetime import date, timedelta
 from math import floor
@@ -66,6 +79,9 @@ REFERENCE_GAMES = 100
 MINIMUM_OPEN = 20
 """With fewer games where a champion was open, the average of all of them speaks for it."""
 GAP = timedelta(days=100)
+FRESH = timedelta(days=30)
+"""Until this age of the last game, the rule. From there on, one spent a game."""
+AGES = tuple(timedelta(days=days) for days in (0, 14, 30, 45, 60, 100))
 SLOTS = 10
 """Picks of a game, of both teams."""
 
@@ -370,16 +386,78 @@ def by_champion(estimates: Sequence[Estimate]) -> ByChampion:
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m ingest.lookahead")
-    parser.add_argument("step", choices=("test",))
-    parser.parse_args()
+    parser.add_argument("step", choices=("test", "ages"))
+    step = parser.parse_args().step
     if not DATABASE.exists():
         raise SystemExit("No database yet. Run: uv run python -m ingest")
     with duckdb.connect(DATABASE, read_only=True) as con:
         games, champions = load_games(con), champions_of_the_game(con)
+    if step == "ages":
+        return print_ages(ages(games, champions))
     for cut, gap in CUTS.items():
         for group, wanted in GROUPS.items():
             walked = walk(games, champions, gap, wanted)
             print_tables(f"{group}, with games until the {cut}", walked)
+
+
+@dataclass(frozen=True)
+class Age:
+    """The rule next to "one spent a game", with some days without games."""
+
+    group: str
+    days: int
+    series: int
+    players: int
+    ahead: float
+    one_a_game: float
+    gain: Gain
+    champions: Gain
+    """Of each champion, over the average of its game."""
+
+
+_shared: tuple = ()
+
+
+def _share(*data) -> None:
+    global _shared
+    _shared = data
+
+
+def _age(task: tuple[str, timedelta]) -> Age:
+    group, gap = task
+    estimates = walk(*_shared, gap, GROUPS[group]).estimates
+    return Age(
+        group,
+        gap.days,
+        len({one.series_id for one in estimates}),
+        len(estimates),
+        error_of(estimates, "ahead"),
+        error_of(estimates, "one a game"),
+        gain_over(estimates, "ahead", "one a game"),
+        by_champion(estimates).gain,
+    )
+
+
+def ages(games: Sequence[Played], champions: int) -> list[Age]:
+    tasks = [(group, gap) for group in GROUPS for gap in AGES]
+    with ProcessPoolExecutor(6, initializer=_share, initargs=(games, champions)) as pool:
+        return list(pool.map(_age, tasks))
+
+
+def print_ages(rows: Sequence[Age]) -> None:
+    print("Mean error, Games 2 to 5. A gain above zero is of the rule.")
+    print(
+        "group     days series players   rule  one a game  gain                       by champion"
+    )
+    for one in rows:
+        print(
+            f"{one.group:<9}{one.days:>5}{one.series:>7}{one.players:>8}{one.ahead:7.3f}"
+            f"{one.one_a_game:12.3f}  {one.gain.value:+.3f} "
+            f"({one.gain.low:+.3f} to {one.gain.high:+.3f})  {one.champions.value:+.4f} "
+            f"({one.champions.low:+.4f} to {one.champions.high:+.4f})"
+        )
+    holds = all(one.ahead < one.one_a_game for one in rows if one.days <= FRESH.days)
+    print(f"Up to {FRESH.days} days the rule is ahead in every group: {'yes' if holds else 'NO'}")
 
 
 def print_tables(title: str, walked: Walk) -> None:

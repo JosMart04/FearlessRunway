@@ -110,11 +110,15 @@ main:focus {
 /* A laptop: four screens, both teams and every tool in one line. */
 @media (width >= 1200px) and (width < 1560px) {
   .bar {
-    column-gap: 11px;
+    column-gap: 9px;
+  }
+
+  .bar__screens a {
+    padding: 2px 6px 0;
   }
 
   .bar__tools {
-    gap: 5px;
+    gap: 4px;
   }
 
   /* The name of the button is still the whole one. */

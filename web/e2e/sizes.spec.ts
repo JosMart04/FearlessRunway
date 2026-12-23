@@ -34,7 +34,8 @@ const planner: Planner = {
       .filter((name) => !examplePlanner.champions.some((champion) => champion.name === name))
       .map((name) => ({ id: idOf(name), name })),
   ].filter(({ id }, index, all) => all.findIndex((one) => one.id === id) === index),
-  teams: examplePlanner.teams.map((team) => ({
+  // The box of a team is as wide as the longest name in it, and a real one has 17 letters.
+  teams: [...examplePlanner.teams, { ...examplePlanner.teams[0]!, name: 'Shipwright Rebels' }].map((team) => ({
     ...team,
     starters: team.starters.map((starter) => {
       const pool = LONG[starter.role]
@@ -121,6 +122,15 @@ test('no name is over another, no light is small, and the whole draft is in view
     for (const board of await page.locator('.draft__head, .draft__team').all()) {
       await expect(board).toBeInViewport({ ratio: 1 })
     }
+  }
+})
+
+test('the bar over the runways takes one line on a laptop', async ({ page }) => {
+  for (const size of SIZES.filter(({ width }) => width >= 1280)) {
+    await resize(page, size)
+    await expect
+      .poll(() => page.locator('.bar').evaluate((bar) => (bar as HTMLElement).offsetHeight), `${size.width}`)
+      .toBeLessThan(60)
   }
 })
 

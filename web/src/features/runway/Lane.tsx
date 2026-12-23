@@ -2,6 +2,7 @@ import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } fro
 import * as m from 'motion/react-m'
 import { hasGames, NO_GAMES_COPY } from '../../engine/champions.ts'
 import type { LightState, Runway } from '../../engine/runway.ts'
+import type { Starter } from '../../engine/types.ts'
 import type { Planner } from '../../data/planner.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
 import { Changing } from './Changing.tsx'
@@ -29,6 +30,8 @@ interface Props {
   /** The same runway in each game of the series. */
   games: Runway[]
   game: number
+  /** What would be left in each game with one comfort pick spent in every one before it. Null without room. */
+  spent?: (number | null)[] | null
   /** Position from left to right: outer lanes lean towards the horizon. */
   index: number
   perspective: Perspective
@@ -53,8 +56,17 @@ interface Props {
 /** Lights that a runway has without standing closer together, and the most that it shows. */
 const ROOMY = 16
 const DENSE = 20
-/** Rows that every runway has, however short its pool is. */
-const ROWS = 8
+/** Rows that every runway has, however short its pool is: the text of an empty one needs them. */
+const ROWS = 7
+
+/**
+ * Rows of lights that a runway keeps free: the ones of its pool with one more, for a pick from outside.
+ * They never depend on the draft, so placing something moves nothing.
+ */
+export function rowsOf({ lights, removed = [] }: Starter): number {
+  const pool = lights.length + removed.length
+  return pool > ROOMY ? DENSE / 2 : Math.max(ROWS, Math.ceil((pool + 1) / 2))
+}
 
 const pairs = <T,>(items: T[]): T[][] =>
   Array.from({ length: Math.ceil(items.length / 2) }, (_, row) => items.slice(2 * row, 2 * row + 2))
@@ -69,7 +81,7 @@ interface Item {
 }
 
 export function Lane(props: Props) {
-  const { runway, games, game, index, perspective, contested, planner, championName } = props
+  const { runway, games, game, spent = null, index, perspective, contested, planner, championName } = props
   const { selected, preview, wave, onHover, onActivate, onDragStart, onFill, outsideText } = props
   const { side, starter, lights, options, picked, record, level } = runway
   const { role } = starter
@@ -92,10 +104,8 @@ export function Lane(props: Props) {
       ? [{ championId: outside, state: outsideState(runway), games: null }]
       : []),
   ]
-  // The room is the one of the pool with one more, for a pick from outside: the draft never moves it.
-  const pool = lights.length + (starter.removed ?? []).length
-  const isDense = pool > ROOMY
-  const rows = isDense ? DENSE / 2 : Math.max(ROWS, Math.ceil((pool + 1) / 2))
+  const rows = rowsOf(starter)
+  const isDense = lights.length + (starter.removed ?? []).length > ROOMY
   // Every light counts, but not every one fits: the rest are one click away.
   const items = all.length > DENSE ? all.slice(0, DENSE - 1) : all
   const hidden = all.length - items.length
@@ -291,34 +301,57 @@ export function Lane(props: Props) {
       </div>
 
       {counted && (
-        <ol className="lane__games" aria-label="Comfort picks to choose from in each game">
-          {games.map((view, number) => {
-            const next = preview?.games[number]
-            const changes = next && next.options !== view.options
-            // The wave starts at the game of the action and travels to the ones after it.
-            const delay = (wave?.delay ?? 0) + 0.12 + STEP * Math.max(0, number - game)
-            return (
-              <li
-                key={number}
-                className={`lane__game lane__game--${(changes ? next : view).level} ${changes ? 'lane__game--preview' : ''}`}
-                aria-current={number === game ? 'step' : undefined}
-                style={wave ? { transitionDelay: `${delay}s` } : undefined}
-              >
-                <span className="visually-hidden">Game {number + 1}: </span>
-                {changes ? (
-                  next.options
-                ) : (
-                  <Changing
-                    key={wave?.id}
-                    value={view.options}
-                    was={wave?.games[number]?.options}
-                    delay={delay}
-                  />
-                )}
-              </li>
-            )
-          })}
-        </ol>
+        <div
+          className={`lane__count ${spent ? 'lane__count--spends' : ''}`}
+          style={{ '--later': games.length - 1 } as CSSProperties}
+        >
+          <ol className="lane__games" aria-label="Comfort picks to choose from in each game">
+            {games.map((view, number) => {
+              const next = preview?.games[number]
+              const changes = next && next.options !== view.options
+              // The wave starts at the game of the action and travels to the ones after it.
+              const delay = (wave?.delay ?? 0) + 0.12 + STEP * Math.max(0, number - game)
+              return (
+                <li
+                  key={number}
+                  className={`lane__game lane__game--${(changes ? next : view).level} ${changes ? 'lane__game--preview' : ''}`}
+                  aria-current={number === game ? 'step' : undefined}
+                  style={wave ? { transitionDelay: `${delay}s` } : undefined}
+                >
+                  <span className="visually-hidden">Game {number + 1}: </span>
+                  {changes ? (
+                    next.options
+                  ) : (
+                    <Changing
+                      key={wave?.id}
+                      value={view.options}
+                      was={wave?.games[number]?.options}
+                      delay={delay}
+                    />
+                  )}
+                </li>
+              )
+            })}
+          </ol>
+          {spent && (
+            <div className="lane__spent">
+              {spent.some((left) => left !== null) && (
+                <>
+                  <span className="lane__spent-name">−1 a game</span>
+                  {spent.map(
+                    (left, number) =>
+                      left !== null && (
+                        <span key={number} style={{ gridColumn: number + 1 }}>
+                          <span className="visually-hidden">, would leave in Game {number + 1}: </span>
+                          <i>{left}</i>
+                        </span>
+                      ),
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
       )}
     </section>
   )

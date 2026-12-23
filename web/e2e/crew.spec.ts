@@ -302,7 +302,7 @@ test('a smaller number from a list does not deny the headline: it says where it 
   await add(app, 'Camille', 'Gnar', 'Jax', 'Renekton', 'Ornn')
   await button(app, 'Done').click()
   await expect(title).toHaveText("Mid is Harbor's shortest runway on record.")
-  await expect(app.locator('.headline')).toContainText('Top has 5, from your list. Ternby has 6 comfort picks from 34 games, Mosswick 11 from 53.')
+  await expect(app.locator('.headline')).toContainText('Top has 5, from your list. Few games make a pool look short: Ternby has 6 comfort picks in 34, Mosswick 11 in 53.')
 
   // The same for the opponent, in Runway and in Squeeze.
   await button(app, 'Add champions').first().click()

@@ -1,12 +1,14 @@
 import type { Chance } from '../../engine/curve.ts'
 import type { Runway } from '../../engine/runway.ts'
 import type { Planner } from '../../data/planner.ts'
-import { baselineCopy, curveCopy, lastGameCopy, optionsCopy, plural, recordNote, ROLE_NAMES } from './copy.ts'
+import { baselineCopy, curveCopy, lastGameCopy, optionsCopy, plural, recordNote, ROLE_NAMES, spentCopy } from './copy.ts'
 import './Panel.css'
 
 interface Props {
   runway: Runway
   game: number
+  /** The same runway in each game, for what would be left. Not where the picks are a fact. */
+  games?: Runway[]
   chance: (options: number) => Chance | null
   planner: Planner
   championName: (id: string) => string
@@ -17,10 +19,11 @@ interface Props {
 
 /** Everything behind the big number of a runway. */
 export function RunwayPanel(props: Props) {
-  const { runway, game, chance, planner, championName, onPool, onClose } = props
+  const { runway, game, games, chance, planner, championName, onPool, onClose } = props
   const { starter, record, lights, edited } = runway
   const note = recordNote(record, starter, planner.coverage)
   const last = record === 'known' || record === 'small-sample' ? lastGameCopy(starter, planner.coverage) : null
+  const spent = games ? spentCopy(games) : null
   const recorded = lights.filter((light) => !light.added).length + (starter.removed?.length ?? 0)
   return (
     <section className="card" aria-labelledby="card-title">
@@ -36,6 +39,7 @@ export function RunwayPanel(props: Props) {
       {(lights.length > 0 || edited || runway.picked) && (
         <p className="card__text">{optionsCopy(runway, game, championName)}</p>
       )}
+      {spent && <p className="card__text card__spent">{spent}</p>}
       {record === 'known' && (
         <>
           <p className="card__text">{curveCopy(runway, chance)}</p>

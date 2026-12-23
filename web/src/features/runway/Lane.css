@@ -148,7 +148,8 @@
 
 .lane__line {
   grid-column: 2 / 4;
-  overflow: hidden;
+  /* Cut at the side, and never under the letters. */
+  overflow: clip visible;
   color: var(--text-2);
   font: 500 15px/16px var(--sign);
   text-overflow: ellipsis;
@@ -185,11 +186,11 @@
 
 /* Its height comes from the pool and has room for one pick from outside: the draft never changes it. */
 .lane__body {
-  min-height: calc((var(--rows, 8) * var(--row-height) + 8) * 1px);
+  min-height: calc((var(--rows, 8) * var(--row-height) + 4) * 1px);
 }
 
 .lane__lights {
-  padding: 4px 0;
+  padding: 2px 0;
 }
 
 /* Two lights, one at each edge. They share the width: a long name takes what a short one leaves. */
@@ -335,19 +336,71 @@
   font-size: 15px;
 }
 
-.lane__games {
+/* The number of each game at the horizon, and under it, where it fits, the subtraction. */
+.lane__count {
   position: relative;
   flex: none;
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  gap: 2px;
+  display: flex;
+  flex-direction: column;
   margin: 0 calc(var(--narrow) + 2% - var(--lean)) 0 calc(var(--narrow) + 2% + var(--lean));
+}
+
+.lane--them .lane__count {
+  flex-direction: column-reverse;
+}
+
+.lane__games,
+.lane__spent {
+  display: grid;
+  grid-template-columns: var(--first, 1fr) repeat(var(--later, 4), minmax(0, 1fr));
+  gap: 2px;
+}
+
+/* The first game has no number under it, and leaves the room to the name of the row. */
+.lane__count--spends {
+  --first: 50px;
+}
+
+.lane__games {
+  margin: 0;
   padding: 3px 0;
   list-style: none;
   font: 600 16px/20px var(--sign);
   font-variant-numeric: tabular-nums;
   text-align: center;
+}
+
+/* A subtraction next to the real numbers, and never like them: thin, leaning and on dots. */
+.lane__spent {
+  position: relative;
+  height: 14px;
+  color: var(--text-2);
+  font: 500 14px/14px var(--sign);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Off the box around the game that is open. */
+.lane--us .lane__spent {
+  top: 2px;
+}
+
+.lane--them .lane__spent {
+  top: -2px;
+}
+
+.lane__spent > * {
+  grid-row: 1;
+}
+
+.lane__spent i {
+  padding: 0 3px;
+  border-bottom: 1px dotted var(--text-2);
+}
+
+.lane__spent-name {
+  grid-column: 1;
 }
 
 .lane__game {
@@ -420,13 +473,29 @@
   }
 }
 
-@media (width >= 760px) and (height < 880px) {
+@media (width >= 760px) and (height < 960px) {
   .lane__threshold {
     height: 54px;
   }
 
   .lane__games {
-    padding: 2px 0;
+    padding: 1px 0;
+  }
+}
+
+/* A low laptop: the three lines of a player and the big number, with nothing around them. */
+@media (width >= 760px) and (height < 800px) {
+  .lane__threshold {
+    grid-template-rows: 18px 15px 15px;
+    height: 48px;
+  }
+
+  .lane__line {
+    line-height: 15px;
+  }
+
+  .lane__games {
+    padding: 0;
   }
 }
 
@@ -441,7 +510,7 @@
   .lane--us,
   .lane--them {
     display: grid;
-    grid-template-columns: 1fr 132px;
+    grid-template-columns: 1fr 166px;
     height: auto;
     padding: 8px 0 10px;
     border-top: 1px solid var(--line);
@@ -476,7 +545,9 @@
     font-size: 44px;
   }
 
-  .lane__games {
+  .lane__count,
+  .lane--them .lane__count {
+    flex-direction: column;
     grid-area: 1 / 2;
     align-self: center;
     margin: 0;

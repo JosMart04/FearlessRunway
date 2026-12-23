@@ -55,6 +55,9 @@ html {
 }
 
 .headline {
+  /* Over the runways: on a low screen the last letters reach them. */
+  position: relative;
+  z-index: 1;
   grid-area: headline;
   display: grid;
   /* A title that names several players takes two lines before its detail runs out of room. */
@@ -233,11 +236,15 @@ html {
 /* The headline that names a player without games is long: its detail goes in three lines. */
 @media (width >= 1240px) and (width < 1440px) {
   .headline {
-    column-gap: 16px;
+    column-gap: 12px;
+  }
+
+  .headline h1 {
+    letter-spacing: -0.4px;
   }
 
   .headline p {
-    line-height: 16px;
+    line-height: 17px;
   }
 }
 
@@ -248,6 +255,16 @@ html {
 }
 
 /* A low screen: every pixel over the runways is one that the draft would take from them. */
+@media (width >= 760px) and (height < 800px) {
+  .screen .bar {
+    padding: 1px 0;
+  }
+
+  .screen .notice {
+    padding: 0 12px;
+  }
+}
+
 @media (width >= 760px) and (height < 880px) {
   .bar {
     row-gap: 4px;

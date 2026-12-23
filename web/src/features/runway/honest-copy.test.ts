@@ -11,7 +11,16 @@ import { createSeries } from '../../engine/series.ts'
 import { squeezeOf } from '../../engine/squeeze.ts'
 import type { Starter } from '../../engine/types.ts'
 import { squeezeCurveCopy } from '../scout/copy.ts'
-import { curveCopy, headlineCopy, laneCopy, lastGameCopy, optionsCopy, painCopy, recordNote } from './copy.ts'
+import {
+  curveCopy,
+  headlineCopy,
+  laneCopy,
+  lastGameCopy,
+  optionsCopy,
+  painCopy,
+  recordNote,
+  spentCopy,
+} from './copy.ts'
 
 const planner: Planner = {
   ...examplePlanner,
@@ -42,7 +51,7 @@ describe('a player without games', () => {
   it('is in the headline, which only compares the ones that are known', () => {
     const { title, detail } = say({ top: frog, jungle: blaber, mid: loki, ...others })
     expect(title).toBe('Top has no games in this data. Mid is the shortest known runway.')
-    expect(detail).toBe('Loki has 7 comfort picks from 32 games, Blaber 15 from 78. Fewer games make a pool look shorter.')
+    expect(detail).toBe('Few games make a pool look short: Loki has 7 comfort picks in 32, Blaber 15 in 78.')
   })
 
   it('is in the detail when there is an alert, and with others they go together', () => {
@@ -60,12 +69,20 @@ describe('a player without games', () => {
   })
 })
 
+it('the subtraction says what it is, and that it is not a forecast', () => {
+  const games = (one: Starter, series = createSeries()) => series.games.map((_, game) => runway(series, game, 'us', one))
+  expect(spentCopy(games(loki))).toBe(
+    'If Loki spends one comfort pick in every game without a plan: 6 in Game 2, 5 in Game 3, 4 in Game 4, 3 in Game 5. It is arithmetic, not a forecast.',
+  )
+  expect(spentCopy(games(frog))).toBeNull()
+})
+
 describe('a sample', () => {
   it('goes next to the one with more games only when it is much smaller', () => {
     const inspired = starter('jungle', 'HIJKLMNOPQRS', { player: 'Inspired', windowGames: 40 })
     const { title, detail } = say({ top: others.bot, jungle: inspired, mid: loki, ...others })
     expect(title).toBe("Mid is Harbor's shortest runway.")
-    expect(detail).toMatch(/^Loki has 7 comfort picks from 32 games\. League median for Mid/)
+    expect(detail).toMatch(/^Loki has 7 comfort picks in 32 games\. League median for Mid/)
   })
 })
 

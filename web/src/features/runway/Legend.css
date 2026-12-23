@@ -11,7 +11,7 @@
 .legend__row {
   display: grid;
   grid-template-columns: 28px 1fr;
-  padding: 5px 0;
+  padding: 3px 0;
 }
 
 .legend__row .mark {
@@ -29,7 +29,13 @@
 }
 
 .legend p {
-  margin-top: 8px;
+  margin-top: 6px;
+}
+
+.legend__spent {
+  border-bottom: 1px dotted var(--text-2);
+  color: var(--text);
+  font: italic 500 16px/1 var(--sign);
 }
 
 .legend__low,

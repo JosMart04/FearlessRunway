@@ -68,8 +68,9 @@ export function Help({ planner, onClose }: { planner: Planner; onClose: () => vo
             in the turn marked Next: a ban or a pick. Skip bans goes through picks only.
           </li>
           <li>
-            <strong>Look at the games after it.</strong> What is played is gone for both teams. Change a pick and
-            the options come back. Undo takes back any change.
+            <strong>Look at the games after it.</strong> What is played is gone for both teams. The row “−1 a
+            game” is what would be left if a player spends one comfort pick in every game without a plan:
+            arithmetic, not a forecast. Undo takes back any change.
           </li>
         </ol>
 

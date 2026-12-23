@@ -256,6 +256,6 @@ describe('work that a change throws away', () => {
 it('does not claim more than the record shows for a player who changes role', () => {
   const player = starter('support', '', { manualPool: true, recordedGames: 99, recordedRole: 'top' })
   expect(recordNote('new-role', player, planner.coverage)).toBe(
-    '99 pro games on record, usual role top. This runway starts empty because the role is new.',
+    '99 games, usually as top. No record as support.',
   )
 })

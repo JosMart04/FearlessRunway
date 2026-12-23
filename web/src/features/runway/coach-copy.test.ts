@@ -149,7 +149,7 @@ describe('a headline that compares runways', () => {
   it('compares records, and explains the smaller number of a list', () => {
     const { title, detail } = say({ top: write(frog, 'add', 'UVWXYZ'), mid: loki })
     expect(title).toBe("Mid is Harbor's shortest runway on record.")
-    expect(detail).toMatch(/^Top has 6, from your list\. Loki has 7 comfort picks from 32 games\./)
+    expect(detail).toMatch(/^Top has 6, from your list\. Loki has 7 comfort picks in 32 games\./)
   })
 
   it('stays as it was while the coach has changed nothing', () => {
@@ -224,7 +224,7 @@ describe('Impact, who has games in another role', () => {
   it('is never called a player without games', () => {
     expect(lane(at(write(impact, 'add', 'XY')))).toEqual(['2 added by you', 'record is as top'])
     expect(recordNote('new-role', write(impact, 'add', 'X'), planner.coverage)).toBe(
-      '99 pro games on record, usual role top. The role is new, so these comfort picks are your list.',
+      '99 games, usually as top. No record as support. These comfort picks are your list.',
     )
   })
 })

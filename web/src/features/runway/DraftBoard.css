@@ -326,6 +326,44 @@
   }
 }
 
+@media (width >= 760px) and (height < 800px) {
+  .draft {
+    padding: 1px 0;
+  }
+
+  .draft__head {
+    row-gap: 2px;
+  }
+
+  .draft__head .search input,
+  .draft__head .button {
+    min-height: 28px;
+    height: 28px;
+  }
+
+  .draft__message {
+    max-height: 28px;
+    line-height: 14px;
+  }
+
+  .draft__board,
+  .draft:not(.draft--played) .draft__board {
+    padding: 0;
+  }
+
+  .draft:not(.draft--played) .draft__team {
+    margin-top: 1px;
+  }
+
+  .draft:not(.draft--played) .turn__main {
+    height: 26px;
+  }
+
+  .draft:not(.draft--played) .turn__remove {
+    height: 24px;
+  }
+}
+
 @media (width < 760px) {
   .draft {
     padding-top: 14px;

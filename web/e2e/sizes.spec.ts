@@ -124,6 +124,31 @@ test('no name is over another, no light is small, and the whole draft is in view
   }
 })
 
+test('the ten names and their big numbers are in view as soon as the app opens', async ({ page }) => {
+  const hidden = () =>
+    page.evaluate(() => {
+      const dock = document.querySelector('.draft')!.getBoundingClientRect()
+      return [...document.querySelectorAll<HTMLElement>('.lane')].flatMap((lane) =>
+        [...lane.querySelectorAll('.lane__who, .lane__number')]
+          .filter((one) => {
+            const { top, bottom } = one.getBoundingClientRect()
+            return top < 0 || bottom > dock.top + 0.5
+          })
+          .map((one) => `${lane.dataset.lane}: ${one.textContent}`),
+      )
+    })
+  for (const size of SIZES.filter(({ width }) => width >= 1280)) {
+    await resize(page, size)
+    await expect(page.locator('.lane__who')).toHaveCount(10)
+    expect(await hidden(), `${size.width} x ${size.height}`).toEqual([])
+    // With the example there is one more line over the runways: no light may go under the draft for it.
+    await button(page, 'Load example series').click()
+    await resize(page, size)
+    expect(await problems(page), `the example at ${size.width}`).toEqual([])
+    await button(page, 'Undo').click()
+  }
+})
+
 test('the runways keep their height when somebody picks or bans', async ({ page }) => {
   const heights = () =>
     page.evaluate(() => [

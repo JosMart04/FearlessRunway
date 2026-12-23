@@ -13,6 +13,7 @@ import {
   type Runway,
 } from '../../engine/runway.ts'
 import type { GameDraft, Refusal } from '../../engine/series.ts'
+import { ifSpent } from '../../engine/spending.ts'
 import {
   ROLES,
   SIDES,
@@ -53,12 +54,9 @@ export function recordNote(record: RecordStatus, starter: Starter, coverage: Cov
     case 'no-games':
       return said(`No games of ${player} in this data.`, notCoveredCopy(coverage), listed && yours)
     case 'new-role': {
-      // The usual role, not "all": the role of a single game is inferred and can be wrong.
-      const elsewhere = recordedRole ? `, usual role ${recordedRole}` : ''
-      const games = `${plural(recordedGames, 'pro game')} on record${elsewhere}.`
-      return listed
-        ? `${games} The role is new, so ${lights[0]!.toLowerCase()}${lights.slice(1)}`
-        : `${games} This runway starts empty because the role is new.`
+      // "Usually", and not "all": the role of a single game is inferred and can be wrong.
+      const elsewhere = recordedRole ? `, usually as ${recordedRole}` : ''
+      return said(`${plural(recordedGames, 'game')}${elsewhere}. No record as ${role}.`, listed && yours)
     }
     case 'no-recent-games':
       return said(
@@ -69,6 +67,15 @@ export function recordNote(record: RecordStatus, starter: Starter, coverage: Cov
     case 'small-sample':
       return `Not enough games: ${number(windowGames)} in the last 365 days.`
   }
+}
+
+/** The subtraction of a runway, said in full for its panel. Null when it says nothing new. */
+export function spentCopy(games: readonly Runway[]): string | null {
+  const spent = ifSpent(games)
+  const said = spent.flatMap((left, game) => (left === null ? [] : [`${number(left)} in Game ${game + 1}`]))
+  if (said.length === 0) return null
+  const { player, role } = games[0]!.starter
+  return `If ${player ?? ROLE_NAMES[role]} spends one comfort pick in every game without a plan: ${said.join(', ')}. It is arithmetic, not a forecast.`
 }
 
 /** Until when the data has a player, when that is long before its end. Null when there is nothing to warn of. */
@@ -251,8 +258,8 @@ export function headlineCopy(
   const said = (...parts: string[]) => parts.filter(Boolean).join(' ')
   if (result.kind === 'shortest') {
     const { larger } = result
-    const pool = `${player} has ${plural(runway.options, 'comfort pick')} from ${plural(windowGames, 'game')}`
-    const more = larger && `${larger.starter.player} ${number(larger.options)} from ${number(larger.starter.windowGames)}`
+    const pool = `${player} has ${plural(runway.options, 'comfort pick')} in ${number(windowGames)}`
+    const more = larger && `${larger.starter.player} ${number(larger.options)} in ${number(larger.starter.windowGames)}`
     const whose = !unknown
       ? `${lineups.us.name}'s shortest runway`
       : result.basis === 'record'
@@ -269,8 +276,8 @@ export function headlineCopy(
             baseline,
           )
         : more
-          ? said(othersCopy(result.others), `${pool}, ${more}. Fewer games make a pool look shorter.`)
-          : said(othersCopy(result.others), `${pool}.`, baseline),
+          ? said(othersCopy(result.others), `Few games make a pool look short: ${pool}, ${more}.`)
+          : said(othersCopy(result.others), `${pool} ${windowGames === 1 ? 'game' : 'games'}.`, baseline),
     }
   }
   const name = nameOf(runway.side, role, lineups, nameBoth)

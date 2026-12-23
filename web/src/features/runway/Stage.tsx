@@ -1,10 +1,11 @@
 import type { ComponentProps, ReactNode } from 'react'
 import type { Planner } from '../../data/planner.ts'
 import type { Runway } from '../../engine/runway.ts'
+import { ifSpent } from '../../engine/spending.ts'
 import type { Lineups, Role, Side } from '../../engine/types.ts'
 import { useMatch } from '../../ui/useMatch.ts'
 import type { Focus } from './focus.ts'
-import { Lane, type Perspective } from './Lane.tsx'
+import { Lane, rowsOf, type Perspective } from './Lane.tsx'
 import type { GameViews } from './wave.ts'
 
 type LaneProps = ComponentProps<typeof Lane>
@@ -12,6 +13,8 @@ type LaneProps = ComponentProps<typeof Lane>
 const WIDE: Perspective = { narrow: 5, lean: 5 }
 /** In narrower lanes the names need the width more. */
 const LAPTOP: Perspective = { narrow: 3.5, lean: 5 }
+/** Rows of lights of the longest real pool, with the place of a pick from outside. */
+const USUAL_ROWS = 8
 const SMALL: Perspective = { narrow: 1.5, lean: 3 }
 
 interface Props {
@@ -34,6 +37,8 @@ interface Props {
   onHover?: LaneProps['onHover']
   onDragStart?: LaneProps['onDragStart']
   onFill?: (side: Side, role: Role) => void
+  /** Under the numbers of each game, what would be left with one spent in every game before. */
+  spends?: boolean
   outsideText?: string
   /** Under the games, only on small screens. */
   message?: ReactNode
@@ -42,14 +47,29 @@ interface Props {
   after?: ReactNode
 }
 
+/**
+ * Whether the row of what would be left fits without hiding a light. A phone scrolls, and a low screen
+ * has every pixel taken: there the panel of each player says the same.
+ */
+export function useSpentRoom({ us, them }: Lineups): boolean {
+  const isPhone = useMatch('(width < 760px)')
+  const isTall = useMatch('(width >= 1440px) and (height >= 880px)')
+  const isMiddle = useMatch('(width >= 1240px) and (height >= 760px)')
+  const rows = Math.max(...[...us.starters, ...them.starters].map(rowsOf))
+  return isPhone || isTall || (isMiddle && rows <= USUAL_ROWS)
+}
+
 /** Both teams face to face, with the games of the series between them. */
 export function Stage(props: Props) {
   const { lineups, planner, views, game, contested, championName, selected, previews, waveOf } = props
-  const { broken, onGame, onActivate, onHover, onDragStart, onFill, outsideText, message, before, after } = props
+  const { broken, onGame, onActivate, onHover, onDragStart, onFill, spends, outsideText, message } = props
+  const { before, after } = props
 
   const isSmall = useMatch('(width < 1440px)')
   const isWide = useMatch('(width >= 1600px)')
   const perspective = isSmall ? SMALL : isWide ? WIDE : LAPTOP
+
+  const hasRoom = useSpentRoom(lineups)
 
   const block = (side: Side) => (
     <div className={`block block--${side}`}>
@@ -63,6 +83,7 @@ export function Stage(props: Props) {
               {...{ runway, game, index, perspective, contested, planner, championName, selected }}
               {...{ onActivate, onDragStart, onHover, outsideText }}
               games={views.map((view) => view[side][index]!)}
+              spent={spends && hasRoom ? ifSpent(views.map((view) => view[side][index]!)) : null}
               onFill={onFill && (() => onFill(side, role))}
               preview={
                 previews

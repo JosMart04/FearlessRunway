@@ -664,4 +664,4 @@ because of the fonts; and that no test is relaxed to make it pass.
 - In Scout, two champions with the same games and the same day had no order, so each browser chose one. Two players of the 30 have
   another champion in their first three, and no number changed.
 
-**Status:** on its branch, not published.
+**Result:** published on December 23, at <https://fearlessrunway.vercel.app>.

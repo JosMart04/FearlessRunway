@@ -98,6 +98,7 @@
 }
 
 .first-pick__more {
+  line-height: 24px;
   color: var(--text);
   text-underline-offset: 3px;
 }

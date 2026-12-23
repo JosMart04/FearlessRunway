@@ -107,8 +107,9 @@ test('a champion of the list shows its cost first, like any other', async ({ app
   await expect(app.getByRole('complementary')).toContainText('Playing Azir now leaves Mid with')
   await button(app, 'Play it with Vespery').click()
   await expect(theirPicks(app)).toHaveAccessibleName(/^Turn 8, Summit pick: Azir, Mid/)
+  // Escape closes what is open: first the panel of the runway, where there is one, and then this.
   await app.keyboard.press('Escape')
-  await button(app, 'Ghost Draft: league picks').click()
+  if ((await panel(app).count()) > 0) await app.keyboard.press('Escape')
   await expect(panel(app)).toHaveCount(0)
 })
 

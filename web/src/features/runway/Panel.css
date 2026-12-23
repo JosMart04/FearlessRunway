@@ -88,6 +88,7 @@
 
 .evidence summary {
   width: fit-content;
+  line-height: 24px;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;

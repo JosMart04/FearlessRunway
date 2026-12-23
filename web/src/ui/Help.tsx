@@ -68,7 +68,7 @@ export function Help({ planner, onClose }: { planner: Planner; onClose: () => vo
           <li>
             <strong>Fill the draft.</strong> Press a champion to see what it costs, and press it again to put it
             in the turn marked Next: a ban or a pick. With a mouse, you can also drag it to any turn. Skip bans
-            goes through picks only.
+            goes through picks only, and keeps the bans that are there.
           </li>
           <li>
             <strong>Look at the games after it.</strong> What is played is gone for both teams. The row “−1 a

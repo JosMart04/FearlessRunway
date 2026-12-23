@@ -319,6 +319,8 @@
 
 .roles summary {
   width: fit-content;
+  /* Never smaller than what a finger or an unsteady hand needs: 24 px. */
+  line-height: 26px;
   color: var(--text-2);
   font-size: 15px;
   text-decoration: underline;

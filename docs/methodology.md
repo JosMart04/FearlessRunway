@@ -91,8 +91,10 @@ It compares the team with itself, so it can also follow a change of the whole le
 the league in each half. And it can be luck. With about 25 games per half, a team that never changed
 would still show a gap of 20 points between one time in ten and one in five.
 
-**How much of this can be luck.** Of 124 patterns, 14 of LYON were 20 points or more apart between halves, 15 of Cloud9 and 7
-of Team Liquid. A team that did in each half exactly what the league did would show about 12, 14 and 14. So the list of
+**How much of this can be luck.** A pattern is compared only with 10 games of the team in each half, and with something of the
+league in both. That leaves 124 patterns of LYON, 123 of Cloud9 and of Team Liquid, and 105 of Shopify Rebellion. Of those, 14
+of LYON were 20 points or more apart, 15 of Cloud9 and 7 of Team Liquid. A team that did in each half exactly what the league
+did would show about 12, 14 and 14 of the same patterns. So the list of
 what changed stays closed, in a line that says both numbers, and it is not on the sheet. Inside, every line has the
 league in the same half: LYON went from banning Lee Sin in 0 of 32 games to 11 of 21, and the league from 1 of 127 to 20 of 112.
 
@@ -108,8 +110,12 @@ LYON was on blue side in 42 of 61 games, and passes the rule as Strong. It is no
 
 The draft order does the same: LYON picked second after a win 19 of 27 times, and the league 67 of 96, both 70%. The rule
 and the label did not change. These lines go after every other one, with the three counts and the league in each, and
-they stay out of the sheet while the team repeats anything else. The app says that both change with the result of the
-game before, and does not say why.
+they stay out of the sheet while the team repeats anything else.
+
+The app says that they change a lot with the result of the game before only when the counts show it: 10 games or more
+after a win and after a loss, and 20 points apart or more, the sizes that already compare two halves. Disguised picked
+second after a win 11 of 15 times, and after a loss 9 of 16: 17 points, so it has the three counts and nothing else. The
+app never says why.
 
 ## Where a tendency happened
 

@@ -25,8 +25,8 @@ three times: with a mouse, with the keyboard alone, and on a screen of 390 px.
 and 4 has to be fixed before publishing. It weighs how often it happens, how hard it is to get past, and whether it
 comes back.
 
-**Its limits.** One person and one agent are few evaluators, and the agent rates its own work. The severities are its
-judgement. "Checked" below means that a test or a measurement says it. A rule without a known fault is not a promise that
+**Its limits.** One person and one agent are few evaluators, and the agent rates its own work: a second review found that six
+of its rows were only half true. The severities are its judgement. "Checked" below means that a test or a measurement says it. A rule without a known fault is not a promise that
 there is none.
 
 ## Nielsen's ten heuristics
@@ -41,14 +41,14 @@ there is none.
 | | | | "Pools as of Jan 23, 2027" looked like a mistake | 2 | The day of the plan and the last game used, apart | Fixed |
 | | | | "0% with 0" is true by definition | 1 | "None left" | Fixed |
 | 3 | User control and freedom | Undo goes back up to 200 steps, and brings back a series that another matchup had emptied | Scout had no Undo, and Ctrl+Z did nothing in Scout or on the sheet | 2 | The same two buttons and keys on the four screens of the plan | Fixed |
-| 4 | Consistency and standards | The same bar, the same names and the same colors of both teams on every screen | The main button always said "Play it", also in the turn of a ban | 4 | It does what the turn is for, and a second press does the same | Fixed |
+| 4 | Consistency and standards | The same bar, the same names and the same colors of both teams on every screen | The main button always said "Play it", also in the turn of a ban | 4 | It does what the turn is for, and a second press does the same. It still acted on the champion under the mouse, or replaced a ban in a turn that was not empty any more | Fixed on the second try, see below |
 | | | | Champions were counted as "lights" in some places and as "comfort picks" in others | 2 | Comfort picks wherever they are counted | Fixed |
 | 5 | Error prevention | Going back to the original data and opening a file ask first, and say what would be lost | A champion that nobody had went to the first free role, Top: Seraphine, Rakan, Neeko, Bard | 3 | The role where pros pick it most, with its sample. Without any game, the panel asks | Fixed |
 | | | | At 1440 x 900, completing the draft sent "Reset game" to a second line, and the runways shrank. The advisor found it | 3 | The head of the draft has one height, with any message and with the longest team names | Fixed |
 | | | | A pick from outside a full pool made the runways grow, and everything under them moved | 2 | The height comes from the pool, never from the draft | Fixed |
 | 6 | Recognition rather than recall | The panel shows the cost of a pick before it is made, and who else has that champion | The wins of a player on a champion were one click away | 2 | "6 games, won 1 of 6", in the panel and in Scout | Fixed |
 | | | | "7 7 7 7 7" seemed to say that nothing is ever spent | 3 | A thinner row with what is left if one is spent a game, or the same in the panel of the player | Fixed |
-| 7 | Flexibility and efficiency of use | Keys for games, search, undo and replay. A light can be pressed, dragged or found by name | From Scout to the button of the ban, the keyboard needed 48 presses of Tab | 3 | It arrives with the focus on that button | Fixed |
+| 7 | Flexibility and efficiency of use | Keys for games, search, undo and replay. A light can be pressed, dragged or found by name | From Scout to the button of the ban, the keyboard needed 48 presses of Tab | 3 | It arrives with the focus on that button. When the ban was not possible, that button was another one | Fixed on the second try, see below |
 | | | | Whoever plans only picks went back to the bans after each one | 3 | Next goes on after the last turn filled, and Skip bans leaves them out | Fixed |
 | 8 | Aesthetic and minimalist design | The evidence of a number opens on demand | Parts of Scout that conclude nothing took a whole screen each | 2 | One line each, with the detail in a click | Fixed |
 | | | | From 1200 to 1280 px some names were over others | 3 | More room for the runways, and no name over another from 1024 to 1920 px | Fixed |
@@ -72,11 +72,30 @@ there is none.
 | 4 | Design dialogs to yield closure | A series ends in a sheet to print, save or copy | Same fault as in heuristic 1: nothing said that a draft had ended | 3 | — | Fixed |
 | 5 | Prevent errors | A champion that is gone cannot be placed, and the search says so before choosing it | Same faults as in heuristic 5 | 3 | — | Fixed |
 | 6 | Permit easy reversal of actions | A removed champion stays in sight and comes back in one click | Same fault as in heuristic 3 | 2 | — | Fixed |
-| 7 | Keep users in control | Help, Ghost Draft and Replay start only when somebody asks. Reduced motion is respected | The focus fell out of the page in seven places, such as closing a pool or opening Replay | 3 | It always goes somewhere, and a test walks through them | Fixed |
-| | | | An assumed first pick was presented as if it always alternated | 3 | "A guess, so you can plan", and how it really went: it changed teams in 71 of 137 games | Fixed |
-| 8 | Reduce short-term memory load | The series, both plans and the open game are kept from one screen to another | The headline forgot the player without games, and compared pools without their samples | 3 | It names them, and says that few games make a pool look short | Fixed |
+| 7 | Keep users in control | Help, Ghost Draft and Replay start only when somebody asks. Reduced motion is respected | The focus fell out of the page in seven places, such as closing a pool or opening Replay | 3 | It always goes somewhere, and a test walks through them. Not with Escape, nor when a panel of Replay closed | Fixed on the second try, see below |
+| | | | An assumed first pick was presented as if it always alternated | 3 | "A guess, so you can plan", and how it really went: it changed teams in 71 of 137 games. From 1180 to 1239 px the words were hidden | Fixed on the second try, see below |
+| 8 | Reduce short-term memory load | The series, both plans and the open game are kept from one screen to another | The headline forgot the player without games, and compared pools without their samples | 3 | It names them, and says that few games make a pool look short. It said "no games" of who has a few | Fixed on the second try, see below |
 | | | | The headline spoke of a whole pool with the number that the draft had left: "Blaber 14 in 78" after one pick of that player. The advisor found it | 3 | It counts the pool on record, which no draft changes | Fixed |
-| | | | The blue side was shown as a habit of the team | 3 | Its line has Game 1, after a win and after a loss, next to the league | Fixed |
+| | | | The blue side was shown as a habit of the team | 3 | Its line has Game 1, after a win and after a loss, next to the league. It also said "changes a lot" where it did not | Fixed on the second try, see below |
+
+## What a second review found
+
+On December 23, Junie, an agent with another model, read this branch without running it, and found ten faults. The advisor
+checked them: six in the app and four in the code. Six rows above said "Fixed", and were only fixed in part. Each fault has
+now a test that failed first.
+
+| # | Rule | What failed | Severity | Fix |
+|---|---|---|---|---|
+| 1 | Prevent errors | A turn that the coach had chosen stayed chosen after another screen filled it, and the next champion replaced a ban without a word. **It was published** | 3 | A chosen turn counts only in its game, and while it is empty |
+| 2 | Keep users in control | After a ban that Scout could not make, the keyboard was on a button that made a pick for the other team | 3 | It goes to the reason, and the first press on that light only looks at it |
+| 3 | Consistency | With the mouse at rest on a light, a champion chosen by its name showed the other one, and Enter banned it. **It was published** | 4 | Choosing wins over looking, and the panel never changes under the keyboard |
+| 4 | Keep users in control | With Help open, the arrows and the numbers moved the replay under it | 2 | No key passes through a dialog |
+| 5 | Keep users in control | Escape closed a panel and the focus fell out of the page. **It was published** | 3 | It goes where Close and Done leave it, also in Replay |
+| 6 | Match with the real world | "Changes a lot with the result of the game before" was said of 11 of 15 against 9 of 16 | 3 | Only with 10 games or more after a win and after a loss, 20 points apart or more. If not, the three counts alone |
+| 7 | Consistency | What changed, what luck would give and "of 124 patterns" did not count the same patterns | 1 | The three count the same ones, and each team has its own total |
+| 8 | Match with the real world | The headline said "no games" of a player with a few and no comfort pick | 3 | "Top has 4 games, not enough." |
+| 9 | Consistency | The invented report showed a ban with 9 games, and its rule asks for 10. **It was published** | 1 | Every invented pattern passes the rule, and a test holds it |
+| 10 | Visibility of system status | "A guess" was hidden from 1180 to 1239 px | 2 | It is always in words. The word "Draft" of the title makes way |
 
 **Not only color.** Every state of a light has a form of its own, low is a line around the number and critical fills it, and
 each alert is also a word. What a tooltip says is also in Help, in a panel or next to its button.
@@ -103,3 +122,4 @@ each alert is also a word. What a tooltip says is also in Help, in a panel or ne
   completing it, with the longest messages.
 - `web/e2e/help.spec.ts`: the help waits to be asked, and shows every date.
 - `web/e2e/runway.spec.ts`: the main button with a mouse, the keyboard, dragging and the search.
+- `web/e2e/actions.spec.ts`: a chosen turn, a refused ban, the mouse at rest, the keys under a dialog and Escape.

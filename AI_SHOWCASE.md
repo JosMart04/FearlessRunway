@@ -404,6 +404,24 @@ laptop, and Scout saying "not enough games" of a team where four players had alr
 other message, such as a pick that was refused; at 1440 x 900 the button to go on sent "Reset game" to a second line, and the
 runways shrank; and the headline said "Blaber 14 in 78" once the draft had taken a champion of a pool of 15.
 
+**What Junie found in a second review,** on December 23, with GPT-6.3 Astra. It read the branch in a worktree of its own, without
+running anything, and found ten faults. The advisor checked them, six by repeating them in the app and four in the code, and
+all of them were real. The agent had written the ten. Six were new, from this same phase:
+
+- After a ban that Scout could not make, Enter made a pick for the other team.
+- With Help open, the keys moved the replay under it.
+- Scout said "changes a lot" of a team whose counts do not show it, 11 of 15 against 9 of 16.
+- What changed, what luck would give and the total were not of the same patterns.
+- The headline said "no games" of a player with a few.
+- "A guess" was hidden on some tablets.
+
+Four were already in the published app, and neither the agent nor the reviews before had seen them:
+
+- With the mouse at rest on a light, choosing a champion by its name and pressing Enter banned the one under the mouse.
+- A turn chosen in Runway stayed chosen after Redo in Crew had filled it, and the next champion replaced it without a word.
+- Escape closed a panel and the keyboard fell out of the page.
+- The invented report showed a ban with 9 games, under the 10 of its own rule.
+
 **What the agent found:** the draft order has the same effect as the side; about as many patterns "change" by luck as the ones
 LYON has, 14 against 12; and one screen said that the data ended a day later than the others. With the keyboard alone, it
 also found 48 presses of Tab from Scout to the button of a ban, seven places where the focus fell out of the page, a
@@ -434,7 +452,15 @@ rules, with an example, what failed, how serious it was and what is still open.
   teams showed it.
 - "Lineups" is longer than "Crew", and it sent a button of the bar to a second line at 1440 px. Every test passed, because
   the invented teams have short names. Measuring the build for publishing showed it, and the test has a long name now.
+- [docs/usability.md](docs/usability.md) said "Fixed" in six rows that were only fixed in part. Its tests looked at the case that had failed, and
+  not at the ones next to it. The page now says which rows, and why.
+- While it fixed the invented report, a new test found more in it that did not follow its rule: three intervals, and two
+  patterns called strong that were not.
 - The notice of a complete draft, added in this same phase, brought two of the three faults of the second stop. The agent had
   tested that it appeared, and not what it hid or moved. The new tests complete a draft at the seven sizes, in the first game
   and in the last, with the longest messages and team names. They also caught a jump of 15 px that the first fix brought.
 - Several expected values that it worked out by hand for its tests were wrong. The code was right each time.
+
+**Screenshot,** the second review of Junie in Air:
+
+![Junie with GPT-6.3 Astra in JetBrains Air, in the worktree air/phase-7-usability-cosmic-puffin: it found two serious problems of draft placement by reading the code, and the first one is that Redo in Scout can cause an existing ban to be overwritten silently, with its steps, what happens and what was expected](docs/showcase/phase-7-junie-second-review.png)

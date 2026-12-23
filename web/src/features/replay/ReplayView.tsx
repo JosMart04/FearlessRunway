@@ -25,6 +25,7 @@ import { allRunways } from '../runway/wave.ts'
 import { comfortBySlot, eventOf, momentCopy, plannerOf, plannerOfNight, recapCopy, titleOf } from './copy.ts'
 import { EveChampion, EveNotes, EvePlayer, NightNotes, NightRecap, NightTally } from './NightBefore.tsx'
 import { duringCopy, endCopy, eveCopy } from './night-copy.ts'
+import { seriesOfPlan } from './matchup.ts'
 import type { Place, Practice } from './place.ts'
 import { PracticeScreen } from './PracticeScreen.tsx'
 import { Recap } from './Recap.tsx'
@@ -42,6 +43,8 @@ export interface ReplayProps {
   replays: Replays
   place: Place
   setPlace: (place: Place) => void
+  /** Position of the two teams of the plan in the lineups. */
+  plan: Record<Side, number>
 }
 
 const STILL: Waves = new Map()
@@ -82,7 +85,7 @@ interface PlayingProps extends ReplayProps {
   loadGames: Dataset['loadGames']
 }
 
-function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames }: PlayingProps) {
+function Playing({ dataset, replays, place, setPlace, plan, replay, planner, loadGames }: PlayingProps) {
   const { moment } = place
   const lineups = useMemo(() => lineupsOfReplay(replay), [replay])
   const contested = useMemo(() => contestedOf(lineups), [lineups])
@@ -182,6 +185,11 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
     if (into) document.querySelector(into)?.scrollIntoView({ block: 'start' })
   }, [playing, place.recap])
 
+  /** Their series, unless one of them is already on the screen. */
+  const ofPlan = seriesOfPlan(replays, plan)
+  const isOpen = seriesOfPlan({ ...replays, series: [replay] }, plan) !== null
+  const offered = isOpen ? null : ofPlan
+
   const { game, turns } = moment
   const views = useMemo(() => viewsAt(moment), [viewsAt, moment])
   /** What the rule would have said, only while somebody looks at it. */
@@ -251,6 +259,11 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
             <button type="button" className="button button--small played__night" aria-pressed={place.night} onClick={toggleNight}>
               The night before
             </button>
+            {offered !== null && (
+              <button type="button" className="button button--small played__offer" onClick={() => choose(offered)}>
+                Your teams: {titleOf(replays.series[offered]!)}
+              </button>
+            )}
             <span className="played__apart">
               {dataset.invented ? 'An invented series.' : 'A real series.'} Your plan is not here: it waits in{' '}
               <a href="#runway">Runway</a>.

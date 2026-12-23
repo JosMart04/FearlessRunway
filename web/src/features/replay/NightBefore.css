@@ -63,9 +63,14 @@
   box-shadow: inset 3px 0 var(--low);
 }
 
-.played__night {
+.played__night,
+.played__offer {
   align-self: center;
   min-height: 24px;
+}
+
+.played__offer {
+  border-color: var(--lamp);
 }
 
 .played__night[aria-pressed='true'] {

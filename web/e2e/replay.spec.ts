@@ -3,6 +3,9 @@
  * hand, so a whole run takes no time and always gives the same result.
  */
 import { expect, test as base, type Page } from '@playwright/test'
+import { examplePlanner } from '../src/data/example.ts'
+import { exampleReplays } from '../src/data/example-replay.ts'
+import type { Planner } from '../src/data/planner.ts'
 
 class Replay {
   readonly page: Page
@@ -355,5 +358,38 @@ test.describe('at 390 px', () => {
     const last = await replay.lane('them-support').boundingBox()
     const controls = await replay.page.locator('.draft__head').boundingBox()
     expect(last!.y + last!.height).toBeLessThanOrEqual(controls!.y)
+  })
+})
+
+test.describe('the series of the teams of the plan', () => {
+  const three: Planner = { ...examplePlanner, teams: [...examplePlanner.teams, { ...examplePlanner.teams[0]!, name: 'Lantern' }] }
+  const [final, groups] = exampleReplays.series
+  const go = async (page: Page, series: unknown[]) => {
+    await page.route('**/data/planner.json', (route) => route.fulfill({ json: three }))
+    await page.route('**/data/replay.json', (route) => route.fulfill({ json: { ...exampleReplays, series } }))
+    await page.goto('/#runway')
+    await page.reload()
+    await expect(page.locator('.lane').first()).toBeVisible()
+    await page.getByRole('navigation', { name: 'Screens' }).getByRole('link', { name: 'Replay' }).click()
+    await expect(page.getByRole('group', { name: 'Playback' })).toBeVisible()
+  }
+
+  test('is offered in view, and the one that opens is still the first', async ({ replay }) => {
+    const { page } = replay
+    await go(page, [{ ...final, lineups: [2, 1] }, groups])
+    await expect(page.locator('.played')).toContainText('Final')
+    const offer = replay.button('Your teams: Summit against Harbor')
+    await expect(offer).toBeInViewport({ ratio: 1 })
+    await offer.click()
+    await expect(page.locator('.played')).toContainText('Groups')
+    await expect(offer).toHaveCount(0)
+    await expect(replay.message()).toHaveText('Game 1 starts.')
+  })
+
+  test('is not offered when there is none, nor when it is already open', async ({ replay }) => {
+    const { page } = replay
+    await expect(page.getByText('Your teams:')).toHaveCount(0)
+    await go(page, [{ ...final, lineups: [2, 1] }, { ...groups, lineups: [null, 0] }])
+    await expect(page.getByText('Your teams:')).toHaveCount(0)
   })
 })

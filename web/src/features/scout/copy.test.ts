@@ -8,6 +8,9 @@ import { squeezeOf } from '../../engine/squeeze.ts'
 import { GLOSSARY, textOf, type Part } from '../../ui/glossary.ts'
 import {
   answerCopy,
+  assignedCopy,
+  assignedLast,
+  byResultCopy,
   changeCopy,
   commonRoleCopy,
   continuityCopy,
@@ -84,14 +87,46 @@ describe('without a strong tendency', () => {
   })
 })
 
+describe('the side and the draft order, which are not only up to the team', () => {
+  const [ban, herald, side, order] = summit.tendencies as [Tendency, Tendency, Tendency, Tendency]
+
+  it('go after every other pattern, and never answer the question', () => {
+    expect(assignedLast([side, ban, order, herald]).map(({ kind }) => kind)).toEqual(['ban', 'objective', 'side', 'order'])
+    const only = { ...summit, tendencies: [side], strong: { passed: 1, byChance: 1 } }
+    expect(noTendencyCopy(only, exampleScout)).toEqual({
+      title: 'Nothing else Summit repeats stands out clearly.',
+      detail: 'Only the side does, and it goes with the result of the game before. It is below, with both.',
+    })
+  })
+
+  it('say that they change with the game before, without a reason', () => {
+    expect(assignedCopy(side)).toBe('In these games, the side changes a lot with the result of the game before.')
+    expect(assignedCopy(order)).toBe('In these games, the draft order changes a lot with the result of the game before.')
+    expect(assignedCopy(ban)).toBeNull()
+  })
+
+  it('carry the three counts, each next to the league', () => {
+    const counts = {
+      first: { team: [14, 20], league: [55, 110] },
+      won: { team: [27, 27], league: [80, 96] },
+      lost: { team: [1, 14], league: [16, 96] },
+    } as const
+    expect(byResultCopy(structuredClone(counts) as never)).toEqual([
+      { when: 'Game 1', team: '14 of 20', league: 'League 50% of 110' },
+      { when: 'After a win', team: '27 of 27', league: 'League 83% of 96' },
+      { when: 'After a loss', team: '1 of 14', league: 'League 17% of 96' },
+    ])
+  })
+})
+
 describe('luck', () => {
   it('stands next to what passed, and says what the list leaves out', () => {
     expect(textOf(strongLuckParts(exampleScout, summit))).toBe(
-      '60 patterns checked, 2 passed as strong. By luck alone, about 1 would.',
+      '60 patterns checked, 3 passed as strong. By luck alone, about 1 would.',
     )
     const more = { ...summit, strong: { passed: 5, byChance: 0 } }
     expect(textOf(strongLuckParts(exampleScout, more))).toBe(
-      '60 patterns checked, 5 passed as strong. By luck alone, almost none would. The list has two bans at most, so 3 are not in it.',
+      '60 patterns checked, 5 passed as strong. By luck alone, almost none would. The list has two bans at most, so 2 are not in it.',
     )
     expect(weakLuckCopy(summit)).toBe(
       '1 pattern above the league, but not clearly. By luck alone, about 2 would look like this.',

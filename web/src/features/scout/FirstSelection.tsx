@@ -4,7 +4,9 @@ import { rateOf } from '../../engine/scout.ts'
 import {
   CHOICES,
   countTally,
+  firstPickChanged,
   leagueEdge,
+  loserPickedFirst,
   sideChanges,
   teamSelection,
   wilson,
@@ -86,15 +88,34 @@ export function FirstSelection({ scout, subject, onEvidence }: Props) {
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  const { edges, next, changes } = useMemo(
+  const { edges, next, changes, changed, toLoser } = useMemo(
     () => ({
       edges: { side: leagueEdge(selection, 'side'), order: leagueEdge(selection, 'order') },
       next: winnerOnBlue(selection),
       changes: sideChanges(selection),
+      changed: firstPickChanged(selection),
+      toLoser: loserPickedFirst(selection),
     }),
     [selection],
   )
   const [onBlue, after] = countTally(next)
+  /** A count of the paragraph, with its games one click away. */
+  const proof = (tally: Tally, title: string, groups: readonly [string, string]) => {
+    const [times, total] = countTally(tally)
+    return (
+      <>
+        <button
+          type="button"
+          className="proof"
+          aria-label={`${times} of ${total}, see these games`}
+          onClick={() => onEvidence({ tally, title, groups })}
+        >
+          {times}
+        </button>{' '}
+        of {total}
+      </>
+    )
+  }
 
   return (
     <section ref={section} id="first-selection" className="part choice" aria-labelledby="choice-title">
@@ -106,6 +127,16 @@ export function FirstSelection({ scout, subject, onEvidence }: Props) {
         <strong>No clear edge</strong> means that these games are not enough to see one. It does not mean
         that the choice makes no difference.
       </p>
+      {after > 0 && (
+        <p className="choice__guess">
+          <strong>The first pick in Runway is a guess.</strong> It goes to one team and then to the other, only so
+          that a series can be planned, and it is not how it went: in the {league}, the first pick changed teams in{' '}
+          {proof(changed, 'The first pick changed teams', ['It changed', 'It did not'])} games after Game 1, and the
+          team that lost the game before had it in{' '}
+          {proof(toLoser, 'First pick for the team that lost the game before', ['The one that lost', 'The one that won'])}
+          . Choose who picks first in each game when you know it.
+        </p>
+      )}
       <p className="choice__rule">
         Before a game, one team chooses its side or the draft order, and the other team gets the choice
         that is left. The data does not say who chose, or what: only the side and the order each team

@@ -46,10 +46,14 @@ function season(lengths: number[], opponents: number[]): GameRow[] {
   )
 }
 
+/** Summit in Game 1 takes turns, and after it the team that won the game before is on blue. */
+const onBlueIn = (own: GameRow[], row: number) =>
+  own[row]![2] === 1 ? own[row]![4] % 3 !== 0 : own[row - 1]![3]
+
 /** The same season of Summit seen as games of the league, and some that it did not play. */
 function selection(own: GameRow[]): SelectionRow[] {
   const played = own.map(([day, opponent, game, won, series], row): SelectionRow => {
-    const onBlue = (series + game) % 2 === 0
+    const onBlue = onBlueIn(own, row)
     const picksFirst = row % 5 >= 3
     return [
       day,
@@ -110,6 +114,19 @@ const TENDENCIES: Tendency[] = [
     interval: [55, 82],
   },
   {
+    kind: 'side',
+    subject: 'blue',
+    strength: 'strong',
+    change: null,
+    ...split(40, (game) => onBlueIn(long, game)),
+    league: [90, 180],
+    leagueHalves: [
+      [45, 90],
+      [45, 90],
+    ],
+    interval: [51, 79],
+  },
+  {
     kind: 'order',
     subject: 'second',
     strength: 'lean',
@@ -155,7 +172,7 @@ const summit: TeamReport = {
   name: 'Summit',
   games: long,
   firstHalf: half,
-  strong: { passed: 2, byChance: 1 },
+  strong: { passed: 3, byChance: 1 },
   lean: { passed: 1, byChance: 2 },
   tendencies: TENDENCIES,
   bans: [

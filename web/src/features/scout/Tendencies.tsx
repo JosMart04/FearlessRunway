@@ -2,9 +2,12 @@ import type { Scout, TeamReport, Tendency } from '../../data/scout.ts'
 import { countOf, halvesOf, rateOf } from '../../engine/scout.ts'
 import { percent } from '../../ui/format.ts'
 import { Copy, Term } from '../../ui/Term.tsx'
+import { AfterResult } from './AfterResult.tsx'
 import {
   answerCopy,
+  assignedLast,
   changeCopy,
+  isAssigned,
   leagueCopy,
   luckCaution,
   noTendencyCopy,
@@ -39,9 +42,12 @@ export function Tendencies({ scout, subject, nameOf, nested, onEvidence, onOpen 
   const Title = nested ? 'h3' : 'h2'
   const Part = nested ? 'h4' : 'h3'
   const id = `repeat-${side}`
-  const strong = team.tendencies.filter(({ strength }) => strength === 'strong')
-  const lean = team.tendencies.filter(({ strength }) => strength === 'lean')
-  const [main, ...others] = strong
+  const ordered = assignedLast(team.tendencies)
+  const strong = ordered.filter(({ strength }) => strength === 'strong')
+  const lean = ordered.filter(({ strength }) => strength === 'lean')
+  const [first] = strong
+  const main = first && !isAssigned(first) ? first : null
+  const others = main ? strong.slice(1) : strong
   const nothing = noTendencyCopy(team, scout)
 
   /** The number is the way to its list, and makes the whole line a button. */
@@ -101,6 +107,7 @@ export function Tendencies({ scout, subject, nameOf, nested, onEvidence, onOpen 
                 <p className="repeat__sample">
                   {sample(tendency)}. {leagueCopy(tendency.league)}
                 </p>
+                <AfterResult {...{ tendency, scout, subject }} />
                 <OneOpponent {...{ tendency, team, scout }} />
                 <Season entry={tendency} firstHalf={team.firstHalf} />
                 {tendency.change && <Halves tendency={tendency} firstHalf={team.firstHalf} />}
@@ -112,7 +119,7 @@ export function Tendencies({ scout, subject, nameOf, nested, onEvidence, onOpen 
           ))}
         </ul>
       )}
-      {main && (
+      {strong.length > 0 && (
         <p className="luck">
           <Copy parts={strongLuckParts(scout, team)} />
         </p>
@@ -143,6 +150,7 @@ export function Tendencies({ scout, subject, nameOf, nested, onEvidence, onOpen 
                     {percent(rateOf(countOf(tendency)))}, {sample(tendency, true)}
                   </span>
                   <span>{leagueCopy(tendency.league)}</span>
+                  <AfterResult {...{ tendency, scout, subject }} />
                 </li>
               )
             })}

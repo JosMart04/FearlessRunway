@@ -62,8 +62,8 @@ test('every number has as many games in its list', async ({ scout }) => {
   // Those of First Selection have a test of their own.
   const numbers = scout.locator('.proof:not(#first-selection *)')
   const total = await numbers.count()
-  // Three tendencies, two lights they may ban, three stages and three objectives.
-  expect(total).toBe(11)
+  // Four tendencies, two bans on our comfort picks, three stages and three objectives.
+  expect(total).toBe(12)
   for (let index = 0; index < total; index++) {
     const said = Number.parseInt(await numbers.nth(index).innerText())
     await numbers.nth(index).click()
@@ -143,7 +143,7 @@ test('the map says what it counts, and follows its filters', async ({ scout }) =
   await expect(scout.getByText('Control Wards only: trinket wards are not included.')).toBeVisible()
   const sample = scout.locator('.vision__sample')
   await expect(sample).toContainText('in 40 games')
-  await scout.getByRole('button', { name: 'Blue side' }).click()
+  await scout.getByRole('button', { name: 'Blue side', exact: true }).click()
   await expect(sample).toContainText('in 20 games')
   await scout.getByRole('button', { name: 'Difference with the league' }).click()
   await expect(scout.locator('.vision__list').getByRole('listitem')).toHaveCount(1)
@@ -178,7 +178,7 @@ test('the map can be read without a pointer: every square, with the numbers it s
   for (const square of [0, 45, 27, 72, 99]) await compare(square)
   await expect(table.getByRole('row', { name: /Column 6, row 5/ })).toContainText('Clearly more')
   // It follows the filters, as the map does.
-  await scout.getByRole('button', { name: 'Blue side' }).click()
+  await scout.getByRole('button', { name: 'Blue side', exact: true }).click()
   await expect(table).toHaveAccessibleName(/, blue side, whole game: /)
   for (const square of [45, 27]) await compare(square)
 
@@ -215,8 +215,8 @@ test('First Selection opens from the first pick, and every number has its games'
 
   const numbers = block.locator('.proof:visible')
   const total = await numbers.count()
-  // Six of the league, the fact between them, and eight of the opponent.
-  expect(total).toBe(15)
+  // Six of the league, the fact between them, eight of the opponent, and two on who picks first.
+  expect(total).toBe(17)
   for (let index = 0; index < total; index++) {
     const said = Number.parseInt(await numbers.nth(index).innerText())
     await numbers.nth(index).click()

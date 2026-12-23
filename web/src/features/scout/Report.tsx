@@ -7,7 +7,7 @@ import type { Series } from '../../engine/series.ts'
 import type { Lineups, Role, Side } from '../../engine/types.ts'
 import { date, plural } from '../../ui/format.ts'
 import { Continuity } from './Continuity.tsx'
-import { answerCopy, continuityCopy, leagueCopy, noTendencyCopy, visionCopy } from './copy.ts'
+import { answerCopy, continuityCopy, isAssigned, leagueCopy, noTendencyCopy, visionCopy } from './copy.ts'
 import { EvidencePanel, type Asked } from './EvidencePanel.tsx'
 import { FirstSelection, TeamPlaces } from './FirstSelection.tsx'
 import { Fold } from './Fold.tsx'
@@ -71,7 +71,7 @@ export function Report(props: ReportProps) {
     />
   )
 
-  const strongest = us.team.tendencies.find(({ strength }) => strength === 'strong')
+  const strongest = us.team.tendencies.find((one) => one.strength === 'strong' && !isAssigned(one))
   const seen = strongest
     ? `${answerCopy(us.team.name, strongest, countOf(strongest), nameOf)} ${countOf(strongest).join(' of ')} games. ${leagueCopy(strongest.league)}.`
     : (noTendencyCopy(us.team, scout)?.title ?? '')

@@ -14,6 +14,7 @@ import { ROLES, type Side } from '../../engine/types.ts'
 import { Credits } from '../../ui/Credits.tsx'
 import { date } from '../../ui/format.ts'
 import { TopBar } from '../../ui/TopBar.tsx'
+import { useFromTop } from '../../ui/useFromTop.ts'
 import { headlineCopy } from '../runway/copy.ts'
 import { DraftBoard } from '../runway/DraftBoard.tsx'
 import { panelSide, sameFocus, type Focus } from '../runway/focus.ts'
@@ -161,6 +162,7 @@ function Playing({ dataset, replays, place, setPlace, plan, replay, planner, loa
   /** The keyboard goes to the player that the panel was about, or to what plays where there are no runways. */
   const panel = useRef<HTMLElement>(null)
   const closed = useRef<Focus | null>(null)
+  useFromTop(panel, focus ? `${focus.side} ${focus.role} ${focus.kind === 'champion' ? focus.championId : ''}` : '')
   const closePanel = () => {
     closed.current = focus
     setFocus(null)

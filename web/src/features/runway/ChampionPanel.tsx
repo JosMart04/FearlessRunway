@@ -184,11 +184,19 @@ export function ChampionPanel(props: Props) {
           </span>
         </p>
       )}
-      {picked && (
+      {/* What can be done with it, before everything that only informs: a low window shows no more than this. */}
+      {(picked || placed) && (
         <div className="card__actions">
-          <button type="button" className="button" onClick={picked.onGo}>
-            Go to its pick in Game {picked.game + 1}
-          </button>
+          {picked && (
+            <button type="button" className="button button--wide" onClick={picked.onGo}>
+              Go to its pick in Game {picked.game + 1}
+            </button>
+          )}
+          {placed && (
+            <button ref={mainAction} type="button" className="button button--wide" onClick={onRemove}>
+              Remove it from Game {game + 1}
+            </button>
+          )}
         </div>
       )}
 
@@ -301,13 +309,6 @@ export function ChampionPanel(props: Props) {
       )}
       <Holders {...{ holders, championId, loadGames }} />
       {takenOutList}
-      {placed && (
-        <div className="card__actions">
-          <button ref={mainAction} type="button" className="button" onClick={onRemove}>
-            Remove it from Game {game + 1}
-          </button>
-        </div>
-      )}
     </section>
   )
 }

@@ -37,6 +37,7 @@ import { pointerPlace } from '../../ui/pointer.ts'
 import { Menu } from '../../ui/Menu.tsx'
 import { Steps } from '../../ui/Steps.tsx'
 import { TopBar } from '../../ui/TopBar.tsx'
+import { useFromTop } from '../../ui/useFromTop.ts'
 import { useMatch } from '../../ui/useMatch.ts'
 import { addressOf, titleOf } from '../../ui/useScreen.ts'
 import { drawnCopy } from '../ghost/copy.ts'
@@ -428,6 +429,13 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   }
   useChoice(panel, seen && goBack)
   const champion = looking?.kind === 'champion' ? looking : null
+  // Another team or role for the same champion is a choice inside its panel: it stays where it was.
+  useFromTop(
+    panel,
+    champion
+      ? `${champion.championId} ${game} ${stateOf(champion.championId).kind}`
+      : looking ? `${looking.kind} ${looking.side} ${looking.role}` : '',
+  )
   const main = champion && mainActionOf(draft, next, champion)
   const attempt = main && apply(series, game, main)
   const previews =

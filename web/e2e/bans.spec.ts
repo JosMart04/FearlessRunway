@@ -57,6 +57,50 @@ test('it is said before the pick, then in its turn, and on the sheet', async ({ 
   await expect(app.locator('.sheet')).toContainText('Our planned picks that Summit tends to ban: Orianna (Ternby, Game 1) 0 of 15, then 10 of 15. League 13% of 80')
 })
 
+test('what can be done with a champion already picked goes before its history, in view in a low window', async ({ app, isMobile }) => {
+  if (!isMobile) await app.setViewportSize({ width: 1024, height: 650 })
+  await open(app)
+  /** The button is whole on the screen without moving the panel, and over everything that only informs. */
+  const check = async (name: string) => {
+    const place = await card(app).getByRole('button', { name, exact: true }).evaluate((one) => {
+      const { left, right, top, bottom } = one.getBoundingClientRect()
+      const parts = [...document.querySelectorAll('.card h3')].map((part) => part.getBoundingClientRect().top)
+      return {
+        moved: one.closest('.panel--open')!.scrollTop,
+        isSeen: [[left + 4, top + 4], [right - 4, bottom - 4]].every(([x, y]) => one.contains(document.elementFromPoint(x!, y!))),
+        parts: parts.length,
+        partsBefore: parts.filter((part) => part < bottom).length,
+      }
+    })
+    expect(place, name).toEqual({ moved: 0, isSeen: true, parts: 2, partsBefore: 0 })
+  }
+  await app.locator('.games__game').nth(1).click()
+  await button(app, 'Skip bans').click()
+  await light(app, 'us-mid', 'Orianna').click()
+  await button(app, 'Play it with Ternby').click()
+  await app.keyboard.press('Escape')
+  await light(app, 'us-mid', 'Orianna').click()
+  // The longest panel it can have: with what the opponent does with it.
+  await expect(card(app).getByRole('note')).toContainText('Summit banned it')
+  await expect(card(app).getByRole('heading', { level: 3 })).toHaveText(['How often it was picked', 'Who is comfortable on it'])
+  await check('Remove it from Game 2')
+  await app.keyboard.press('Escape')
+  // From the next game, and then in the same one when an earlier game takes it: both ways out.
+  await app.locator('.games__game').nth(2).click()
+  await light(app, 'us-mid', 'Orianna').click()
+  await check('Go to its pick in Game 2')
+  await app.keyboard.press('Escape')
+  await app.locator('.games__game').nth(0).click()
+  await button(app, 'Skip bans').click()
+  await light(app, 'us-mid', 'Orianna').click()
+  await button(app, 'Play it with Ternby').click()
+  await app.keyboard.press('Escape')
+  await app.locator('.games__game').nth(1).click()
+  await light(app, 'us-mid', 'Orianna').click()
+  await check('Go to its pick in Game 1')
+  await check('Remove it from Game 2')
+})
+
 test('it is of our champions only, and nothing else has the mark', async ({ app }) => {
   await open(app)
   await light(app, 'us-mid', 'Ahri').click()

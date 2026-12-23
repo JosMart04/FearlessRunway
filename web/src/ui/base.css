@@ -12,8 +12,8 @@
   --critical: #ff5a4f;
   --off: #71829a;
 
-  --sign: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --body: 'Inter Variable', system-ui, sans-serif;
+  --sign: 'Barlow Condensed', 'Barlow Reserve', 'Arial Narrow', sans-serif;
+  --body: 'Inter Variable', 'Inter Reserve', system-ui, sans-serif;
 
   color-scheme: dark;
 }

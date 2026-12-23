@@ -186,8 +186,8 @@ days, and added conditions to the plan:
 
 **Tools:** JetBrains Air running Claude Code, PyCharm with its database console, DuckDB, Playwright.
 
-**Delegated:** a report that answers two questions about the opponent, *Which tendencies repeat most?*
-and *How does their draft change in Games 3, 4 and 5?*, with the games behind each number one click
+**Delegated:** a report that answers two questions about the opponent, *Which opponent pick/ban
+tendencies repeat most?* and *How does their draft change in Fearless Game 3, 4 or 5?*, with the games behind each number one click
 away. Also who remains from 2026, first objectives, a vision map, and a way back to the series.
 
 **Result:** 124 patterns are checked for every team with a fixed rule. Each tendency is a row of lights,
@@ -557,3 +557,45 @@ comparison with the average of every champion, which would make any pool look hi
 and the check found nothing wrong. Work saved with the published version, two plans, notes, added champions and a change of
 player, opened whole in the new one, before and after publishing. The first visit took 9.1 seconds, and 7.3 of them were the
 developer's computer looking for a proxy before asking for the page. The others took about one.
+
+**Second part, the first impression (December 23, 2026):**
+
+**Tools:** JetBrains Air running Claude Code, Playwright, sharp.
+
+**Delegated:** what a person sees before they know anything. A welcome in the first visit, a headline that begins with the
+finding, Scout in one screen, pictures of the champions that stay off, what a link to the app shows, and three known faults.
+
+**What the developer decided:**
+
+- **The plan had seven corrections before any code.** The main one: the agent would show one pick of each player of the opponent
+  at the top of Scout. In the second human test that list had been the most useful part, so it has three, and says who is level.
+  Another: the welcome is marked as seen when somebody chooses or closes it, not when it is shown. A judge who looks away and
+  reloads has not seen it.
+- **Between two welcomes built with real data,** the field of lights: a row for each game, with fewer lights on in each. In the other
+  one, five numbers over Runway, the problem had to be read. The one that was not chosen was deleted.
+- **The words.** "Where our count would have put it the night before" was the agent's, and nobody would understand it. It is now
+  "Orange line: what this app would have said the night before". "One fewer: 81% to 75%" became a sentence. The two questions of
+  the category are there word for word.
+
+**What was measured:**
+
+- Scout was 4,094 px high at 1440 x 900 and is 1,533 px with everything closed. What goes to the meeting fits in the first screen in
+  the 56 matchups. No number was removed or changed.
+- The fault of the fonts was worse than what had been written down. When they arrived late, the draft moved 18 px and the headline 44.
+  Now nothing moves in Runway, the welcome or the first screen of Scout, at four sizes.
+- The lights of the welcome go out in 1.45 seconds at 60 frames per second. With the welcome, the first lights are painted 22 ms later
+  on the developer's computer, and about 170 ms later with a processor four times slower.
+- The 173 pictures weigh 395 KB, 12 times less than the originals. They are served by the app, so no visit goes to another server, and
+  they are off: publishing them takes two steps that only the developer takes, once Riot answers.
+
+**What went wrong:**
+
+- The plan of the agent said that the pictures weighed 451 KB. It was an estimate made in a browser, and the real files are 395.
+- Its first letters of reserve were a hair too wide. At 1440 px the bar is full, and one word more made a second line: the same
+  jump, from its own fix. It showed up on measuring again.
+- It also asked for the fonts before the code, as is often advised. On a slow line the first lights came 430 ms later, and the
+  letters of reserve were already enough. It took that part out.
+- Its first note for a ban that is no longer possible took two lines in each of 12 places. A capture with a whole series planned
+  showed it, and in the narrow columns it is now "No ban: played in Game 1".
+- The first screen of Scout was measured with an empty plan. With a whole series planned, those notes take it to 950 px.
+- Several of its new tests failed for reasons of their own, and the app was right.

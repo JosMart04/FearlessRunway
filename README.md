@@ -18,8 +18,9 @@ Built for *Sky's The Limit 2026*, the Cloud9 x JetBrains hackathon, Category 2 (
 - **Runway:** plan a whole series and see how many comfort picks each role has left in every game, and how many would be
   left if one is spent a game. It says when the opponent often bans a champion of yours, before you pick it. Keep two plans
   of the same series and compare them.
-- **Scout:** what the opponent repeats, how their draft changes from Game 3 on, what their players pick most, and where they
-  place vision, with the games behind each number one click away.
+- **Scout:** in one screen, what goes to the meeting: which pick/ban tendencies the opponent repeats most, how their draft
+  changes in Fearless Game 3, 4 or 5, what their players pick, which of your comfort picks they ban and their shortest
+  runway. Under it, one line for each other part. The games behind each number are one click away.
 - **Lineups:** the players of 2027 with their record, and the champions that only the coach knows about.
 - **Replay:** a real series turn by turn, with only what was known on that day, and a way to try a different pick. *The
   night before* shows how many comfort picks a simple rule expected to be left in each game, next to what happened, with
@@ -28,6 +29,8 @@ Built for *Sky's The Limit 2026*, the Cloud9 x JetBrains hackathon, Category 2 (
   one was in the list about 2 of 5 times (852 of 2,120 picks, LCS 2026).
 - **Staff sheet:** the plan on one page, to print, save as PDF or copy as text.
 - **Help:** three steps, the keys, and what the data covers and does not, on every screen.
+- **The welcome:** only in the first visit, what the app is for, with the lights of a real series going out game by game. Help
+  shows it again.
 
 ## Run it
 
@@ -111,12 +114,19 @@ The data does not know every player. In Lineups, or on an empty runway, a coach 
 somebody plays, removes or highlights others, and changes who plays in each spot. Those lights are diamonds. They
 count as options, and never change a percentage, a sample or a median.
 
-All of it, both plans of the series and the staff notes are saved only in that browser. There is no account, server, cookie or
+All of it, both plans of the series and the staff notes are saved only in that browser, under one key. Another one says that the
+welcome was closed, and nothing else is kept. There is no account, server, cookie or
 analytics. It can be saved as a file and opened in another browser. The app checks the size, the version and
 every field of that file first, and changes nothing if one is wrong.
 
 `config/champions.json` has the name of every champion of the game. The ones without games in the data can still
 be added, picked and banned. Add new names there when Riot releases a champion.
+
+### Pictures of the champions
+
+They are off, in the live demo too, and the app is complete without them. `VITE_CHAMPION_ART=on npm run dev` turns them on in your
+own copy: they are downloaded once from [Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon), made smaller, and
+served by the app itself, so no visit goes to another server. They are never in this repository.
 
 A **comfort pick** is a champion the player used in at least 2 professional games during the
 365 days before the series. Only games played before that series count.

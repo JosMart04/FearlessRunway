@@ -37,7 +37,7 @@ A pattern is called a tendency only if all of this holds:
 4. It is above the league in **both halves** of the team's season.
 
 It is **Strong** when its whole 95% Wilson interval is above the league, and **Lean** when it is not.
-Everything else is left out. Under "Which tendencies repeat most?" the screen lists only the Strong
+Everything else is left out. Under "Which opponent pick/ban tendencies repeat most?" the screen lists only the Strong
 ones, up to five and never filled up. The Lean ones go apart, as weaker signals.
 
 Details that change the numbers:
@@ -171,14 +171,14 @@ describes the record.**
   nothing about a list that somebody wrote.
 - **A removed champion** stays in sight with its games, and can come back. A highlight changes no number.
 - **A headline that compares runways** compares records with records. When the coach has changed something it
-  says "on record", and names any smaller number on the screen: "Top has 6, from your list".
+  says "in this data", and names any smaller number on the screen: "Top has 6, from your list".
 - **A player who changes role** starts with an empty runway, because what somebody plays as top does not say
   what they play as support.
 - **Nobody is in two spots.** Choosing a starter of any of the eight teams swaps both players, or does nothing.
 
 **Champions without games in the data.** The game has 173 champions and the data has games of 155. The other 18
 come by name from [Riot's own list](https://www.leagueoflegends.com/en-us/champions/), checked on December 22, 2026. A coach can add, pick and
-ban them, and the app always says "no games in the data". Their ID is ours and cannot be one of GRID.
+ban them, and the app always says "no games in this data". Their ID is ours and cannot be one of GRID.
 
 **Where it is kept.** Only in the browser of the coach, and in a file if they save one. Neither holds any
 statistic. A saved piece that cannot be read is left out, and the app says which.
@@ -230,6 +230,9 @@ The sheet has up to three of them, without the ones that are already a tendency 
 sheet, with both samples. When the report cannot be loaded the app says that nobody could check: silence would look like
 "they do not ban it".
 
+**A ban that is not possible any more.** Wherever Scout offers a ban, it says if the series of the coach does not allow it in the game
+that is open, and why: "Not possible in Game 2: played in Game 1", or in the narrow places "No ban: played in Game 1".
+
 They are bans of the past. The data does not say why they were made: many came before the player who is
 now comfortable on that champion joined the team.
 
@@ -240,6 +243,10 @@ and the last day. They are habits of the player and are never added to those of 
 pros picked that champion in the same role, in the same days: it counts the player too. A player who changes role keeps
 the role of those games: they go apart, under the name of that role. Wins are a count with its sample, and not a judgement.
 A game without a valid result is in the games and not in the wins, and the app says how many there are.
+
+Three of each player go first, by games and without calling any of them the most played: 8 of the 30 players of 2027 with picks in
+their role have two or more level at the top. If the cut leaves out one with as many games as the third, the screen names it: "Also with
+7 games: Vi". A player with a new role goes there only with "No record as support".
 
 ## The turn that waits, and who would play a champion
 
@@ -352,6 +359,18 @@ for the ten players and for every game that the format allows: nobody knew how m
 - **One series proves nothing,** and the screen says so next to both errors. The test counts whole seasons, also series of
   after the one on the screen.
 
+## The welcome
+
+The picture of the first visit is the series that Replay opens by default, and every number is counted from its file by the same
+code as the night before.
+
+- **A row is the comfort picks that the ten players still had before that game**, all together and without its bans. A champion
+  that two players share is two lights, because each of them loses it.
+- **The orange line** is what the rule of Look ahead would have said the night before, also added up. "We said 66" is written only in
+  the last row, where it missed by most. A screen reader says it in every row. Nothing was chosen for looking better: that series
+  misses by more than the average of the test, as the section above says.
+- **The picture that a link shows** is made from that same screen. It has the totals of one series and no other data.
+
 ## Where can we squeeze them?
 
 - For one game of the series on the screen, each rival runway shows the champions that would leave it with
@@ -360,11 +379,12 @@ for the ten players and for every game that the format allows: nobody knew how m
   fewest options from us to the ones that take the most. A champion that takes more than one from them is
   marked.
 - The percentage is the curve of Runway: how often pros picked a comfort champion with that many left, and
-  how many picks are behind it. It describes past picks. It is not a chance of winning, and the order is not
+  how many picks are behind it. The long pools are counted in pairs: "with 7 options" are the picks made with 7 or 8 left. It
+  describes past picks. It is not a chance of winning, and the order is not
   advice.
 - Runways without enough games are listed apart, and so are the ones that only a list of the coach lights.
 - When one of our players has no games, their cost is unknown, not zero. The screen says it right next to
-  "Costs us nothing on record", until a coach writes that pool.
+  "Costs us nothing in this data", until a coach writes that pool.
 
 ## Ghost Draft
 

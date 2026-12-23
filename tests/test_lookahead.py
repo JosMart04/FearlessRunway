@@ -288,3 +288,17 @@ def test_with_old_data_no_champion_is_known_to_go_first(real):
     """So the screen says it, and dims no light by its champion."""
     gain = by_champion(walk(*real, GAP, GROUPS["2026"]).estimates).gain
     assert gain.value < 0 < gain.high
+
+
+@pytest.mark.real_data
+@pytest.mark.parametrize(
+    ("series", "numbers", "off"),
+    [("2953534", 40, 0.775), ("3000378", 30, 0.833), ("2958255", 30, 0.6)],
+)
+def test_the_series_of_replay_were_off_by_this(real, series, numbers, off):
+    """`web/src/engine/night.test.ts` has the same three. All of them are worse than the average of
+    the test, 0.58, and none was changed for it."""
+    estimates = walk(*real, timedelta(0), lambda one: one.series_id == series).estimates
+    assert len(estimates) == numbers
+    assert round(error_of(estimates, "rounded"), 3) == off
+    assert off > 0.58

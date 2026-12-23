@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { Planner } from '../data/planner.ts'
-import { missingCopy } from './coverage.ts'
+import { methodCopy, missingCopy } from './coverage.ts'
 import { date, number } from './format.ts'
 import { Sideways } from './Sideways.tsx'
 import './Confirm.css'
@@ -71,9 +71,9 @@ export function Help({ planner, onClose }: { planner: Planner; onClose: () => vo
             goes through picks only, and keeps the bans that are there.
           </li>
           <li>
-            <strong>Look at the games after it.</strong> What is played is gone for both teams. The row “−1 a
-            game” is what would be left if a player spends one comfort pick in every game without a plan:
-            arithmetic, not a forecast. Undo takes back any change.
+            <strong>Look at the games after it.</strong> What is played is gone for both teams. In a game
+            to come, the number next to the big one is what would be left by then, from the games without a plan.{' '}
+            {methodCopy(planner)} Undo takes back any change.
           </li>
         </ol>
         <p>

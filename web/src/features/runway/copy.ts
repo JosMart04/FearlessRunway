@@ -14,7 +14,6 @@ import {
   type Runway,
 } from '../../engine/runway.ts'
 import type { GameDraft, Refusal } from '../../engine/series.ts'
-import { ifSpent } from '../../engine/spending.ts'
 import {
   ROLES,
   SIDES,
@@ -68,15 +67,6 @@ export function recordNote(record: RecordStatus, starter: Starter, coverage: Cov
     case 'small-sample':
       return `Not enough games: ${number(windowGames)} in the last 365 days.`
   }
-}
-
-/** The subtraction of a runway, said in full for its panel. Null when it says nothing new. */
-export function spentCopy(games: readonly Runway[]): string | null {
-  const spent = ifSpent(games)
-  const said = spent.flatMap((left, game) => (left === null ? [] : [`${number(left)} in Game ${game + 1}`]))
-  if (said.length === 0) return null
-  const { player, role } = games[0]!.starter
-  return `If ${player ?? ROLE_NAMES[role]} spends one comfort pick in every game without a plan: ${said.join(', ')}. It is arithmetic, not a forecast.`
 }
 
 /** Until when the data has a player, when that is long before its end. Null when there is nothing to warn of. */
@@ -343,6 +333,22 @@ export function baselineCopy(role: Role, { baselines, leagues }: Planner): strin
 export function laneCopy(
   runway: Runway,
   { baselines, coverage }: Planner,
+  championName: (id: string) => string,
+  /** The line of Look ahead takes the place of one of them. */
+  isAhead = false,
+): [string | null, string | null] {
+  const [first, second] = bothLines(runway, { baselines, coverage }, championName)
+  if (!isAhead) return [first, second]
+  const { medianLights } = baselines[runway.starter.role]
+  const isPlain = !runway.picked && !runway.edited && runway.record === 'known'
+  // Next to the day of an old last game there is no room for the median: it is in the panel.
+  const hasMedian = isPlain && medianLights !== null && !isOld(runway.starter.lastPlayed, coverage)
+  return [hasMedian ? `${first?.replace(/^from /, '')}, median ${medianLights}` : first, null]
+}
+
+function bothLines(
+  runway: Runway,
+  { baselines, coverage }: Pick<Planner, 'baselines' | 'coverage'>,
   championName: (id: string) => string,
 ): [string | null, string | null] {
   const { starter, record, picked, pickedBefore, options, left, lights, edited } = runway

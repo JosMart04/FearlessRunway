@@ -32,10 +32,9 @@
   margin-top: 6px;
 }
 
-.legend__spent {
-  border-bottom: 1px dotted var(--text-2);
-  color: var(--text);
-  font: italic 500 16px/1 var(--sign);
+.legend__ahead {
+  color: var(--lamp);
+  font: 600 18px/1 var(--sign);
 }
 
 .legend__low,
@@ -53,4 +52,11 @@
   border-color: var(--critical);
   background: var(--critical);
   color: var(--night);
+}
+
+/* Over the lights it is about the game that is open: apart from what is always true. */
+.legend__then:first-child {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
 }

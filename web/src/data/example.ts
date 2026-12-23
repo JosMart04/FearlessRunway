@@ -141,6 +141,15 @@ const teams: Team<RecordLight>[] = Object.entries(TEAMS).map(([name, players]) =
 
 export const exampleEvidence = evidence
 
+/** Invented too: a champion that pros pick more is spent more often, and it was open in fewer games. */
+export const spentOf = (picked: readonly number[]) => {
+  const total = Math.min(45, picked.reduce((sum, times) => sum + times, 0) * 2)
+  const scale = total / Math.max(1, picked.reduce((sum, times) => sum + times, 0))
+  const spentAs = picked.map((times) => Math.round(times * scale))
+  const sum = spentAs.reduce((all, times) => all + times, 0)
+  return { spent: [sum, 100 - Math.round(sum * 1.1)] as [number, number], spentAs }
+}
+
 export const examplePlanner: Planner = {
   schema: 1,
   referenceDate: REFERENCE,
@@ -149,9 +158,31 @@ export const examplePlanner: Planner = {
   minimumGames: 15,
   leagues: ['Example League 2029'],
   champions: [
-    ...[...names].map((name) => ({ id: idOf(name), name, picks: picks[name]!, allPicks: picks[name]! })),
-    ...UNPLAYED.map((name) => ({ id: `${NO_GAMES}${name.toLowerCase()}`, name })),
+    ...[...names].map((name) => ({
+      id: idOf(name),
+      name,
+      picks: picks[name]!,
+      allPicks: picks[name]!,
+      ...spentOf(picks[name]!),
+    })),
+    ...UNPLAYED.map((name) => ({ id: `${NO_GAMES}${name.toLowerCase()}`, name, ...spentOf([0, 0, 0, 0, 0]) })),
   ].toSorted((a, b) => (a.name < b.name ? -1 : 1)),
+  lookAhead: {
+    games: 100,
+    days: ['2029-08-02', dayBefore(40, REFERENCE)],
+    minimumOpen: 20,
+    everybody: [1000, 15800],
+    // Like the real one in January: too long without games for the rule.
+    age: 40,
+    freshDays: 30,
+    measured: {
+      season: 'Example League 2029',
+      series: 48,
+      eve: 60,
+      fresh: 70,
+      old: { days: 100, oneAGame: 80, rule: 90 },
+    },
+  },
   curve: CURVE,
   baselines: {
     top: { players: 10, medianLights: 7 },

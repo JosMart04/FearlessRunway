@@ -359,28 +359,44 @@ for (const [names, pick] of [['short', [0, 1]], ['the longest', [2, 3]]] as cons
   })
 }
 
-test('what is left with one spent a game is on the runway, or in the panel of its player', async ({ page }) => {
+test('what would be left is next to the big number at every size, and in a row where it fits', async ({ page }) => {
   // By the size of the screen, with pools of up to fifteen champions.
-  const onRunway = (size: { width: number; height: number }) =>
+  const hasRow = (size: { width: number; height: number }) =>
     (size.width >= 1440 && size.height >= 880) || (size.width >= 1240 && size.height >= 760)
   for (const size of SIZES) {
     const where = `${size.width} x ${size.height}`
     await resize(page, size)
+    await page.locator('.games__game').first().click()
+    // The page itself ends with the panel under 1240 px, and that one has more to say in Game 5.
+    const heights = async () => (await heightsOf(page)).slice(0, -1)
+    const before = await heights()
     const bot = page.locator('[data-lane="us-bot"]')
-    const legend = page.locator('.panel')
     const options = Number(await bot.locator('.lane__number').textContent())
     const left = [1, 2, 3, 4].map((spent) => options - spent)
-    await expect(bot.locator('.lane__spent'), where).toHaveCount(onRunway(size) ? 1 : 0)
-    if (onRunway(size)) {
-      await expect(bot.locator('.lane__spent-name'), where).toHaveText('−1 a game')
-      await expect(bot.locator('.lane__spent i'), where).toHaveText(left.map(String))
-      await expect(bot.locator('.lane__spent'), where).toBeInViewport({ ratio: 1 })
-      await expect(legend, where).toContainText('−1 a game')
+    await expect(bot.locator('.lane__ahead'), where).toHaveCount(0)
+    await page.locator('.games__game').nth(4).click()
+    await expect(bot.locator('.lane__number'), where).toHaveText(String(options))
+    await expect(bot.locator('.lane__ahead'), where).toHaveText(`· about ${left[3]} by Game 5`)
+    // Whole, in every runway: neither cut at the side nor over the line under it.
+    const cut = await page.locator('.lane__ahead').evaluateAll((all) =>
+      all.flatMap((one) => {
+        const words = document.createRange()
+        // Only what is seen: the rest of the sentence is for a screen reader.
+        words.selectNodeContents([...one.childNodes].find((node) => node instanceof Text)!)
+        const [text, box] = [words.getBoundingClientRect(), one.closest('.lane__threshold')!.getBoundingClientRect()]
+        return text.right > box.right || text.bottom > box.bottom + 1 || text.top < box.top - 1 ? [one.textContent] : []
+      }),
+    )
+    expect(cut, where).toEqual([])
+    expect(await heights(), `Game 5 moves nothing at ${where}`).toEqual(before)
+    await expect(bot.locator('.lane__then'), where).toHaveCount(hasRow(size) ? 1 : 0)
+    if (hasRow(size)) {
+      await expect(bot.locator('.lane__then i'), where).toHaveText(left.map(String))
+      await expect(bot.locator('.lane__then'), where).toBeInViewport({ ratio: 1 })
     }
-    // The panel has it at every size, with the words that say it is not a forecast.
     await bot.locator('.lane__threshold').click()
-    await expect(page.locator('.card__spent'), where).toHaveText(
-      `If Ferrowe spends one comfort pick in every game without a plan: ${left.map((many, game) => `${many} in Game ${game + 2}`).join(', ')}. It is arithmetic, not a forecast.`,
+    await expect(page.locator('.card__ahead'), where).toContainText(
+      `Look ahead: about ${left[0]} comfort picks in Game 2, ${left[1]} in Game 3, ${left[2]} in Game 4, and ${left[3]} in Game 5.`,
     )
     await page.keyboard.press('Escape')
   }

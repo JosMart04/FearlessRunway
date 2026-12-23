@@ -1,3 +1,4 @@
+import type { Planner } from '../data/planner.ts'
 import { TURNS } from './draft.ts'
 import type { Runway } from './runway.ts'
 import type { GameDraft, Series } from './series.ts'
@@ -26,12 +27,29 @@ export interface Reference {
   spentOf: (championId: string) => Spent
 }
 
-const share = ([picks, open]: SpentCount) => (open === 0 ? 0 : picks / open)
+/** The champions of the planner, only while its last game is recent enough for the rule. */
+export function referenceOf(planner: Pick<Planner, 'lookAhead' | 'champions'>): Reference | null {
+  const { lookAhead: known, champions } = planner
+  if (!known || known.age === null || known.age > known.freshDays) return null
+  return countedIn({ ...known, champions })
+}
+
+/** The counts of the planner whatever their age: they are a record, and not what will happen. */
+export function countedIn({
+  minimumOpen,
+  everybody,
+  champions,
+}: Pick<Reference, 'minimumOpen' | 'everybody'> & Pick<Planner, 'champions'>): Reference {
+  const counts = new Map(champions.map(({ id, spent = [0, 0], spentAs = [] }) => [id, { count: spent, as: spentAs }]))
+  return { minimumOpen, everybody, spentOf: (id) => counts.get(id) ?? { count: [0, 0], as: [] } }
+}
+
+export const shareOf = ([picks, open]: SpentCount) => (open === 0 ? 0 : picks / open)
 
 /** How often a champion is spent in a game where it is still open. */
 export function rateOf({ minimumOpen, everybody, spentOf }: Reference, championId: string): number {
   const { count } = spentOf(championId)
-  return share(count[1] >= minimumOpen ? count : everybody)
+  return shareOf(count[1] >= minimumOpen ? count : everybody)
 }
 
 /**
@@ -71,8 +89,11 @@ export const plannedIn = ({ slots }: GameDraft): Role[] =>
 
 const PICKS = TURNS.filter(({ kind }) => kind === 'pick').length
 
-/** The picks of the last games when they are recent, and a subtraction when they are not. */
-export type Method = 'rule' | 'one-a-game'
+/**
+ * The picks of the last games when they are recent, and a subtraction when they are not. In a replay, what
+ * the rule had said, once there is something real to put next to it.
+ */
+export type Method = 'rule' | 'one-a-game' | 'said'
 
 /** One runway in one game to come. */
 export interface Ahead {
@@ -81,6 +102,8 @@ export interface Ahead {
   left: number
   /** Of each light that is there in that game, the chance of being still there. */
   chances: ReadonlyMap<string, number>
+  /** What was really left before that game. Only of what had been said. */
+  there?: number
 }
 
 /** Half goes up, like in Python. */
@@ -145,7 +168,7 @@ export interface Order {
 
 /** Which champions of a pool are usually spent before the others. It describes: it is no advice. */
 export function orderOf(reference: Reference, pool: readonly string[]): Order {
-  const average = share(poolSpending(reference, pool))
+  const average = shareOf(poolSpending(reference, pool))
   const rated = pool.map((championId) => ({ championId, rate: rateOf(reference, championId) }))
   const pick = (some: typeof rated, from: 1 | -1) =>
     some
@@ -157,5 +180,3 @@ export function orderOf(reference: Reference, pool: readonly string[]): Order {
     later: pick(rated.filter(({ rate }) => rate < average), 1),
   }
 }
-
-export const shareOf = share

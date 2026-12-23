@@ -20,6 +20,7 @@ import {
 } from '../../engine/editing.ts'
 import { candidates, drawOne, ghostTurn } from '../../engine/ghost.ts'
 import { headline } from '../../engine/headline.ts'
+import { lookAhead, referenceOf } from '../../engine/lookahead.ts'
 import { draftStates, type LightState, type Runway } from '../../engine/runway.ts'
 import {
   clearSlot,
@@ -58,7 +59,8 @@ import { isInUse, isLeaving, laneButton, useChoice } from './keyboard.ts'
 import { Legend } from './Legend.tsx'
 import { exampleState, lineupsOf, versionOf, type PlanAction, type Version } from './plan.ts'
 import { RunwayPanel } from './RunwayPanel.tsx'
-import { Stage, useSpentRoom } from './Stage.tsx'
+import { spendingCopy } from './look-ahead-copy.ts'
+import { Stage } from './Stage.tsx'
 import { useDrag } from './useDrag.ts'
 import type { Session } from './useSession.ts'
 import { useShortcuts } from './useShortcuts.ts'
@@ -127,7 +129,6 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const draft = series.games[game]!
   const { teams: roster } = session
   const lineups = useMemo(() => lineupsOf(roster, { teams }), [roster, teams])
-  const hasSpentRoom = useSpentRoom(lineups)
   const contested = useMemo(() => contestedOf(lineups), [lineups])
   const conflicts = useMemo(() => conflictsOf(series), [series])
   const champions = useMemo(
@@ -138,6 +139,14 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
 
   /** Every runway of every game: views[game][side][lane]. */
   const views = useMemo(() => allRunways(series, lineups), [series, lineups])
+  const reference = useMemo(() => referenceOf(planner), [planner])
+  /** What would be left of each runway in each game: aheads[side][lane][game]. Nothing in a practice copy. */
+  const aheads = useMemo(() => {
+    if (!planner.lookAhead) return null
+    const of = (side: Side) =>
+      ROLES.map((_, lane) => lookAhead(reference, series, views.map((view) => view[side][lane]!)))
+    return { us: of('us'), them: of('them') }
+  }, [planner, reference, series, views])
   const states = useMemo(
     () => draftStates(series.games[game]!, game, playedBefore(series, game)),
     [series, game],
@@ -559,7 +568,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
           {...{ lineups, planner, game, contested, championName, previews }}
           message={said}
           views={shown}
-          spends={!practice}
+          aheadOf={(side, index) => aheads?.[side][index] ?? null}
           selected={focus}
           broken={new Set(conflicts.map((other) => other.game))}
           waveOf={(side, index) =>
@@ -643,6 +652,12 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               draft={draft}
               windowDays={planner.windowDays}
               pros={champions.get(champion.championId)}
+              spending={spendingCopy(
+                planner,
+                champion.championId,
+                champion.role && viewOf(champion.side, champion.role).starter,
+                series.games.length,
+              )}
               play={apply(
                 series,
                 game,
@@ -698,11 +713,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
             <RunwayPanel
               runway={viewOf(focus.side, focus.role)}
               game={game}
-              games={
-                practice
-                  ? undefined
-                  : views.map((view) => view[focus.side].find((one) => one.starter.role === focus.role)!)
-              }
+              ahead={aheads?.[focus.side][ROLES.indexOf(focus.role)]}
               chance={chance}
               planner={planner}
               championName={championName}
@@ -726,7 +737,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               onClose={toggleGhost}
             />
           ) : (
-            <Legend spends={practice ? null : hasSpentRoom ? 'row' : 'panel'} />
+            <Legend planner={planner} isLater={game > 0} />
           )}
         </aside>
       </div>

@@ -47,6 +47,8 @@ interface Props {
   costs: Cost[]
   /** The same for playing it, while the draft waits for a ban. */
   playCosts: Cost[]
+  /** What Look ahead can say of it, and of the pool of the player. Empty in a replay. */
+  spending: { text: string; isMain: boolean }[]
   /** In which roles pros pick it. */
   pros: ProPicks | undefined
   windowDays: number
@@ -68,7 +70,7 @@ interface Props {
 
 export function ChampionPanel(props: Props) {
   const { focus, name, game, state, placed, lineups, views, championName, play, ban } = props
-  const { draft, next, action, slot, costs, playCosts, pros, windowDays, lastGame, chance, pain } = props
+  const { draft, next, action, slot, costs, playCosts, spending, pros, windowDays, lastGame, chance, pain } = props
   const { loadGames, onTarget, onPlay, onBan, onRemove, onEdit, onClose, mainAction } = props
   const { side, role, championId } = focus
 
@@ -259,6 +261,14 @@ export function ChampionPanel(props: Props) {
             </div>
           )}
         </>
+      )}
+      {spending.length > 0 && (
+        <div className="card__part card__ahead">
+          <h3>How early it goes</h3>
+          {spending.map(({ text, isMain }) => (
+            <p key={text}>{isMain ? <strong>{text}</strong> : text}</p>
+          ))}
+        </div>
       )}
       <Holders {...{ holders, championId, loadGames }} />
       {takenOutList}

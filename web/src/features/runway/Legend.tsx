@@ -1,4 +1,7 @@
+import type { Planner } from '../../data/planner.ts'
+import { isFresh, methodCopy } from '../../ui/coverage.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
+import { errorCopy } from './look-ahead-copy.ts'
 import './Legend.css'
 
 const STATES = [
@@ -35,13 +38,28 @@ const STATES = [
 ]
 
 interface Props {
-  /** Where the subtraction of each player is: in a row of the runway, or only in the panel. */
-  spends: 'row' | 'panel' | null
+  /** Without the numbers of Look ahead, as in a replay, nothing is said of them. */
+  planner: Planner
+  /** In a game to come, what the number next to the big one is goes first. */
+  isLater: boolean
 }
 
-export function Legend({ spends }: Props) {
+export function Legend({ planner, isLater }: Props) {
+  const method = methodCopy(planner)
+  const ahead = method && (
+    <div className="legend__then">
+      <p>
+        <strong className="legend__ahead">{isFresh(planner.lookAhead!) ? 'usually 5' : 'about 8'}</strong>, next to the
+        big number of a game to come, is what would be left by then.
+      </p>
+      <p>
+        {method} {errorCopy(planner)}
+      </p>
+    </div>
+  )
   return (
     <section className="legend" aria-labelledby="legend-title">
+      {isLater && ahead}
       <h2 id="legend-title">How to read the lights</h2>
       <dl>
         {STATES.map(({ mark, name, meaning }) => (
@@ -58,13 +76,7 @@ export function Legend({ spends }: Props) {
         <span className="legend__low">3 or 4</span> is low,{' '}
         <span className="legend__critical">0 to 2</span> is critical.
       </p>
-      {spends && (
-        <p>
-          <strong className="legend__spent">−1 a game</strong>
-          {spends === 'panel' && ', when you press a player,'} is what would be left with one comfort pick spent
-          in every game without a plan. Arithmetic, not a forecast.
-        </p>
-      )}
+      {!isLater && ahead}
     </section>
   )
 }

@@ -48,11 +48,19 @@
 
 .mark--available::before,
 .mark--contested::before {
-  opacity: 0.62;
+  /* A lamp that will probably not be there has less light around it. */
+  opacity: calc(0.62 * var(--chance, 1));
 }
 
 .mark__lamp {
   fill: var(--lamp);
+}
+
+/* What a lamp had, around what it would still have: warm, and never like the gray ring of a spent one. */
+.mark__glass {
+  fill: color-mix(in srgb, var(--lamp) 10%, transparent);
+  stroke: var(--lamp);
+  stroke-width: 1.3;
 }
 
 .mark__ring {

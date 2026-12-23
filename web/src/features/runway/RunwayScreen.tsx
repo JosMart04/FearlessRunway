@@ -435,7 +435,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
       ? allRunways(attempt.series, lineups)
       : null
   const chance = (options: number) => chanceAt(planner.curve, options)
-  /** What the opponent does with a champion of ours, said before it is picked. */
+  /** What the opponent does with a champion of ours, said before it is picked. Not once it is gone. */
   const warningOf = (championId: string) => {
     if (practice || bans.kind === 'waiting') return null
     if (bans.kind === 'failed') return { text: uncheckedCopy(lineups.them.name), isBan: false, retry: bans.retry }
@@ -682,7 +682,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               draft={draft}
               windowDays={planner.windowDays}
               pros={champions.get(champion.championId)}
-              warning={champion.side === 'us' ? warningOf(champion.championId) : null}
+              warning={champion.side === 'us' && stateOf(champion.championId).kind !== 'used' ? warningOf(champion.championId) : null}
               spending={spendingCopy(
                 planner,
                 champion.championId,

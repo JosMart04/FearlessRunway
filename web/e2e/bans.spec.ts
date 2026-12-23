@@ -39,6 +39,20 @@ test('it is said before the pick, then in its turn, and on the sheet', async ({ 
   await expect(turn.locator('.turn__main')).toHaveAccessibleName(
     /Orianna, Mid\. Summit bans it more than the league, 10 of 30 against 13% of 160$/,
   )
+  // The mark, the name and the role, all of them inside the turn. On a phone it is 68 px wide.
+  const out = await turn.locator('.turn__main').evaluate((main) => {
+    const box = main.getBoundingClientRect()
+    return [...main.children].filter((one) => {
+      const { left, right, bottom } = one.getBoundingClientRect()
+      return left < box.left || right > box.right || bottom > box.bottom
+    }).length
+  })
+  expect(out).toBe(0)
+  // Once it is played it is gone: from the next game on there is no pick to warn of.
+  await app.locator('.games__game').nth(1).click()
+  await light(app, 'us-mid', 'Orianna').click()
+  await expect(card(app)).toContainText('Played in Game 1.')
+  await expect(card(app).getByRole('note')).toHaveCount(0)
   await app.goto('/#staff-sheet')
   await expect(app.locator('.sheet')).toContainText('Our planned picks that Summit tends to ban: Orianna (Ternby, Game 1) 0 of 15, then 10 of 15. League 13% of 80')
 })

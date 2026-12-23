@@ -6,7 +6,20 @@ import { lookAhead, referenceOf } from '../../engine/lookahead.ts'
 import { runway } from '../../engine/runway.ts'
 import { createSeries } from '../../engine/series.ts'
 import { methodCopy } from '../../ui/coverage.ts'
-import { chanceNote, errorCopy, gamesAheadCopy, goneCopy, goneText, orderCopy, pickedCopy, poolCopy, spendingCopy } from './look-ahead-copy.ts'
+import {
+  aheadCopy,
+  chanceNote,
+  errorCopy,
+  gamesAheadCopy,
+  goneCopy,
+  goneText,
+  orderCopy,
+  pickedCopy,
+  poolCopy,
+  shortCopy,
+  spendingCopy,
+  whyCopy,
+} from './look-ahead-copy.ts'
 
 const at = (age: number | null): Planner => ({ ...examplePlanner, lookAhead: { ...examplePlanner.lookAhead!, age } })
 const [old, fresh] = [at(103), at(12)]
@@ -20,6 +33,9 @@ const everything = (planner: Planner) =>
   [
     methodCopy(planner),
     errorCopy(planner),
+    ...shortCopy(planner),
+    whyCopy(planner),
+    ...ahead(planner).map((one) => one && aheadCopy(one)),
     gamesAheadCopy(ahead(planner)),
     poolCopy(planner, mid),
     ...orderCopy(planner, mid, nameOf).flatMap(({ title, text }) => [title, text]),
@@ -35,9 +51,22 @@ describe('after a long time without games', () => {
       'Last game used: Dec 11, 2029, 103 days before Jan 20, 2030. After more than 30 days without games, Look ahead only takes one comfort pick away for each game without a plan.',
     )
     expect(errorCopy(old)).toBe(
-      'Tested on 48 series of the Example League 2029 with 100 days without games: off by 0.80 comfort picks on average. Counting champion by champion, by 0.90.',
+      'Tested on 48 series of the Example League 2029 with 100 days without games: off by 0.80 comfort picks on average.',
     )
+    expect(aheadCopy(ahead(old)[4]!)).toBe('about 2 left')
     expect(everything(old)).not.toMatch(/usually/i)
+  })
+
+  it('explains itself in three lines next to the runways, and Help says why', () => {
+    expect(shortCopy(old)).toEqual([
+      'Last game used: Dec 11, 103 days before Jan 20.',
+      'So old, it only takes one away per game.',
+      'Off by 0.80 on average: 48 series, Example League 2029.',
+    ])
+    expect(shortCopy(old).join(' ')).not.toMatch(/champion by champion/i)
+    expect(whyCopy(old)).toBe(
+      'In that same test, counting how often pros had picked each champion was off by 0.90, so the app does it only with 30 days or less.',
+    )
   })
 
   it('says of a champion only what was picked, next to the pool of its player', () => {
@@ -58,6 +87,13 @@ describe('with recent games', () => {
     expect(errorCopy(fresh)).toBe(
       'Tested on 48 series of the Example League 2029 with 30 days without games: off by 0.70 comfort picks on average.',
     )
+    expect(shortCopy(fresh).slice(1)).toEqual([
+      'It counts what pros picked in the last 100 games.',
+      'The level of a lamp: how often it is still open.',
+      'Off by 0.70 on average: 48 series, Example League 2029.',
+    ])
+    expect(whyCopy(fresh)).toBeNull()
+    expect(aheadCopy(ahead(fresh)[1]!)).toBe('usually 5 left')
     expect(goneCopy(fresh, idOf('Orianna'), 5)).toBe('Usually gone by Game 3, whoever picks it.')
     expect(goneText(null, 5)).toBe('Usually still there in Game 5.')
     expect(goneText(null, 3)).toBe('Usually still there in Game 3.')
@@ -91,6 +127,7 @@ it('says nothing in a replay, where none of this was known', () => {
   const day: Planner = { ...examplePlanner, lookAhead: undefined }
   expect(pickedCopy(day, idOf('Orianna'))).toBeNull()
   expect(methodCopy(day)).toBeNull()
+  expect(shortCopy(day)).toEqual([])
   expect(spendingCopy(day, idOf('Orianna'), mid, 5)).toEqual([])
 })
 

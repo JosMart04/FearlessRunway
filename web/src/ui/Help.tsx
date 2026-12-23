@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Planner } from '../data/planner.ts'
-import { methodCopy, missingCopy } from './coverage.ts'
+import { errorCopy, whyCopy } from '../features/runway/look-ahead-copy.ts'
+import { isFresh, methodCopy, missingCopy } from './coverage.ts'
 import { date, number } from './format.ts'
 import { Sideways } from './Sideways.tsx'
 import './Confirm.css'
@@ -71,15 +72,26 @@ export function Help({ planner, onClose }: { planner: Planner; onClose: () => vo
             goes through picks only, and keeps the bans that are there.
           </li>
           <li>
-            <strong>Look at the games after it.</strong> What is played is gone for both teams. In a game
-            to come, the number next to the big one is what would be left by then, from the games without a plan.{' '}
-            {methodCopy(planner)} Undo takes back any change.
+            <strong>Look at the games after it.</strong> What is played is gone for both teams. Undo takes back
+            any change.
           </li>
         </ol>
         <p>
           <strong>To practice,</strong> Ghost Draft lets the opponent take common picks of the league. They are not
           the picks of this opponent.
         </p>
+
+        {planner.lookAhead && (
+          <>
+            <h3>What would be left in a game to come</h3>
+            <p>
+              Next to the big number of a game to come,{' '}
+              <strong>“{isFresh(planner.lookAhead) ? 'usually 5 left' : 'about 8 left'}”</strong> is what that player would
+              still have by then, for the games before it without a plan. The big number and its alerts never count with
+              it. {methodCopy(planner)} {errorCopy(planner)} {whyCopy(planner)}
+            </p>
+          </>
+        )}
 
         <h3>What the data covers</h3>
         <Sideways className="help__scroll">

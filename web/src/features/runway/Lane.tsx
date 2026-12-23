@@ -6,7 +6,6 @@ import type { LightState, Runway } from '../../engine/runway.ts'
 import type { Starter } from '../../engine/types.ts'
 import type { Planner } from '../../data/planner.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
-import { LOOK } from '../../ui/looks.ts'
 import { Changing } from './Changing.tsx'
 import {
   laneCopy,
@@ -166,8 +165,8 @@ export function Lane(props: Props) {
     const isContested = contested.has(championId) && state.kind === 'available' && !isOut
     const isOutside = championId === outside
     const name = championName(championId)
-    const isDimmed = now !== null && !isOut && (now.method === 'rule' || LOOK.old === 'even')
-    const chance = isDimmed && state.kind === 'available' ? now.chances.get(championId) : undefined
+    // Only the rule speaks of each champion: with a subtraction every lamp stays whole.
+    const chance = state.kind === 'available' && !isOut ? now?.chances.get(championId) : undefined
     // If both do not fit, only the longer one is cut.
     const other = items[position % 2 === 0 ? position + 1 : position - 1]
     const otherName = other ? championName(other.championId) : ''
@@ -183,7 +182,7 @@ export function Lane(props: Props) {
           gives && 'light--gives',
           isOut && 'light--removed',
           state.kind === 'available' && goingOut.has(championId) && 'light--going-out',
-          chance !== undefined && `light--${LOOK.lamp}`,
+          chance !== undefined && 'light--level',
         ]
           .filter(Boolean)
           .join(' ')}
@@ -198,7 +197,7 @@ export function Lane(props: Props) {
             added,
             marked,
             note: noteOf(item),
-          })}${chance !== undefined && now?.method === 'rule' ? `, ${chanceNote(chance, game)}` : ''}`}
+          })}${chance === undefined ? '' : `, ${chanceNote(chance, game)}`}`}
           onClick={() => onActivate({ kind: 'champion', championId, side, role })}
           onKeyDown={onArrow}
           onPointerEnter={(event) =>
@@ -289,8 +288,7 @@ export function Lane(props: Props) {
         </span>
         {status && <span className="lane__status">{status}</span>}
         {beside && counted && (
-          <span className={`lane__ahead lane__ahead--${beside.method}`}>
-            <span aria-hidden="true">· </span>
+          <span className="lane__ahead">
             {aheadCopy(beside)}
             <span className="visually-hidden"> by Game {game + 1}</span>
           </span>

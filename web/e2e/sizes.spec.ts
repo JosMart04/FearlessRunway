@@ -27,8 +27,12 @@ const LONG: Record<string, string[]> = {
   bot: ['Jinx', 'Varus', 'Jhin', 'Lucian', 'Sivir', 'Yunara', 'Senna', 'Ezreal', 'Miss Fortune', 'Caitlyn', 'Corki', 'Ashe'],
 }
 
+const { lookAhead } = examplePlanner
+
 const planner: Planner = {
   ...examplePlanner,
+  // The season of the test has a short name, like the real one.
+  lookAhead: { ...lookAhead!, measured: { ...lookAhead!.measured!, season: 'Demo 2029', series: 71 } },
   champions: [
     ...examplePlanner.champions,
     ...Object.values(LONG)
@@ -429,7 +433,7 @@ test('what would be left is next to the big number at every size, and in a row w
     await expect(bot.locator('.lane__ahead'), where).toHaveCount(0)
     await page.locator('.games__game').nth(4).click()
     await expect(bot.locator('.lane__number'), where).toHaveText(String(options))
-    await expect(bot.locator('.lane__ahead'), where).toHaveText(`· about ${left[3]} by Game 5`)
+    await expect(bot.locator('.lane__ahead'), where).toHaveText(`about ${left[3]} left by Game 5`)
     // Whole, in every runway: neither cut at the side nor over the line under it.
     const cut = await page.locator('.lane__ahead').evaluateAll((all) =>
       all.flatMap((one) => {
@@ -446,6 +450,15 @@ test('what would be left is next to the big number at every size, and in a row w
     if (hasRow(size)) {
       await expect(bot.locator('.lane__then i'), where).toHaveText(left.map(String))
       await expect(bot.locator('.lane__then'), where).toBeInViewport({ ratio: 1 })
+    }
+    // Beside the runways it takes three lines, and the whole legend that follows is in view.
+    if (size.width >= 1440 && size.height >= 880) {
+      const lines = page.locator('.legend .ahead-note li')
+      await expect(lines, where).toHaveCount(3)
+      for (const line of await lines.all()) expect((await line.boundingBox())!.height, where).toBeLessThan(24)
+      const panel = (await page.locator('.panel').boundingBox())!
+      const last = (await page.locator('.legend > p').last().boundingBox())!
+      expect(last.y + last.height, where).toBeLessThanOrEqual(panel.y + panel.height)
     }
     await bot.locator('.lane__threshold').click()
     await expect(page.locator('.card__ahead'), where).toContainText(

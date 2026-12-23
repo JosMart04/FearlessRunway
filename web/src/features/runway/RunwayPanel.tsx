@@ -3,8 +3,8 @@ import type { Ahead } from '../../engine/lookahead.ts'
 import { recordSize, type Runway } from '../../engine/runway.ts'
 import type { Planner } from '../../data/planner.ts'
 import { baselineCopy, curveCopy, lastGameCopy, optionsCopy, plural, recordNote, ROLE_NAMES } from './copy.ts'
-import { methodCopy } from '../../ui/coverage.ts'
-import { errorCopy, gamesAheadCopy, orderCopy, poolCopy } from './look-ahead-copy.ts'
+import { gamesAheadCopy, orderCopy, poolCopy } from './look-ahead-copy.ts'
+import { LookAheadNote } from './LookAheadNote.tsx'
 import './Panel.css'
 
 interface Props {
@@ -71,11 +71,7 @@ export function RunwayPanel(props: Props) {
             </p>
           ))}
           {pool && <p>How often pros picked these champions while they were still open. {pool}</p>}
-          {then && (
-            <p>
-              {methodCopy(planner)} {errorCopy(planner)}
-            </p>
-          )}
+          {then && <LookAheadNote planner={planner} />}
         </div>
       )}
       {onPool && (

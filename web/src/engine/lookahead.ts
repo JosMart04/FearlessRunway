@@ -100,7 +100,7 @@ export interface Ahead {
   method: Method
   /** What would be left, in whole numbers. */
   left: number
-  /** Of each light that is there in that game, the chance of being still there. */
+  /** Of each light that is there in that game, the chance of being still there. Only the rule knows it. */
   chances: ReadonlyMap<string, number>
   /** What was really left before that game. Only of what had been said. */
   there?: number
@@ -135,18 +135,9 @@ function byRule(reference: Reference, series: Series, games: readonly Runway[]):
   })
 }
 
-/** One spent a game. It does not know which one, so every light has the same share. */
-function bySubtraction(games: readonly Runway[]): (Ahead | null)[] {
-  return ifSpent(games).map((left, game) => {
-    if (left === null) return null
-    const there = games[game]!.lights.filter(({ state }) => state.kind === 'available')
-    return {
-      method: 'one-a-game',
-      left,
-      chances: new Map(there.map(({ championId }) => [championId, left / there.length])),
-    }
-  })
-}
+/** One spent a game. It does not know which one, so it says nothing of any light. */
+const bySubtraction = (games: readonly Runway[]): (Ahead | null)[] =>
+  ifSpent(games).map((left) => (left === null ? null : { method: 'one-a-game', left, chances: new Map() }))
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0)
 

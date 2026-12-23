@@ -2,7 +2,6 @@ import { useReducedMotion } from 'motion/react'
 import * as m from 'motion/react-m'
 import type { CSSProperties } from 'react'
 import type { LightState } from '../engine/runway.ts'
-import { LOOK } from './looks.ts'
 import './LightMark.css'
 
 interface Look {
@@ -79,20 +78,6 @@ export function LightMark({ was, delay = 0, ...now }: Props) {
   )
 }
 
-/** The part of a lamp that is still lit, from the bottom up. */
-function Level({ reach, added, level }: { reach: number; added: boolean; level: number }) {
-  const top = 10 + reach - 2 * reach * level
-  const away = Math.abs(top - 10)
-  const half = added ? reach - away : Math.sqrt(Math.max(0, reach * reach - away * away))
-  const [left, right] = [10 - half, 10 + half]
-  const bottom = added
-    ? level > 0.5
-      ? `L${10 + reach} 10 10 ${10 + reach} ${10 - reach} 10Z`
-      : `L10 ${10 + reach}Z`
-    : `A${reach} ${reach} 0 ${level > 0.5 ? 1 : 0} 1 ${left} ${top}Z`
-  return <path className="mark__lamp" d={`M${left} ${top}H${right}${bottom}`} />
-}
-
 /** The outline of a light: a circle for the record, a diamond for what the coach added. */
 function Outline({ className, reach, added }: { className: string; reach: number; added: boolean }) {
   return added ? (
@@ -116,21 +101,16 @@ function Mark({ state, contested = false, outside = false, added = false, marked
     <Outline className={className} reach={added ? diamond : circle} added={added} />
   )
   const isPart = chance !== undefined && (kind === 'available' || kind === 'contested')
-  /** The lamp itself: whole, or with the light that it would still have. */
-  const lamp = (circle: number, diamond: number) => {
-    const reach = added ? diamond : circle
-    if (!isPart) return shape('mark__lamp', circle, diamond)
-    if (LOOK.lamp === 'meter') return shape('mark__lamp', circle * (0.5 + chance / 2), diamond * (0.5 + chance / 2))
-    return (
-      <>
-        {shape('mark__glass', circle, diamond)}
-        {chance > 0.02 && (chance > 0.98 ? shape('mark__lamp', circle, diamond) : <Level {...{ reach, added }} level={chance} />)}
-      </>
-    )
-  }
+  /** The lamp itself. With a chance, the style leaves only that much of it lit, inside its glass. */
+  const lamp = (circle: number, diamond: number) => (
+    <>
+      {isPart && shape('mark__glass', circle, diamond)}
+      {shape('mark__lamp', circle, diamond)}
+    </>
+  )
   return (
     <span
-      className={`mark mark--${kind} ${outside ? 'mark--outside' : ''} ${added ? 'mark--added' : ''}`}
+      className={`mark mark--${kind} ${outside ? 'mark--outside' : ''} ${added ? 'mark--added' : ''} ${isPart ? 'mark--part' : ''}`}
       style={isPart ? ({ '--chance': chance } as CSSProperties) : undefined}
       aria-hidden="true"
     >

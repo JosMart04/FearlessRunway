@@ -92,10 +92,10 @@ describe('the rule', () => {
 })
 
 describe('with old data', () => {
-  it('is one spent a game, and says nothing of any champion', () => {
+  it('is one spent a game, and says nothing of any champion: every lamp stays whole', () => {
     expect(left(null, createSeries())).toEqual([null, 3, 2, 1, 0])
     const [, , third] = lookAhead(null, createSeries(), lane(createSeries()))
-    expect([...third!.chances.values()]).toEqual([0.5, 0.5, 0.5, 0.5])
+    expect(third!.chances.size).toBe(0)
     expect(third!.method).toBe('one-a-game')
   })
 })

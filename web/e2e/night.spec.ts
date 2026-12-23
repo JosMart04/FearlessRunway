@@ -70,7 +70,7 @@ test.describe('the night before', () => {
     await expect(app.locator('.night td')).toHaveCount(30)
     // The lights are the real ones: used, and not dimmed.
     await expect(lane(app, 'us-mid').locator('.light--used')).toHaveCount(2)
-    await expect(app.locator('.light--level, .light--meter')).toHaveCount(0)
+    await expect(app.locator('.light--level')).toHaveCount(0)
 
     await app.keyboard.press('4')
     for (let turn = 0; turn < 21; turn++) await app.keyboard.press('ArrowRight')
@@ -115,10 +115,18 @@ test.describe('Look ahead in Runway', () => {
     await app.locator('.games__game').nth(3).click()
     const mid = lane(app, 'us-mid')
     await expect(mid.locator('.lane__number')).toHaveText('6')
-    await expect(mid.locator('.lane__ahead')).toHaveText('· about 3 by Game 4')
-    const method = app.locator('.legend__then')
-    await expect(method).toContainText('Last game used: Dec 11, 2029, 40 days before Jan 20, 2030.')
-    await expect(method).toContainText('only takes one comfort pick away for each game without a plan')
+    await expect(mid.locator('.lane__ahead')).toHaveText('about 3 left by Game 4')
+    await expect(app.locator('.legend .ahead-note li')).toHaveText([
+      'Last game used: Dec 11, 40 days before Jan 20.',
+      'So old, it only takes one away per game.',
+      'Off by 0.80 on average: 48 series, Example League 2029.',
+    ])
+    // Nobody knows which one goes, so no lamp loses its light.
+    await expect(app.locator('.light--level')).toHaveCount(0)
+    await button(app, 'Help').first().click()
+    await expect(app.locator('.help')).toContainText('Last game used: Dec 11, 2029, 40 days before Jan 20, 2030.')
+    await expect(app.locator('.help')).toContainText('was off by 0.90, so the app does it only with 30 days or less.')
+    await app.keyboard.press('Escape')
     await mid.getByRole('button', { name: /^Orianna,/ }).click()
     await expect(app.locator('.card')).toContainText('Picked in 26 of the 71 games where it was still open (37%)')
     await expect(app.locator('body')).not.toContainText(/usually (gone|left|still)/i)
@@ -132,7 +140,7 @@ test.describe('Look ahead in Runway', () => {
     await open(app, '/')
     await app.locator('.games__game').nth(3).click()
     const mid = lane(app, 'us-mid')
-    await expect(mid.locator('.lane__ahead')).toHaveText(/· usually \d by Game 4/)
+    await expect(mid.locator('.lane__ahead')).toHaveText(/^usually \d left by Game 4$/)
     // The real number and its alert are what they were.
     await expect(mid.locator('.lane__number')).toHaveText('6')
     await expect(mid.locator('.lane__status')).toHaveCount(0)

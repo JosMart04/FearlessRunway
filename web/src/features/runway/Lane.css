@@ -276,15 +276,8 @@
 }
 
 /* With less chance of being there, the name goes with its lamp. It never gets as dark as a spent one. */
-.light--level .light__name,
-.light--meter .light__name {
+.light--level .light__name {
   color: color-mix(in srgb, var(--text) calc(100% * var(--chance)), var(--text-2));
-}
-
-.light--meter .light__name {
-  background:
-    linear-gradient(var(--lamp), var(--lamp)) 0 100% / calc(100% * var(--chance)) 2px no-repeat,
-    linear-gradient(var(--line-strong), var(--line-strong)) 0 100% / 100% 1px no-repeat;
 }
 
 /* Only when two names do not fit in the lane. The panel has them in full. */

@@ -219,9 +219,15 @@ describe('the games to come', () => {
 
   it('go next to the real number, with the last game used and the method', () => {
     const one = sheet(start)
-    expect(one.teams[0]!.rows[2]!.cells.map(({ ahead }) => ahead)).toEqual([null, 'about 5', 'about 4', 'about 3', 'about 2'])
+    expect(one.teams[0]!.rows[2]!.cells.map(({ ahead }) => ahead)).toEqual([
+      null,
+      'about 5 left',
+      'about 4 left',
+      'about 3 left',
+      'about 2 left',
+    ])
     expect(one.ahead).toMatch(/^Last game used: Dec 11, 2029, 40 days before Jan 20, 2030\. .*off by 0\.80 comfort picks/)
-    expect(sheetText(one)).toContain('G1 6 | G2 6 (about 5) | G3 6 (about 4)')
+    expect(sheetText(one)).toContain('G1 6 | G2 6 (about 5 left) | G3 6 (about 4 left)')
     expect(sheetText(one)).toContain('LOOK AHEAD\nLast game used:')
   })
 
@@ -234,7 +240,7 @@ describe('the games to come', () => {
   it('with recent data have one line for each player', () => {
     const one = freshSheet(start)
     expect(one.teams[0]!.rows[2]!.earlier).toMatch(/^Usually gone earlier: \w+ \d+ of \d+/)
-    expect(one.teams[0]!.rows[2]!.cells[1]!.ahead).toMatch(/^usually \d$/)
+    expect(one.teams[0]!.rows[2]!.cells[1]!.ahead).toMatch(/^usually \d left$/)
     // Nobody without a pool gets one.
     expect(one.teams[0]!.rows[0]!.earlier).toBeNull()
     expect(sheetText(one)).toContain('  Usually gone earlier: ')

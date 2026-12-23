@@ -1,0 +1,15 @@
+.ahead-note {
+  color: var(--text-2);
+  font: 500 17px/21px var(--sign);
+}
+
+/* Over the lights it is about the game that is open: apart from what is always true. */
+.legend .ahead-note {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.card__part .ahead-note {
+  margin-top: 8px;
+}

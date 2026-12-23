@@ -1,4 +1,4 @@
-import type { Planner, SpentGames } from '../../data/planner.ts'
+import type { LookAhead, Planner, SpentGames } from '../../data/planner.ts'
 import {
   countedIn,
   goneBy,
@@ -13,7 +13,7 @@ import {
 } from '../../engine/lookahead.ts'
 import type { Starter } from '../../engine/types.ts'
 import { isFresh } from '../../ui/coverage.ts'
-import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
+import { date, dayOf, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 
 /**
  * What Look ahead says, in words. "Usually" is only for the rule, which counts what pros did in the last
@@ -24,9 +24,11 @@ const list = new Intl.ListFormat('en-US')
 
 export const WORD: Record<Method, string> = { rule: 'usually', 'one-a-game': 'about', said: 'said' }
 
-/** "about 8", next to the real number. */
+/** "about 8 left", next to the real number. Once it is played, "said 8, left 7". */
 export const aheadCopy = ({ method, left, there }: Ahead): string =>
-  `${WORD[method]} ${number(left)}${there === undefined ? '' : `, left ${number(there)}`}`
+  method === 'said'
+    ? `said ${number(left)}${there === undefined ? '' : `, left ${number(there)}`}`
+    : `${WORD[method]} ${number(left)} left`
 
 /** A light for screen readers, only where the rule speaks of that champion. */
 export const chanceNote = (chance: number, game: number): string =>
@@ -35,21 +37,50 @@ export const chanceNote = (chance: number, game: number): string =>
 /** Two decimals: with one, 0.77 and 0.85 would be the same. */
 const off = (hundredths: number) => (hundredths / 100).toFixed(2)
 
+/** The gap of the test and the mean error that go with the age of the data. */
+const testedOf = ({ freshDays, measured, ...known }: LookAhead) =>
+  measured &&
+  (isFresh({ freshDays, measured, ...known })
+    ? { days: freshDays, error: measured.fresh }
+    : { days: measured.old.days, error: measured.old.oneAGame })
+
 /** How far it was from what happened. Null where nobody has measured it. */
 export function errorCopy({ lookAhead }: Pick<Planner, 'lookAhead'>): string | null {
-  if (!lookAhead?.measured) return null
+  const tested = lookAhead && testedOf(lookAhead)
+  if (!tested) return null
+  const { series, season } = lookAhead.measured!
+  return `Tested on ${plural(series, 'series', 'series')} of the ${season} with ${tested.days} days without games: off by ${off(tested.error)} comfort picks on average.`
+}
+
+/**
+ * The same in three short lines, for the panels: the last game used, what is done with it and how far it
+ * was in the test. With recent games, one more for the lamps. Help and the methodology have the rest.
+ */
+export function shortCopy({ lookAhead, coverage, referenceDate }: Planner): string[] {
+  if (!lookAhead || lookAhead.age === null) return []
+  const { age, games, measured } = lookAhead
+  const tested = testedOf(lookAhead)
+  return [
+    `Last game used: ${dayOf(coverage.days[1])}, ${plural(age, 'day')} before ${dayOf(referenceDate)}.`,
+    ...(isFresh(lookAhead)
+      ? [`It counts what pros picked in the last ${games} games.`, 'The level of a lamp: how often it is still open.']
+      : ['So old, it only takes one away per game.']),
+    ...(tested ? [`Off by ${off(tested.error)} on average: ${plural(measured!.series, 'series', 'series')}, ${measured!.season}.`] : []),
+  ]
+}
+
+/** Why old data is not counted champion by champion. Only for Help: nothing on the screens does it. */
+export function whyCopy({ lookAhead }: Planner): string | null {
+  if (!lookAhead?.measured || isFresh(lookAhead)) return null
   const { freshDays, measured } = lookAhead
-  const where = (days: number) => `Tested on ${plural(measured.series, 'series', 'series')} of the ${measured.season} with ${days} days without games`
-  return isFresh(lookAhead)
-    ? `${where(freshDays)}: off by ${off(measured.fresh)} comfort picks on average.`
-    : `${where(measured.old.days)}: off by ${off(measured.old.oneAGame)} comfort picks on average. Counting champion by champion, by ${off(measured.old.rule)}.`
+  return `In that same test, counting how often pros had picked each champion was off by ${off(measured.old.rule)}, so the app does it only with ${freshDays} days or less.`
 }
 
 /** "About 6 comfort picks in Game 2, 5 in Game 3 and 4 in Game 4." */
 export function gamesAheadCopy(ahead: readonly (Ahead | null)[]): string | null {
   const [first, ...rest] = ahead.flatMap((one, game) => (one ? [{ one, game }] : []))
   if (!first) return null
-  const start = `${aheadCopy(first.one)} ${first.one.left === 1 ? 'comfort pick' : 'comfort picks'} in Game ${first.game + 1}`
+  const start = `${WORD[first.one.method]} ${number(first.one.left)} ${first.one.left === 1 ? 'comfort pick' : 'comfort picks'} in Game ${first.game + 1}`
   const said = list.format([start, ...rest.map(({ one, game }) => `${number(one.left)} in Game ${game + 1}`)])
   return `${said[0]!.toUpperCase()}${said.slice(1)}.`
 }

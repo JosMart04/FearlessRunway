@@ -226,6 +226,10 @@ says when the halves were very different, with the same size as above.
 
 The sheet has up to three of them, without the ones that are already a tendency there.
 
+**Before picking.** A champion of ours that passes that same rule says so in its panel, in its turn of the draft and on the
+sheet, with both samples. When the report cannot be loaded the app says that nobody could check: silence would look like
+"they do not ban it".
+
 They are bans of the past. The data does not say why they were made: many came before the player who is
 now comfortable on that champion joined the team.
 
@@ -234,7 +238,8 @@ now comfortable on that champion joined the team.
 Five comfort picks at most of each player of the opponent, in the last 365 days and on any team, with the games, the wins
 and the last day. They are habits of the player and are never added to those of the team. Next to each one is how often
 pros picked that champion in the same role, in the same days: it counts the player too. A player who changes role keeps
-the role of those games. Wins are a count with its sample, and not a judgement.
+the role of those games: they go apart, under the name of that role. Wins are a count with its sample, and not a judgement.
+A game without a valid result is in the games and not in the wins, and the app says how many there are.
 
 ## The turn that waits, and who would play a champion
 
@@ -245,11 +250,107 @@ the role of those games. Wins are a count with its sample, and not a judgement.
 - **A champion from the search** goes to a player who has it. If nobody does, to the free role where pros picked it most in
   the last 365 days, or in all the data if that does not tell. Without any game, the app asks for the role.
 
-## What would be left with one spent a game
+## Look ahead
 
-Under the numbers of each game, a thinner row has what would be left if the player spent one comfort pick in every game
-before it that has no pick planned: 7, 6, 5, 4 and 3. It is a subtraction and not a forecast. No alert, headline, sheet
-or replay counts with it. On a low screen, where it would hide a light, it is in the panel of the player.
+Without any pick planned, the real number of a game to come does not go down: "7 7 7 7 7". Next to it, the app says how many
+comfort picks would be left by then. How it counts depends on how old the data is:
+
+| Last game used | What it does | On the screen |
+|---|---|---|
+| 30 days ago or less | **The rule:** how often pros spent each champion | "usually 5 left", and each light goes down with its champion |
+| More than 30 days ago | **A subtraction:** one comfort pick fewer for each game without a plan | "about 8 left", and every light stays whole |
+
+On January 23, 2027, the last game used is 103 days old, so Runway uses the subtraction. Next to the runways, three lines say
+the last game used, what is done with data that old and its mean error. Counting champion by champion was further off in that
+same test, by 0.85 against 0.77 in whole numbers, and only Help and this page say it: the screens do not use it. No alert, headline or real number
+counts with either of them, and none of it is advice or a chance of winning.
+
+**The rule** was written in `ingest/lookahead.py` and committed on December 23, 2026, before that code measured anything:
+
+- **The reference** is the last 100 valid games before the date, whatever the league.
+- **How often a champion is spent:** the games where either team picked it, out of the games where nobody had picked it
+  earlier in that series. A banned champion counts as open, because a ban lasts one game. With fewer than 20 open games, the
+  average of the 173 champions speaks for it. The tests never needed that.
+- **The chance of being still open:** each earlier game without planned picks multiplies it by 1 minus that share. What is
+  planned is certain, and nothing is estimated for it.
+- **A game planned in part:** each planned slot, a team and a role, takes half of the share of the champion's picks in that
+  role. With the mid of one team planned, a champion that always goes mid has half of its spending left. With both, none.
+- **What is usually left** is the sum of those chances over the pool. **Usually gone by Game 3** means that the chance goes
+  under 50% there, with the rule alone and no plan.
+- The number can go up a little when a champion that nearly always goes early is planned: spending it costs little.
+
+**It was not new to everybody.** The developer and their advisor set the rule. The advisor had already seen results of 2025
+and 2026, and had measured four ways to count a game planned in part before choosing that one. The agent that wrote the
+code had measured nothing.
+
+**The test** goes forward in time. Before each series it knows only the games of earlier days, and then only the ones of 100
+days before, as in January. It counts players with 15 games or more in the year before, in Games 2 to 5. The error is the
+mean distance, in comfort picks, between what each way says and what was really left:
+
+| Known until | Series of | Series | Look ahead | One spent a game | The whole pool |
+|---|---|---|---|---|---|
+| The day before | 2025 | 362 | **0.61** | 1.02 | 2.47 |
+| | 2026 | 136 | **0.66** | 1.03 | 2.47 |
+| | LCS 2026 | 71 | **0.63** | 0.95 | 2.41 |
+| 100 days before | 2025 | 177 | **0.77** | 0.81 | 2.04 |
+| | 2026 | 136 | 0.92 | **0.81** | 2.00 |
+| | LCS 2026 | 71 | 0.89 | **0.77** | 1.97 |
+
+**With 100 days it did not pass.** The condition, written before, was to be better than the subtraction in the three groups.
+In 2026 it was worse by 0.11 (95% interval from 0.04 to 0.18): it said that 6.7 were left, and there were 7.3. The work
+stopped there. **The rule was not changed. Where it is used was.**
+
+**The limit of 30 days was chosen after seeing results.** The advisor measured gaps of 0, 14, 30, 45, 60 and 100 days, and the
+agent counted them again apart. A gain above zero means that the rule is closer than the subtraction:
+
+| Days without games | 2025 | 2026 | LCS 2026 |
+|---|---|---|---|
+| 0 | +0.41 (+0.36 to +0.47) | +0.37 (+0.29 to +0.46) | +0.31 (+0.22 to +0.40) |
+| 14 | +0.32 (+0.26 to +0.38) | +0.26 (+0.18 to +0.33) | +0.19 (+0.11 to +0.26) |
+| **30** | +0.21 (+0.15 to +0.27) | +0.14 (+0.07 to +0.22) | +0.07 (-0.01 to +0.14) |
+| 45 | +0.13 (+0.07 to +0.19) | +0.06 (-0.01 to +0.14) | -0.01 (-0.08 to +0.06) |
+| 60 | +0.08 (+0.02 to +0.14) | +0.03 (-0.04 to +0.10) | -0.04 (-0.11 to +0.03) |
+| 100 | +0.03 (-0.04 to +0.10) | -0.11 (-0.18 to -0.04) | -0.11 (-0.19 to -0.04) |
+
+With 30 days the rule is ahead in the three groups, and in the LCS 2026 by little: its interval reaches zero.
+
+**Champion by champion.** The same test asks whether knowing the champion says more than the average of its game. With the games
+of the day before it does, in the three groups. With 100 days without games it does not. So with old data the app only
+says what was picked, in the past, next to the pool of the player, and dims no light by its champion. It never compares
+with the average of the 173 champions, about 6%: most of them are hardly played, and any pool would look high.
+
+**A game planned in part.** With the real picks of one player as the plan, counting by role was closer than the other three
+ways in the three groups, with both cuts:
+
+| Mean error, 2025 / 2026 / LCS 2026 | By role | Empty slots out of 10 | Not estimated once it has a pick | Whole until it is complete |
+|---|---|---|---|---|
+| Known until the day before | **0.50 / 0.51 / 0.49** | 0.77 / 0.88 / 0.89 | 1.26 / 1.26 / 1.22 | 0.89 / 1.02 / 1.03 |
+| Known until 100 days before | **0.61 / 0.66 / 0.63** | 0.89 / 1.12 / 1.10 | 1.09 / 1.04 / 1.02 | 1.01 / 1.27 / 1.25 |
+
+The intervals come from drawing whole series again. `uv run python -m ingest.lookahead test` and `ages` repeat all of it.
+
+## The night before, in Replay
+
+In Replay the data was recent, so the rule has a place to be seen. Before the series starts, it shows what it would have said,
+for the ten players and for every game that the format allows: nobody knew how many there would be.
+
+- **Only earlier days.** It uses the last 100 valid games before the day of the series, and nothing of that day. A test puts a
+  game of the same morning in the data and fails if anything changes. The medians and the curve of that day are left out
+  there, because they can know a game of that morning.
+- **Said and left.** From Game 2 on, what was said goes next to what each player really had before the game, without its bans,
+  which the rule does not count. Both are whole numbers, as on the screen.
+- **The misses are in it.** The rule was off by 0.8 comfort picks on average in the series that opens by default, by 0.8 in
+  Cloud9 against LYON and by 0.6 in FlyQuest against Team Liquid. In the test, by 0.58 over 71 series of the LCS 2026, also
+  with whole numbers. None of the three is better than the average, and none was changed for it.
+- **The title adds the ten players up,** as in "The night before it said 66. 60 were left." A total hides the misses that cancel
+  out, so the error of each player goes right under it.
+- **Next to a subtraction.** One comfort pick fewer for each game would have been off by 1.6, 1.4 and 1.5 in those three series.
+  In the test it was off by 0.95, so the three make the rule look better next to it than it usually is. The screen shows both
+  numbers of the test, and would show the subtraction ahead if it were.
+- **The lamps** hold as much light as chance of being still open. In this view they are all of one size and without the ring of
+  a contested champion, which nearly all of them would have.
+- **One series proves nothing,** and the screen says so next to both errors. The test counts whole seasons, also series of
+  after the one on the screen.
 
 ## Where can we squeeze them?
 
@@ -327,8 +428,8 @@ shown; the export stops otherwise.
   without comfort picks and lose with them, and the screen says so next to the results.
 - **The last row** compares with the 22 series that reached Game 5. It is the one number of the screen that uses all
   the data, also games of after that day, and it can include the very series on the screen. It says both.
-- **Trying a different pick** opens a copy with the lineups and pools of that day. It keeps nothing, and the plan of the
-  coach is not touched.
+- **Trying a different pick** opens a copy with the lineups and pools of that day, and with everything that came before that
+  pick. It keeps nothing, and the plan of the coach is not touched.
 
 ## The staff sheet and two plans
 

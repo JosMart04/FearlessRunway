@@ -58,78 +58,80 @@ export function CrewView({ dataset, session }: CrewProps) {
         <h1>{title.title}</h1>
         <p>{title.detail}</p>
       </header>
-      <div className="crew__teams">
-        {SIDES.map((side) => {
-          const together = players.data ? historyOf(lineups[side].starters, players.data) : []
-          return (
-            <section key={side} className={`team team--${side}`} aria-labelledby={`team-${side}`}>
-              <h2 id={`team-${side}`}>{lineups[side].name}</h2>
-              <ul>
-                {ROLES.map((role) => {
-                  const one = lineups[side].starters.find((other) => other.role === role)!
-                  const { lights, removed = [] } = one
-                  return (
-                    <li key={role}>
-                      <button
-                        type="button"
-                        className="team__player"
-                        aria-pressed={selected.side === side && selected.role === role}
-                        aria-label={`${ROLE_NAMES[role]}, ${one.player ?? 'open spot'}: ${plural(lights.length, 'champion')}`}
-                        onClick={() => select(side, role)}
-                      >
-                        <span className="team__role">{ROLE_NAMES[role]}</span>
-                        <strong>{one.player ?? 'Open spot'}</strong>
-                        <span className="team__lights">
-                          {lights.map((light) => (
-                            <LightMark
-                              key={light.championId}
-                              state={{ kind: 'available' }}
-                              added={light.added}
-                              marked={light.marked}
-                            />
-                          ))}
-                          {removed.map((light) => (
-                            <LightMark key={light.championId} state={{ kind: 'available' }} removed />
-                          ))}
-                          {lights.length + removed.length === 0 && 'No champions yet'}
-                        </span>
-                        <b>{lights.length}</b>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-              {together.length > 0 && (
-                <div className="team__history">
-                  <h3>They have played together</h3>
-                  <ul>
-                    {together.map(({ key, who, detail }) => (
-                      <li key={key}>
-                        <strong>{who}</strong> {detail}
+      <div className="crew__row">
+        <div className="crew__teams">
+          {SIDES.map((side) => {
+            const together = players.data ? historyOf(lineups[side].starters, players.data) : []
+            return (
+              <section key={side} className={`team team--${side}`} aria-labelledby={`team-${side}`}>
+                <h2 id={`team-${side}`}>{lineups[side].name}</h2>
+                <ul>
+                  {ROLES.map((role) => {
+                    const one = lineups[side].starters.find((other) => other.role === role)!
+                    const { lights, removed = [] } = one
+                    return (
+                      <li key={role}>
+                        <button
+                          type="button"
+                          className="team__player"
+                          aria-pressed={selected.side === side && selected.role === role}
+                          aria-label={`${ROLE_NAMES[role]}, ${one.player ?? 'open spot'}: ${plural(lights.length, 'champion')}`}
+                          onClick={() => select(side, role)}
+                        >
+                          <span className="team__role">{ROLE_NAMES[role]}</span>
+                          <strong>{one.player ?? 'Open spot'}</strong>
+                          <span className="team__lights">
+                            {lights.map((light) => (
+                              <LightMark
+                                key={light.championId}
+                                state={{ kind: 'available' }}
+                                added={light.added}
+                                marked={light.marked}
+                              />
+                            ))}
+                            {removed.map((light) => (
+                              <LightMark key={light.championId} state={{ kind: 'available' }} removed />
+                            ))}
+                            {lights.length + removed.length === 0 && 'No champions yet'}
+                          </span>
+                          <b>{lights.length}</b>
+                        </button>
                       </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </section>
-          )
-        })}
-      </div>
-      <div ref={dossier} className="crew__player">
-        <Dossier
-          key={`${team}-${selected.side}-${selected.role}`}
-          {...{ dataset, team, starter }}
-          side={selected.side}
-          role={selected.role}
-          players={players}
-          crew={plan.crew}
-          championName={(id) => names.get(id) ?? 'Unknown champion'}
-          onEdit={(championId, edit) =>
-            dispatch({ type: 'crew', crew: pool.edited(selected.side, selected.role, championId, edit) })
-          }
-          onRestore={() => dispatch({ type: 'crew', crew: pool.restored(selected.side, selected.role) })}
-          onCrew={(crew) => dispatch({ type: 'crew', crew })}
-        />
+                    )
+                  })}
+                </ul>
+                {together.length > 0 && (
+                  <div className="team__history">
+                    <h3>They have played together</h3>
+                    <ul>
+                      {together.map(({ key, who, detail }) => (
+                        <li key={key}>
+                          <strong>{who}</strong> {detail}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </section>
+            )
+          })}
+        </div>
+        <div ref={dossier} className="crew__player">
+          <Dossier
+            key={`${team}-${selected.side}-${selected.role}`}
+            {...{ dataset, team, starter }}
+            side={selected.side}
+            role={selected.role}
+            players={players}
+            crew={plan.crew}
+            championName={(id) => names.get(id) ?? 'Unknown champion'}
+            onEdit={(championId, edit) =>
+              dispatch({ type: 'crew', crew: pool.edited(selected.side, selected.role, championId, edit) })
+            }
+            onRestore={() => dispatch({ type: 'crew', crew: pool.restored(selected.side, selected.role) })}
+            onCrew={(crew) => dispatch({ type: 'crew', crew })}
+          />
+        </div>
       </div>
       <section className="kept" aria-labelledby="kept-title">
         <div>

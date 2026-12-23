@@ -138,6 +138,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* An estimate next to a real number: lighter and leaning, like on the screen. */
+.sheet__earlier {
+  color: var(--ink-2);
+  font: italic 500 1em/1.15 var(--sign);
+}
+
+.sheet__ahead {
+  color: var(--ink-2);
+  font-style: italic;
+  white-space: nowrap;
+}
+
 .sheet__pick {
   display: block;
   font-weight: 500;
@@ -165,18 +177,28 @@
   line-height: 1.15;
 }
 
+/* What a list counts, next to its title: on paper every line counts. */
+.sheet__what {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.8em;
+  align-items: baseline;
+}
+
 /* Several bans share a line, so what is said of one stays next to its name. */
-.sheet__bans td small {
+.sheet .sheet__bans small {
   display: inline;
 }
 
-.sheet__alerts ul {
+.sheet__alerts ul,
+.sheet__outlook ul {
   columns: 2;
   column-gap: 1.6em;
   margin-top: 0.25em;
 }
 
-.sheet__alerts li {
+.sheet__alerts li,
+.sheet__outlook li {
   break-inside: avoid;
   padding: 0.1em 0;
 }
@@ -243,7 +265,8 @@
     background: #fff;
   }
 
-  .sheet__alerts ul {
+  .sheet__alerts ul,
+  .sheet__outlook ul {
     columns: 1;
   }
 
@@ -280,11 +303,11 @@
     padding: 0;
     border-radius: 0;
     font-size: 8.5pt;
-    line-height: 1.27;
+    line-height: 1.23;
   }
 
   .sheet > * + * {
-    margin-top: 2.2mm;
+    margin-top: 1.7mm;
   }
 
   .sheet table {
@@ -296,6 +319,11 @@
     width: 34%;
   }
 
+  /* What usually goes earlier is next to the name, in the same line. */
+  .sheet table:has(.sheet__earlier) th:first-child {
+    width: 40%;
+  }
+
   .sheet th,
   .sheet td {
     padding-block: 0.15em 0.2em;
@@ -305,12 +333,14 @@
     overflow: visible;
   }
 
-  .sheet__alerts ul {
+  .sheet__alerts ul,
+  .sheet__outlook ul {
     columns: 2;
   }
 
   .sheet__team,
   .sheet__alerts,
+  .sheet__outlook,
   .sheet__repeats,
   .sheet__notes,
   .sheet__foot,

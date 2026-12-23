@@ -1,7 +1,7 @@
 import type { CurveRange } from '../engine/curve.ts'
 import type { Format } from '../engine/series.ts'
 import type { RecordLight, Role, Side, Team } from '../engine/types.ts'
-import type { Evidence, PlayedGame, Planner } from './planner.ts'
+import type { Evidence, PlayedGame, Planner, SpentGames } from './planner.ts'
 
 /** One turn of a real draft. A ban has no role. */
 export type PlayedTurn = [championId: string, role: Role | null]
@@ -11,6 +11,12 @@ export interface PlayedDraft {
   winner: Side
   /** The 20 turns, in order. */
   turns: PlayedTurn[]
+}
+
+/** What the rule of Look ahead knew the night before: only games of earlier days. */
+export interface NightBefore extends SpentGames {
+  /** Of the comfort picks of the ten players, and no other. */
+  champions: [championId: string, picks: number, open: number][]
 }
 
 /** A real series with the pools, the curve and the medians of the day it started. */
@@ -25,6 +31,9 @@ export interface Replay {
   /** Ours first. */
   teams: [Team<RecordLight>, Team<RecordLight>]
   games: PlayedDraft[]
+  /** Position of each team in the lineups of the planner, ours first. Null for a team that is not there. */
+  lineups: [number | null, number | null]
+  nightBefore: NightBefore
   /** It is one of the series behind `Replays.fiveGames`. */
   inFiveGames: boolean
 }
@@ -64,7 +73,9 @@ export function isReplays(value: unknown): value is Replays {
         one.teams.every((team) => team.starters?.length === 5) &&
         Array.isArray(one.curve) &&
         Array.isArray(one.games) &&
-        one.games.every((game) => game.turns?.length === 20),
+        one.games.every((game) => game.turns?.length === 20) &&
+        one.lineups?.length === 2 &&
+        Array.isArray(one.nightBefore?.champions),
     )
   )
 }

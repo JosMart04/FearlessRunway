@@ -162,6 +162,15 @@
   white-space: nowrap;
 }
 
+.lane__ahead {
+  grid-column: 2 / 4;
+  overflow: clip visible;
+  color: var(--lamp);
+  font: 600 19px/16px var(--sign);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .lane__who:first-child {
   grid-row: 1 / 4;
   grid-column: 1 / 4;
@@ -266,6 +275,11 @@
   flex: none;
 }
 
+/* With less chance of being there, the name goes with its lamp. It never gets as dark as a spent one. */
+.light--level .light__name {
+  color: color-mix(in srgb, var(--text) calc(100% * var(--chance)), var(--text-2));
+}
+
 /* Only when two names do not fit in the lane. The panel has them in full. */
 .light__name {
   overflow: hidden;
@@ -342,7 +356,7 @@
   font-size: 15px;
 }
 
-/* The number of each game at the horizon, and under it, where it fits, the subtraction. */
+/* The number of each game at the horizon, and under it, where it fits, what would be left. */
 .lane__count {
   position: relative;
   flex: none;
@@ -356,14 +370,14 @@
 }
 
 .lane__games,
-.lane__spent {
+.lane__then {
   display: grid;
   grid-template-columns: var(--first, 1fr) repeat(var(--later, 4), minmax(0, 1fr));
   gap: 2px;
 }
 
 /* The first game has no number under it, and leaves the room to the name of the row. */
-.lane__count--spends {
+.lane__count--ahead {
   --first: 50px;
 }
 
@@ -376,8 +390,8 @@
   text-align: center;
 }
 
-/* A subtraction next to the real numbers, and never like them: thin, leaning and on dots. */
-.lane__spent {
+/* An estimate next to the real numbers, and never like them: thin, leaning and on dots. */
+.lane__then {
   position: relative;
   height: 14px;
   color: var(--text-2);
@@ -388,24 +402,24 @@
 }
 
 /* Off the box around the game that is open. */
-.lane--us .lane__spent {
+.lane--us .lane__then {
   top: 2px;
 }
 
-.lane--them .lane__spent {
+.lane--them .lane__then {
   top: -2px;
 }
 
-.lane__spent > * {
+.lane__then > * {
   grid-row: 1;
 }
 
-.lane__spent i {
+.lane__then i {
   padding: 0 3px;
   border-bottom: 1px dotted var(--text-2);
 }
 
-.lane__spent-name {
+.lane__then-name {
   grid-column: 1;
 }
 

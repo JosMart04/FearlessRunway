@@ -112,7 +112,7 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
     scout: () => <ScoutPage dataset={dataset} session={session} report={report} />,
     crew: () => <CrewPage dataset={dataset} session={session} />,
     'flight-plan': () => <FlightPlanPage {...{ dataset, session }} />,
-    replay: () => <ReplayPage {...{ dataset, place, setPlace }} />,
+    replay: () => <ReplayPage {...{ dataset, place, setPlace }} plan={session.history.present.teams} />,
     runway: () => <RunwayScreen dataset={dataset} session={session} />,
   }
   return (

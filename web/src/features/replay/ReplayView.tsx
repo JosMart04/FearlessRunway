@@ -6,13 +6,15 @@ import { chanceAt } from '../../engine/curve.ts'
 import { contested as contestedOf } from '../../engine/decision.ts'
 import { turnSide } from '../../engine/draft.ts'
 import { headline } from '../../engine/headline.ts'
+import { gamesOf, nightOf, saidOf } from '../../engine/night.ts'
 import { branchAt, lineupsOfReplay, recapOf, seriesAt, START, turnToTry, type Moment } from '../../engine/replay.ts'
 import { draftStates } from '../../engine/runway.ts'
-import { playedBefore } from '../../engine/series.ts'
-import type { Side } from '../../engine/types.ts'
+import { createSeries, playedBefore } from '../../engine/series.ts'
+import { ROLES, type Side } from '../../engine/types.ts'
 import { Credits } from '../../ui/Credits.tsx'
 import { date } from '../../ui/format.ts'
 import { TopBar } from '../../ui/TopBar.tsx'
+import { useFromTop } from '../../ui/useFromTop.ts'
 import { headlineCopy } from '../runway/copy.ts'
 import { DraftBoard } from '../runway/DraftBoard.tsx'
 import { panelSide, sameFocus, type Focus } from '../runway/focus.ts'
@@ -21,7 +23,10 @@ import { startPlan } from '../runway/plan.ts'
 import { RunwayPanel } from '../runway/RunwayPanel.tsx'
 import { Stage } from '../runway/Stage.tsx'
 import { allRunways } from '../runway/wave.ts'
-import { comfortBySlot, eventOf, momentCopy, plannerOf, recapCopy, titleOf } from './copy.ts'
+import { comfortBySlot, eventOf, momentCopy, plannerOf, plannerOfNight, recapCopy, titleOf } from './copy.ts'
+import { EveChampion, EveNotes, EvePlayer, NightNotes, NightRecap, NightTally } from './NightBefore.tsx'
+import { duringCopy, endCopy, eveCopy } from './night-copy.ts'
+import { seriesOfPlan } from './matchup.ts'
 import type { Place, Practice } from './place.ts'
 import { PracticeScreen } from './PracticeScreen.tsx'
 import { Recap } from './Recap.tsx'
@@ -32,15 +37,19 @@ import { usePlaybackKeys } from './usePlaybackKeys.ts'
 import { laneKey, wavesAfter, type Waves } from './waves.ts'
 import '../runway/RunwayScreen.css'
 import './Replay.css'
+import './NightBefore.css'
 
 export interface ReplayProps {
   dataset: Dataset
   replays: Replays
   place: Place
   setPlace: (place: Place) => void
+  /** Position of the two teams of the plan in the lineups. */
+  plan: Record<Side, number>
 }
 
 const STILL: Waves = new Map()
+const NOBODY: ReadonlySet<string> = new Set()
 
 /** A real series, turn by turn, on the same runways. It knows only what was known that day. */
 export function ReplayView(props: ReplayProps) {
@@ -78,7 +87,7 @@ interface PlayingProps extends ReplayProps {
   loadGames: Dataset['loadGames']
 }
 
-function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames }: PlayingProps) {
+function Playing({ dataset, replays, place, setPlace, plan, replay, planner, loadGames }: PlayingProps) {
   const { moment } = place
   const lineups = useMemo(() => lineupsOfReplay(replay), [replay])
   const contested = useMemo(() => contestedOf(lineups), [lineups])
@@ -104,15 +113,35 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
   )
   const playback = usePlayback(replay, place, setPlace, onMove)
 
+  /** Before the series starts, with the night before open: nothing has been played on the screen. */
+  const isEve = place.night && playback.atStart && !playback.playing
+  const lastGame = gamesOf(replay) - 1
   const goTo = (game: number) => {
+    if (isEve) {
+      if (game > lastGame) return
+      setFocus(null)
+      setPlace({ ...place, eve: game })
+      return
+    }
     setWaves(STILL)
     playback.game(game)
+  }
+  const toggleNight = () => {
+    setFocus(null)
+    setPlace({ ...place, night: !place.night, eve: lastGame })
   }
   const choose = (series: number) => {
     playback.stop()
     setWaves(STILL)
     setFocus(null)
-    setPlace({ ...place, series, moment: START, recap: false, practice: null })
+    setPlace({
+      ...place,
+      series,
+      moment: START,
+      recap: false,
+      practice: null,
+      eve: gamesOf(replays.series[series]!) - 1,
+    })
   }
   /** Looking at a light or a pick stops the series: it would move under the reader. */
   const look = (next: Focus) => {
@@ -126,13 +155,14 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
       ([id, role], slot) => role !== null && slot < turns && focus?.kind === 'champion' && focus.championId === id,
     )
     const slot = looked >= 0 ? looked : turnToTry(moment)
-    const plan = { ...startPlan().present, series: branchAt(replay, game, slot, turns) }
+    const plan = { ...startPlan().present, series: branchAt(replay, game, slot) }
     playback.stop()
     setPlace({ ...place, practice: { game, slot, work: { plan, game } } })
   }
   /** The keyboard goes to the player that the panel was about, or to what plays where there are no runways. */
   const panel = useRef<HTMLElement>(null)
   const closed = useRef<Focus | null>(null)
+  useFromTop(panel, focus ? `${focus.side} ${focus.role} ${focus.kind === 'champion' ? focus.championId : ''}` : '')
   const closePanel = () => {
     closed.current = focus
     setFocus(null)
@@ -158,8 +188,27 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
     if (into) document.querySelector(into)?.scrollIntoView({ block: 'start' })
   }, [playing, place.recap])
 
+  /** Their series, unless one of them is already on the screen. */
+  const ofPlan = seriesOfPlan(replays, plan)
+  const isOpen = seriesOfPlan({ ...replays, series: [replay] }, plan) !== null
+  const offered = isOpen ? null : ofPlan
+
   const { game, turns } = moment
   const views = useMemo(() => viewsAt(moment), [viewsAt, moment])
+  /** What the rule would have said, only while somebody looks at it. */
+  const night = useMemo(() => (place.night ? nightOf(replay) : null), [place.night, replay])
+  const eve = useMemo(
+    () =>
+      isEve
+        ? {
+            planner: plannerOfNight(dataset.planner, replay),
+            views: allRunways(createSeries(replay.format), lineups),
+          }
+        : null,
+    [isEve, dataset, replay, lineups],
+  )
+  const measured = dataset.planner.lookAhead?.measured ?? null
+  const nightAt = (side: Side, lane: number) => night?.find((one) => one.side === side && one.lane === lane)
   const series = useMemo(() => seriesAt(replay, moment), [replay, moment])
   const draft = series.games[game]!
   const states = useMemo(() => draftStates(draft, game, playedBefore(series, game)), [series, draft, game])
@@ -168,9 +217,15 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
   const pickedBy = (side: Side, championId: string) =>
     views[game]![side].find((view) => view.picked === championId)!
 
-  const title = place.recap
-    ? recapCopy(replay, recap)
-    : headlineCopy(headline(series, lineups), lineups, planner, chance, { nameBoth: true })
+  const title = night
+    ? eve
+      ? eveCopy(replay, night, place.eve)
+      : place.recap
+        ? endCopy(replay, night, measured)
+        : duringCopy(night, game)
+    : place.recap
+      ? recapCopy(replay, recap)
+      : headlineCopy(headline(series, lineups), lineups, planner, chance, { nameBoth: true })
   const message = place.recap ? null : momentCopy(replay, moment, pickedBy, championName)
   const comfort = comfortBySlot(replay, moment, [...views[game]!.us, ...views[game]!.them])
 
@@ -182,7 +237,7 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
   }
 
   return (
-    <div className={`screen screen--replay ${place.recap ? 'screen--recap' : ''}`}>
+    <div className={`screen screen--replay ${place.recap ? 'screen--recap' : ''} ${place.night ? 'screen--night' : ''}`}>
       <div className="screen__top">
         <TopBar screen="replay">
           <div className="chooser" role="group" aria-label="Series to replay">
@@ -204,6 +259,14 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
             <strong>{titleOf(replay)}</strong>
             <span>{eventOf(replay)}</span>
             <span>{date(replay.day)}</span>
+            <button type="button" className="button button--small played__night" aria-pressed={place.night} onClick={toggleNight}>
+              The night before
+            </button>
+            {offered !== null && (
+              <button type="button" className="button button--small played__offer" onClick={() => choose(offered)}>
+                Your teams: {titleOf(replays.series[offered]!)}
+              </button>
+            )}
             <span className="played__apart">
               {dataset.invented ? 'An invented series.' : 'A real series.'} Your plan is not here: it waits in{' '}
               <a href="#runway">Runway</a>.
@@ -216,11 +279,26 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
           <p>{title.detail}</p>
         </div>
 
-        {place.recap ? (
+        {place.recap && night ? (
+          <NightRecap {...{ replay }} players={night} onGame={goTo} />
+        ) : place.recap ? (
           <Recap {...{ replay, recap, championName }} fiveGames={replays.fiveGames} onGame={goTo} />
         ) : (
           <Stage
-            {...{ lineups, planner, views, game, contested, championName }}
+            {...{ lineups, championName }}
+            // Nearly all of them are contested, and here the lamp itself is what has to be read.
+            contested={place.night ? NOBODY : contested}
+            planner={eve?.planner ?? planner}
+            views={eve?.views ?? views}
+            game={eve ? place.eve : game}
+            aheadOf={
+              night
+                ? (side, lane) => {
+                    const player = nightAt(side, lane)!
+                    return eve ? player.ahead : saidOf(player, game)
+                  }
+                : undefined
+            }
             selected={focus}
             waveOf={(side, index) => waves.get(laneKey(side, index)) ?? null}
             onGame={goTo}
@@ -230,7 +308,26 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
         )}
 
         <aside ref={panel} className={`panel ${focus ? 'panel--open' : ''} ${panelSide(focus)}`}>
-          {focus?.kind === 'champion' ? (
+          {eve && focus?.role && focus.kind === 'champion' ? (
+            <EveChampion
+              championId={focus.championId}
+              name={championName(focus.championId)}
+              runway={eve.views[0]![focus.side][ROLES.indexOf(focus.role)]!}
+              planner={eve.planner}
+              games={gamesOf(replay)}
+              onClose={closePanel}
+            />
+          ) : eve && focus?.role ? (
+            <EvePlayer
+              runway={eve.views[0]![focus.side][ROLES.indexOf(focus.role)]!}
+              player={nightAt(focus.side, ROLES.indexOf(focus.role))!}
+              planner={eve.planner}
+              championName={championName}
+              onClose={closePanel}
+            />
+          ) : eve ? (
+            <EveNotes {...{ replay, measured }} />
+          ) : focus?.kind === 'champion' ? (
             <PlayedChampion
               championId={focus.championId}
               name={championName(focus.championId)}
@@ -248,6 +345,10 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
               {...{ game, chance, planner, championName }}
               onClose={closePanel}
             />
+          ) : place.recap && night ? (
+            <NightNotes {...{ replay, measured }} players={night} />
+          ) : night ? (
+            <NightTally {...{ replay, game }} players={night} />
           ) : place.recap ? (
             <RecapNotes {...{ replay }} fiveGames={replays.fiveGames} />
           ) : (

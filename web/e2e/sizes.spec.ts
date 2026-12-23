@@ -27,8 +27,12 @@ const LONG: Record<string, string[]> = {
   bot: ['Jinx', 'Varus', 'Jhin', 'Lucian', 'Sivir', 'Yunara', 'Senna', 'Ezreal', 'Miss Fortune', 'Caitlyn', 'Corki', 'Ashe'],
 }
 
+const { lookAhead } = examplePlanner
+
 const planner: Planner = {
   ...examplePlanner,
+  // The season of the test has a short name, like the real one.
+  lookAhead: { ...lookAhead!, measured: { ...lookAhead!.measured!, season: 'Demo 2029', series: 71 } },
   champions: [
     ...examplePlanner.champions,
     ...Object.values(LONG)
@@ -243,6 +247,59 @@ test('the panel that opens over the page covers neither the next turn nor the li
   }
 })
 
+/** A window that is not whole, as in the second human test. */
+const LOW = { width: 1024, height: 650 }
+
+test('no button of the panel is covered, wherever the page is', async ({ page }) => {
+  for (const size of [LOW, { width: 1024, height: 768 }, { width: 1180, height: 820 }]) {
+    await resize(page, size)
+    for (const lane of ['them-jungle', 'us-jungle', 'us-support']) {
+      await page.locator(`[data-lane="${lane}"] .light__button`).first().click()
+      await page.locator('.panel--open').waitFor()
+      for (const place of ['top', 'end']) {
+        await page.evaluate((where) => window.scrollTo(0, where === 'top' ? 0 : document.body.scrollHeight), place)
+        const covered = await page.evaluate(async () => {
+          const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+          await frame()
+          const panel = document.querySelector('.panel--open')!
+          const found: string[] = []
+          for (const one of panel.querySelectorAll('button')) {
+            // As far as the panel goes on its own: moving the page is not how to reach its buttons.
+            panel.scrollTop += one.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 20
+            await frame()
+            const { left, right, top, bottom } = one.getBoundingClientRect()
+            const points = [[left + 4, top + 4], [right - 4, bottom - 4]] as const
+            if (!points.every(([x, y]) => one.contains(document.elementFromPoint(x, y)))) found.push(one.textContent!)
+          }
+          return found
+        })
+        expect(covered, `${lane}, ${place} of the page at ${size.width} x ${size.height}`).toEqual([])
+      }
+      await page.keyboard.press('Escape')
+    }
+  }
+})
+
+test('"Wukong" can be read whole in the draft, as a pick and as a ban', async ({ page }) => {
+  await page.locator('[data-lane="us-jungle"]').getByRole('button', { name: /^Wukong,/ }).click()
+  await button(page, 'Shipwright Rebels bans it').or(button(page, 'Harbor bans it')).first().click()
+  await page.locator('.games__game').nth(1).click()
+  await button(page, 'Skip bans').click()
+  await page.locator('[data-lane="us-jungle"]').getByRole('button', { name: /^Wukong,/ }).click()
+  await button(page, 'Play it with Mosswick').click()
+  for (const size of [LOW, ...SIZES]) {
+    await resize(page, size)
+    for (const game of [0, 1]) {
+      await page.locator('.games__game').nth(game).click()
+      const { needs, room } = await page.locator('.turn__champion').evaluate((name) => ({
+        needs: name.scrollWidth,
+        room: name.clientWidth,
+      }))
+      expect(needs, `Game ${game + 1} at ${size.width} x ${size.height}`).toBeLessThanOrEqual(room)
+    }
+  }
+})
+
 /** The longest things that the draft may have to say, with every turn filled and with some empty. */
 const REFUSALS = ['played-earlier', 'already-in-draft', 'role-taken', 'draft-full', 'wrong-turn', 'no-role'] as const
 const LONGEST = {
@@ -359,28 +416,53 @@ for (const [names, pick] of [['short', [0, 1]], ['the longest', [2, 3]]] as cons
   })
 }
 
-test('what is left with one spent a game is on the runway, or in the panel of its player', async ({ page }) => {
+test('what would be left is next to the big number at every size, and in a row where it fits', async ({ page }) => {
   // By the size of the screen, with pools of up to fifteen champions.
-  const onRunway = (size: { width: number; height: number }) =>
+  const hasRow = (size: { width: number; height: number }) =>
     (size.width >= 1440 && size.height >= 880) || (size.width >= 1240 && size.height >= 760)
   for (const size of SIZES) {
     const where = `${size.width} x ${size.height}`
     await resize(page, size)
+    await page.locator('.games__game').first().click()
+    // The page itself ends with the panel under 1240 px, and that one has more to say in Game 5.
+    const heights = async () => (await heightsOf(page)).slice(0, -1)
+    const before = await heights()
     const bot = page.locator('[data-lane="us-bot"]')
-    const legend = page.locator('.panel')
     const options = Number(await bot.locator('.lane__number').textContent())
     const left = [1, 2, 3, 4].map((spent) => options - spent)
-    await expect(bot.locator('.lane__spent'), where).toHaveCount(onRunway(size) ? 1 : 0)
-    if (onRunway(size)) {
-      await expect(bot.locator('.lane__spent-name'), where).toHaveText('−1 a game')
-      await expect(bot.locator('.lane__spent i'), where).toHaveText(left.map(String))
-      await expect(bot.locator('.lane__spent'), where).toBeInViewport({ ratio: 1 })
-      await expect(legend, where).toContainText('−1 a game')
+    await expect(bot.locator('.lane__ahead'), where).toHaveCount(0)
+    await page.locator('.games__game').nth(4).click()
+    await expect(bot.locator('.lane__number'), where).toHaveText(String(options))
+    await expect(bot.locator('.lane__ahead'), where).toHaveText(`about ${left[3]} left by Game 5`)
+    // Whole, in every runway: neither cut at the side nor over the line under it.
+    const cut = await page.locator('.lane__ahead').evaluateAll((all) =>
+      all.flatMap((one) => {
+        const words = document.createRange()
+        // Only what is seen: the rest of the sentence is for a screen reader.
+        words.selectNodeContents([...one.childNodes].find((node) => node instanceof Text)!)
+        const [text, box] = [words.getBoundingClientRect(), one.closest('.lane__threshold')!.getBoundingClientRect()]
+        return text.right > box.right || text.bottom > box.bottom + 1 || text.top < box.top - 1 ? [one.textContent] : []
+      }),
+    )
+    expect(cut, where).toEqual([])
+    expect(await heights(), `Game 5 moves nothing at ${where}`).toEqual(before)
+    await expect(bot.locator('.lane__then'), where).toHaveCount(hasRow(size) ? 1 : 0)
+    if (hasRow(size)) {
+      await expect(bot.locator('.lane__then i'), where).toHaveText(left.map(String))
+      await expect(bot.locator('.lane__then'), where).toBeInViewport({ ratio: 1 })
     }
-    // The panel has it at every size, with the words that say it is not a forecast.
+    // Beside the runways it takes three lines, and the whole legend that follows is in view.
+    if (size.width >= 1440 && size.height >= 880) {
+      const lines = page.locator('.legend .ahead-note li')
+      await expect(lines, where).toHaveCount(3)
+      for (const line of await lines.all()) expect((await line.boundingBox())!.height, where).toBeLessThan(24)
+      const panel = (await page.locator('.panel').boundingBox())!
+      const last = (await page.locator('.legend > p').last().boundingBox())!
+      expect(last.y + last.height, where).toBeLessThanOrEqual(panel.y + panel.height)
+    }
     await bot.locator('.lane__threshold').click()
-    await expect(page.locator('.card__spent'), where).toHaveText(
-      `If Ferrowe spends one comfort pick in every game without a plan: ${left.map((many, game) => `${many} in Game ${game + 2}`).join(', ')}. It is arithmetic, not a forecast.`,
+    await expect(page.locator('.card__ahead'), where).toContainText(
+      `About ${left[0]} comfort picks in Game 2, ${left[1]} in Game 3, ${left[2]} in Game 4, and ${left[3]} in Game 5.`,
     )
     await page.keyboard.press('Escape')
   }

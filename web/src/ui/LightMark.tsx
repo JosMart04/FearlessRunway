@@ -1,5 +1,6 @@
 import { useReducedMotion } from 'motion/react'
 import * as m from 'motion/react-m'
+import type { CSSProperties } from 'react'
 import type { LightState } from '../engine/runway.ts'
 import './LightMark.css'
 
@@ -14,6 +15,8 @@ interface Look {
   marked?: boolean
   /** Taken out of the pool: a hollow one, for as long as the coach wants it out. */
   removed?: boolean
+  /** Chance of being still there in a game to come: the lamp has as much light. Whole without one. */
+  chance?: number
   /** Not lit yet. Only the moment before the coach turns it on. */
   dark?: boolean
 }
@@ -85,7 +88,7 @@ function Outline({ className, reach, added }: { className: string; reach: number
 }
 
 /** Every state has its own form, so color is never the only signal. */
-function Mark({ state, contested = false, outside = false, added = false, marked, removed, dark }: Look) {
+function Mark({ state, contested = false, outside = false, added = false, marked, removed, dark, chance }: Look) {
   const kind = removed
     ? 'removed'
     : dark
@@ -97,16 +100,25 @@ function Mark({ state, contested = false, outside = false, added = false, marked
   const shape = (className: string, circle: number, diamond: number) => (
     <Outline className={className} reach={added ? diamond : circle} added={added} />
   )
+  const isPart = chance !== undefined && (kind === 'available' || kind === 'contested')
+  /** The lamp itself. With a chance, the style leaves only that much of it lit, inside its glass. */
+  const lamp = (circle: number, diamond: number) => (
+    <>
+      {isPart && shape('mark__glass', circle, diamond)}
+      {shape('mark__lamp', circle, diamond)}
+    </>
+  )
   return (
     <span
-      className={`mark mark--${kind} ${outside ? 'mark--outside' : ''} ${added ? 'mark--added' : ''}`}
+      className={`mark mark--${kind} ${outside ? 'mark--outside' : ''} ${added ? 'mark--added' : ''} ${isPart ? 'mark--part' : ''}`}
+      style={isPart ? ({ '--chance': chance } as CSSProperties) : undefined}
       aria-hidden="true"
     >
       <svg viewBox="0 0 20 20">
-        {kind === 'available' && shape('mark__lamp', 6, 7.8)}
+        {kind === 'available' && lamp(6, 7.8)}
         {kind === 'contested' && (
           <>
-            {shape('mark__lamp', 4.4, 5.4)}
+            {lamp(4.4, 5.4)}
             {shape('mark__ring', 8, 10)}
           </>
         )}

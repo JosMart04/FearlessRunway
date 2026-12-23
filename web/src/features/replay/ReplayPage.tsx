@@ -16,10 +16,12 @@ interface Props {
   dataset: Dataset
   place: Place
   setPlace: (place: Place) => void
+  /** The two teams of the plan, to offer the series that they played. */
+  plan: ReplayProps['plan']
 }
 
 /** The frame of Replay. The series and the screen itself arrive when it opens. */
-export function ReplayPage({ dataset, place, setPlace }: Props) {
+export function ReplayPage({ dataset, place, setPlace, plan }: Props) {
   const [state, setState] = useState<State>({ kind: 'loading' })
   const load = useCallback(() => {
     Promise.all([dataset.loadReplays(), import('./ReplayView.tsx')]).then(
@@ -36,7 +38,7 @@ export function ReplayPage({ dataset, place, setPlace }: Props) {
     if (state.kind === 'ready') arriveIfLost()
   }, [state])
 
-  if (state.kind === 'ready') return <state.View {...{ dataset, place, setPlace }} replays={state.replays} />
+  if (state.kind === 'ready') return <state.View {...{ dataset, place, setPlace, plan }} replays={state.replays} />
   return (
     <div className="scout">
       <TopBar screen="replay" />

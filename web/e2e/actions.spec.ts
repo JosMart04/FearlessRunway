@@ -87,6 +87,56 @@ test('a ban that Scout cannot make leaves the keyboard on the reason, and Enter 
   }
 })
 
+test.describe('a ban of a champion that is already picked goes to that pick', () => {
+  /** Azir picked in Game 1 by Vespery, the first one that Scout shows of the mid of Summit. */
+  const pick = async (app: Page) => {
+    await button(app, 'Skip bans').click()
+    await light(app, 'them-mid', 'Azir').click()
+    await button(app, 'Play it with Vespery').click()
+    await button(app, 'Skip bans').click()
+  }
+  const fromScout = async (app: Page) => {
+    await go(app, 'Scout')
+    await app.getByRole('button', { name: 'Open Azir in Runway, as our ban' }).click()
+  }
+  const isThere = async (app: Page) => {
+    await expect(app.locator('.games__game').first()).toHaveAttribute('aria-current', 'step')
+    const turn = app.locator('.turn', { hasText: 'Azir' })
+    await expect(turn.locator('.turn__main')).toBeFocused()
+    await expect(turn).toBeInViewport()
+    await expect(card(app)).toHaveText('Azir')
+    await expect(button(app, 'Remove it from Game 1')).toBeVisible()
+  }
+
+  test('from Scout, in the same game', async ({ app }) => {
+    await pick(app)
+    await fromScout(app)
+    await expect(app.getByText('Harbor cannot ban Azir in Game 1')).toBeFocused()
+    await app.keyboard.press('Tab')
+    await expect(button(app, 'Go to its pick in Game 1')).toBeFocused()
+    await app.keyboard.press('Enter')
+    await isThere(app)
+  })
+
+  test('from Scout, in another game', async ({ app }) => {
+    await pick(app)
+    await app.locator('.games__game').nth(2).click()
+    await fromScout(app)
+    await expect(app.getByText('Harbor cannot ban Azir in Game 3')).toBeVisible()
+    await button(app, 'Go to its pick in Game 1').click()
+    await isThere(app)
+  })
+
+  test('and from the search, where nobody asked for a ban', async ({ app }) => {
+    await pick(app)
+    await app.locator('.games__game').nth(1).click()
+    await app.getByLabel('Search champion').fill('Azir')
+    await app.keyboard.press('Enter')
+    await button(app, 'Go to its pick in Game 1').click()
+    await isThere(app)
+  })
+})
+
 test.describe('with the mouse at rest on a light', () => {
   test.beforeEach(pointer.mouse)
 

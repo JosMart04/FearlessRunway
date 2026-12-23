@@ -29,6 +29,16 @@ describe('the lines next to the big number', () => {
     expect(lines(createSeries())).toEqual(['from 40 games', 'league median 9'])
   })
 
+  it('leave the median out where the league has none, instead of saying "null"', () => {
+    const none = {
+      ...planner,
+      baselines: { ...planner.baselines, mid: { players: 0, medianLights: null } },
+    }
+    expect(laneCopy(mid(createSeries()), none, same)).toEqual(['from 40 games', null])
+    const edited = { ...mid(createSeries()), edited: true }
+    expect(laneCopy(edited, none, same)[1]).toBeNull()
+  })
+
   it('tell the options at the pick from the ones left now', () => {
     const picked = play([[1, 'us', 'pick', 'A', 'mid']])
     expect(lines(picked)).toEqual(['options at pick', '4 left now'])

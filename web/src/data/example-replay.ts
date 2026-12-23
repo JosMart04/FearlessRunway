@@ -3,7 +3,7 @@ import { TURNS } from '../engine/draft.ts'
 import { otherSide, ROLES, type RecordLight, type Role, type Side, type Team } from '../engine/types.ts'
 import { examplePlanner, idOf, playedFrom } from './example.ts'
 import type { Evidence } from './planner.ts'
-import type { PlayedDraft, PlayedTurn, Replay, ReplayEvidence, Replays } from './replay.ts'
+import type { NightBefore, PlayedDraft, PlayedTurn, Replay, ReplayEvidence, Replays } from './replay.ts'
 
 const DAY = '2029-09-15'
 
@@ -98,7 +98,26 @@ const evidence: Evidence = {}
 const harbor = teamOf('Harbor', HARBOR, evidence)
 const summit = teamOf('Summit', SUMMIT, evidence)
 const { curve, baselines, leagues } = examplePlanner
-const known = { day: DAY, leagues, curve, baselines, inFiveGames: false }
+/** Invented: the first champions of each pool are the ones that pros spent most. */
+const nightBefore: NightBefore = {
+  games: 100,
+  days: ['2029-06-02', '2029-09-14'],
+  minimumOpen: 20,
+  everybody: [1000, 15900],
+  champions: [
+    ...new Map(
+      [harbor, summit].flatMap(({ starters }) =>
+        starters.flatMap(({ lights }) =>
+          lights.map(({ championId }, place) => {
+            const picks = Math.max(4, 42 - 6 * place)
+            return [championId, [championId, picks, 100 - picks] as [string, number, number]] as const
+          }),
+        ),
+      ),
+    ).values(),
+  ],
+}
+const known = { day: DAY, leagues, curve, baselines, inFiveGames: false, nightBefore }
 
 const final: Replay = {
   ...known,
@@ -106,6 +125,7 @@ const final: Replay = {
   stage: 'Final',
   format: 'bo5',
   teams: [harbor, summit],
+  lineups: [0, 1],
   games: GAMES.map((game, index) => draftOf(game, index % 2 === 0 ? 'us' : 'them')),
 }
 const short: Replay = {
@@ -114,6 +134,7 @@ const short: Replay = {
   stage: 'Groups',
   format: 'bo3',
   teams: [summit, harbor],
+  lineups: [1, 0],
   games: GAMES.slice(0, 2).map(([us, them, bans], index) =>
     draftOf([them, us, bans, 'us'], index % 2 === 0 ? 'them' : 'us'),
   ),

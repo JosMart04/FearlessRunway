@@ -21,6 +21,47 @@ export interface Coverage {
   missing: string[]
 }
 
+/** The last games before a day, to say how often each champion is spent. */
+export interface SpentGames {
+  games: number
+  /** First and last day of those games. */
+  days: [string, string]
+  /** With fewer open games than this, a champion goes with the average of all of them. */
+  minimumOpen: number
+  /** Picks and open games of every champion together. It never goes on the screen. */
+  everybody: [picks: number, open: number]
+}
+
+/** Mean distance, in hundredths of a comfort pick, between what Look ahead says and what was left. */
+export interface Measured {
+  season: string
+  series: number
+  /** The rule with the games of until the day before, and with `freshDays` without games. */
+  eve: number
+  fresh: number
+  /** One spent a game, with the games of until the day before. */
+  eveOneAGame: number
+  /** With many days without games: one spent a game, and the rule. */
+  old: { days: number; oneAGame: number; rule: number }
+}
+
+export interface LookAhead extends SpentGames {
+  /** Days from the last game to the day of the plan. Null without games. */
+  age: number | null
+  /** Until this age Look ahead uses the rule. From there on, one spent a game. */
+  freshDays: number
+  measured: Measured | null
+}
+
+export interface PlannerChampion extends ProPicks {
+  id: string
+  name: string
+  /** Picks, and games where it was still open. Missing where it may not be known, as in a replay. */
+  spent?: [picks: number, open: number]
+  /** The same picks by role. */
+  spentAs?: number[]
+}
+
 /** Contents of planner.json, written by `ingest/export.py`. */
 export interface Planner {
   schema: 1
@@ -29,7 +70,9 @@ export interface Planner {
   comfortGames: number
   minimumGames: number
   leagues: string[]
-  champions: ({ id: string; name: string } & ProPicks)[]
+  champions: PlannerChampion[]
+  /** Missing in a replay: none of it was known that day. */
+  lookAhead?: LookAhead
   curve: CurveRange[]
   baselines: Record<Role, { players: number; medianLights: number | null }>
   coverage: Coverage
@@ -48,6 +91,7 @@ export function isPlanner(value: unknown): value is Planner {
     planner?.schema === 1 &&
     Array.isArray(planner.champions) &&
     Array.isArray(planner.curve) &&
+    planner.lookAhead?.everybody?.length === 2 &&
     typeof planner.baselines === 'object' &&
     planner.coverage?.days?.length === 2 &&
     Array.isArray(planner.coverage.leagues) &&

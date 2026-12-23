@@ -60,6 +60,15 @@ export function playedBefore(series: Series, game: number): Map<string, number> 
   return played
 }
 
+/** Where a champion is picked, in a game or in the ones before it. Null when nobody has picked it by then. */
+export function pickOf(series: Series, game: number, championId: string): { game: number; slot: number } | null {
+  for (const [index, { slots }] of series.games.slice(0, game + 1).entries()) {
+    const slot = slots.findIndex((placed, turn) => placed?.championId === championId && TURNS[turn]!.kind === 'pick')
+    if (slot >= 0) return { game: index, slot }
+  }
+  return null
+}
+
 /** Where a role's pick sits in a game, or null when it has not picked yet. */
 export function pickSlot(draft: GameDraft, side: Side, role: Role): number | null {
   const slot = slotsOf('pick', side, draft.firstPick).find(

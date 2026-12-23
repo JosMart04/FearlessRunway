@@ -14,6 +14,7 @@ import duckdb
 from ingest.comfort import COMFORT_GAMES, MINIMUM_GAMES, WINDOW, History
 from ingest.database import load_history, starting_pools
 from ingest.ghost import build_ghost
+from ingest.lookahead import build_look_ahead
 from ingest.paths import CHAMPIONS, DATABASE, WEB_DATA
 from ingest.players import build_players
 from ingest.record import (
@@ -66,6 +67,11 @@ def export(con: duckdb.DuckDBPyConnection, target: Path = WEB_DATA, date: dateti
 def build_planner(con: duckdb.DuckDBPyConnection, history: History, date: datetime) -> dict:
     picked = role_picks(con, date)
     nobody = {"picks": [0] * len(ROLES), "allPicks": [0] * len(ROLES)}
+    champions = every_champion(
+        con.execute("SELECT champion_id, name FROM champions").fetchall(),
+        json.loads(CHAMPIONS.read_text(encoding="utf-8"))["names"],
+    )
+    look_ahead, spent = build_look_ahead(con, date, (champion["id"] for champion in champions))
     return {
         "schema": 1,
         "referenceDate": f"{date:%Y-%m-%d}",
@@ -74,12 +80,10 @@ def build_planner(con: duckdb.DuckDBPyConnection, history: History, date: dateti
         "minimumGames": MINIMUM_GAMES,
         "leagues": leagues_before(con, date),
         "champions": [
-            champion | picked.get(champion["id"], nobody)
-            for champion in every_champion(
-                con.execute("SELECT champion_id, name FROM champions").fetchall(),
-                json.loads(CHAMPIONS.read_text(encoding="utf-8"))["names"],
-            )
+            champion | picked.get(champion["id"], nobody) | spent[champion["id"]]
+            for champion in champions
         ],
+        "lookAhead": look_ahead,
         "curve": curve_rows(con),
         "baselines": baselines(
             con.execute(

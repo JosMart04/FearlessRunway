@@ -3,6 +3,9 @@
  * hand, so a whole run takes no time and always gives the same result.
  */
 import { expect, test as base, type Page } from '@playwright/test'
+import { examplePlanner } from '../src/data/example.ts'
+import { exampleReplays } from '../src/data/example-replay.ts'
+import type { Planner } from '../src/data/planner.ts'
 
 class Replay {
   readonly page: Page
@@ -228,6 +231,19 @@ test.describe('trying a different pick', () => {
     await expect(replay.lane('us-top')).toContainText('Dunmore')
   })
 
+  test('before the series starts it brings the bans of before that pick, as it says', async ({ replay }) => {
+    const { page } = replay
+    await expect(replay.message()).toHaveText('Game 1 starts.')
+    await replay.button('Try a different pick').click()
+    await expect(page.locator('.practice')).toContainText(/Game 1 of .* just before \w+ picked/)
+    await expect(page.locator('.turn--ban.turn--filled')).toHaveCount(6)
+    await expect(page.locator('.turn--pick.turn--filled')).toHaveCount(0)
+    await expect(page.locator('.turn--chosen')).toHaveAttribute('data-slot', '6')
+    // And the replay is still where it was.
+    await replay.button('Back to the replay').click()
+    await expect(replay.filled()).toHaveCount(0)
+  })
+
   test('never touches the plan: what is saved, its Undo, its game and its panel', async ({ replay }) => {
     const { page } = replay
     await plan(replay)
@@ -333,6 +349,21 @@ test.describe('at 1440 x 900', () => {
 test.describe('at 390 px', () => {
   test.skip(({ isMobile }) => !isMobile)
 
+  test('no control and no message is cut at the side', async ({ replay }) => {
+    const { page } = replay
+    await replay.press('ArrowRight', 1)
+    const cut = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.draft__head button, .draft__message, .draft__head .first-pick, .played button')].flatMap((one) => {
+          const { left, right } = one.getBoundingClientRect()
+          return left < 0 || right > document.documentElement.clientWidth ? [`${one.textContent} ${Math.round(left)} to ${Math.round(right)}`] : []
+        }),
+      )
+    expect(await cut()).toEqual([])
+    await replay.button('The night before').click()
+    expect(await cut()).toEqual([])
+  })
+
   test('both teams and the controls are in view while it plays', async ({ replay }) => {
     await replay.button('Play').click()
     await replay.pass(1500)
@@ -342,5 +373,38 @@ test.describe('at 390 px', () => {
     const last = await replay.lane('them-support').boundingBox()
     const controls = await replay.page.locator('.draft__head').boundingBox()
     expect(last!.y + last!.height).toBeLessThanOrEqual(controls!.y)
+  })
+})
+
+test.describe('the series of the teams of the plan', () => {
+  const three: Planner = { ...examplePlanner, teams: [...examplePlanner.teams, { ...examplePlanner.teams[0]!, name: 'Lantern' }] }
+  const [final, groups] = exampleReplays.series
+  const go = async (page: Page, series: unknown[]) => {
+    await page.route('**/data/planner.json', (route) => route.fulfill({ json: three }))
+    await page.route('**/data/replay.json', (route) => route.fulfill({ json: { ...exampleReplays, series } }))
+    await page.goto('/#runway')
+    await page.reload()
+    await expect(page.locator('.lane').first()).toBeVisible()
+    await page.getByRole('navigation', { name: 'Screens' }).getByRole('link', { name: 'Replay' }).click()
+    await expect(page.getByRole('group', { name: 'Playback' })).toBeVisible()
+  }
+
+  test('is offered in view, and the one that opens is still the first', async ({ replay }) => {
+    const { page } = replay
+    await go(page, [{ ...final, lineups: [2, 1] }, groups])
+    await expect(page.locator('.played')).toContainText('Final')
+    const offer = replay.button('Your teams: Summit against Harbor')
+    await expect(offer).toBeInViewport({ ratio: 1 })
+    await offer.click()
+    await expect(page.locator('.played')).toContainText('Groups')
+    await expect(offer).toHaveCount(0)
+    await expect(replay.message()).toHaveText('Game 1 starts.')
+  })
+
+  test('is not offered when there is none, nor when it is already open', async ({ replay }) => {
+    const { page } = replay
+    await expect(page.getByText('Your teams:')).toHaveCount(0)
+    await go(page, [{ ...final, lineups: [2, 1] }, { ...groups, lineups: [null, 0] }])
+    await expect(page.getByText('Your teams:')).toHaveCount(0)
   })
 })

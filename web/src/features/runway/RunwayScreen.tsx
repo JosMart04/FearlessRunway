@@ -20,11 +20,13 @@ import {
 } from '../../engine/editing.ts'
 import { candidates, drawOne, ghostTurn } from '../../engine/ghost.ts'
 import { headline } from '../../engine/headline.ts'
+import { lookAhead, referenceOf } from '../../engine/lookahead.ts'
 import { draftStates, type LightState, type Runway } from '../../engine/runway.ts'
 import {
   clearSlot,
   GAMES,
   nextTurn,
+  pickOf,
   playedBefore,
   type Format,
   type Series,
@@ -35,6 +37,7 @@ import { pointerPlace } from '../../ui/pointer.ts'
 import { Menu } from '../../ui/Menu.tsx'
 import { Steps } from '../../ui/Steps.tsx'
 import { TopBar } from '../../ui/TopBar.tsx'
+import { useFromTop } from '../../ui/useFromTop.ts'
 import { useMatch } from '../../ui/useMatch.ts'
 import { addressOf, titleOf } from '../../ui/useScreen.ts'
 import { drawnCopy } from '../ghost/copy.ts'
@@ -58,7 +61,10 @@ import { isInUse, isLeaving, laneButton, useChoice } from './keyboard.ts'
 import { Legend } from './Legend.tsx'
 import { exampleState, lineupsOf, versionOf, type PlanAction, type Version } from './plan.ts'
 import { RunwayPanel } from './RunwayPanel.tsx'
-import { Stage, useSpentRoom } from './Stage.tsx'
+import { spendingCopy } from './look-ahead-copy.ts'
+import { banWarning, fewGamesCopy, uncheckedCopy } from '../scout/ban-warning.ts'
+import { useBans } from './useBans.ts'
+import { Stage } from './Stage.tsx'
 import { useDrag } from './useDrag.ts'
 import type { Session } from './useSession.ts'
 import { useShortcuts } from './useShortcuts.ts'
@@ -122,12 +128,12 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
 
   const plan = history.present
   const { series, teams } = plan
+  const bans = useBans(dataset, practice !== undefined)
   const wave = waveOn(lastWave, plan)
   const game = Math.min(selectedGame, series.games.length - 1)
   const draft = series.games[game]!
   const { teams: roster } = session
   const lineups = useMemo(() => lineupsOf(roster, { teams }), [roster, teams])
-  const hasSpentRoom = useSpentRoom(lineups)
   const contested = useMemo(() => contestedOf(lineups), [lineups])
   const conflicts = useMemo(() => conflictsOf(series), [series])
   const champions = useMemo(
@@ -138,6 +144,14 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
 
   /** Every runway of every game: views[game][side][lane]. */
   const views = useMemo(() => allRunways(series, lineups), [series, lineups])
+  const reference = useMemo(() => referenceOf(planner), [planner])
+  /** What would be left of each runway in each game: aheads[side][lane][game]. Nothing in a practice copy. */
+  const aheads = useMemo(() => {
+    if (!planner.lookAhead) return null
+    const of = (side: Side) =>
+      ROLES.map((_, lane) => lookAhead(reference, series, views.map((view) => view[side][lane]!)))
+    return { us: of('us'), them: of('them') }
+  }, [planner, reference, series, views])
   const states = useMemo(
     () => draftStates(series.games[game]!, game, playedBefore(series, game)),
     [series, game],
@@ -237,6 +251,19 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     setChosenTurn(null)
     say(null)
     setFocus((current) => (current?.kind === 'champion' ? null : current))
+  }
+
+  /** To a pick that is in the way of something else, with its panel open: there it can be taken out. */
+  const goToPick = (to: { game: number; slot: number }) => {
+    const { firstPick, slots } = series.games[to.game]!
+    const { championId, role } = slots[to.slot]!
+    goTo(to.game)
+    select({ kind: 'champion', championId, side: turnSide(to.slot, firstPick), role })
+    focusNext.current = () => {
+      const turn = document.querySelector<HTMLElement>(`[data-slot="${to.slot}"] .turn__main`)
+      if (!hasSidePanel()) turn?.scrollIntoView({ block: 'start' })
+      return turn
+    }
   }
 
   /** A pick asked for by its name, also while the draft waits for a ban. */
@@ -402,6 +429,13 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   }
   useChoice(panel, seen && goBack)
   const champion = looking?.kind === 'champion' ? looking : null
+  // Another team or role for the same champion is a choice inside its panel: it stays where it was.
+  useFromTop(
+    panel,
+    champion
+      ? `${champion.championId} ${game} ${stateOf(champion.championId).kind}`
+      : looking ? `${looking.kind} ${looking.side} ${looking.role}` : '',
+  )
   const main = champion && mainActionOf(draft, next, champion)
   const attempt = main && apply(series, game, main)
   const previews =
@@ -409,6 +443,19 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
       ? allRunways(attempt.series, lineups)
       : null
   const chance = (options: number) => chanceAt(planner.curve, options)
+  /** What the opponent does with a champion of ours, said before it is picked. Not once it is gone. */
+  const warningOf = (championId: string) => {
+    if (practice || bans.kind === 'waiting') return null
+    if (bans.kind === 'failed') return { text: uncheckedCopy(lineups.them.name), isBan: false, retry: bans.retry }
+    const { scout } = bans
+    const found = banWarning(scout, teams.them, championId)
+    if (found) return { text: found.text, isBan: true }
+    const few = fewGamesCopy(scout, teams.them)
+    return few === null ? null : { text: few, isBan: false }
+  }
+  /** Its pick, when that is what is in the way: in an earlier game, or in this one for who came to ban it. */
+  const pickedAt = champion && pickOf(series, game, champion.championId)
+  const isInTheWay = pickedAt && (pickedAt.game < game || champion.note !== undefined)
 
   /** A list that is being written is not a short pool yet: its alert waits until it closes. */
   const isQuiet = ({ side, starter, record }: Runway) =>
@@ -559,7 +606,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
           {...{ lineups, planner, game, contested, championName, previews }}
           message={said}
           views={shown}
-          spends={!practice}
+          aheadOf={(side, index) => aheads?.[side][index] ?? null}
           selected={focus}
           broken={new Set(conflicts.map((other) => other.game))}
           waveOf={(side, index) =>
@@ -643,6 +690,13 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               draft={draft}
               windowDays={planner.windowDays}
               pros={champions.get(champion.championId)}
+              warning={champion.side === 'us' && stateOf(champion.championId).kind !== 'used' ? warningOf(champion.championId) : null}
+              spending={spendingCopy(
+                planner,
+                champion.championId,
+                champion.role && viewOf(champion.side, champion.role).starter,
+                series.games.length,
+              )}
               play={apply(
                 series,
                 game,
@@ -667,6 +721,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
                 act(banAction(side, champion.championId))
                 settle(champion.side, champion.role)
               }}
+              picked={isInTheWay ? { game: pickedAt.game, onGo: () => goToPick(pickedAt) } : null}
               onRemove={() => {
                 remove(slotOf(champion.championId))
                 settle(champion.side, champion.role)
@@ -698,11 +753,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
             <RunwayPanel
               runway={viewOf(focus.side, focus.role)}
               game={game}
-              games={
-                practice
-                  ? undefined
-                  : views.map((view) => view[focus.side].find((one) => one.starter.role === focus.role)!)
-              }
+              ahead={aheads?.[focus.side][ROLES.indexOf(focus.role)]}
               chance={chance}
               planner={planner}
               championName={championName}
@@ -726,7 +777,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               onClose={toggleGhost}
             />
           ) : (
-            <Legend spends={practice ? null : hasSpentRoom ? 'row' : 'panel'} />
+            <Legend planner={planner} isLater={game > 0} />
           )}
         </aside>
       </div>
@@ -742,6 +793,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
         dragging={drag !== null}
         over={drag?.over ?? null}
         onTurn={onTurn}
+        warningOf={(id) => (bans.kind === 'ready' && !practice ? (banWarning(bans.scout, teams.them, id)?.short ?? null) : null)}
         message={said}
         messageId={message?.id}
         edit={{

@@ -14,7 +14,6 @@ import {
   type Runway,
 } from '../../engine/runway.ts'
 import type { GameDraft, Refusal } from '../../engine/series.ts'
-import { ifSpent } from '../../engine/spending.ts'
 import {
   ROLES,
   SIDES,
@@ -68,15 +67,6 @@ export function recordNote(record: RecordStatus, starter: Starter, coverage: Cov
     case 'small-sample':
       return `Not enough games: ${number(windowGames)} in the last 365 days.`
   }
-}
-
-/** The subtraction of a runway, said in full for its panel. Null when it says nothing new. */
-export function spentCopy(games: readonly Runway[]): string | null {
-  const spent = ifSpent(games)
-  const said = spent.flatMap((left, game) => (left === null ? [] : [`${number(left)} in Game ${game + 1}`]))
-  if (said.length === 0) return null
-  const { player, role } = games[0]!.starter
-  return `If ${player ?? ROLE_NAMES[role]} spends one comfort pick in every game without a plan: ${said.join(', ')}. It is arithmetic, not a forecast.`
 }
 
 /** Until when the data has a player, when that is long before its end. Null when there is nothing to warn of. */
@@ -344,6 +334,25 @@ export function laneCopy(
   runway: Runway,
   { baselines, coverage }: Planner,
   championName: (id: string) => string,
+  /** The line of Look ahead takes the place of one of them. */
+  isAhead = false,
+): [string | null, string | null] {
+  const [first, second] = bothLines(runway, { baselines, coverage }, championName)
+  if (!isAhead) return [first, second]
+  const { medianLights } = baselines[runway.starter.role]
+  const isPlain = !runway.picked && !runway.edited && runway.record === 'known'
+  // Next to the day of an old last game there is no room for the median: it is in the panel.
+  const hasMedian = isPlain && medianLights !== null && !isOld(runway.starter.lastPlayed, coverage)
+  return [hasMedian ? `${first?.replace(/^from /, '')}, median ${medianLights}` : first, null]
+}
+
+/** Nothing where the league has no median, like the night before a series: the line goes away. */
+const medianCopy = (median: number | null) => (median === null ? null : `league median ${median}`)
+
+function bothLines(
+  runway: Runway,
+  { baselines, coverage }: Pick<Planner, 'baselines' | 'coverage'>,
+  championName: (id: string) => string,
 ): [string | null, string | null] {
   const { starter, record, picked, pickedBefore, options, left, lights, edited } = runway
   if (picked && pickedBefore !== null) {
@@ -358,7 +367,7 @@ export function laneCopy(
     return ['Not enough games', picked ? `at pick, ${left} left now` : sample]
   }
   if (picked) return [options === 1 ? 'option at pick' : 'options at pick', `${left} left now`]
-  return [sample, `league median ${baselines[starter.role].medianLights}`]
+  return [sample, medianCopy(baselines[starter.role].medianLights)]
 }
 
 const SHORT_RECORD: Record<Exclude<RecordStatus, 'known' | 'new-role'>, string> = {
@@ -369,7 +378,7 @@ const SHORT_RECORD: Record<Exclude<RecordStatus, 'known' | 'new-role'>, string> 
 }
 
 /** With a pool that the coach changed: what is theirs, and what the record says without them. */
-function editedLaneCopy(runway: Runway, median: number | null): [string, string] {
+function editedLaneCopy(runway: Runway, median: number | null): [string, string | null] {
   const { starter, record, picked, options, left, level, recorded, changes } = runway
   const first = picked
     ? options === 1
@@ -391,7 +400,7 @@ function editedLaneCopy(runway: Runway, median: number | null): [string, string]
   return [
     first,
     alone === level
-      ? `league median ${median}`
+      ? medianCopy(median)
       : `on record: ${LEVEL_NAMES[alone]?.toLowerCase() ?? 'no alert'}`,
   ]
 }

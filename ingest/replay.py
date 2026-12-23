@@ -12,7 +12,9 @@ from pathlib import Path
 
 import duckdb
 
-from ingest.comfort import MINIMUM_GAMES, History, comfort_pool
+from ingest.comfort import COMFORT_GAMES, MINIMUM_GAMES, WINDOW, History, comfort_pool
+from ingest.ghost import champions_of_the_game
+from ingest.lookahead import Played, load_games, night_before
 from ingest.paths import REPLAYS
 from ingest.record import baselines, curve_rows, games_behind, last_used, leagues_before
 from ingest.roles import ROLES, usual_role
@@ -39,11 +41,13 @@ def load_replays(path: Path | None = None) -> list[dict]:
 def build_replays(con: duckdb.DuckDBPyConnection, history: History) -> tuple[dict, list[dict]]:
     """The series of `config/replays.json`, and the games behind every light of each one."""
     reference, counted = _five_games(con)
+    played, champions = load_games(con), champions_of_the_game(con)
     series, evidence = [], []
     for chosen in load_replays():
         series_id = chosen["series_id"]
         replay, games = _replay(con, history, series_id, chosen["us"])
-        series.append(replay | {"inFiveGames": series_id in counted})
+        night = _night_before(played, champions, series_id, replay)
+        series.append(replay | {"inFiveGames": series_id in counted, "nightBefore": night})
         evidence.append(games)
     return {"schema": 1, "fiveGames": reference, "series": series}, evidence
 
@@ -158,8 +162,36 @@ def _replay(con, history: History, series_id: str, us: str) -> tuple[dict, dict]
             if side_of[team] == side
         ],
         "games": played,
+        "lineups": [_lineup(con, team) for side in SIDES for team in pair if side_of[team] == side],
     }
     return replay, dict(evidence)
+
+
+def _night_before(games: list[Played], champions: int, series_id: str, replay: dict) -> dict:
+    """What the rule of Look ahead knew the night before: only games of earlier days.
+
+    The runways of a replay know every game that had started before it. If one of that same day had
+    changed a pool, the night before would be about other champions, so the export stops.
+    """
+    day = next(game.day for game in games if game.series_id == series_id)
+    pools = set()
+    for team in replay["teams"]:
+        for starter in team["starters"]:
+            year = Counter(
+                pick.champion
+                for game in games
+                if day - WINDOW <= game.day < day
+                for pick in game.picks
+                if pick.player == starter["playerId"]
+            )
+            pool = {champion for champion, times in year.items() if times >= COMFORT_GAMES}
+            if pool != {light["championId"] for light in starter["lights"]}:
+                raise ReplayError(
+                    f"Series {series_id} of config/replays.json: the pool of {starter['player']} "
+                    "changed on the very day of the series."
+                )
+            pools |= pool
+    return night_before(games, champions, day, pools)
 
 
 def _seats(con, series_id: str, side_of: dict[str, str]) -> dict[tuple[str, str], str] | None:
@@ -221,6 +253,14 @@ def _team_name(con, team_id: str) -> str:
         """,
         [team_id],
     ).fetchone()[0]
+
+
+def _lineup(con, team_id: str) -> int | None:
+    """Position of a team in the lineups of 2027, by its ID. None if it is not there."""
+    teams = con.execute(
+        "SELECT any_value(team_id) FROM lineups_2027 GROUP BY team ORDER BY min(rowid)"
+    ).fetchall()
+    return next((index for index, (one,) in enumerate(teams) if one == team_id), None)
 
 
 def _five_games(con) -> tuple[dict, set[str]]:

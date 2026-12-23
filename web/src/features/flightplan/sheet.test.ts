@@ -192,6 +192,109 @@ describe('our comfort picks that the opponent tends to ban', () => {
   })
 })
 
+describe('our planned picks', () => {
+  const plan = { ...start, series: put(put(start.series, 0, 6, 'Orianna', 'mid'), 1, 7, 'Ahri', 'mid') }
+
+  it('say which ones the opponent bans more than the league, with their game, and not twice', () => {
+    const one = sheet(plan)
+    expect(one.plannedBans).toEqual([
+      'Orianna (Ternby, Game 1) 0 of 15, then 10 of 15. League 13% of 80, then 13% of 80.',
+    ])
+    expect(one.theyMayBan).toBeNull()
+    expect(sheetText(one)).toContain('OUR PLANNED PICKS THAT SUMMIT TENDS TO BAN\nOrianna (Ternby, Game 1) 0 of 15')
+  })
+
+  it('say that nobody could check when the report did not come', () => {
+    expect(sheet(plan, null).plannedBans).toEqual(['The bans of Summit could not be checked.'])
+    expect(sheetText(sheet(plan, null))).toContain('The bans of Summit could not be checked.')
+    // Without a planned pick there is nothing to check.
+    expect(sheet(start, null).plannedBans).toEqual([])
+  })
+})
+
+describe('the games to come', () => {
+  const recent = { ...planner, lookAhead: { ...planner.lookAhead!, age: 12 } }
+  const freshSheet = (plan: Plan) =>
+    sheetOf({ plan, planner: recent, scout: exampleScout, lineups: lineupsOf(rosterOf(planner.teams, plan.crew, null), plan) })
+
+  it('go next to the real number, with the last game used and the method', () => {
+    const one = sheet(start)
+    expect(one.teams[0]!.rows[2]!.cells.map(({ ahead }) => ahead)).toEqual([
+      null,
+      'about 5 left',
+      'about 4 left',
+      'about 3 left',
+      'about 2 left',
+    ])
+    expect(one.ahead).toMatch(/^Last game used: Dec 11, 2029, 40 days before Jan 20, 2030\. .*off by 0\.80 comfort picks/)
+    expect(sheetText(one)).toContain('G1 6 | G2 6 (about 5 left) | G3 6 (about 4 left)')
+    expect(sheetText(one)).toContain('LOOK AHEAD\n')
+    expect(sheetText(one)).toContain(`\n${one.ahead}\n`)
+  })
+
+  it('do not contradict the alerts, which say that they count only what is planned', () => {
+    const one = sheet(start)
+    // Ternby has 6 on record, and nothing planned takes one away.
+    expect(one.alerts.some(({ who }) => who === 'Mid Ternby')).toBe(false)
+    expect(one.outlook!.title).toBe('If one comfort pick is spent per game:')
+    expect(one.outlook!.items).toContainEqual({
+      side: 'us',
+      who: 'Mid Ternby',
+      text: 'about 4 by Game 3 and 2 by Game 5',
+    })
+    expect(new Set(one.outlook!.items.map(({ side }) => side))).toEqual(new Set(['us', 'them']))
+    const text = sheetText(one)
+    expect(text).toContain('ALERTS\nCounting only the picks and bans already planned')
+    expect(text).toContain('LOOK AHEAD\nIf one comfort pick is spent per game:\n')
+    expect(text).toContain('\n- Harbor Mid Ternby, about 4 by Game 3 and 2 by Game 5\n')
+    expect(text.indexOf('ALERTS')).toBeLessThan(text.indexOf('LOOK AHEAD'))
+  })
+
+  it('leave to the alerts what is already low with the plan, and say only what is worse', () => {
+    let series = put(start.series, 0, 6, 'Orianna', 'mid')
+    series = put(series, 1, 7, 'Syndra', 'mid')
+    const one = sheet({ ...start, series })
+    expect(one.alerts.find(({ who }) => who === 'Mid Ternby')!.text).toBe('Low in Games 3 to 5 with 4 left.')
+    expect(one.outlook!.items.find(({ who }) => who === 'Mid Ternby')!.text).toBe('about 2 by Game 5')
+  })
+
+  it('say nothing of a player whose record is too short for an alert', () => {
+    const names = sheet(start).outlook!.items.map(({ who }) => who)
+    expect(names.some((who) => who.includes('Quillon'))).toBe(false)
+    const short = sheet(start).teams[1]!.rows[1]!
+    expect(short.pool).toMatch(/only 9 games/)
+    expect(names).not.toContain(`Jungle ${short.player}`)
+  })
+
+  it('say what the rule expects when the data is recent', () => {
+    const { outlook } = freshSheet(start)
+    expect(outlook!.title).toBe('If pros pick like in the last 100 games:')
+    expect(outlook!.items[0]!.text).toMatch(/^usually \d by Game \d( and \d by Game \d)?$/)
+  })
+
+  it('with old data name no champion that goes before', () => {
+    const one = sheet(start)
+    expect(one.teams.flatMap(({ rows }) => rows.map(({ earlier }) => earlier)).every((said) => said === null)).toBe(true)
+    expect(sheetText(one)).not.toMatch(/usually (gone|still|\d)/i)
+  })
+
+  it('with recent data have one line for each player', () => {
+    const one = freshSheet(start)
+    expect(one.teams[0]!.rows[2]!.earlier).toMatch(/^Usually gone earlier: \w+(, \w+)?$/)
+    expect(one.teams[0]!.rows[2]!.cells[1]!.ahead).toMatch(/^usually \d left$/)
+    // Nobody without a pool gets one.
+    expect(one.teams[0]!.rows[0]!.earlier).toBeNull()
+    expect(sheetText(one)).toContain('  Usually gone earlier: ')
+  })
+
+  it('are not there once everything is planned', () => {
+    const planned = reduce({ past: [], present: start, future: [] }, { type: 'example' }).present
+    const one = sheet(planned)
+    expect(one.teams[0]!.rows[2]!.cells.every(({ ahead }) => ahead === null)).toBe(true)
+    expect(one.outlook).toBeNull()
+  })
+})
+
 describe('the copy as text', () => {
   const plan = { ...start, notes: 'Ban Vi first.\n<b>Not bold</b>' }
 

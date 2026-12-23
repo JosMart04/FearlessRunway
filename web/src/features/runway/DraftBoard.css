@@ -343,6 +343,28 @@
   }
 }
 
+/* Narrow turns: the name of a champion comes first. Its place in the order goes, and then the role. */
+@media (width >= 760px) and (width < 1240px) {
+  .draft:not(.draft--played) .turn__main {
+    gap: 4px;
+    padding: 0 4px;
+  }
+
+  .draft:not(.draft--played) .turn--filled:not(.turn--conflict) .turn__number {
+    display: none;
+  }
+
+  .draft:not(.draft--played) .turn__champion {
+    flex: none;
+    max-width: 100%;
+  }
+
+  .draft:not(.draft--played) .turn--filled .turn__role {
+    min-width: 0;
+    overflow: hidden;
+  }
+}
+
 @media (width >= 760px) and (width < 1440px) {
   .draft__head {
     column-gap: 14px;
@@ -573,6 +595,26 @@
     max-width: 100%;
     font-size: 16px;
     line-height: 1.1;
+  }
+
+  /* With the mark of a ban there are three things: it goes next to the role, under the name. */
+  .turn__main:has(> .ban-mark) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 3px 4px;
+    align-content: center;
+    align-items: center;
+    justify-content: start;
+  }
+
+  .turn__main:has(> .ban-mark) .turn__champion {
+    grid-row: 1;
+    grid-column: 1 / 3;
+  }
+
+  .turn__main:has(> .ban-mark) .turn__role {
+    grid-row: 2;
+    overflow: hidden;
   }
 
   .turn--filled .turn__number {

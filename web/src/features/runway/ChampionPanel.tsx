@@ -18,6 +18,7 @@ import {
   turnCopy,
   type PainCopy,
 } from './copy.ts'
+import { BanMark } from '../../ui/BanMark.tsx'
 import type { Focus } from './focus.ts'
 import { Holders, holdersIn } from './Holders.tsx'
 import './Panel.css'
@@ -47,6 +48,10 @@ interface Props {
   costs: Cost[]
   /** The same for playing it, while the draft waits for a ban. */
   playCosts: Cost[]
+  /** The opponent often bans it, or nobody could check. Only of a champion of ours. */
+  warning: { text: string; isBan: boolean; retry?: () => void } | null
+  /** What Look ahead can say of it, and of the pool of the player. Empty in a replay. */
+  spending: { text: string; isMain: boolean }[]
   /** In which roles pros pick it. */
   pros: ProPicks | undefined
   windowDays: number
@@ -60,6 +65,8 @@ interface Props {
   onPlay: () => void
   onBan: (side: Side) => void
   onRemove: () => void
+  /** Where it is already picked, in this game or an earlier one, and how to get there. */
+  picked: { game: number; onGo: () => void } | null
   /** What the coach says of this champion for one player. */
   onEdit: (side: Side, role: Role, edit: Edit) => void
   onClose: () => void
@@ -68,8 +75,8 @@ interface Props {
 
 export function ChampionPanel(props: Props) {
   const { focus, name, game, state, placed, lineups, views, championName, play, ban } = props
-  const { draft, next, action, slot, costs, playCosts, pros, windowDays, lastGame, chance, pain } = props
-  const { loadGames, onTarget, onPlay, onBan, onRemove, onEdit, onClose, mainAction } = props
+  const { draft, next, action, slot, costs, playCosts, warning, spending, pros, windowDays, lastGame, chance, pain } = props
+  const { loadGames, onTarget, onPlay, onBan, onRemove, picked, onEdit, onClose, mainAction } = props
   const { side, role, championId } = focus
 
   /** Nobody to name while nothing says who would play it. */
@@ -160,6 +167,38 @@ export function ChampionPanel(props: Props) {
       )}
       {state.kind === 'banned' && <p className="card__state">Banned in Game {game + 1} only.</p>}
       {state.kind === 'picked' && <p className="card__state">Picked in Game {game + 1}.</p>}
+
+      {warning && (
+        <p className={warning.isBan ? 'card__warning' : 'card__text'} role="note">
+          {warning.isBan && <BanMark />}
+          <span>
+            {warning.text}
+            {warning.retry && (
+              <>
+                {' '}
+                <button type="button" className="link" onClick={warning.retry}>
+                  Try again
+                </button>
+              </>
+            )}
+          </span>
+        </p>
+      )}
+      {/* What can be done with it, before everything that only informs: a low window shows no more than this. */}
+      {(picked || placed) && (
+        <div className="card__actions">
+          {picked && (
+            <button type="button" className="button button--wide" onClick={picked.onGo}>
+              Go to its pick in Game {picked.game + 1}
+            </button>
+          )}
+          {placed && (
+            <button ref={mainAction} type="button" className="button button--wide" onClick={onRemove}>
+              Remove it from Game {game + 1}
+            </button>
+          )}
+        </div>
+      )}
 
       {!hasGames(championId) && (
         <p className="card__text">
@@ -260,15 +299,16 @@ export function ChampionPanel(props: Props) {
           )}
         </>
       )}
-      <Holders {...{ holders, championId, loadGames }} />
-      {takenOutList}
-      {placed && (
-        <div className="card__actions">
-          <button ref={mainAction} type="button" className="button" onClick={onRemove}>
-            Remove it from Game {game + 1}
-          </button>
+      {spending.length > 0 && (
+        <div className="card__part card__ahead">
+          <h3>{spending[0]!.isMain ? 'How early it goes' : 'How often it was picked'}</h3>
+          {spending.map(({ text, isMain }) => (
+            <p key={text}>{isMain ? <strong>{text}</strong> : text}</p>
+          ))}
         </div>
       )}
+      <Holders {...{ holders, championId, loadGames }} />
+      {takenOutList}
     </section>
   )
 }

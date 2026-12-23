@@ -335,10 +335,10 @@ html {
     position: fixed;
     z-index: 4;
     right: 0;
-    bottom: var(--dock, 0px);
+    bottom: var(--docked, 0px);
     width: 380px;
     max-width: 100%;
-    max-height: min(62vh, 100vh - var(--dock, 0px) - 12px);
+    max-height: min(62vh, 100vh - var(--docked, 0px) - 12px);
     padding: 14px 16px 18px;
     overflow-y: auto;
     overscroll-behavior: contain;

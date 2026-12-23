@@ -94,8 +94,11 @@ describe('trying another pick', () => {
     expect(branchAt(short, 1, 9).games).toHaveLength(3)
   })
 
-  it('does not bring bans that had not happened', () => {
-    expect(countPlaced(branchAt(final, 0, 6, 3).games)).toEqual({ pick: 0, ban: 3 })
+  it('brings everything before that turn, also what had not been shown yet', () => {
+    // The screen says "just before" that pick, whatever moment of the replay it was opened from.
+    const slot = turnToTry({ game: 0, turns: 0 })
+    expect(countPlaced(branchAt(final, 0, slot).games)).toEqual({ pick: 0, ban: 6 })
+    expect(countPlaced(branchAt(final, 1, turnToTry({ game: 1, turns: 3 })).games)).toEqual({ pick: 10, ban: 16 })
   })
 })
 

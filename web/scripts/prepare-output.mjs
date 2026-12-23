@@ -170,8 +170,12 @@ const KINDS = [6, 6, 4, 4].flatMap((turns, phase) => Array(turns).fill(phase % 2
 function replayProblems({ series = [] }, champions) {
   if (series.length === 0) return ['no series to show']
   const problems = []
-  for (const { day, teams = [], games = [] } of series) {
+  for (const { day, teams = [], games = [], nightBefore } of series) {
     if (!isDay(day)) problems.push('a day is not a day')
+    // What it says is of the night before: nothing of that day, or later, may be in its counts.
+    if (!nightBefore?.days.every((known) => isDay(known) && known < day)) {
+      problems.push('the night before knows the day of the series')
+    }
     const starters = teams.flatMap((team) => team.starters ?? [])
     const isKnown = ({ windowGames, lights }) =>
       windowGames >= 15 && lights.every(({ lastPlayed }) => isDay(lastPlayed) && lastPlayed <= day)

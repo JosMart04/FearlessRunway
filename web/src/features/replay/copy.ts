@@ -20,6 +20,8 @@ export const plannerOf = (planner: Planner, replay: Replay): Planner => ({
   ...planner,
   // The roles where pros pick each champion are counted until today, and that was not known then.
   champions: planner.champions.map(({ id, name }) => ({ id, name })),
+  // The games of the last 100 were not those, and what it says of the night before has its own place.
+  lookAhead: undefined,
   referenceDate: replay.day,
   // The full list goes in the panel: here it would take two lines.
   leagues: replay.leagues.length > 2 ? [plural(replay.leagues.length, 'league')] : replay.leagues,
@@ -27,6 +29,33 @@ export const plannerOf = (planner: Planner, replay: Replay): Planner => ({
   baselines: replay.baselines,
   teams: replay.teams,
 })
+
+const DAY = 24 * 60 * 60 * 1000
+
+/**
+ * The planner as it was the night before a series, for what Look ahead says. The curve and the medians of
+ * that day can hold a game of the same morning, so they are not here.
+ */
+export function plannerOfNight(planner: Planner, replay: Replay): Planner {
+  const { nightBefore } = replay
+  const spent = new Map(nightBefore.champions.map(([id, picks, open]) => [id, [picks, open] as [number, number]]))
+  const [, last] = nightBefore.days
+  const day = plannerOf(planner, replay)
+  return {
+    ...day,
+    champions: day.champions.map((champion) => ({ ...champion, spent: spent.get(champion.id) })),
+    lookAhead: {
+      ...nightBefore,
+      age: (Date.parse(replay.day) - Date.parse(last)) / DAY,
+      freshDays: planner.lookAhead!.freshDays,
+      measured: null,
+    },
+    curve: [],
+    baselines: Object.fromEntries(
+      Object.entries(day.baselines).map(([role, one]) => [role, { ...one, medianLights: null }]),
+    ) as Planner['baselines'],
+  }
+}
 
 /** What has just happened, in a sentence. A pick says what the player had to choose from. */
 export function momentCopy(

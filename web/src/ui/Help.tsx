@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Planner } from '../data/planner.ts'
-import { missingCopy } from './coverage.ts'
+import { errorCopy, whyCopy } from '../features/runway/look-ahead-copy.ts'
+import { isFresh, methodCopy, missingCopy } from './coverage.ts'
 import { date, number } from './format.ts'
 import { Sideways } from './Sideways.tsx'
 import './Confirm.css'
@@ -71,9 +72,8 @@ export function Help({ planner, onClose }: { planner: Planner; onClose: () => vo
             goes through picks only, and keeps the bans that are there.
           </li>
           <li>
-            <strong>Look at the games after it.</strong> What is played is gone for both teams. The row “−1 a
-            game” is what would be left if a player spends one comfort pick in every game without a plan:
-            arithmetic, not a forecast. Undo takes back any change.
+            <strong>Look at the games after it.</strong> What is played is gone for both teams. Undo takes back
+            any change.
           </li>
         </ol>
         <p>
@@ -112,6 +112,18 @@ export function Help({ planner, onClose }: { planner: Planner; onClose: () => vo
           <strong>{missingCopy(coverage)}</strong> A player from there can have fewer games here than they have
           played, or none. Comfort picks use the last {windowDays} days before {date(planner.referenceDate)}.
         </p>
+
+        {planner.lookAhead && (
+          <>
+            <h3>What would be left in a game to come</h3>
+            <p>
+              Next to the big number of a game to come,{' '}
+              <strong>“{isFresh(planner.lookAhead) ? 'usually 5 left' : 'about 8 left'}”</strong> is what that player would
+              still have by then, for the games before it without a plan. The big number and its alerts never count with
+              it. {methodCopy(planner)} {errorCopy(planner)} {whyCopy(planner)}
+            </p>
+          </>
+        )}
 
         <h3>Keys</h3>
         <div className="help__columns">

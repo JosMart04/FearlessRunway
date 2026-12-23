@@ -19,7 +19,6 @@ import {
   optionsCopy,
   painCopy,
   recordNote,
-  spentCopy,
 } from './copy.ts'
 
 const planner: Planner = {
@@ -97,14 +96,6 @@ describe('a player without games', () => {
       'Support is new in the role. Mid is the shortest known runway.',
     )
   })
-})
-
-it('the subtraction says what it is, and that it is not a forecast', () => {
-  const games = (one: Starter, series = createSeries()) => series.games.map((_, game) => runway(series, game, 'us', one))
-  expect(spentCopy(games(loki))).toBe(
-    'If Loki spends one comfort pick in every game without a plan: 6 in Game 2, 5 in Game 3, 4 in Game 4, 3 in Game 5. It is arithmetic, not a forecast.',
-  )
-  expect(spentCopy(games(frog))).toBeNull()
 })
 
 describe('a sample', () => {

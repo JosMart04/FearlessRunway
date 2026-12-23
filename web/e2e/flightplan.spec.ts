@@ -1,5 +1,8 @@
 /** The sheet of the staff and the two plans, at 1440 and 390 px, on the invented teams. */
+import { existsSync } from 'node:fs'
 import { expect, test as base, type Page } from '@playwright/test'
+import { examplePlanner } from '../src/data/example.ts'
+import { exampleScout } from '../src/data/example-scout.ts'
 
 const test = base.extend<{ app: Page }>({
   app: async ({ page }, provide) => {
@@ -30,6 +33,10 @@ const openSheet = async (page: Page) => {
 const saved = (page: Page) => page.evaluate(() => localStorage.getItem('fearlessrunway-example'))
 /** Pages of a PDF, counted in the file itself. */
 const pagesOf = (pdf: Buffer) => pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)!.length
+const FORMATS = ['A4', 'Letter']
+const margin = { top: '10mm', right: '10mm', bottom: '10mm', left: '10mm' }
+/** Local only: git ignores it, and the build of the tests copies it. */
+const REAL = new URL('../public/data/planner.json', import.meta.url)
 
 test('the sheet has the plan, the numbers with their sample, and what the rival repeats', async ({ app }) => {
   await play(app, 'Orianna')
@@ -45,6 +52,24 @@ test('the sheet has the plan, the numbers with their sample, and what the rival 
   await expect(sheet).toContainText("FearlessRunway isn't endorsed by Riot Games")
   await app.getByRole('link', { name: 'Back to Runway' }).click()
   await expect(light(app, 'us-mid', 'Orianna')).toHaveAccessibleName(/picked in this game/)
+})
+
+test('the alerts say what they count, and what one pick a game would leave goes apart', async ({ app, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await openSheet(app)
+  const [alerts, outlook] = [app.locator('.sheet__alerts'), app.locator('.sheet__outlook')]
+  await expect(alerts).toContainText('Counting only the picks and bans already planned')
+  await expect(alerts).not.toContainText('Ternby')
+  await expect(outlook.getByRole('heading')).toHaveText('Look ahead')
+  await expect(outlook).toContainText('If one comfort pick is spent per game:')
+  await expect(outlook.getByRole('listitem').first()).toHaveText(/^Harbor /)
+  await expect(outlook.getByRole('listitem').last()).toHaveText(/^Summit /)
+  const line = 'Harbor Mid Ternby, about 4 by Game 3 and 2 by Game 5'
+  await expect(outlook.getByRole('listitem').filter({ hasText: 'Ternby' })).toHaveText(line)
+  await button(app, 'Copy as text').click()
+  await expect(app.getByText('Copied.')).toBeVisible()
+  const text = (await app.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n')
+  expect(text).toContain(`LOOK AHEAD\nIf one comfort pick is spent per game:\n- ${line}\n`)
 })
 
 test('the notes are plain text with a limit, only in this browser, and one step of Undo', async ({ app }) => {
@@ -260,13 +285,51 @@ test.describe('at 390 px', () => {
 test.describe('on paper', () => {
   test.skip(({ isMobile }) => isMobile)
 
-  for (const format of ['A4', 'Letter']) {
+  test('with recent games it says what usually goes earlier, and is still one page', async ({ app }) => {
+    const lookAhead = { ...examplePlanner.lookAhead!, age: 12 }
+    await app.route('**/data/planner.json', (route) => route.fulfill({ json: { ...examplePlanner, lookAhead } }))
+    await app.route('**/data/scout.json', (route) => route.fulfill({ json: exampleScout }))
+    await app.reload()
+    await expect(app.locator('.lane').first()).toBeVisible()
+    // One pick alone: nearly every game has what would be left, and nearly every player who goes first.
+    await button(app, 'Skip bans').click()
+    await play(app, 'Orianna')
+    await openSheet(app)
+    await expect(app.locator('.sheet__earlier').first()).toHaveText(/^Usually gone earlier: \w+/)
+    await expect(app.locator('.sheet__outlook li').first()).toHaveText(/ usually \d by Game \d/)
+    for (const format of FORMATS) {
+      expect(pagesOf(await app.pdf({ format, margin })), format).toBe(1)
+    }
+  })
+
+  test('one page too with the real teams that take the most room', async ({ page }) => {
+    test.skip(!existsSync(REAL), 'the match data is not here')
+    test.setTimeout(60_000)
+    await page.goto('/')
+    await expect(page.locator('.lane').first()).toBeVisible()
+    const [us, them] = [page.locator('.bar select').first(), page.locator('.bar select').nth(1)]
+    for (const [ours, theirs] of [['Sentinels', 'Team Liquid'], ['Sentinels', 'Disguised'], ['Cloud9', 'LYON']] as const) {
+      await us.selectOption({ label: ours })
+      await them.selectOption({ label: theirs })
+      for (const name of ['Load example series', 'Reset series']) {
+        await button(page, name).click()
+        await openSheet(page)
+        await page.getByLabel('Staff notes').fill('Ban Vi first.\nKeep Azir for Game 3.')
+        for (const format of FORMATS) {
+          expect(pagesOf(await page.pdf({ format, margin })), `${ours} against ${theirs}, ${name}, ${format}`).toBe(1)
+        }
+        await page.getByRole('link', { name: 'Back to Runway' }).click()
+      }
+    }
+  })
+
+  for (const format of FORMATS) {
     test(`a series with every pick fits on one page of ${format}, with letters of 8 points or more`, async ({ app }) => {
       await button(app, 'Load example series').click()
       await openSheet(app)
       await app.getByLabel('Staff notes').fill('Ban Vi first.\nKeep Azir for Game 3.')
-      const margin = { top: '10mm', right: '10mm', bottom: '10mm', left: '10mm' }
       expect(pagesOf(await app.pdf({ format, margin }))).toBe(1)
+      await expect(app.locator('.sheet__earlier')).toHaveCount(0)
 
       await app.emulateMedia({ media: 'print' })
       const smallest = await app.evaluate(() =>

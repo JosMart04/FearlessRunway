@@ -1,6 +1,7 @@
 import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import * as m from 'motion/react-m'
 import { hasGames, NO_GAMES_COPY } from '../../engine/champions.ts'
+import type { Ahead } from '../../engine/lookahead.ts'
 import type { LightState, Runway } from '../../engine/runway.ts'
 import type { Starter } from '../../engine/types.ts'
 import type { Planner } from '../../data/planner.ts'
@@ -15,6 +16,7 @@ import {
   ROLE_NAMES,
 } from './copy.ts'
 import type { Focus } from './focus.ts'
+import { aheadCopy, chanceNote, WORD } from './look-ahead-copy.ts'
 import type { Dragged } from './useDrag.ts'
 import { STEP } from './wave.ts'
 import './Lane.css'
@@ -30,8 +32,10 @@ interface Props {
   /** The same runway in each game of the series. */
   games: Runway[]
   game: number
-  /** What would be left in each game with one comfort pick spent in every one before it. Null without room. */
-  spent?: (number | null)[] | null
+  /** What would be left in each game, by Look ahead. Null where nothing is estimated. */
+  ahead?: (Ahead | null)[] | null
+  /** There is room for a row with all of them. */
+  hasAheadRow?: boolean
   /** Position from left to right: outer lanes lean towards the horizon. */
   index: number
   perspective: Perspective
@@ -82,7 +86,7 @@ interface Item {
 }
 
 export function Lane(props: Props) {
-  const { runway, games, game, spent = null, index, perspective, contested, planner, championName } = props
+  const { runway, games, game, ahead = null, hasAheadRow = false, index, perspective, contested, planner, championName } = props
   const { selected, preview, wave, onHover, onActivate, onDragStart, onFill, outsideText } = props
   const { side, starter, lights, options, picked, record, level } = runway
   const { role } = starter
@@ -91,7 +95,11 @@ export function Lane(props: Props) {
   const lean = (2 - index) * perspective.lean
 
   const status = LEVEL_NAMES[level]
-  const [first, second] = laneCopy(runway, planner, championName)
+  const now = ahead?.[game] ?? null
+  const previewed = preview && preview.runway.options !== options ? preview.runway : null
+  /** While the big number shows what a pick would leave, the estimate of now would not go with it. */
+  const beside = previewed ? null : now
+  const [first, second] = laneCopy(runway, planner, championName, beside !== null)
   const lineClass = `lane__line ${runway.pickedBefore === null ? '' : 'lane__line--broken'}`
   const here = selected?.side === side && selected.role === role ? selected : null
   const chosen = here?.kind === 'champion' ? here.championId : null
@@ -140,7 +148,6 @@ export function Lane(props: Props) {
     return added && !hasGames(championId) ? NO_GAMES_COPY : undefined
   }
   const turnsCritical = wave && level === 'critical' && wave.runway.level !== 'critical'
-  const previewed = preview && preview.runway.options !== options ? preview.runway : null
 
   const onArrow = (event: KeyboardEvent) => {
     const away = side === 'us' ? 'ArrowUp' : 'ArrowDown'
@@ -158,6 +165,8 @@ export function Lane(props: Props) {
     const isContested = contested.has(championId) && state.kind === 'available' && !isOut
     const isOutside = championId === outside
     const name = championName(championId)
+    // Only the rule speaks of each champion: with a subtraction every lamp stays whole.
+    const chance = state.kind === 'available' && !isOut ? now?.chances.get(championId) : undefined
     // If both do not fit, only the longer one is cut.
     const other = items[position % 2 === 0 ? position + 1 : position - 1]
     const otherName = other ? championName(other.championId) : ''
@@ -173,20 +182,22 @@ export function Lane(props: Props) {
           gives && 'light--gives',
           isOut && 'light--removed',
           state.kind === 'available' && goingOut.has(championId) && 'light--going-out',
+          chance !== undefined && 'light--level',
         ]
           .filter(Boolean)
           .join(' ')}
+        style={chance === undefined ? undefined : ({ '--chance': chance } as CSSProperties)}
       >
         <button
           type="button"
           className="light__button"
           tabIndex={position === stop ? 0 : -1}
           aria-pressed={championId === chosen}
-          aria-label={lightCopy(name, state, isContested, played, record, {
+          aria-label={`${lightCopy(name, state, isContested, played, record, {
             added,
             marked,
             note: noteOf(item),
-          })}
+          })}${chance === undefined ? '' : `, ${chanceNote(chance, game)}`}`}
           onClick={() => onActivate({ kind: 'champion', championId, side, role })}
           onKeyDown={onArrow}
           onPointerEnter={(event) =>
@@ -210,6 +221,7 @@ export function Lane(props: Props) {
             added={added}
             marked={marked}
             removed={isOut}
+            chance={chance}
             was={wasAt(item)}
             delay={wave?.delay}
           />
@@ -275,6 +287,12 @@ export function Lane(props: Props) {
           <strong>{ROLE_NAMES[role]}</strong> {starter.player ?? 'Open spot'}
         </span>
         {status && <span className="lane__status">{status}</span>}
+        {beside && counted && (
+          <span className="lane__ahead">
+            {aheadCopy(beside)}
+            <span className="visually-hidden"> by Game {game + 1}</span>
+          </span>
+        )}
         {first && <span className={lineClass}>{first}</span>}
         {second && <span className={lineClass}>{second}</span>}
       </button>
@@ -303,7 +321,7 @@ export function Lane(props: Props) {
 
       {counted && (
         <div
-          className={`lane__count ${spent ? 'lane__count--spends' : ''}`}
+          className={`lane__count ${ahead && hasAheadRow ? 'lane__count--ahead' : ''}`}
           style={{ '--later': games.length - 1 } as CSSProperties}
         >
           <ol className="lane__games" aria-label="Comfort picks to choose from in each game">
@@ -334,17 +352,19 @@ export function Lane(props: Props) {
               )
             })}
           </ol>
-          {spent && (
-            <div className="lane__spent">
-              {spent.some((left) => left !== null) && (
+          {ahead && hasAheadRow && (
+            <div className="lane__then">
+              {ahead.some((one) => one !== null) && (
                 <>
-                  <span className="lane__spent-name">−1 a game</span>
-                  {spent.map(
-                    (left, number) =>
-                      left !== null && (
+                  <span className="lane__then-name">{ahead.some((one) => one?.method === 'said') ? 'Said' : 'Ahead'}</span>
+                  {ahead.map(
+                    (one, number) =>
+                      one !== null && (
                         <span key={number} style={{ gridColumn: number + 1 }}>
-                          <span className="visually-hidden">, would leave in Game {number + 1}: </span>
-                          <i>{left}</i>
+                          <span className="visually-hidden">
+                            , {WORD[one.method]} in Game {number + 1}:{' '}
+                          </span>
+                          <i>{one.left}</i>
                         </span>
                       ),
                   )}

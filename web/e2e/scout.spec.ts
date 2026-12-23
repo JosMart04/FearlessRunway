@@ -39,16 +39,28 @@ test('going to Scout and back keeps the series, the game and what was open', asy
   await expect(scout.locator('.notice--example')).toContainText('Example series.')
 })
 
-test('nothing of Scout is asked for before it opens', async ({ page }) => {
+test('Scout and its map wait until they open, and the bans that Runway needs come after the lights', async ({ page }) => {
   const asked: string[] = []
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.querySelector('[data-lane]')) return
+      performance.mark('lights')
+      observer.disconnect()
+    }).observe(document, { childList: true, subtree: true })
+  })
   page.on('request', (request) => asked.push(new URL(request.url()).pathname))
   await page.goto('/')
   await expect(page.locator('[data-lane]').first()).toBeVisible()
   await page.waitForLoadState('networkidle')
   const files = (name: RegExp) => asked.filter((path) => name.test(path)).length
-  expect(files(/scout|Report|vision/)).toBe(0)
+  expect(files(/Report|vision/)).toBe(0)
+  const [lights, bans] = await page.evaluate(() => [
+    performance.getEntriesByName('lights')[0]!.startTime,
+    performance.getEntriesByType('resource').find(({ name }) => /scout/.test(name))!.startTime,
+  ])
+  expect(bans).toBeGreaterThan(lights!)
   await open(page)
-  expect(files(/scout|Report/)).toBeGreaterThan(0)
+  expect(files(/Report/)).toBeGreaterThan(0)
   // The map waits until somebody opens it.
   await page.waitForLoadState('networkidle')
   expect(files(/vision/)).toBe(0)
@@ -242,6 +254,28 @@ test('what is not clear waits in one line, and what changed says first what luck
   await expect(changed).toContainText('League 13%, 10 of 80')
   await changed.getByRole('button').last().click()
   await expect(scout.getByRole('dialog').getByRole('heading', { name: 'Bans Orianna' })).toBeVisible()
+})
+
+test('a player with a new role has the picks of the other one apart, and it says whose they are', async ({ scout }) => {
+  await open(scout)
+  const [support, mid] = [scout.locator('.picks > li').nth(4), scout.locator('.picks > li').nth(2)]
+  await expect(support.locator('h3')).toHaveText('Support Otterby')
+  await expect(support).toContainText('No record as support.')
+  const other = support.getByRole('group', { name: 'Played as Top, another role' })
+  await expect(other).toContainText('Played as Top, another role')
+  await expect(other.locator('.picks__champion').first()).toHaveText('Ornn')
+  // Nothing of it goes as if it were of the role that they have now.
+  await expect(support.locator('.picks__champion')).toHaveCount(await other.locator('.picks__champion').count())
+  await expect(mid.locator('.picks__other')).toHaveCount(0)
+})
+
+test('wins say how many games have no valid result, also in Runway and in Lineups', async ({ scout }) => {
+  const said = /3 games, won 2 of 2, 1 without a valid result, last on/
+  await scout.locator('[data-lane="them-bot"]').getByRole('button', { name: /^Zeri,/ }).click()
+  await expect(scout.locator('.card')).toContainText(said)
+  await scout.getByRole('navigation', { name: 'Screens' }).getByRole('link', { name: 'Lineups' }).click()
+  await scout.getByRole('button', { name: /^Bot, Cindral/ }).click()
+  await expect(scout.locator('.record li', { hasText: 'Zeri' })).toContainText('2 of 2, 1 without a valid result')
 })
 
 test('First Selection opens from the first pick, and every number has its games', async ({ scout }) => {

@@ -201,3 +201,72 @@ def test_the_reference_of_five_games_is_the_headline(database):
     rates = [round(100 * comfort / reference["picks"]) for comfort in reference["comfort"]]
     assert (reference["series"], reference["picks"], rates) == (22, 187, [85, 83, 78, 69, 63])
     assert [one["inFiveGames"] for one in replays["series"]] == [True, False, False]
+
+
+def add_others(con, series_id, start, champion="home-mid-1"):
+    """A game of two teams that are not in the series, with a champion of its pools."""
+    add_series(con, series_id, start)
+    for index, role in enumerate(ROLES):
+        add_player(con, series_id, 1, "third", role, champion if index == 2 else f"other-{role}")
+
+
+def test_the_night_before_knows_nothing_of_that_day_or_later(con):
+    before = build(con)[0]["nightBefore"]
+    assert before["days"] == ["2030-02-21", "2030-03-08"]
+    # A game of the same morning, one right after the series and one of the next week.
+    for name, hours in (("morning", -6), ("evening", 5), ("later", 24 * 7)):
+        add_others(con, name, START + timedelta(hours=hours))
+    assert build(con)[0]["nightBefore"] == before
+
+
+def test_the_night_before_does_know_the_games_of_the_day_before(con):
+    before = build(con)[0]["nightBefore"]
+    add_others(con, "eve", START - timedelta(days=1))
+    after = build(con)[0]["nightBefore"]
+    assert after["days"][1] == "2030-05-31"
+    [old] = [row for row in before["champions"] if row[0] == "home-mid-1"]
+    [new] = [row for row in after["champions"] if row[0] == "home-mid-1"]
+    assert new == [old[0], old[1] + 1, old[2] + 1]
+
+
+def test_the_night_before_has_the_champions_of_the_ten_players_and_no_more(con):
+    replay, _ = build(con)
+    lights = {
+        light["championId"]
+        for team in replay["teams"]
+        for starter in team["starters"]
+        for light in starter["lights"]
+    }
+    assert {row[0] for row in replay["nightBefore"]["champions"]} == lights
+
+
+def test_a_game_of_the_same_day_that_changes_a_pool_stops_the_export(con):
+    """The runways would show it, and the night before could not know it."""
+    for hours in (7, 6):
+        name = f"morning-{hours}"
+        add_series(con, name, START - timedelta(hours=hours))
+        add_player(con, name, 1, "home", "mid", "new-champion")
+    with pytest.raises(ReplayError, match="changed on the very day"):
+        build(con)
+
+
+def test_the_teams_of_a_series_are_found_in_the_lineups_by_their_id(con):
+    assert build(con)[0]["lineups"] == [None, None]
+    for team, team_id in (("First", "x"), ("Second", "home"), ("Third", "away")):
+        con.execute(
+            "INSERT INTO lineups_2027 VALUES (?, ?, 'top', NULL, NULL, false)", [team, team_id]
+        )
+    # The one shown as ours goes first, and it is Away.
+    assert build(con)[0]["lineups"] == [2, 1]
+
+
+@pytest.mark.real_data
+def test_no_real_night_before_has_a_game_of_its_day(database):
+    replays, _ = build_replays(database, load_history(database))
+    assert len(replays["series"]) == 3
+    for one in replays["series"]:
+        assert one["nightBefore"]["games"] == 100
+        assert one["nightBefore"]["days"][1] < one["day"]
+        # And its last game is recent enough for the rule: 30 days at most.
+        last, day = (datetime.fromisoformat(d) for d in (one["nightBefore"]["days"][1], one["day"]))
+        assert day - last <= timedelta(days=30)

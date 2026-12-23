@@ -13,7 +13,7 @@ export interface Dataset {
   loadGames: (playerId: string, championId: string) => Promise<PlayedGame[]>
   /** Everybody else in the dataset. Lineups and Scout need it, and a saved lineup with one of them. */
   loadPlayers: () => Promise<Players>
-  /** Scout and the sheet of the staff need it, so nothing asks for it before one of them opens. */
+  /** Scout and the sheet of the staff need it, and Runway for the bans of the opponent, after its lights. */
   loadScout: () => Promise<Scout>
   /** Asked for when the map opens. */
   loadVision: () => Promise<Vision>

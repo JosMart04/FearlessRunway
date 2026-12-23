@@ -292,13 +292,18 @@ def test_with_old_data_no_champion_is_known_to_go_first(real):
 
 @pytest.mark.real_data
 @pytest.mark.parametrize(
-    ("series", "numbers", "off"),
-    [("2953534", 40, 0.775), ("3000378", 30, 0.833), ("2958255", 30, 0.6)],
+    ("series", "numbers", "off", "one_a_game"),
+    [
+        ("2953534", 40, 0.775, 1.6),
+        ("3000378", 30, 0.833, 1.4),
+        ("2958255", 30, 0.6, 1.467),
+    ],
 )
-def test_the_series_of_replay_were_off_by_this(real, series, numbers, off):
+def test_the_series_of_replay_were_off_by_this(real, series, numbers, off, one_a_game):
     """`web/src/engine/night.test.ts` has the same three. All of them are worse than the average of
-    the test, 0.58, and none was changed for it."""
+    the test, 0.58, and none was changed for it. One a game was even further from its own, 0.95."""
     estimates = walk(*real, timedelta(0), lambda one: one.series_id == series).estimates
     assert len(estimates) == numbers
     assert round(error_of(estimates, "rounded"), 3) == off
+    assert round(error_of(estimates, "one a game"), 3) == one_a_game
     assert off > 0.58

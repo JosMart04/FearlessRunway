@@ -17,7 +17,7 @@
     ],
     "planner.champions": ["id", "name", "picks", "allPicks", "spent", "spentAs"],
     "planner.lookAhead": ["games", "days", "minimumOpen", "everybody", "age", "freshDays", "measured"],
-    "planner.lookAhead.measured": ["season", "series", "eve", "fresh", "old"],
+    "planner.lookAhead.measured": ["season", "series", "eve", "eveOneAGame", "fresh", "old"],
     "planner.lookAhead.measured.old": ["days", "oneAGame", "rule"],
     "planner.coverage": ["days", "leagues", "missing"],
     "planner.coverage.leagues": ["league", "season", "series", "games", "first", "last"],

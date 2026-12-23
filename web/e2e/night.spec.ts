@@ -74,11 +74,29 @@ test.describe('the night before', () => {
 
     await app.keyboard.press('4')
     for (let turn = 0; turn < 21; turn++) await app.keyboard.press('ArrowRight')
-    await expect(app.getByRole('heading', { level: 1 })).toHaveText(/^In this series the rule was off by \d\.\d comfort picks on average\.$/)
-    await expect(app.locator('.headline')).toContainText('In the test, by 0.6 over 48 series of the Example League 2029. One series proves nothing.')
-    await expect(app.locator('.night__cell')).toHaveCount(30)
+    await expect(app.getByRole('heading', { level: 1 })).toHaveText(/^The night before it said \d+\. \d+ were left\.$/)
+    await expect(app.locator('.headline')).toContainText(/Off by \d\.\d for each on average, and by 0\.6 in the test, 48 series of the Example League 2029\. Taking one away per game: by \d\.\d\. One series proves nothing\.$/)
+    // The same two totals close the table, over both errors of each game.
+    const [, said, left] = (await app.getByRole('heading', { level: 1 }).textContent())!.match(/said (\d+)\. (\d+) /)!
+    await expect(app.locator('.night__total td').last()).toHaveText(`said ${said}, left ${left}`)
+    await expect(app.locator('.recap--night tfoot tr')).toHaveCount(3)
+    await expect(app.locator('.recap--night tfoot tr').last()).toHaveText(/^Taking one away per game(\d\.\d){3}$/)
+    await expect(app.locator('.night__cell')).toHaveCount(33)
+    await expect(app.locator('.night').last()).toContainText('Next to a subtraction.')
     await expect(app.locator('.night').last()).toContainText(/Of 30 numbers, \d+ were exact/)
     await expect(app.locator('.night').last()).toContainText('1 game of the format was not played')
+    // Its last words are the ones that nobody may miss, at every size.
+    const isCut = () =>
+      app.locator('.headline').evaluate((one) => {
+        const { bottom } = one.getBoundingClientRect()
+        return [...one.children].some((child) => child.getBoundingClientRect().bottom > bottom + 1)
+      })
+    const sizes = isMobile ? [] : [[1024, 650], [1240, 800], [1366, 768], [1440, 900], [1920, 1080]]
+    expect(await isCut()).toBe(false)
+    for (const [width, height] of sizes) {
+      await app.setViewportSize({ width: width!, height: height! })
+      expect(await isCut(), `${width} x ${height}`).toBe(false)
+    }
     // Closing it leaves the table of always.
     await button(app, 'The night before').click()
     await expect(app.getByText('Harbor won the series 3-1.')).toBeVisible()
@@ -93,6 +111,40 @@ test.describe('the night before', () => {
     await expect(app.locator('.games__game')).toHaveCount(3)
     await expect(app.getByRole('heading', { level: 1 })).toContainText('usually left by Game 3')
   })
+})
+
+test('the lamps of the night before are all alike, and their light goes down from Game 1 to Game 5', async ({ app }) => {
+  await open(app, '/#replay')
+  const ofLamps = (what: 'width' | 'halo') =>
+    app.locator('.light .mark').evaluateAll(
+      (marks, wanted) =>
+        marks.map((mark) =>
+          wanted === 'width'
+            ? Math.round(10 * mark.querySelector('.mark__lamp')!.getBoundingClientRect().width)
+            : Number(getComputedStyle(mark, '::before').opacity),
+        ),
+      what,
+    )
+  // Where the ordinary Replay has rings, and lamps of two sizes.
+  await expect(app.locator('.light .mark--contested').first()).toBeAttached()
+  await button(app, 'The night before').click()
+  await expect(app.locator('.light .mark--contested')).toHaveCount(0)
+  await expect(app.locator('.light .mark--part').first()).toBeAttached()
+  expect(new Set(await ofLamps('width')).size).toBe(1)
+  const total = async () => (await ofLamps('halo')).reduce((sum, light) => sum + light, 0)
+  const light: number[] = []
+  for (const game of ['1', '2', '3', '4', '5']) {
+    await app.keyboard.press(game)
+    await app.waitForTimeout(600) // It fades.
+    light.push(await total())
+  }
+  expect(light).toEqual(light.toSorted((a, b) => b - a))
+  expect(light[4]).toBeLessThan(light[0]! / 2)
+  // Once it is played it is the ordinary runway, still without the rings, and closing it brings them back.
+  await button(app, 'One turn forward').click()
+  await expect(app.locator('.light .mark--contested, .light .mark--part')).toHaveCount(0)
+  await button(app, 'The night before').click()
+  await expect(app.locator('.light .mark--contested').first()).toBeAttached()
 })
 
 test('Replay is the one of always while nobody opens it', async ({ app }) => {

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { idOf } from '../data/example.ts'
 import { exampleReplays } from '../data/example-replay.ts'
 import type { Replay, Replays } from '../data/replay.ts'
-import { errorOf, gamesOf, missOf, nightOf, saidOf } from './night.ts'
+import { errorOf, gamesOf, missOf, nightOf, oneAGame, saidOf, totalOf } from './night.ts'
 import { recapOf } from './replay.ts'
 
 const [final, short] = exampleReplays.series as [Replay, Replay]
@@ -57,6 +57,17 @@ describe('the night before a series', () => {
     expect(errorOf([player], [0])).toBeNull()
   })
 
+  it('goes next to one champion fewer for each game, and adds the ten players up', () => {
+    const players = nightOf(final)
+    const [less] = oneAGame([mid(final)])
+    expect(less!.ahead.map((one) => one?.left)).toEqual([undefined, 4, 3, 2, 1])
+    // 5, 3, 2 and 1 were left.
+    expect(errorOf([less!], [1, 2, 3])).toBeCloseTo(1)
+    const { said, left } = totalOf(players, 3)
+    expect(said).toBe(players.reduce((sum, { ahead }) => sum + ahead[3]!.left, 0))
+    expect(left).toBe(players.reduce((sum, player) => sum + player.left[3]!, 0))
+  })
+
   it('shows what was left only of the games that have started', () => {
     const said = saidOf(mid(final), 1)
     expect(said[0]).toBeNull()
@@ -84,17 +95,23 @@ describe.skipIf(!existsSync(FILE))('the real series', () => {
   it('were off by what the Python pipeline counts too', () => {
     const errors = series.map((replay) => {
       const all = replay.games.map((_, game) => game)
-      return [replay.day, Number(errorOf(nightOf(replay), all)!.toFixed(3))]
+      const players = nightOf(replay)
+      const { said, left } = totalOf(players, all.length - 1)
+      const of = (some: typeof players) => Number(errorOf(some, all)!.toFixed(3))
+      return [replay.day, of(players), of(oneAGame(players)), said, left]
     })
     expect(errors).toEqual(REAL_ERRORS)
   })
 })
 
-/** From `tests/test_lookahead.py`, which counts them from the database. */
-const REAL_ERRORS: [string, number][] = [
-  ['2026-05-24', 0.775],
-  ['2026-10-03', 0.833],
-  ['2026-06-06', 0.6],
+/**
+ * The errors of the rule and of one a game are the ones of `tests/test_lookahead.py`, which counts them
+ * from the database. Then, what was said of the last game and what was left.
+ */
+const REAL_ERRORS: [day: string, rule: number, oneAGame: number, said: number, left: number][] = [
+  ['2026-05-24', 0.775, 1.6, 66, 60],
+  ['2026-10-03', 0.833, 1.4, 69, 66],
+  ['2026-06-06', 0.6, 1.467, 72, 70],
 ]
 
 it('the invented champions of the example are in its own night', () => {

@@ -185,6 +185,7 @@ export const examplePlanner: Planner = {
       season: 'Example League 2029',
       series: 48,
       eve: 60,
+      eveOneAGame: 90,
       fresh: 70,
       old: { days: 100, oneAGame: 80, rule: 90 },
     },

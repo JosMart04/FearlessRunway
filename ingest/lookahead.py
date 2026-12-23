@@ -468,6 +468,7 @@ def measured(games: Sequence[Played], champions: int) -> dict | None:
         "season": group,
         "series": len({one.series_id for one in found["eve"]}),
         "eve": error("eve", "rounded"),
+        "eveOneAGame": error("eve", "one a game"),
         "fresh": error("fresh", "rounded"),
         "old": {
             "days": GAP.days,

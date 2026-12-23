@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import type { Measured, Planner } from '../../data/planner.ts'
 import type { Replay } from '../../data/replay.ts'
-import { errorOf, missOf, type NightPlayer } from '../../engine/night.ts'
+import { errorOf, missOf, totalOf, type NightPlayer } from '../../engine/night.ts'
 import type { Runway } from '../../engine/runway.ts'
 import { SIDES, type Side } from '../../engine/types.ts'
 import { date, ROLE_NAMES } from '../../ui/format.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
 import { gamesAheadCopy, orderCopy, poolCopy, spendingCopy } from '../runway/look-ahead-copy.ts'
-import { missesCopy, notPlayedCopy, offCopy } from './night-copy.ts'
+import { missesCopy, notPlayedCopy, offCopy, oneAGameError } from './night-copy.ts'
 import '../runway/Panel.css'
 
 const teamOf = (replay: Replay, side: Side) => replay.teams[side === 'us' ? 0 : 1].name
@@ -103,7 +103,8 @@ export function NightTally({ replay, players, game }: { replay: Replay; players:
         ))}
       </table>
       <p>
-        So far, off by {errorOf(players, soFar)!.toFixed(1)} on average. Left is before the bans of the game, which the
+        So far, off by {errorOf(players, soFar)!.toFixed(1)} on average; taking one away per game, by{' '}
+        {oneAGameError(players, soFar)}. Left is before the bans of the game, which the
         rule does not count.
       </p>
     </section>
@@ -173,6 +174,22 @@ export function NightRecap({ replay, players, onGame }: RecapProps) {
           </tbody>
         ))}
         <tfoot>
+          <tr className="night__total">
+            <th scope="row" colSpan={2}>
+              All ten players
+            </th>
+            {games.map((game) => {
+              const { said, left } = totalOf(players, game)
+              return (
+                <td key={game} className="night__cell">
+                  <span className="visually-hidden">said </span>
+                  <i>{said}</i>
+                  <span className="visually-hidden">, left </span>
+                  <b>{left}</b>
+                </td>
+              )
+            })}
+          </tr>
           <tr>
             <th scope="row" colSpan={2}>
               Off by, on average
@@ -181,6 +198,14 @@ export function NightRecap({ replay, players, onGame }: RecapProps) {
               <td key={game}>
                 <strong>{errorOf(players, [game])!.toFixed(1)}</strong>
               </td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row" colSpan={2}>
+              Taking one away per game
+            </th>
+            {games.map((game) => (
+              <td key={game}>{oneAGameError(players, [game])}</td>
             ))}
           </tr>
         </tfoot>
@@ -202,6 +227,13 @@ export function NightNotes({ replay, players, measured }: Omit<RecapProps, 'onGa
         <strong>Said</strong> comes from the games until {date(replay.nightBefore.days[1])}. <strong>Left</strong> is what
         each player really had before that game, without its bans. {notPlayed}
       </p>
+      {measured && (
+        <p>
+          <strong>Next to a subtraction.</strong> Taking one champion away per game was off by{' '}
+          {oneAGameError(players, replay.games.map((_, game) => game))} here, and by {(measured.eveOneAGame / 100).toFixed(1)}{' '}
+          in the test, where the rule was off by {(measured.eve / 100).toFixed(1)}.
+        </p>
+      )}
       {measured && (
         <p>
           The test counts whole seasons, also series of after this one. This series is here because Replay already had

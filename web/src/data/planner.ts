@@ -39,6 +39,8 @@ export interface Measured {
   /** The rule with the games of until the day before, and with `freshDays` without games. */
   eve: number
   fresh: number
+  /** One spent a game, with the games of until the day before. */
+  eveOneAGame: number
   /** With many days without games: one spent a game, and the rule. */
   old: { days: number; oneAGame: number; rule: number }
 }

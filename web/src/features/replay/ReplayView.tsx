@@ -48,6 +48,7 @@ export interface ReplayProps {
 }
 
 const STILL: Waves = new Map()
+const NOBODY: ReadonlySet<string> = new Set()
 
 /** A real series, turn by turn, on the same runways. It knows only what was known that day. */
 export function ReplayView(props: ReplayProps) {
@@ -282,7 +283,9 @@ function Playing({ dataset, replays, place, setPlace, plan, replay, planner, loa
           <Recap {...{ replay, recap, championName }} fiveGames={replays.fiveGames} onGame={goTo} />
         ) : (
           <Stage
-            {...{ lineups, contested, championName }}
+            {...{ lineups, championName }}
+            // Nearly all of them are contested, and here the lamp itself is what has to be read.
+            contested={place.night ? NOBODY : contested}
             planner={eve?.planner ?? planner}
             views={eve?.views ?? views}
             game={eve ? place.eve : game}

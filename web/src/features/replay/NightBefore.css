@@ -78,6 +78,54 @@
   color: var(--lamp);
 }
 
+/* Every lamp of the same size, and larger than elsewhere: its level is what this view is about. */
+.screen--night .light .mark {
+  scale: 1.15;
+}
+
+/* The light around a lamp goes down with it, so the whole runway gets darker from game to game. */
+.screen--night .mark--available::before {
+  opacity: calc(0.9 * var(--chance, 1) * var(--chance, 1));
+}
+
+.screen--night .mark__lamp {
+  clip-path: inset(calc(100% - 100% * var(--chance, 1)) 0 0);
+}
+
+/* The glass of a lamp that is nearly out is darker too, and still warm: a spent one is a gray ring. */
+.screen--night .mark__glass {
+  stroke: color-mix(in srgb, var(--lamp) calc(45% + 55% * var(--chance)), var(--night));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .screen--night .mark__lamp {
+    transition: clip-path 0.45s;
+  }
+
+  .screen--night .mark--available::before {
+    transition: opacity 0.45s;
+  }
+
+  .screen--night .light__name {
+    transition: color 0.45s;
+  }
+}
+
+/* A short title, and under it four numbers that go together. */
+.screen--night.screen--recap .headline p {
+  max-width: none;
+}
+
+/* Two numbers of three digits, one next to the other. */
+.night__total i,
+.night__total b {
+  min-width: 42px;
+}
+
+.recap--night .night__total b {
+  color: var(--text);
+}
+
 /* The row of what was said takes its place from around the numbers, so the page still fits on a laptop. */
 @media (width >= 760px) and (height < 960px) {
   .screen--night .lane__threshold {
@@ -86,6 +134,12 @@
 }
 
 @media (width < 760px) {
+  /* Nothing moves at the end, and the last words of it are the ones that nobody may miss. */
+  .screen--night.screen--recap .headline {
+    height: auto;
+    padding-bottom: 8px;
+  }
+
   .night__cell small {
     display: block;
     font-size: 14px;
@@ -95,6 +149,11 @@
   .night__cell b {
     min-width: 20px;
     font-size: 18px;
+  }
+
+  .night__total i,
+  .night__total b {
+    min-width: 28px;
   }
 
   .recap--night .recap__total th {

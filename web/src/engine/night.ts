@@ -47,6 +47,15 @@ export function nightOf(replay: Replay): NightPlayer[] {
   })
 }
 
+/** The same players if somebody had only taken one comfort pick away for each game: what the rule is next to. */
+export const oneAGame = (players: readonly NightPlayer[]): NightPlayer[] =>
+  players.map((player) => ({
+    ...player,
+    ahead: player.ahead.map(
+      (one, game) => one && { method: 'one-a-game', left: Math.max(0, player.pool - game), chances: new Map() },
+    ),
+  }))
+
 /** The same during the series: what had been said, and what was left in the games that have started. */
 export const saidOf = ({ ahead, left }: NightPlayer, game: number): (Ahead | null)[] =>
   ahead.map((one, index) =>
@@ -60,6 +69,15 @@ export function missOf({ ahead, left }: NightPlayer, game: number): { said: numb
   const said = ahead[game]
   const there = left[game]
   return said && there !== undefined ? { said: said.left, left: there, off: said.left - there } : null
+}
+
+/** What was said of the ten players before a game, and what they had, all together. */
+export function totalOf(players: readonly NightPlayer[], game: number): { said: number; left: number } {
+  const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
+  return {
+    said: sum(players.map(({ ahead, pool }) => ahead[game]?.left ?? pool)),
+    left: sum(players.map(({ left }) => left[game] ?? 0)),
+  }
 }
 
 /** Mean distance between both, over the ten players and some games. Null before Game 2. */

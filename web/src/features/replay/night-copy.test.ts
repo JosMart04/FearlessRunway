@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { examplePlanner, idOf } from '../../data/example.ts'
 import { exampleReplays } from '../../data/example-replay.ts'
 import type { Replay } from '../../data/replay.ts'
-import { nightOf, type NightPlayer } from '../../engine/night.ts'
+import { nightOf, totalOf, type NightPlayer } from '../../engine/night.ts'
 import { orderCopy, spendingCopy } from '../runway/look-ahead-copy.ts'
 import { plannerOf, plannerOfNight } from './copy.ts'
-import { duringCopy, endCopy, eveCopy, missesCopy, notPlayedCopy, offCopy } from './night-copy.ts'
+import { duringCopy, endCopy, eveCopy, missesCopy, notPlayedCopy, offCopy, oneAGameError } from './night-copy.ts'
 
 const [final] = exampleReplays.series as [Replay, Replay]
 const players = nightOf(final)
@@ -36,13 +36,30 @@ it('during the series it puts what was said next to what was left', () => {
 })
 
 describe('at the end', () => {
-  it('goes next to the test, and one series proves nothing, good or bad', () => {
-    for (const offs of [[0, 0, 0, 0], [0, 3, 3, 3]]) {
-      const { title, detail } = endCopy(final, saying(offs), measured)
-      expect(title).toBe(`In this series the rule was off by ${offs[1]}.0 comfort picks on average.`)
-      expect(detail).toBe('In the test, by 0.6 over 48 series of the Example League 2029. One series proves nothing.')
+  it('says what was said and what was left, and then every error, good or bad', () => {
+    const { left } = totalOf(players, 3)
+    const less = oneAGameError(players, [1, 2, 3])
+    // Also when the rule is further off than one champion fewer for each game.
+    for (const off of [0, 3]) {
+      const { title, detail } = endCopy(final, saying([0, off, off, off]), measured)
+      expect(title).toBe(`The night before it said ${left + 10 * off}. ${left} were left.`)
+      expect(detail).toBe(
+        `Comfort picks of the ten players before Game 4. Off by ${off}.0 for each on average, and by 0.6 in the test, 48 series of the Example League 2029. Taking one away per game: by ${less}. One series proves nothing.`,
+      )
     }
-    expect(endCopy(final, players, null).detail).toBe('One series proves nothing.')
+    expect(Number(less)).toBeLessThan(3)
+    expect(endCopy(final, players, null).detail).toMatch(/on average\. Taking one away per game: by \d\.\d\. One series proves nothing\.$/)
+  })
+
+  it('shows the misses that a total hides', () => {
+    // Half of them two more, and the other half two fewer.
+    const mixed = saying([0, 0, 0, 2]).map((player, index) =>
+      index % 2 ? player : { ...player, ahead: saying([0, 0, 0, -2])[index]!.ahead },
+    )
+    const { left } = totalOf(players, 3)
+    const { title, detail } = endCopy(final, mixed, measured)
+    expect(title).toBe(`The night before it said ${left}. ${left} were left.`)
+    expect(detail).toContain('Off by 0.7 for each on average')
   })
 
   it('counts the misses and names the largest ones', () => {

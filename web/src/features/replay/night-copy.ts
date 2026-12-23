@@ -1,15 +1,12 @@
 import type { Measured } from '../../data/planner.ts'
 import type { Replay } from '../../data/replay.ts'
-import { errorOf, gamesOf, missOf, type NightPlayer } from '../../engine/night.ts'
+import { errorOf, gamesOf, missOf, oneAGame, totalOf, type NightPlayer } from '../../engine/night.ts'
 import { date, plural, ROLE_NAMES } from '../../ui/format.ts'
 
 /** What the night before says in words. It shows its misses, and never takes one series for a proof. */
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0)
 const one = (value: number) => value.toFixed(1)
-
-const saidIn = (players: readonly NightPlayer[], game: number) =>
-  sum(players.map(({ ahead, pool }) => ahead[game]?.left ?? pool))
 
 /** Before the series starts, for the game that is being looked at. */
 export function eveCopy(replay: Replay, players: readonly NightPlayer[], game: number) {
@@ -19,7 +16,7 @@ export function eveCopy(replay: Replay, players: readonly NightPlayer[], game: n
     title:
       game === 0
         ? `The night before: ${pools} comfort picks to start with.`
-        : `The night before: ${saidIn(players, game)} of ${pools} comfort picks usually left by Game ${game + 1}.`,
+        : `The night before: ${totalOf(players, game).said} of ${pools} comfort picks usually left by Game ${game + 1}.`,
     detail: `By the ${games} pro games until ${date(days[1])}, and nothing later. Press Play to see what really happened.`,
   }
 }
@@ -32,23 +29,33 @@ export function duringCopy(players: readonly NightPlayer[], game: number) {
       detail: 'From Game 2 on, what the rule said the night before goes next to what was really left.',
     }
   }
-  const left = sum(players.map((player) => player.left[game]!))
+  const { said, left } = totalOf(players, game)
   return {
-    title: `Before Game ${game + 1} the rule said ${saidIn(players, game)} comfort picks left. There were ${left}.`,
+    title: `Before Game ${game + 1} the rule said ${said} comfort picks left. There were ${left}.`,
     detail: `Off by ${one(errorOf(players, [game])!)} for each player on average. Bans of the game are not counted here.`,
   }
 }
 
 const played = (replay: Replay) => replay.games.map((_, game) => game)
 
-/** At the end: how far it was in this series, and in the test. */
+/** One champion fewer for each game, in this series: what the rule goes next to, better or worse. */
+export const oneAGameError = (players: readonly NightPlayer[], games: readonly number[]) =>
+  one(errorOf(oneAGame(players), games)!)
+
+/**
+ * At the end: what was said of the last game and what there was. A total hides the misses that cancel out,
+ * so the error of each player goes right after it, with the one of the test and the one of a subtraction.
+ */
 export function endCopy(replay: Replay, players: readonly NightPlayer[], measured: Measured | null) {
-  const error = one(errorOf(players, played(replay))!)
+  const games = played(replay)
+  const last = games.at(-1)!
+  const { said, left } = totalOf(players, last)
+  const test = measured
+    ? `, and by ${one(measured.eve / 100)} in the test, ${measured.series} series of the ${measured.season}`
+    : ''
   return {
-    title: `In this series the rule was off by ${error} comfort picks on average.`,
-    detail: measured
-      ? `In the test, by ${one(measured.eve / 100)} over ${measured.series} series of the ${measured.season}. One series proves nothing.`
-      : 'One series proves nothing.',
+    title: `The night before it said ${said}. ${left} ${left === 1 ? 'was' : 'were'} left.`,
+    detail: `Comfort picks of the ten players before Game ${last + 1}. Off by ${one(errorOf(players, games)!)} for each on average${test}. Taking one away per game: by ${oneAGameError(players, games)}. One series proves nothing.`,
   }
 }
 

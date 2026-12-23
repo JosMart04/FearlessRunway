@@ -1,6 +1,7 @@
 /** The sheet of the staff and the two plans, at 1440 and 390 px, on the invented teams. */
 import { expect, test as base, type Page } from '@playwright/test'
 import { examplePlanner } from '../src/data/example.ts'
+import { exampleScout } from '../src/data/example-scout.ts'
 
 const test = base.extend<{ app: Page }>({
   app: async ({ page }, provide) => {
@@ -264,6 +265,7 @@ test.describe('on paper', () => {
   test('with recent games it says what usually goes earlier, and is still one page', async ({ app }) => {
     const lookAhead = { ...examplePlanner.lookAhead!, age: 12 }
     await app.route('**/data/planner.json', (route) => route.fulfill({ json: { ...examplePlanner, lookAhead } }))
+    await app.route('**/data/scout.json', (route) => route.fulfill({ json: exampleScout }))
     await app.reload()
     await expect(app.locator('.lane').first()).toBeVisible()
     // One pick alone: nearly every game has what would be left, and nearly every player who goes first.

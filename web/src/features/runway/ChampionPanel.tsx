@@ -1,4 +1,4 @@
-import type { Ref } from 'react'
+import { useContext, type Ref } from 'react'
 import type { Dataset } from '../../data/load.ts'
 import { hasGames } from '../../engine/champions.ts'
 import type { Edit } from '../../engine/crew.ts'
@@ -20,7 +20,9 @@ import {
 } from './copy.ts'
 import { BanMark } from '../../ui/BanMark.tsx'
 import { ChampionArt } from '../../ui/ChampionArt.tsx'
+import { HelpContext } from '../../ui/help.ts'
 import type { Focus } from './focus.ts'
+import type { Spending } from './look-ahead-copy.ts'
 import { Holders, holdersIn } from './Holders.tsx'
 import './Panel.css'
 
@@ -52,7 +54,7 @@ interface Props {
   /** The opponent often bans it, or nobody could check. Only of a champion of ours. */
   warning: { text: string; isBan: boolean; retry?: () => void } | null
   /** What Look ahead can say of it, and of the pool of the player. Empty in a replay. */
-  spending: { text: string; isMain: boolean }[]
+  spending: Spending[]
   /** In which roles pros pick it. */
   pros: ProPicks | undefined
   windowDays: number
@@ -79,6 +81,7 @@ export function ChampionPanel(props: Props) {
   const { draft, next, action, slot, costs, playCosts, warning, spending, pros, windowDays, lastGame, chance, pain } = props
   const { loadGames, onTarget, onPlay, onBan, onRemove, picked, onEdit, onClose, mainAction } = props
   const { side, role, championId } = focus
+  const help = useContext(HelpContext)
 
   /** Nobody to name while nothing says who would play it. */
   const target = role && views[side].find((view) => view.starter.role === role)!
@@ -306,8 +309,18 @@ export function ChampionPanel(props: Props) {
       {spending.length > 0 && (
         <div className="card__part card__ahead">
           <h3>{spending[0]!.isMain ? 'How early it goes' : 'How often it was picked'}</h3>
-          {spending.map(({ text, isMain }) => (
-            <p key={text}>{isMain ? <strong>{text}</strong> : text}</p>
+          {spending.map(({ text, isMain, hasTest }) => (
+            <p key={text}>
+              {isMain ? <strong>{text}</strong> : text}
+              {hasTest && help && (
+                <>
+                  {' '}
+                  <button type="button" className="link" onClick={help.openTest}>
+                    See the test
+                  </button>
+                </>
+              )}
+            </p>
           ))}
         </div>
       )}

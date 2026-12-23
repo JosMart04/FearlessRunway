@@ -665,3 +665,22 @@ because of the fonts; and that no test is relaxed to make it pass.
   another champion in their first three, and no number changed.
 
 **Result:** published on December 23, at <https://fearlessrunway.vercel.app>.
+
+**Fifth part, fewer words (December 23, 2026):**
+
+**Tools:** JetBrains Air running Claude Code, Playwright.
+
+**Delegated:** the last pass before the features were frozen. Fewer words in the first screen of Scout and in Runway, without losing a
+number, its sample or its league.
+
+**What was measured,** at 1440 x 900, Cloud9 against LYON:
+
+- The first screen of Scout goes from 542 words to 429, 21% fewer. What goes to the meeting, in the 56 matchups, is 22% shorter.
+- Runway goes from 583 to 571. Most of its words are names of champions and numbers.
+- The agent compared the numbers of every block of Scout, before and after, in the 56 matchups. The only ones that are gone are years
+  that were said twice, the 9 of "Cloud9", and the 1 of "Game 1" in a headline that has it right under it.
+
+**What went wrong:** the first new headline broke its line in "83% in Game / 1, 66%", which reads like another number. No test could
+see it: a capture did. The second one was as wide as a phone, and took one more line when the fonts arrived. A test caught that one.
+
+**Status:** on its branch, not published.

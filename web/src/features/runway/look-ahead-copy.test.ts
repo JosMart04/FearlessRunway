@@ -65,7 +65,7 @@ describe('after a long time without games', () => {
     ])
     expect(shortCopy(old).join(' ')).not.toMatch(/champion by champion/i)
     expect(whyCopy(old)).toBe(
-      'In that same test, counting how often pros had picked each champion was off by 0.90, so the app does it only with 30 days or less.',
+      'In that same test, counting how often pros had picked each champion was off by 0.90, so the app does it only with 30 days or less. That is why how often a champion was picked is no prediction: it did not tell which one goes first.',
     )
   })
 
@@ -75,8 +75,11 @@ describe('after a long time without games', () => {
     expect(spendingCopy(old, idOf('Orianna'), mid, 5).map(({ text }) => text)).toEqual([
       'Picked in 26 of the 71 games where it was still open (37%), in the last 100 pro games, Aug 2, 2029 to Dec 11, 2029.',
       expect.stringMatching(/^The pool of Ternby: \d+%, \d+ of \d+\.$/),
-      'In the test with 100 days without games, this count did not tell which champion goes first.',
+      'Not a prediction.',
     ])
+    // Help has the test behind those three words. With recent games the rule is one, and nothing denies it.
+    expect(spendingCopy(old, idOf('Orianna'), mid, 5).at(-1)!.hasTest).toBe(true)
+    expect(spendingCopy(fresh, idOf('Orianna'), mid, 5).some(({ hasTest }) => hasTest)).toBe(false)
   })
 })
 

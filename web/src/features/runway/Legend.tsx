@@ -58,10 +58,8 @@ export function Legend({ planner, isLater }: Props) {
         ))}
       </dl>
       <p>
-        The big number is how many comfort picks a role can choose from. Once it picks, it stays at what it
-        had. The small row follows it from game to game:{' '}
-        <span className="legend__low">3 or 4</span> is low,{' '}
-        <span className="legend__critical">0 to 2</span> is critical.
+        The big number is how many comfort picks a role has when it picks. The small row is each game:{' '}
+        <span className="legend__low">3 or 4</span> is low, <span className="legend__critical">0 to 2</span> critical.
       </p>
     </section>
   )

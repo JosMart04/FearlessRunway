@@ -79,7 +79,7 @@ export function shortCopy({ lookAhead, coverage, referenceDate }: Planner): stri
 export function whyCopy({ lookAhead }: Planner): string | null {
   if (!lookAhead?.measured || isFresh(lookAhead)) return null
   const { freshDays, measured } = lookAhead
-  return `In that same test, counting how often pros had picked each champion was off by ${off(measured.old.rule)}, so the app does it only with ${freshDays} days or less.`
+  return `In that same test, counting how often pros had picked each champion was off by ${off(measured.old.rule)}, so the app does it only with ${freshDays} days or less. That is why how often a champion was picked is no prediction: it did not tell which one goes first.`
 }
 
 /** "About 6 comfort picks in Game 2, 5 in Game 3 and 4 in Game 4." */
@@ -124,11 +124,8 @@ export function goneCopy(planner: Planner, championId: string, games: number): s
 export const goneText = (game: number | null, games: number): string =>
   game === null ? `Usually still there in Game ${games}.` : `Usually gone by Game ${game + 1}, whoever picks it.`
 
-/** Said of a champion with old data, where the count is only a record. */
-function oldCopy({ lookAhead }: Planner): string | null {
-  const days = lookAhead?.measured?.old.days
-  return days ? `In the test with ${days} days without games, this count did not tell which champion goes first.` : null
-}
+/** Of a champion with old data the count is only a record: it says so, and Help has the test. */
+export const NOT_A_PREDICTION = 'Not a prediction.'
 
 const EARLIER = 'Usually gone earlier'
 
@@ -152,22 +149,29 @@ export function earlierCopy(planner: Planner, { lights }: Starter, nameOf: (id: 
   return earlier.length === 0 ? null : `${EARLIER}: ${earlier.slice(0, 2).map(nameOf).join(', ')}`
 }
 
+export interface Spending {
+  text: string
+  isMain: boolean
+  /** Help has the test behind it. */
+  hasTest?: boolean
+}
+
 /** Everything that the panel of a champion says of how early it goes. */
 export function spendingCopy(
   planner: Planner,
   championId: string,
   owner: Starter | null,
   games: number,
-): { text: string; isMain: boolean }[] {
+): Spending[] {
   const picked = pickedCopy(planner, championId)
   if (!picked) return []
   const gone = goneCopy(planner, championId, games)
   const pool = owner && poolCopy(planner, owner)
-  const old = gone ? null : oldCopy(planner)
+  const isOnlyARecord = !gone && planner.lookAhead?.measured != null
   return [
     ...(gone ? [{ text: gone, isMain: true }] : []),
     { text: picked, isMain: false },
     ...(pool ? [{ text: pool, isMain: false }] : []),
-    ...(old ? [{ text: old, isMain: false }] : []),
+    ...(isOnlyARecord ? [{ text: NOT_A_PREDICTION, isMain: false, hasTest: true }] : []),
   ]
 }

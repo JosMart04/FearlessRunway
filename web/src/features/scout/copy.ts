@@ -16,7 +16,7 @@ import type { Chance } from '../../engine/curve.ts'
 import type { SqueezedRunway, SqueezeReport } from '../../engine/squeeze.ts'
 import { ROLES, type Role, type Starter, type Team } from '../../engine/types.ts'
 import { placeOf } from '../../engine/vision.ts'
-import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
+import { dayOf, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { textOf, type Part, type TermId } from '../../ui/glossary.ts'
 import { BASIS, beforeCopy, othersCopy, sourcesCopy } from '../runway/copy.ts'
 
@@ -157,7 +157,7 @@ export function noTendencyCopy(team: TeamReport, scout: Scout) {
 /** The games behind a rate. Bans count only where the champion was still there. */
 export function sampleParts(kind: Pattern['kind'], total: number): Part[] {
   return kind === 'ban'
-    ? [`of the ${number(total)} games where it was `, { term: 'available', text: 'available' }]
+    ? [`of ${plural(total, 'game')} where it was `, { term: 'available', text: 'available' }]
     : [`of ${plural(total, 'game')}`]
 }
 
@@ -258,22 +258,26 @@ export function stageAnswerCopy(team: TeamReport, stages: Stage[], { league, rul
       detail: `${team.name} would need ${rule.championGames}.`,
     }
   }
+  // The first rate is the one of Game 1, which is right under it with its sample. In two lines on a phone, with any font.
   return {
-    title: `Comfort picks go from ${percent(rateOf(first.comfort))} in Game 1 to ${percent(rateOf(last.comfort))} from Game 3 on.`,
+    title: `Comfort picks: ${percent(rateOf(first.comfort))}, then ${percent(rateOf(last.comfort))} from Game\u00a03 on.`,
     detail: null,
   }
 }
 
 const pair = (count: Count) => `${number(count[0])} of ${number(count[1])}`
 
-export const stageSampleCopy = (team: string, stages: Stage[]) => {
+export const stageSampleCopy = (stages: Stage[]) => {
   const [first, , last] = stages as [Stage, Stage, Stage]
-  return `${team}: ${pair(first.comfort)} picks in ${number(first.series)} series, then ${pair(last.comfort)} in ${number(last.series)}.`
+  return `${pair(first.comfort)} picks in ${number(first.series)} series, then ${pair(last.comfort)} in ${number(last.series)}.`
 }
 
-export const stageLeagueParts = (first: Count, last: Count): Part[] => [
+/** Without its rates where they are right under it, next to the ones of the team. */
+export const stageLeagueParts = (first: Count, last: Count, hasRates: boolean): Part[] => [
   { term: 'league', text: 'League' },
-  `: ${percent(rateOf(first))} of ${number(first[1])} picks to ${percent(rateOf(last))} of ${number(last[1])}.`,
+  hasRates
+    ? `: ${percent(rateOf(first))} of ${number(first[1])} picks to ${percent(rateOf(last))} of ${number(last[1])}.`
+    : `: ${number(first[1])} picks, then ${number(last[1])}.`,
 ]
 
 const sum = (counts: number[]) => counts.reduce((total, count) => total + count, 0)
@@ -407,8 +411,21 @@ export const perGameCopy = (wards: number) => wards.toFixed(1)
 export const shortestRival = ({ runways, lists }: SqueezeReport) =>
   shortestOf([...runways, ...lists].map(({ runway }) => runway))
 
+/** What was compared, before the answer. The same as `BASIS`, which goes after a name. */
+const ANSWER: Record<keyof typeof BASIS, string> = {
+  'every-number': '',
+  record: 'In this data, ',
+  'enough-games': 'Of those with enough games, ',
+}
+
 /** The shortest rival runway of a game. It is a count of what is left, not advice. */
-export function squeezeAnswerCopy(report: SqueezeReport, team: string, game: number): string {
+export function squeezeAnswerCopy(
+  report: SqueezeReport,
+  team: string,
+  game: number,
+  /** Right under "Which of their runways is shortest?", which has said the rest. */
+  isAnswer = false,
+): string {
   const { lists, unknown, decided } = report
   const shortest = shortestRival(report)
   if (!shortest) {
@@ -421,7 +438,9 @@ export function squeezeAnswerCopy(report: SqueezeReport, team: string, game: num
   const count = runway.edited
     ? `${plural(runway.left, 'champion')} (${sourcesCopy(runway)})`
     : plural(runway.left, 'comfort pick')
-  const where = `in Game ${game + 1} is ${ROLE_NAMES[runway.starter.role]}: ${count}.`
+  const role = ROLE_NAMES[runway.starter.role]
+  if (isAnswer) return `${ANSWER[basis]}${role} in Game ${game + 1}: ${count}.`
+  const where = `in Game ${game + 1} is ${role}: ${count}.`
   // "In this data in Game 1" would be two places in a row.
   return basis === 'record'
     ? `In this data, ${team}'s shortest runway ${where}`
@@ -442,11 +461,15 @@ export function squeezeOthersCopy(report: SqueezeReport): string {
     .join(' ')
 }
 
-const pros = ({ rate, picks }: Chance) =>
-  `pros picked a comfort champion ${percent(rate)} of the time (${number(picks)} picks)`
+const pros = ({ rate, picks }: Chance, what = 'a comfort champion') =>
+  `pros picked ${what} ${percent(rate)} of the time (${number(picks)} picks)`
 
 /** How the chance of a comfort pick moves with one option fewer, with the picks behind each. */
-export function squeezeCurveCopy({ runway, now, without }: SqueezedRunway): string {
+export function squeezeCurveCopy(
+  { runway, now, without }: SqueezedRunway,
+  /** Right under "Top in Game 1: 7 comfort picks." */
+  isAnswer = false,
+): string {
   const { record, edited } = runway
   if (record !== 'known' && runway.left > 0) {
     return runway.starter.lights.every((light) => light.added)
@@ -455,6 +478,12 @@ export function squeezeCurveCopy({ runway, now, without }: SqueezedRunway): stri
   }
   if (!now || !without) return 'Nothing left to take.'
   const { left } = edited ? runway.recorded : runway
+  // The line over it counts the list of the coach too: only without one are they the same.
+  if (isAnswer && !edited && left > 1) {
+    return now.rate === without.rate
+      ? `With ${left} or ${left - 1}, ${pros(now, 'one of them')}: one fewer changes nothing.`
+      : `With ${left}, ${pros(now, 'one of them')}. With ${left - 1}, ${percent(without.rate)} (${number(without.picks)}).`
+  }
   const text =
     left === 1
       ? `This is the last one. With 1 option, ${pros(now)}.`
@@ -506,10 +535,11 @@ export function holderCopy([main, ...others]: Holder[]): string {
   if (!main) return ''
   if (others.length === 0) {
     if (main.games === null || main.lastPlayed === null) return `On your list for ${main.player}.`
-    return `A comfort pick of ${main.player}: ${plural(main.games, 'game')}, last on ${date(main.lastPlayed)}.`
+    // Without the year: a comfort pick is of the last 365 days, and each day is there once.
+    return `Comfort pick of ${main.player}: ${plural(main.games, 'game')}, last ${dayOf(main.lastPlayed)}.`
   }
   const names = [main, ...others].map(
     ({ player, games }) => `${player} (${games === null ? 'your list' : plural(games, 'game')})`,
   )
-  return `A comfort pick of ${list.format(names)}.`
+  return `Comfort pick of ${list.format(names)}.`
 }

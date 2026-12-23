@@ -45,8 +45,7 @@ export function StagesAnswer({ scout, subject: { team, side }, stages, nested, c
       <p className="sample">
         {compared ? (
           <>
-            {stageSampleCopy(team.name, stages)}{' '}
-            <Copy parts={stageLeagueParts(league[0]!, league[2]!)} />
+            {stageSampleCopy(stages)} <Copy parts={stageLeagueParts(league[0]!, league[2]!, children !== undefined)} />
           </>
         ) : (
           answer.detail

@@ -42,21 +42,28 @@ const Keys = ({ rows }: { rows: typeof KEYS }) => (
 
 interface Props {
   planner: Planner
+  /** Opens on the part with the test of what would be left, for who comes from a sentence about it. */
+  onTest?: boolean
   onClose: () => void
   /** Shows the welcome of the first visit again. */
   onWelcome: () => void
 }
 
 /** How to use the app in three steps, its keys, and what its data covers. It never opens on its own. */
-export function Help({ planner, onClose, onWelcome }: Props) {
+export function Help({ planner, onTest = false, onClose, onWelcome }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const test = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     const element = dialog.current!
     if (!element.open) element.showModal()
+    if (onTest) {
+      test.current?.focus({ preventScroll: true })
+      test.current?.scrollIntoView({ block: 'start' })
+    }
     const onClick = (event: MouseEvent) => event.target === element && element.close()
     element.addEventListener('click', onClick)
     return () => element.removeEventListener('click', onClick)
-  }, [])
+  }, [onTest])
   const { coverage, comfortGames, windowDays } = planner
   return (
     <dialog ref={dialog} className="confirm help" aria-labelledby="help-title" onClose={onClose}>
@@ -134,7 +141,9 @@ export function Help({ planner, onClose, onWelcome }: Props) {
 
         {planner.lookAhead && (
           <>
-            <h3>What would be left in a game to come</h3>
+            <h3 ref={test} tabIndex={-1}>
+              What would be left in a game to come
+            </h3>
             <p>
               Next to the big number of a game to come,{' '}
               <strong>“{isFresh(planner.lookAhead) ? 'usually 5 left' : 'about 8 left'}”</strong> is what that player would

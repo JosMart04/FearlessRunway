@@ -32,6 +32,8 @@ import {
   squeezeCurveCopy,
   squeezeOthersCopy,
   stageAnswerCopy,
+  stageLeagueParts,
+  stageSampleCopy,
   starterCopy,
   strongLuckParts,
   visionCopy,
@@ -194,6 +196,8 @@ describe('squeeze', () => {
 
   it('answers with a count, never with advice', () => {
     expect(squeezeAnswerCopy(report, 'Summit', 0)).toBe("Summit's shortest runway in Game 1 is Top: 7 comfort picks.")
+    // Right under the question, which has said the rest.
+    expect(squeezeAnswerCopy(report, 'Summit', 0, true)).toBe('Top in Game 1: 7 comfort picks.')
     expect(squeezeAnswerCopy({ ...none, decided: [report.runways[0]!.runway] }, 'Summit', 1)).toBe('Every Summit role has picked in Game 2.')
     expect(squeezeAnswerCopy({ ...none, unknown: report.unknown }, 'Summit', 0)).toBe("Not enough games in this data to measure Summit's runways in Game 1.")
   })
@@ -215,14 +219,18 @@ describe('squeeze', () => {
   })
 
   it('gives the curve with the picks behind it', () => {
-    const at = (left: number, now: number, without: number) =>
-      squeezeCurveCopy({ ...report.runways[0]!, runway: { ...report.runways[0]!.runway, left }, now: { rate: now, picks: 200 }, without: { rate: without, picks: 100 } })
+    const at = (left: number, now: number, without: number, isAnswer = false) =>
+      squeezeCurveCopy({ ...report.runways[0]!, runway: { ...report.runways[0]!.runway, left }, now: { rate: now, picks: 200 }, without: { rate: without, picks: 100 } }, isAnswer)
     expect(at(7, 0.8, 0.75)).toBe(
       'With 7 options, pros picked a comfort champion 80% of the time (200 picks). With 6, 75% (100 picks).',
     )
     expect(at(8, 0.8, 0.8)).toBe(
       'With 8 options or 7, pros picked a comfort champion 80% of the time (200 picks): one fewer changes nothing.',
     )
+    // Under the answer, which has just said that they are comfort picks. The numbers and their picks are all there.
+    expect(at(7, 0.8, 0.75, true)).toBe('With 7, pros picked one of them 80% of the time (200 picks). With 6, 75% (100).')
+    expect(at(8, 0.8, 0.8, true)).toBe('With 8 or 7, pros picked one of them 80% of the time (200 picks): one fewer changes nothing.')
+    expect(at(1, 0.8, 0.5, true)).toBe('This is the last one. With 1 option, pros picked a comfort champion 80% of the time (200 picks).')
   })
 
   it('says the cost without calling the unknown free', () => {
@@ -282,8 +290,12 @@ it('describes where it happened', () => {
 describe('Games 3, 4 and 5', () => {
   it('always answers with comfort picks', () => {
     expect(stageAnswerCopy(summit, stagesOf(summit), exampleScout).title).toMatch(
-      /^Comfort picks go from \d+% in Game 1 to \d+% from Game 3 on\.$/,
+      /^Comfort picks: \d+%, then \d+% from Game\u00a03 on\.$/,
     )
+    // The rates of the league go in the sentence, or right under it, and its picks always do.
+    expect(stageSampleCopy(stagesOf(summit))).toMatch(/^\d+ of \d+ picks in \d+ series, then \d+ of \d+ in \d+\.$/)
+    expect(textOf(stageLeagueParts([76, 100], [71, 100], true))).toBe('League: 76% of 100 picks to 71% of 100.')
+    expect(textOf(stageLeagueParts([76, 100], [71, 100], false))).toBe('League: 100 picks, then 100.')
   })
 
   it('does not compare a handful of games', () => {
@@ -318,10 +330,10 @@ it('calls an objective a habit only when the rule does', () => {
 })
 
 it('names who of ours is comfortable on a champion they ban', () => {
-  expect(holderCopy(holdersOf(idOf('Nautilus'), us))).toMatch(/^A comfort pick of Junipry: 6 games, last on /)
+  expect(holderCopy(holdersOf(idOf('Nautilus'), us))).toMatch(/^Comfort pick of Junipry: 6 games, last \w{3} \d+\.$/)
   expect(holdersOf(idOf('Camille'), us)).toEqual([])
   expect(holderCopy([{ role: 'top', player: 'A', games: 5, lastPlayed: '2030-01-01' }, { role: 'mid', player: 'B', games: 1, lastPlayed: '2030-01-01' }])).toBe(
-    'A comfort pick of A (5 games) and B (1 game).',
+    'Comfort pick of A (5 games) and B (1 game).',
   )
 })
 

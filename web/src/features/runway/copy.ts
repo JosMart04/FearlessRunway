@@ -323,10 +323,23 @@ export function chanceCopy(options: number, chance: Chance | null): string {
   return `With ${number(options)} left, pros picked a comfort champion ${percent(chance.rate)} of the time (${number(chance.picks)} picks).`
 }
 
-export function baselineCopy(role: Role, { baselines, leagues }: Planner): string {
+/** "LCS and LEC 2026": a season that they share is said once. */
+function leaguesCopy(leagues: string[]): string {
+  const season = / \d{4}$/.exec(leagues[0] ?? '')?.[0]
+  return season && leagues.every((league) => league.endsWith(season))
+    ? `${list.format(leagues.map((league) => league.slice(0, -season.length)))}${season}`
+    : list.format(leagues)
+}
+
+export function baselineCopy(
+  role: Role,
+  { baselines, leagues }: Planner,
+  /** False right after the name of the role. */
+  hasRole = true,
+): string {
   const { players, medianLights } = baselines[role]
   if (medianLights === null) return ''
-  return `League median for ${ROLE_NAMES[role]}: ${medianLights} (${plural(players, 'player')}, ${list.format(leagues)}).`
+  return `League median${hasRole ? ` for ${ROLE_NAMES[role]}` : ''}: ${medianLights} (${plural(players, 'player')}, ${leaguesCopy(leagues)}).`
 }
 
 /** The two lines next to the big number: what it counts, then its sample and league median. */

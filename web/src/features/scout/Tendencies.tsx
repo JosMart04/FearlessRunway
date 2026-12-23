@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Scout, TeamReport, Tendency } from '../../data/scout.ts'
 import { countOf, halvesOf, rateOf } from '../../engine/scout.ts'
-import { percent, plural } from '../../ui/format.ts'
+import { number, percent, plural } from '../../ui/format.ts'
 import { Copy, Term } from '../../ui/Term.tsx'
 import { AfterResult } from './AfterResult.tsx'
 import {
@@ -51,7 +51,7 @@ function sorted({ tendencies }: TeamReport) {
 export function restCopy(team: TeamReport): string | null {
   const { strong, lean } = sorted(team)
   if (strong.length + lean.length === 0) return null
-  return `${plural(strong.length, 'strong tendency', 'strong tendencies')} and ${plural(lean.length, 'weaker signal')}, with what luck alone would give.`
+  return `${plural(strong.length, 'strong tendency', 'strong tendencies')}, ${number(lean.length)} weaker, and what luck would give.`
 }
 
 /** The number is the way to its list, and makes the whole line a button. */
@@ -96,7 +96,7 @@ export function TendencyAnswer({ scout, subject, nameOf, nested, onEvidence, onO
           <Caution notes={[rosterCaution(team), luckCaution(team)]} />
           <p className="sample">
             <Sample tendency={main} onEvidence={onEvidence} />. <Term id="league">League</Term>
-            {leagueCopy(main.league).slice('League'.length)}.
+            {` ${percent(rateOf(main.league))} of ${number(main.league[1])}`}.
           </p>
           <OneOpponent {...{ tendency: main, team, scout }} />
           <Season entry={main} firstHalf={team.firstHalf} />

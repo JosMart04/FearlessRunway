@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { examplePlanner as planner } from '../../data/example.ts'
 import { examplePlayers } from '../../data/example-players.ts'
 import { playersById } from '../../data/players.ts'
-import { firstPicks, picksOf, winsCopy } from './player-picks.ts'
+import { firstPicks, picksOf, picksOfEachRole, winsCopy, wonCopy } from './player-picks.ts'
 
 const byId = playersById(examplePlayers)
 const [, summit] = planner.teams
@@ -73,6 +73,21 @@ describe('the first picks, for what goes to the meeting', () => {
 it('wins say how many games have no valid result, so the two numbers can be read together', () => {
   expect(winsCopy([2, 2], 3)).toBe('won 2 of 2, 1 without a valid result')
   expect(winsCopy([1, 4], 6)).toBe('won 1 of 4, 2 without a valid result')
+})
+
+it('next to the games of the champion, wins say only what is not there yet', () => {
+  expect(wonCopy([1, 6], 6)).toBe('Won 1.')
+  expect(wonCopy([2, 2], 3)).toBe('Won 2, 1 without a valid result.')
+  expect(wonCopy([0, 0], 2)).toBe('No valid results.')
+  expect(wonCopy(undefined, 2)).toBe('')
+})
+
+it('the picks of the pros are said once only when they are the same in the five roles', () => {
+  // The invented teams have other picks in each role.
+  expect(picksOfEachRole(planner)).toBeNull()
+  const same = planner.champions.map((one) => ({ ...one, picks: [3, 3, 3, 3, 3] }))
+  expect(picksOfEachRole({ champions: same })).toBe(3 * same.length)
+  expect(picksOf(summit!.starters[2]!, byId, { champions: same })!.picks[0]!.league[1]).toBe(3 * same.length)
 })
 
 it('wins are a count with its sample, and nothing else', () => {

@@ -26,6 +26,7 @@ import {
   clearSlot,
   GAMES,
   nextTurn,
+  pickOf,
   playedBefore,
   type Format,
   type Series,
@@ -248,6 +249,19 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     setFocus((current) => (current?.kind === 'champion' ? null : current))
   }
 
+  /** To a pick that is in the way of something else, with its panel open: there it can be taken out. */
+  const goToPick = (to: { game: number; slot: number }) => {
+    const { firstPick, slots } = series.games[to.game]!
+    const { championId, role } = slots[to.slot]!
+    goTo(to.game)
+    select({ kind: 'champion', championId, side: turnSide(to.slot, firstPick), role })
+    focusNext.current = () => {
+      const turn = document.querySelector<HTMLElement>(`[data-slot="${to.slot}"] .turn__main`)
+      if (!hasSidePanel()) turn?.scrollIntoView({ block: 'start' })
+      return turn
+    }
+  }
+
   /** A pick asked for by its name, also while the draft waits for a ban. */
   const playAction = (side: Side, role: Role | null, championId: string): Action =>
     mainActionOf(draft, nextBan ? null : next, { side, role, championId })
@@ -418,6 +432,9 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
       ? allRunways(attempt.series, lineups)
       : null
   const chance = (options: number) => chanceAt(planner.curve, options)
+  /** Its pick, when that is what is in the way: in an earlier game, or in this one for who came to ban it. */
+  const pickedAt = champion && pickOf(series, game, champion.championId)
+  const isInTheWay = pickedAt && (pickedAt.game < game || champion.note !== undefined)
 
   /** A list that is being written is not a short pool yet: its alert waits until it closes. */
   const isQuiet = ({ side, starter, record }: Runway) =>
@@ -682,6 +699,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
                 act(banAction(side, champion.championId))
                 settle(champion.side, champion.role)
               }}
+              picked={isInTheWay ? { game: pickedAt.game, onGo: () => goToPick(pickedAt) } : null}
               onRemove={() => {
                 remove(slotOf(champion.championId))
                 settle(champion.side, champion.role)

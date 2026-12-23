@@ -62,6 +62,8 @@ interface Props {
   onPlay: () => void
   onBan: (side: Side) => void
   onRemove: () => void
+  /** Where it is already picked, in this game or an earlier one, and how to get there. */
+  picked: { game: number; onGo: () => void } | null
   /** What the coach says of this champion for one player. */
   onEdit: (side: Side, role: Role, edit: Edit) => void
   onClose: () => void
@@ -71,7 +73,7 @@ interface Props {
 export function ChampionPanel(props: Props) {
   const { focus, name, game, state, placed, lineups, views, championName, play, ban } = props
   const { draft, next, action, slot, costs, playCosts, spending, pros, windowDays, lastGame, chance, pain } = props
-  const { loadGames, onTarget, onPlay, onBan, onRemove, onEdit, onClose, mainAction } = props
+  const { loadGames, onTarget, onPlay, onBan, onRemove, picked, onEdit, onClose, mainAction } = props
   const { side, role, championId } = focus
 
   /** Nobody to name while nothing says who would play it. */
@@ -162,6 +164,14 @@ export function ChampionPanel(props: Props) {
       )}
       {state.kind === 'banned' && <p className="card__state">Banned in Game {game + 1} only.</p>}
       {state.kind === 'picked' && <p className="card__state">Picked in Game {game + 1}.</p>}
+
+      {picked && (
+        <div className="card__actions">
+          <button type="button" className="button" onClick={picked.onGo}>
+            Go to its pick in Game {picked.game + 1}
+          </button>
+        </div>
+      )}
 
       {!hasGames(championId) && (
         <p className="card__text">
@@ -264,7 +274,7 @@ export function ChampionPanel(props: Props) {
       )}
       {spending.length > 0 && (
         <div className="card__part card__ahead">
-          <h3>How early it goes</h3>
+          <h3>{spending[0]!.isMain ? 'How early it goes' : 'How often it was picked'}</h3>
           {spending.map(({ text, isMain }) => (
             <p key={text}>{isMain ? <strong>{text}</strong> : text}</p>
           ))}

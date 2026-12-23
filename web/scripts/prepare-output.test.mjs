@@ -227,6 +227,8 @@ it.each([
   ['a champion nobody knows', (series) => (series.games[0].turns[0][0] = 'nobody'), 'a draft is not 20 turns of [champion, role]'],
   ['a champion played twice', (series) => (series.games[1].turns[6] = [...series.games[0].turns[6]]), 'a champion is there twice'],
   ['a player with few games', (series) => (series.teams[0].starters[0].windowGames = 14), 'a series without ten players with enough games before it'],
+  ['a night before that knows that day', (series) => (series.nightBefore.days[1] = series.day), 'the night before knows the day of the series'],
+  ['no night before', (series) => delete series.nightBefore, 'the night before knows the day of the series'],
   ['a light of a later day', (series) => (series.teams[0].starters[0].lights[0].lastPlayed = '2031-01-01'), 'a series without ten players with enough games before it'],
 ])('stops with %s in the replays', (_, change, problem) => {
   const replays = structuredClone(exampleReplays)

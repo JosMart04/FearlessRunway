@@ -372,7 +372,7 @@ with a test that failed first.
 
 ![Junie with GPT-6.3 Astra in JetBrains Air, in the worktree air/main-swift-moose: it found eight issues by reading the code, and the first one is that switching to three games can make both saved plans unreadable, with where it is, how to reproduce it, what happens and what was expected](docs/showcase/phase-7-junie-review.png)
 
-## Phase 7 · Review and fixes, second part (December 22, 2026)
+## Phase 7 · Review and fixes, second part (December 22 and 23, 2026)
 
 **Tools:** JetBrains Air running Claude Code, DuckDB, Playwright.
 
@@ -441,6 +441,18 @@ what a coach leaves out, and what changed stays closed, because luck gives as ma
 **What the agent fixed:** all of the above, and each fault that they found has a test that failed first. [docs/usability.md](docs/usability.md) has the 18
 rules, with an example, what failed, how serious it was and what is still open.
 
+**Result:** published on December 23, at <https://fearlessrunway.vercel.app>.
+
+- On the merged code, 183 tests in Python, 508 of the web and 245 in a browser pass, and every reference number matches.
+- Before publishing, the agent wrote some work in the published version: two plans, notes, three added champions and a change
+  of player. The new version opened all of it, from the browser and from a file, and wrote back the same text, letter by
+  letter. The earlier addresses of Lineups and of the staff sheet still open.
+- The check of the published app compared its 48 files with the build and found no problems. The first lights come after
+  0.83 seconds on a computer and 0.89 on a phone, the median of five visits, with 262 KB to start. The first visit
+  of all took 2.3 seconds.
+- The agent repeated the main actions in the published app, at 1440 and 390 px: a ban and a pick with the main button, a ban
+  that Scout cannot make, a complete draft, the staff sheet and, with a mouse, choosing Bard with Orianna under it.
+
 **What went wrong:**
 
 - The agent said that it had made ten commits, and there were nine. It had counted one twice.
@@ -459,6 +471,12 @@ rules, with an example, what failed, how serious it was and what is still open.
 - The notice of a complete draft, added in this same phase, brought two of the three faults of the second stop. The agent had
   tested that it appeared, and not what it hid or moved. The new tests complete a draft at the seven sizes, in the first game
   and in the last, with the longest messages and team names. They also caught a jump of 15 px that the first fix brought.
+- The first merge did not happen: the command could not read its message, and the tests ran on the earlier code. The agent
+  saw it in the number of tests, 436 and not 508, merged again and repeated all of them.
+- The check of the published app failed the first time. It looked for "Crew", which this phase had renamed, and nobody had
+  run it since. The app was right. With the new names, the check found no problems.
+- No times of the visits to the version before were left to compare with: building for publishing installs everything again,
+  and that empties the folder where they are kept. The ones of this version have a copy outside of it.
 - Several expected values that it worked out by hand for its tests were wrong. The code was right each time.
 
 **Screenshot,** the second review of Junie in Air:

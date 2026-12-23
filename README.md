@@ -11,7 +11,7 @@ and the lights go out as champions are played or banned.
 
 Built for *Sky's The Limit 2026*, the Cloud9 x JetBrains hackathon, Category 2 (League of Legends).
 
-> **Status:** in development. The live demo can be one version behind this page.
+> **Status:** in development. Everything listed below is in the live demo.
 
 ## What it does
 

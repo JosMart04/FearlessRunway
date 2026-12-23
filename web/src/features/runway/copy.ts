@@ -182,6 +182,9 @@ export function exampleCopy(state: Exclude<ExampleState, 'none'>): HeadlineCopy 
 /** The end of a draft, in the place of what the last pick did. */
 export const completeCopy = (game: number) => `Game ${game + 1} is complete.`
 
+/** It needs the place of what is said of the first pick to fit in two lines. */
+export const isLongMessage = (message: string | null) => message !== null && message.length > 64
+
 /** Said when a change throws work away. Null when there was nothing to lose. */
 export function removedCopy(
   what: string,
@@ -452,13 +455,13 @@ export function lightCopy(
 export function refusalCopy(reason: Refusal, player: string): string {
   switch (reason) {
     case 'played-earlier':
-      return 'Already played in an earlier game. Choose another champion, or change that pick.'
+      return 'Played in an earlier game. Choose another champion, or change that pick.'
     case 'already-in-draft':
-      return 'Already in the draft of this game. Choose another champion, or remove it first.'
+      return 'Already in this draft. Choose another champion, or remove it first.'
     case 'role-taken':
-      return `${player} has already picked in another turn of this game. Remove that pick, or choose another role.`
+      return `${player} has already picked. Remove that pick, or choose another role.`
     case 'draft-full':
-      return 'No turns left for that team in this game. Remove one of its picks or bans, or go to another game.'
+      return 'No turns left for that team. Remove a pick or a ban, or go to another game.'
     case 'wrong-turn':
       return 'That turn of the draft is for something else. Choose another turn.'
     case 'no-role':

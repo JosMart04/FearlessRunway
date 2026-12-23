@@ -2,7 +2,6 @@ import type { Ghost } from '../../data/ghost.ts'
 import type { Candidate, GhostTurn } from '../../engine/ghost.ts'
 import { starterOf } from '../../engine/runway.ts'
 import type { Lineups } from '../../engine/types.ts'
-import { ROLE_NAMES } from '../../ui/format.ts'
 import { gamesCopy, measuredCopy, openCopy, playerCopy, rolesCopy, shareCopy, sourceCopy } from './copy.ts'
 import './Ghost.css'
 
@@ -109,7 +108,3 @@ export function GhostPanel(props: Props) {
     </section>
   )
 }
-
-/** "Ryze for Saint", said after the rival has picked. */
-export const drawnCopy = (team: string, champion: string, player: string | null, role: keyof typeof ROLE_NAMES) =>
-  `${team} picks ${champion} for ${player ?? ROLE_NAMES[role]}. Undo takes it back.`

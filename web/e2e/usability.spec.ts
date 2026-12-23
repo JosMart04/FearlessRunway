@@ -83,13 +83,12 @@ test('one key goes over the bar, to what the screen is about', async ({ app }) =
   expect(await app.evaluate(() => document.activeElement!.closest('main') !== null)).toBe(true)
 })
 
-test('a complete draft says so, and how to go on', async ({ app, isMobile }) => {
+/** The example leaves out the players without a record: two of them, one pick each. */
+async function completeGame1(app: Page) {
   await button(app, 'Load example series').click()
   await button(app, 'Skip bans').click()
-  // The example leaves out the players without a record: two of them, one pick each.
-  const said = app.locator(isMobile ? '.games__message' : '.draft__message')
   for (const [champion, team, role] of [['Camille', 'Harbor', 'Top'], ['Bard', 'Summit', 'Support']] as const) {
-    await expect(said).not.toContainText('complete')
+    await expect(app.locator('.draft__message')).not.toContainText('complete')
     await app.getByLabel('Search champion').fill(champion)
     await app.keyboard.press('Enter')
     const panel = app.getByRole('complementary')
@@ -97,6 +96,14 @@ test('a complete draft says so, and how to go on', async ({ app, isMobile }) => 
     await panel.getByRole('group', { name: 'Role that plays it' }).getByText(role).click()
     await app.locator('.card .button--main').click()
   }
+}
+
+test('a complete draft says so, and how to go on', async ({ app, isMobile }) => {
+  await completeGame1(app)
+  const said = app.locator(isMobile ? '.games__message' : '.draft__message')
+  await expect(said).toHaveText('Game 1 is complete. Bard is gone for both teams from Game 2.')
+  // Once there is nothing newer to say, it is still complete.
+  await app.locator('[data-lane="them-top"] .light__button').first().click()
   await expect(said).toHaveText('Game 1 is complete.')
   await button(app, 'Plan Game 2').click()
   await expect(app.locator('.games__game').nth(1)).toHaveAttribute('aria-current', 'step')
@@ -105,6 +112,36 @@ test('a complete draft says so, and how to go on', async ({ app, isMobile }) => 
   await app.locator('.games__game').first().click()
   await button(app, 'Skip bans').click()
   await expect(said).not.toContainText('complete')
+})
+
+test('a complete draft still says what has just happened, also to a screen reader', async ({ app, isMobile }) => {
+  await completeGame1(app)
+  const goOn = button(app, 'Plan Game 2')
+  const said = async (text: string | RegExp) => {
+    if (isMobile) await expect(app.locator('.games__message')).toHaveText(text)
+    await expect(app.locator('.draft').getByRole('status')).toHaveText(text)
+    await expect(goOn).toBeVisible()
+  }
+  // Another pick in the turn of one that was made.
+  await app.locator('[data-lane="us-mid"] .light--available .light__button').first().click()
+  await app.getByRole('button', { name: /^Play it instead of / }).click()
+  await said(/^\S+ is gone for both teams from Game 2\.$/)
+  await button(app, '+ Plan B').click()
+  await said('Plan B is open. It starts as a copy of Plan A.')
+  if (isMobile) return
+  // The jungler has picked already: the turn of the mid is not for that light.
+  const refuse = async () => {
+    await app
+      .locator('[data-lane="us-jungle"] .light--available .light__button')
+      .first()
+      .dragTo(app.locator('.draft__team--us .turn--pick', { hasText: 'Mid' }))
+    await said(/^Mosswick has already picked/)
+  }
+  await refuse()
+  // The same words again are a new message: a screen reader only reads what is new on the page.
+  await app.locator('.draft__message').evaluate((box) => ((box.firstElementChild ?? box) as HTMLElement).dataset.old = 'yes')
+  await refuse()
+  await expect(app.locator('.draft__message[data-old], .draft__message [data-old]')).toHaveCount(0)
 })
 
 test('every screen that shows the plan can undo it, with a button and with the keys', async ({ app }) => {

@@ -5,7 +5,7 @@ import { nextTurn, type GameDraft } from '../../engine/series.ts'
 import { SIDES, type Lineups, type Side } from '../../engine/types.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
 import { useDock } from '../../ui/useDock.ts'
-import { ROLE_NAMES } from './copy.ts'
+import { isLongMessage, ROLE_NAMES } from './copy.ts'
 import './DraftBoard.css'
 
 interface Props {
@@ -22,6 +22,8 @@ interface Props {
   over?: number | null
   onTurn: (slot: number) => void
   message: string | null
+  /** Changes with each message, also when the words are the same: a screen reader reads only what is new. */
+  messageId?: number
   /** What changes the draft. Without it, the board can only be read. */
   edit?: {
     /** Left out when who picked first is a fact. */
@@ -55,7 +57,7 @@ const PHASES = [
 
 export function DraftBoard(props: Props) {
   const { game, draft, lineups, conflicts, championName, chosen = null, dragging, over = null } = props
-  const { onTurn, message, edit, comfort, latest = null, children } = props
+  const { onTurn, message, messageId, edit, comfort, latest = null, children } = props
   const { next = nextTurn(draft) } = props
   const section = useRef<HTMLElement>(null)
   useDock(section)
@@ -141,6 +143,7 @@ export function DraftBoard(props: Props) {
         dragging && 'draft--dragging',
         !edit && 'draft--played',
         edit?.skipBans && 'draft--no-bans',
+        edit && (edit.done || isLongMessage(message)) && 'draft--tight',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -195,13 +198,19 @@ export function DraftBoard(props: Props) {
         )}
         {children}
         <p className="draft__message" role="status">
-          {message}
+          {message && <span key={messageId}>{message}</span>}
         </p>
         {edit?.done}
         {edit?.search}
         {edit && (
-          <button type="button" className="button button--small" disabled={empty} onClick={edit.onReset}>
-            Reset game
+          <button
+            type="button"
+            className="button button--small"
+            aria-label="Reset game"
+            disabled={empty}
+            onClick={edit.onReset}
+          >
+            Reset<span className="draft__more"> game</span>
           </button>
         )}
       </header>

@@ -27,6 +27,7 @@ import {
   nextTurn,
   playedBefore,
   type Format,
+  type Series,
 } from '../../engine/series.ts'
 import { ROLES, type Role, type Side } from '../../engine/types.ts'
 import { Credits } from '../../ui/Credits.tsx'
@@ -36,7 +37,8 @@ import { Steps } from '../../ui/Steps.tsx'
 import { TopBar } from '../../ui/TopBar.tsx'
 import { useMatch } from '../../ui/useMatch.ts'
 import { addressOf, titleOf } from '../../ui/useScreen.ts'
-import { drawnCopy, GhostPanel } from '../ghost/GhostPanel.tsx'
+import { drawnCopy } from '../ghost/copy.ts'
+import { GhostPanel } from '../ghost/GhostPanel.tsx'
 import { PoolEditor } from '../pool/PoolEditor.tsx'
 import { SavedNotice } from '../session/SavedNotice.tsx'
 import { ChampionPanel } from './ChampionPanel.tsx'
@@ -86,7 +88,10 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const { history, dispatch, focus, setFocus, pool } = session
   const { game: selectedGame, setGame: setSelectedGame } = session
   const { turn: chosenTurn, setTurn: setChosenTurn, skipBans } = session
-  const [message, setMessage] = useState<string | null>(null)
+  /** What has just happened. The same words again are another message, so each one has a number. */
+  const [message, setMessage] = useState<{ text: string; id: number } | null>(null)
+  const messages = useRef(0)
+  const say = (text: string | null) => setMessage(text === null ? null : { text, id: ++messages.current })
   const [hovered, setHovered] = useState<Focus | null>(null)
   const [lastWave, setWave] = useState<Wave | null>(null)
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -160,6 +165,13 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     hoverTimer.current = setTimeout(() => setHovered(next), HOVER_DELAY)
   }
 
+  /** What a pick or a ban did, and also that it was the last one of its game. */
+  const sayPlaced = (after: Series, text: string, undo = '') => {
+    const isLast =
+      !practice && nextTurn(draft, { skipBans }) !== null && nextTurn(after.games[game]!, { skipBans }) === null
+    say(isLast ? `${completeCopy(game)} ${text}` : `${text}${undo}`)
+  }
+
   /** Any change of the plan. What was selected no longer applies. */
   const change = (
     action: PlanAction,
@@ -170,7 +182,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     setHovered(null)
     setWave({ id: (lastWave?.id ?? 0) + 1, before: views, teams, origin })
     setChosenTurn(null)
-    setMessage(null)
+    say(null)
     setFocus(next)
     dispatch(action)
   }
@@ -186,7 +198,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     also?: { notes: boolean; twin: boolean },
   ) => {
     change(action)
-    setMessage(removedCopy(what, countPlaced(games), also))
+    say(removedCopy(what, countPlaced(games), also))
     // The button that was pressed can be off now, and this is the one that takes it back.
     focusNext.current = () =>
       document.activeElement === document.body || document.activeElement?.matches(':disabled')
@@ -198,7 +210,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     if (to === versionOf(plan)) return
     change({ type: 'version', to })
     const name = `Plan ${to.toUpperCase()}`
-    setMessage(plan.twin ? `${name} is open.` : `${name} is open. It starts as a copy of Plan A.`)
+    say(plan.twin ? `${name} is open.` : `${name} is open. It starts as a copy of Plan A.`)
   }
 
   const goTo = (index: number) => {
@@ -207,7 +219,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     setHovered(null)
     setSelectedGame(index)
     setChosenTurn(null)
-    setMessage(null)
+    say(null)
     setFocus((current) => (current?.kind === 'champion' ? null : current))
   }
 
@@ -227,7 +239,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     const { side, role, championId, kind } = action
     if (!result.ok) {
       const player = role ? (viewOf(side, role).starter.player ?? ROLE_NAMES[role]) : ''
-      setMessage(refusalCopy(result.reason, player))
+      say(refusalCopy(result.reason, player))
       return
     }
     const picker: Focus | null = role && hasSidePanel() ? { kind: 'runway', side, role } : null
@@ -235,8 +247,8 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     change({ type: 'series', series: result.series }, picker, { side, role: from })
     const name = championName(championId)
     const last = game === series.games.length - 1
-    if (kind === 'ban') setMessage(`${name} is out for Game ${game + 1}.`)
-    else setMessage(last ? `${name} is picked.` : `${name} is gone for both teams from Game ${game + 2}.`)
+    const out = last ? `${name} is picked.` : `${name} is gone for both teams from Game ${game + 2}.`
+    sayPlaced(result.series, kind === 'ban' ? `${name} is out for Game ${game + 1}.` : out)
   }
 
   const remove = (slot: number) => {
@@ -244,7 +256,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     const side = turnSide(slot, draft.firstPick)
     const origin = { side, role: role ?? whoPlays(side, championId) ?? 'mid' }
     change({ type: 'series', series: clearSlot(series, game, slot) }, null, origin)
-    setMessage(`${championName(championId)} is back.`)
+    say(`${championName(championId)} is back.`)
   }
 
   /** Who would play a champion that was not chosen on a runway. Null when nothing tells. */
@@ -256,7 +268,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     const again = sameFocus(focus, pressed)
     if (!again) {
       cameFromSearch.current = false
-      setMessage(null)
+      say(null)
       setFocus(pressed)
     } else if (pressed.kind === 'champion' && stateOf(pressed.championId).kind === 'available') {
       act(mainActionOf(draft, next, pressed))
@@ -269,7 +281,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     const side = next === null ? 'us' : turnSide(next, draft.firstPick)
     cameFromSearch.current = true
     focusNext.current = () => mainAction.current
-    setMessage(null)
+    say(null)
     setFocus({ kind: 'champion', championId, side, role: whoPlays(side, championId) })
   }
 
@@ -354,7 +366,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     if (!result.ok) return
     change({ type: 'series', series: result.series }, null, { side: 'them', role })
     const { player } = viewOf('them', role).starter
-    setMessage(drawnCopy(lineups.them.name, championName(championId), player, role))
+    sayPlaced(result.series, drawnCopy(lineups.them.name, championName(championId), player, role), ' Undo takes it back.')
   }
 
   // Looking is enough to see the cost. Only where the panel fits next to the runways.
@@ -381,7 +393,8 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const conflict = conflicts[0]
   // A practice copy is one game of a series that was played: there is nothing to go on to.
   const isComplete = next === null && !practice
-  const said = isComplete ? completeCopy(game) : message
+  /** A complete draft says so while there is nothing newer to say. */
+  const said = message?.text ?? (isComplete ? completeCopy(game) : null)
   const isLastGame = game === series.games.length - 1
   const example = exampleState(plan)
   const exampleNotice = example === 'none' ? null : exampleCopy(example)
@@ -443,7 +456,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
                     onClick={() =>
                       discard(
                         { type: 'example' },
-                        'The example took the place of your series',
+                        'Example loaded',
                         example === 'original' ? [] : series.games,
                       )
                     }
@@ -553,7 +566,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
                   {...{ plan, lineups, planner }}
                   onDrop={() => {
                     change({ type: 'drop-twin' })
-                    setMessage('Only this plan is left. Undo brings the other one back.')
+                    say('Only this plan is left. Undo brings the other one back.')
                   }}
                 />
                 <a className="button button--small" href={addressOf('flight-plan')}>
@@ -701,6 +714,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
         over={drag?.over ?? null}
         onTurn={onTurn}
         message={said}
+        messageId={message?.id}
         edit={{
           // Who picked first in a game that was played is a fact.
           onFirstPick:
@@ -712,6 +726,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
           skipBans,
           onSkipBans: () => {
             setChosenTurn(null)
+            say(null)
             session.setSkipBans(!skipBans)
           },
           onReset: () =>
@@ -721,8 +736,14 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               [draft],
             ),
           done: !isComplete ? null : isLastGame ? (
-            <a className="button button--small button--main draft__done" href={addressOf('flight-plan')}>
-              Open the staff sheet
+            <a
+              className="button button--small button--main draft__done"
+              aria-label="Open the staff sheet"
+              href={addressOf('flight-plan')}
+            >
+              <span className="draft__go">
+                <span className="draft__more">Open the </span>staff sheet
+              </span>
             </a>
           ) : (
             <button

@@ -69,3 +69,7 @@ export function playerCopy(starter: Starter, championId: string, once: Ghost['on
 
 export const openCopy = (open: readonly Role[]) =>
   open.length === 5 ? 'every role' : list.format(open.map((role) => ROLE_NAMES[role]))
+
+/** "Ryze for Saint", said after the rival has picked. */
+export const drawnCopy = (team: string, champion: string, player: string | null, role: Role) =>
+  `${team} picks ${champion} for ${player ?? ROLE_NAMES[role]}.`

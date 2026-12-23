@@ -5,6 +5,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { examplePlanner, idOf } from '../src/data/example.ts'
 import type { Planner } from '../src/data/planner.ts'
+import { completeCopy, isLongMessage, refusalCopy, removedCopy } from '../src/features/runway/copy.ts'
+import { drawnCopy } from '../src/features/ghost/copy.ts'
 
 const SIZES = [
   { width: 1024, height: 768 },
@@ -34,8 +36,12 @@ const planner: Planner = {
       .filter((name) => !examplePlanner.champions.some((champion) => champion.name === name))
       .map((name) => ({ id: idOf(name), name })),
   ].filter(({ id }, index, all) => all.findIndex((one) => one.id === id) === index),
-  // The box of a team is as wide as the longest name in it, and a real one has 17 letters.
-  teams: [...examplePlanner.teams, { ...examplePlanner.teams[0]!, name: 'Shipwright Rebels' }].map((team) => ({
+  // The box of a team is as wide as the longest name in it, and the longest real ones have 17 and 12 letters.
+  teams: [
+    ...examplePlanner.teams,
+    { ...examplePlanner.teams[0]!, name: 'Shipwright Rebels' },
+    { ...examplePlanner.teams[1]!, name: 'Canal Gaming' },
+  ].map((team) => ({
     ...team,
     starters: team.starters.map((starter) => {
       const pool = LONG[starter.role]
@@ -159,12 +165,14 @@ test('the ten names and their big numbers are in view as soon as the app opens',
   }
 })
 
+const heightsOf = (page: Page) =>
+  page.evaluate(() => [
+    ...[...document.querySelectorAll('.block, .draft')].map((one) => (one as HTMLElement).offsetHeight),
+    document.documentElement.scrollHeight,
+  ])
+
 test('the runways keep their height when somebody picks or bans', async ({ page }) => {
-  const heights = () =>
-    page.evaluate(() => [
-      ...[...document.querySelectorAll('.block, .draft')].map((one) => (one as HTMLElement).offsetHeight),
-      document.documentElement.scrollHeight,
-    ])
+  const heights = () => heightsOf(page)
   const panel = page.getByRole('complementary')
   for (const size of SIZES) {
     await resize(page, size)
@@ -234,3 +242,100 @@ test('the panel that opens over the page covers neither the next turn nor the li
     }
   }
 })
+
+/** The longest things that the draft may have to say, with every turn filled and with some empty. */
+const REFUSALS = ['played-earlier', 'already-in-draft', 'role-taken', 'draft-full', 'wrong-turn', 'no-role'] as const
+const LONGEST = {
+  complete: [
+    ...REFUSALS.map((reason) => refusalCopy(reason, 'Josedeodo')),
+    `${completeCopy(0)} Miss Fortune is gone for both teams from Game 2.`,
+    removedCopy('Games 4 and 5 are gone', { pick: 20, ban: 20 })!,
+    removedCopy('Example loaded', { pick: 50, ban: 50 })!,
+    `${completeCopy(4)} ${drawnCopy('Shipwright Rebels', 'Miss Fortune', 'Josedeodo', 'support')}`,
+    'Plan B is open. It starts as a copy of Plan A.',
+    'Only this plan is left. Undo brings the other one back.',
+  ],
+  open: [
+    removedCopy('New matchup', { pick: 50, ban: 50 }, { notes: true, twin: true })!,
+    `${drawnCopy('Shipwright Rebels', 'Miss Fortune', 'Josedeodo', 'support')} Undo takes it back.`,
+    refusalCopy('role-taken', 'Josedeodo'),
+  ],
+}
+
+for (const [names, pick] of [['short', [0, 1]], ['the longest', [2, 3]]] as const) {
+  test(`a complete draft moves nothing, whatever it says, with ${names} team names`, async ({ page }) => {
+    test.setTimeout(60_000)
+    const teams = page.locator('.bar__matchup select')
+    // First the opponent: a team cannot be on both sides.
+    await teams.nth(1).selectOption({ index: pick[1] })
+    await teams.nth(0).selectOption({ index: pick[0] })
+    await button(page, 'Load example series').click()
+    await button(page, 'Skip bans').click()
+    const games = [
+      { game: 0, goOn: 'Plan Game 2' },
+      { game: 4, goOn: 'Open the staff sheet' },
+    ]
+    /** Nobody has them as a comfort pick, so they are free in any game. */
+    const spare = ['Camille', 'Fiora', 'Gwen', 'Jayce', 'Bard', 'Milio', 'Neeko', 'Zyra', 'Akali', 'LeBlanc', 'Ryze', 'Draven']
+    const roles = ['Top', 'Jungle', 'Mid', 'Bot', 'Support']
+    for (const { game } of games) {
+      await page.locator('.games__game').nth(game).click()
+      while ((await page.locator('.draft__done').count()) === 0) {
+        const filled = page.locator('.turn--pick.turn--filled')
+        const before = await filled.count()
+        const team = page.locator('.draft__team', { has: page.locator('.turn--next') })
+        const taken = await team.locator('.turn--pick .turn__role').allTextContents()
+        const role = roles.find((one) => !taken.some((other) => one.startsWith(other)))!
+        await page.getByLabel('Search champion').fill(spare.shift()!)
+        await page.keyboard.press('Enter')
+        await page.getByRole('group', { name: 'Role that plays it' }).getByText(role).click()
+        await page.locator('.card .button--main').click()
+        await expect(filled).toHaveCount(before + 1)
+      }
+    }
+    /** Which of these texts would lose a line in the place of the message. */
+    const cut = (texts: string[]) =>
+      page.locator('.draft').evaluate((draft, all) => {
+        const box = draft.querySelector('.draft__message')!
+        const classes = draft.getAttribute('class')!
+        const words = document.createTreeWalker(box, NodeFilter.SHOW_TEXT).nextNode() as Text
+        const was = words.data
+        const lost = all.filter(({ text, isLong }) => {
+          words.data = text
+          if (isLong) draft.classList.add('draft--tight')
+          // A letter goes over its line by a pixel. A line that is lost is 14 or 16.
+          return box.scrollHeight > box.clientHeight + 3 || box.scrollWidth > box.clientWidth
+        })
+        words.data = was
+        draft.setAttribute('class', classes)
+        return lost.map(({ text }) => text)
+      }, texts.map((text) => ({ text, isLong: isLongMessage(text) })))
+    // And a tablet, the narrowest screen where the head of the draft takes one line.
+    for (const size of [...SIZES, { width: 1180, height: 820 }]) {
+      await resize(page, size)
+      for (const { game, goOn } of games) {
+        const where = `Game ${game + 1} at ${size.width}`
+        const isDone = page.locator('.draft__head').getByText(goOn)
+        await page.locator('.games__game').nth(game).click()
+        await expect(page.getByRole(game === 4 ? 'link' : 'button', { name: goOn }), where).toBeVisible()
+        // A panel that is open over the page would be in the way of the light.
+        await page.keyboard.press('Escape')
+        const complete = await heightsOf(page)
+        await page
+          .locator('[data-lane="us-jungle"] .light--available .light__button')
+          .first()
+          .dragTo(page.locator('.draft__team--us .turn--pick', { hasText: 'Mid' }))
+        await expect(page.locator('.draft__message'), where).toContainText('has already picked')
+        expect.soft(await heightsOf(page), `${where}, refused`).toEqual(complete)
+        expect.soft(await cut(LONGEST.complete), where).toEqual([])
+        // One pick fewer, which leaves the draft open.
+        await page.locator('.draft__team--us .turn--pick').first().hover()
+        await page.locator('.draft__team--us .turn--pick .turn__remove').first().click()
+        await expect(isDone, where).toHaveCount(0)
+        expect.soft(await heightsOf(page), `${where}, before the last pick`).toEqual(complete)
+        expect.soft(await cut(LONGEST.open), `${where}, open`).toEqual([])
+        await button(page, 'Undo').click()
+      }
+    }
+  })
+}

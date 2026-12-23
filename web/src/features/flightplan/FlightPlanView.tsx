@@ -5,6 +5,7 @@ import { ROLE_NAMES } from '../../ui/format.ts'
 import { Sideways } from '../../ui/Sideways.tsx'
 import { lineupsOf } from '../runway/plan.ts'
 import type { Session } from '../runway/useSession.ts'
+import { CopyLink } from '../session/CopyLink.tsx'
 import { NOTES, toNotes } from '../session/saved.ts'
 import { alertsScope, mayBanTitle, plannedBansTitle, sheetOf, sheetText, type Sheet, type SheetTeam } from './sheet.ts'
 import './FlightPlan.css'
@@ -81,6 +82,7 @@ export function FlightPlanView({ dataset, session }: FlightPlanProps) {
         <button type="button" className="button button--main" disabled={loading} onClick={() => window.print()}>
           Print or save as PDF
         </button>
+        <CopyLink {...{ session, planner }} />
         <p role="status">
           {copied === 'yes' && 'Copied. Paste it where your staff reads it.'}
           {copied === 'by-hand' && 'The browser did not let the app copy. The text is selected below: copy it from there.'}
@@ -229,7 +231,7 @@ function Paper({ sheet, onNotes, scouting, isLoading }: PaperProps) {
           className="no-print"
           rows={5}
           value={notes}
-          placeholder="What the staff has to remember. Plain text, saved only in this browser."
+          placeholder="What the staff has to remember. Plain text, and it goes in the link of the plan."
           aria-describedby="staff-notes-left"
           onChange={(event) => onNotes(event.target.value)}
         />

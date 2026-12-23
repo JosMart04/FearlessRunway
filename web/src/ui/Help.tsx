@@ -158,7 +158,8 @@ export function Help({ planner, onClose, onWelcome }: Props) {
           </div>
         </div>
         <p>
-          There is no account, no cookies and no analytics, and what you write stays in this browser.
+          There is no account, no cookies and no analytics, and what you write stays in this browser, unless you send it to
+          somebody in a file or a link.
         </p>
       </div>
     </dialog>

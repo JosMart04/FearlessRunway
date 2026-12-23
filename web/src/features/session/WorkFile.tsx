@@ -3,6 +3,7 @@ import { playersById, type Players } from '../../data/players.ts'
 import type { Planner } from '../../data/planner.ts'
 import { REFUSED } from '../pool/copy.ts'
 import type { Session } from '../runway/useSession.ts'
+import { CopyLink } from './CopyLink.tsx'
 import { check, type Incoming } from './incoming.ts'
 import { OpenWork } from './OpenWork.tsx'
 import { saveFile } from './save-file.ts'
@@ -52,6 +53,7 @@ export function WorkFile({ session, planner }: { session: Session; planner: Plan
         >
           Save a file
         </button>
+        <CopyLink {...{ session, planner }} hasFile />
       </div>
       <input
         ref={input}

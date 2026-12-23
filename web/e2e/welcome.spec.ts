@@ -91,7 +91,8 @@ for (const [how, close] of [
     await expect(welcome(app)).toBeVisible()
     await close(app)
     await expect(welcome(app)).toHaveCount(0)
-    expect(await stored(app)).toEqual([SEEN])
+    // The browser hides the dialog at once, and tells the app that it closed a moment later.
+    await expect.poll(() => stored(app)).toEqual([SEEN])
     await comeBack(app)
     await expect(welcome(app)).toHaveCount(0)
   })

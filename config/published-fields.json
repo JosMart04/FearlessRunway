@@ -62,6 +62,8 @@
       "lean",
       "tendencies",
       "bans",
+      "changes",
+      "changesByChance",
       "objectives",
       "stages",
       "starters",
@@ -81,6 +83,17 @@
       "interval"
     ],
     "scout.teams.bans": [
+      "kind",
+      "subject",
+      "strength",
+      "change",
+      "seen",
+      "rest",
+      "league",
+      "leagueHalves",
+      "interval"
+    ],
+    "scout.teams.changes": [
       "kind",
       "subject",
       "strength",

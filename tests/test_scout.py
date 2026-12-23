@@ -16,6 +16,7 @@ from ingest.scout import (
     Half,
     Pattern,
     TeamGame,
+    changed_by_chance,
     evaluate,
     expected_by_chance,
     halfway,
@@ -177,6 +178,25 @@ def test_the_average_by_chance_agrees_with_playing_it_out():
     assert expected["lean"] == pytest.approx(seen["lean"] / rounds, abs=0.004)
     # Averages add up, one pattern after another.
     assert expected_by_chance([one, one])["strong"] == pytest.approx(2 * expected["strong"])
+
+
+def test_changes_by_chance_agree_with_playing_them_out():
+    """The team does in each half what the league does, and still seems to change now and then."""
+    rng = random.Random(7)
+    halves = (Half(Count(6, 14), Count(30, 100)), Half(Count(5, 12), Count(45, 100)))
+    one = replace(finding("ban", "x", 11, 26), halves=halves)
+    rounds, seen = 40_000, 0
+    for _ in range(rounds):
+        first, second = (
+            sum(rng.random() < half.league.rate for _ in range(half.team.games)) / half.team.games
+            for half in halves
+        )
+        seen += abs(second - first) >= 0.2 - 1e-9
+    assert changed_by_chance([one]) == pytest.approx(seen / rounds, abs=0.01)
+    assert changed_by_chance([one, one]) == pytest.approx(2 * changed_by_chance([one]))
+    # A half with few games never says that it changed, so luck cannot either.
+    short = replace(one, halves=(halves[0], Half(Count(4, 9), Count(45, 100))))
+    assert changed_by_chance([short]) == 0
 
 
 @pytest.fixture

@@ -79,6 +79,40 @@ def test_lights_they_ban_pass_the_size_of_the_rule(teams):
 
 
 @pytest.mark.real_data
+def test_what_changed_goes_with_what_luck_would_give(database, teams):
+    def count(name):
+        return len(teams[name]["changes"]), teams[name]["changesByChance"]
+
+    assert (count("LYON"), count("Cloud9"), count("Team Liquid")) == ((14, 12), (15, 14), (7, 14))
+    for team in teams.values():
+        moved = []
+        for change in team["changes"]:
+            half = team["firstHalf"]
+            games = change["seen"] + change["rest"]
+            first, second = (
+                (
+                    sum((index < half) is early for index in change["seen"]),
+                    sum((index < half) is early for index in games),
+                )
+                for early in (True, False)
+            )
+            assert min(first[1], second[1]) >= 10
+            own = second[0] / second[1] - first[0] / first[1]
+            assert abs(own) >= 0.2 - 1e-9
+            assert change["change"] == ("up" if own > 0 else "down")
+            before, after = change["leagueHalves"]
+            moved.append(abs(own - (after[0] / after[1] - before[0] / before[1])))
+        # The ones that moved further from the league go first.
+        assert moved == sorted(moved, reverse=True)
+    (lee_sin,) = database.execute(
+        "SELECT champion_id FROM champions WHERE name = 'Lee Sin'"
+    ).fetchone()
+    ban = teams["LYON"]["changes"][0]
+    assert (ban["kind"], ban["subject"], ban["change"]) == ("ban", lee_sin, "up")
+    assert ban["leagueHalves"] == [[1, 127], [20, 112]]
+
+
+@pytest.mark.real_data
 def test_no_champion_goes_out_without_a_name(database, report):
     named = {
         champion_id
@@ -90,7 +124,7 @@ def test_no_champion_goes_out_without_a_name(database, report):
     banned = {
         t["subject"]
         for team in report["teams"]
-        for t in team["tendencies"] + team["bans"]
+        for t in team["tendencies"] + team["bans"] + team["changes"]
         if t["kind"] == "ban"
     }
     assert banned

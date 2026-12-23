@@ -1,0 +1,150 @@
+/** The night before, in Replay, and Look ahead in Runway. Always on invented teams and series. */
+import { expect, test as base, type Page } from '@playwright/test'
+import { examplePlanner } from '../src/data/example.ts'
+import type { Planner } from '../src/data/planner.ts'
+
+const HTML = { contentType: 'text/html', body: '<!doctype html>' }
+const test = base.extend<{ app: Page }>({
+  app: async ({ page }, provide) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.route('**/data/*.json', (route) => route.fulfill(HTML))
+    await provide(page)
+    expect(errors).toEqual([])
+  },
+})
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
+const lane = (page: Page, name: string) => page.locator(`[data-lane="${name}"]`)
+const open = async (page: Page, address: string) => {
+  await page.goto(address)
+  await expect(page.locator('.lane').first()).toBeVisible()
+}
+
+test.describe('the night before', () => {
+  test.beforeEach(async ({ app }) => {
+    await open(app, '/#replay')
+    await button(app, 'The night before').click()
+  })
+
+  test('goes through every game of the format, and the lights go down', async ({ app }) => {
+    const chances = () =>
+      lane(app, 'us-mid')
+        .locator('.light')
+        .evaluateAll((lights) => lights.map((light) => Number(getComputedStyle(light).getPropertyValue('--chance') || 1)))
+    // Four games were played, and nobody knew it the night before.
+    await expect(app.locator('.games__game')).toHaveCount(5)
+    await expect(app.locator('.games__game').nth(4)).toHaveAttribute('aria-current', 'step')
+    await expect(app.getByRole('heading', { level: 1 })).toContainText('usually left by Game 5')
+    const last = await chances()
+    await app.keyboard.press('2')
+    const second = await chances()
+    expect(second.every((chance, index) => chance > last[index]!)).toBe(true)
+    await expect(lane(app, 'us-mid').locator('.lane__ahead')).toContainText('usually')
+    await app.keyboard.press('1')
+    expect(await chances()).toEqual([1, 1, 1, 1, 1])
+    await expect(app.locator('.lane__ahead')).toHaveCount(0)
+    // Looking at the games to come plays nothing.
+    await expect(app.locator('.turn--filled')).toHaveCount(0)
+  })
+
+  test('a champion says from which game it is usually gone, with its count and its pool', async ({ app }) => {
+    await lane(app, 'us-mid').getByRole('button', { name: /^Orianna,/ }).click()
+    await expect(app.locator('.card')).toContainText('Usually gone by Game 3, whoever picks it.')
+    await expect(app.locator('.card')).toContainText('Picked in 30 of the 70 games where it was still open')
+    await expect(app.locator('.card')).toContainText('The pool of Ternby:')
+    await button(app, 'Close').click()
+    await lane(app, 'us-mid').locator('.lane__threshold').click()
+    await expect(app.locator('.card')).toContainText('Usually gone earlier:')
+    // The medians and the curve of the day are not of the night before.
+    await expect(app.locator('.card')).not.toContainText(/median|of the time/i)
+  })
+
+  test('once it is played, what was left goes next to what was said, and at the end for the ten', async ({ app, isMobile }) => {
+    await button(app, 'One turn forward').click()
+    await expect(app.locator('.turn--filled')).toHaveCount(1)
+    await expect(app.getByRole('heading', { level: 1 })).toHaveText('Game 1 spends the first ones.')
+    await app.keyboard.press('2')
+    await expect(app.getByRole('heading', { level: 1 })).toHaveText(/^Before Game 2 the rule said \d+ comfort picks left\. There were \d+\.$/)
+    if (!isMobile) await expect(lane(app, 'us-mid').locator('.lane__ahead')).toHaveText(/said \d+, left 3/)
+    await expect(app.locator('.night tbody tr').filter({ hasText: 'Ternby' })).toContainText('3')
+    await expect(app.locator('.night td')).toHaveCount(30)
+    // The lights are the real ones: used, and not dimmed.
+    await expect(lane(app, 'us-mid').locator('.light--used')).toHaveCount(2)
+    await expect(app.locator('.light--level, .light--meter')).toHaveCount(0)
+
+    await app.keyboard.press('4')
+    for (let turn = 0; turn < 21; turn++) await app.keyboard.press('ArrowRight')
+    await expect(app.getByRole('heading', { level: 1 })).toHaveText(/^In this series the rule was off by \d\.\d comfort picks on average\.$/)
+    await expect(app.locator('.headline')).toContainText('In the test, by 0.6 over 48 series of the Example League 2029. One series proves nothing.')
+    await expect(app.locator('.night__cell')).toHaveCount(30)
+    await expect(app.locator('.night').last()).toContainText(/Of 30 numbers, \d+ were exact/)
+    await expect(app.locator('.night').last()).toContainText('1 game of the format was not played')
+    // Closing it leaves the table of always.
+    await button(app, 'The night before').click()
+    await expect(app.getByText('Harbor won the series 3-1.')).toBeVisible()
+    await expect(app.locator('.night__cell')).toHaveCount(0)
+  })
+
+  test('going back to the start opens it again, and another series has its own', async ({ app }) => {
+    await button(app, 'One turn forward').click()
+    await button(app, 'One turn back').click()
+    await expect(app.getByRole('heading', { level: 1 })).toContainText('The night before:')
+    await button(app, 'Summit against Harbor').click()
+    await expect(app.locator('.games__game')).toHaveCount(3)
+    await expect(app.getByRole('heading', { level: 1 })).toContainText('usually left by Game 3')
+  })
+})
+
+test('Replay is the one of always while nobody opens it', async ({ app }) => {
+  await open(app, '/#replay')
+  await expect(app.locator('.games__game')).toHaveCount(4)
+  await expect(app.locator('.lane__ahead, .lane__then, .night')).toHaveCount(0)
+  await expect(app.locator('body')).not.toContainText(/usually/i)
+  await app.keyboard.press('3')
+  await expect(app.locator('.turn--filled')).toHaveCount(0)
+  await expect(app.locator('.games__game').nth(2)).toHaveAttribute('aria-current', 'step')
+  await button(app, 'Try a different pick').click()
+  await expect(app.locator('.practice')).toBeVisible()
+  await expect(app.locator('.lane__ahead, .lane__then')).toHaveCount(0)
+})
+
+test.describe('Look ahead in Runway', () => {
+  test('after a long time without games is a subtraction, and says so', async ({ app }) => {
+    await open(app, '/')
+    await expect(app.locator('.lane__ahead')).toHaveCount(0)
+    await app.locator('.games__game').nth(3).click()
+    const mid = lane(app, 'us-mid')
+    await expect(mid.locator('.lane__number')).toHaveText('6')
+    await expect(mid.locator('.lane__ahead')).toHaveText('· about 3 by Game 4')
+    const method = app.locator('.legend__then')
+    await expect(method).toContainText('Last game used: Dec 11, 2029, 40 days before Jan 20, 2030.')
+    await expect(method).toContainText('only takes one comfort pick away for each game without a plan')
+    await mid.getByRole('button', { name: /^Orianna,/ }).click()
+    await expect(app.locator('.card')).toContainText('Picked in 26 of the 71 games where it was still open (37%)')
+    await expect(app.locator('body')).not.toContainText(/usually (gone|left|still)/i)
+    await mid.locator('.lane__threshold').click()
+    await expect(app.locator('.card')).toContainText('Look ahead: about 5 comfort picks in Game 2')
+  })
+
+  test('with games of 30 days ago or less counts champion by champion', async ({ app }) => {
+    const planner: Planner = { ...examplePlanner, lookAhead: { ...examplePlanner.lookAhead!, age: 30 } }
+    await app.route('**/data/planner.json', (route) => route.fulfill({ json: planner }))
+    await open(app, '/')
+    await app.locator('.games__game').nth(3).click()
+    const mid = lane(app, 'us-mid')
+    await expect(mid.locator('.lane__ahead')).toHaveText(/· usually \d by Game 4/)
+    // The real number and its alert are what they were.
+    await expect(mid.locator('.lane__number')).toHaveText('6')
+    await expect(mid.locator('.lane__status')).toHaveCount(0)
+    await expect(mid.getByRole('button', { name: /^Orianna, available, 8 games.*still open about \d+% of the time by Game 4$/ })).toBeVisible()
+    await mid.getByRole('button', { name: /^Orianna,/ }).click()
+    await expect(app.locator('.card')).toContainText('Usually gone by Game 3, whoever picks it.')
+  })
+
+  test('says nothing where everything before is planned', async ({ app }) => {
+    await open(app, '/')
+    await button(app, 'Load example series').click()
+    await app.locator('.games__game').nth(2).click()
+    await expect(app.locator('.lane__ahead')).toHaveCount(0)
+  })
+})

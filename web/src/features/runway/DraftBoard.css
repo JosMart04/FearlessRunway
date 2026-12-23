@@ -46,15 +46,10 @@
   display: flex;
   gap: 6px;
   align-items: center;
-  margin: 0;
-  padding: 0;
-  border: 0;
   font-size: 14px;
 }
 
-.first-pick legend {
-  float: left;
-  padding: 0;
+.first-pick__title {
   color: var(--text-2);
 }
 

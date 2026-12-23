@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react'
+import { useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import type { Conflict } from '../../engine/editing.ts'
 import { slotsOf, TURNS } from '../../engine/draft.ts'
 import { nextTurn, type GameDraft } from '../../engine/series.ts'
@@ -64,6 +64,7 @@ export function DraftBoard(props: Props) {
   const { onTurn, message, messageId, edit, comfort, warningOf, latest = null, children } = props
   const { next = nextTurn(draft) } = props
   const section = useRef<HTMLElement>(null)
+  const firstPickId = useId()
   useDock(section)
   const empty = draft.slots.every((placement) => !placement)
 
@@ -169,8 +170,11 @@ export function DraftBoard(props: Props) {
           <span className="draft__word">Draft, </span>Game {game + 1}
         </h2>
         {edit?.onFirstPick ? (
-          <fieldset className="first-pick">
-            <legend>First pick</legend>
+          // Not a fieldset: WebKit puts its legend in a line of its own, and Runway has no room for one more.
+          <div className="first-pick" role="group" aria-labelledby={firstPickId}>
+            <span id={firstPickId} className="first-pick__title">
+              First pick
+            </span>
             {SIDES.map((side) => (
               <button
                 key={side}
@@ -196,7 +200,7 @@ export function DraftBoard(props: Props) {
                 Does it matter?
               </a>
             )}
-          </fieldset>
+          </div>
         ) : (
           <p className="first-pick">
             First pick <strong>{lineups[draft.firstPick].name}</strong>

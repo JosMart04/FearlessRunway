@@ -75,12 +75,16 @@ main:focus {
   font-size: 14px;
 }
 
+/* With an arrow of its own: WebKit draws a grey one behind it, and wider. It takes what the arrow of Chromium took. */
 .bar__team select {
   min-height: 36px;
-  padding: 0 8px;
+  padding: 0 28px 0 8px;
   border: 1px solid var(--line-strong);
   border-radius: 6px;
-  background: var(--surface);
+  appearance: none;
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' fill='none' stroke='%23eaf2fb' stroke-width='1.8'%3E%3Cpath d='m1 .8 4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 10px center / 10px 6px;
   color: var(--text);
   font: 600 18px var(--sign);
 }
@@ -91,6 +95,14 @@ main:focus {
 
 .bar__team--them select {
   border-bottom: 2px solid var(--them);
+}
+
+/* With the colors of the system, its own arrow is the one that can be seen. */
+@media (forced-colors: active) {
+  .bar__team select {
+    appearance: auto;
+    background-image: none;
+  }
 }
 
 .bar__step svg {

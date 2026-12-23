@@ -3,6 +3,7 @@
  * teams, Harbor against Summit, so it gives the same result with and without the match data.
  */
 import { expect, test as base, type Page } from '@playwright/test'
+import sharp from 'sharp'
 
 class Runway {
   readonly page: Page
@@ -364,8 +365,100 @@ test.describe('at 1440 x 900', () => {
   })
 })
 
+test('who picks first is one group with its name, in one line with its buttons', async ({ runway, isMobile }) => {
+  const group = runway.page.getByRole('group', { name: 'First pick', exact: true })
+  await expect(group.getByRole('button')).toHaveText(['Harbor', 'Summit'])
+  const [words, first] = await Promise.all([group.getByText('First pick', { exact: true }), group.getByRole('button').first()].map((one) => one.boundingBox()))
+  // WebKit put the words over the buttons, and Runway did not fit in the screen any more.
+  expect(Math.abs(words!.y + words!.height / 2 - (first!.y + first!.height / 2))).toBeLessThan(3)
+  if (!isMobile) expect((await group.boundingBox())!.height).toBeLessThan(32)
+})
+
+test('every name that opens its player has its line under it, whatever is over the runways', async ({ runway }) => {
+  const { page } = runway
+  const names = page.locator('.lane__who')
+  await expect(names).toHaveCount(10)
+  const strip = async (index: number) => {
+    const { x, y, width, height } = (await names.nth(index).boundingBox())!
+    const clip = { x, y: y + height / 2, width, height: height / 2 + 4 }
+    return sharp(await page.screenshot({ clip, animations: 'disabled' })).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  }
+  await page.mouse.move(1, 1)
+  for (let index = 0; index < 10; index++) {
+    await names.nth(index).scrollIntoViewIfNeeded()
+    const withLine = await strip(index)
+    const text = await names.nth(index).evaluate((one: HTMLElement) => {
+      one.style.textDecoration = 'none'
+      const range = document.createRange()
+      range.selectNodeContents(one)
+      return range.getBoundingClientRect().width / one.getBoundingClientRect().width
+    })
+    const without = await strip(index)
+    const { width, height } = withLine.info
+    const longest = Math.max(
+      ...Array.from({ length: height }, (_, row) =>
+        Array.from({ length: width }, (_, column) => (row * width + column) * 3).filter(
+          (at) => Math.abs(withLine.data[at]! - without.data[at]!) + Math.abs(withLine.data[at + 2]! - without.data[at + 2]!) > 12,
+        ).length,
+      ),
+    )
+    // The line goes under all the name, but for the tails of some letters.
+    expect(longest / width, await names.nth(index).innerText()).toBeGreaterThan(Math.min(1, text) * 0.6)
+  }
+})
+
+test('the teams are chosen in a box of the app, and not in the one that each browser draws', async ({ runway }) => {
+  for (const box of await runway.page.locator('.bar__team select').all()) {
+    await expect(box).toHaveCSS('appearance', 'none')
+    await expect(box).toHaveCSS('background-color', 'rgb(14, 21, 36)')
+    await expect(box).toHaveCSS('background-image', /^url\("data:image\/svg/)
+  }
+})
+
 test.describe('at 390 px', () => {
   test.skip(({ isMobile }) => !isMobile)
+
+  /** Where the pressed light is, between what stays at the top of a phone and the panel. */
+  const room = (page: Page) =>
+    page.evaluate(() => {
+      const light = document.querySelector('.light__button[aria-pressed="true"]')!.getBoundingClientRect()
+      const panel = document.querySelector('.panel--open')!
+      const games = document.querySelector('.games')!.getBoundingClientRect()
+      return {
+        over: Math.round(light.top - games.bottom),
+        under: Math.round(panel.getBoundingClientRect().top - light.bottom),
+        isFull: panel.scrollHeight > panel.clientHeight,
+      }
+    })
+  for (const [width, height] of [[390, 844], [375, 667], [430, 932]] as const) {
+    test(`the light that was pressed stays in view over the panel, on ${width} x ${height}`, async ({ runway }) => {
+      const { page } = runway
+      await page.setViewportSize({ width, height })
+      // Nautilus has a warning over everything else in its panel: Summit often bans it.
+      for (const [lane, champion] of [['us-mid', 'Orianna'], ['us-support', 'Nautilus'], ['them-top', 'Gnar'], ['them-mid', 'Yone']] as const) {
+        await runway.light(lane, champion).tap()
+        await expect(page.locator('#card-title')).toHaveText(champion)
+        if (champion === 'Nautilus') await expect(page.locator('.card [role="note"]')).toBeVisible()
+        await expect.poll(async () => (await room(page)).isFull).toBe(true)
+        const { over, under } = await room(page)
+        expect(over, `${champion}, under the games`).toBeGreaterThanOrEqual(0)
+        expect(under, `${champion}, over the panel`).toBeGreaterThanOrEqual(0)
+        await page.keyboard.press('Escape')
+      }
+    })
+  }
+
+  test('and in Replay, where the controls stay under the panel', async ({ runway }) => {
+    const { page } = runway
+    await page.getByRole('link', { name: 'Replay' }).click()
+    await expect(page.getByRole('group', { name: 'Playback' })).toBeVisible()
+    for (const lane of ['us-top', 'us-support', 'them-mid']) {
+      await runway.lane(lane).locator('.light__button').last().tap()
+      await expect(page.locator('.panel--open')).toBeVisible()
+      expect((await room(page)).under, lane).toBeGreaterThanOrEqual(0)
+      await page.keyboard.press('Escape')
+    }
+  })
 
   test('a ban that no longer holds has its own button to remove it, large enough for a finger', async ({ runway }) => {
     const { page } = runway

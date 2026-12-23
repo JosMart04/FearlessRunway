@@ -104,7 +104,7 @@ export function poolCopy({ starter, record, edited, lights }: Runway, start: Run
     const games = windowGames > 0 && record !== 'new-role' ? `, ${plural(windowGames, 'game')}${last}` : ''
     return `${plural(start.options, 'champion')}: ${sourcesCopy(start)}${games}`
   }
-  if (record === 'new-role') return `New role: ${plural(recordedGames, 'game')} as ${recordedRole ?? 'another role'}`
+  if (record === 'new-role') return `New role: ${plural(recordedGames, 'game')}, usually as ${recordedRole ?? 'another role'}`
   const missing = NO_RECORD[record]
   if (missing) return missing
   const only = record === 'small-sample' ? 'only ' : ''

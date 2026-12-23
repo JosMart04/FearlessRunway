@@ -29,7 +29,7 @@ describe('the numbers of the sheet', () => {
   it('say what is not known instead of a number', () => {
     expect(rowOf(start, 0, 0)).toMatchObject({ player: 'Quillon', pool: 'No games in this data' })
     expect(rowOf(start, 0, 0).cells[0]).toMatchObject({ options: '–', alert: null })
-    expect(rowOf(start, 1, 4).pool).toBe('New role: 58 games as top')
+    expect(rowOf(start, 1, 4).pool).toBe('New role: 58 games, usually as top')
     expect(rowOf(start, 1, 1).pool).toBe('3 comfort picks, only 9 games')
   })
 

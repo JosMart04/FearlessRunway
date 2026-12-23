@@ -225,7 +225,7 @@ test('nobody is in two spots: a starter of another team is swapped, or nothing h
 test('a role that is new starts empty, with the record in the other one still there', async ({ app }) => {
   await openCrew(app)
   await app.getByRole('button', { name: /^Support, Otterby/ }).click()
-  await expect(app.locator('.crew__head')).toContainText('Otterby has 58, but as top: none in this role.')
+  await expect(app.locator('.crew__head')).toContainText('Otterby has 58, usually as top: none in this role.')
   await expect(app.getByText('5 comfort picks as top, which light nothing here')).toBeVisible()
   await app.getByRole('button', { name: '7 games, see them' }).click()
   await expect(app.locator('.record__games').getByRole('listitem')).toHaveCount(7)

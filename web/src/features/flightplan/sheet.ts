@@ -3,16 +3,16 @@ import type { Count, Scout, TeamReport, Tendency } from '../../data/scout.ts'
 import { chanceAt } from '../../engine/curve.ts'
 import { slotsOf } from '../../engine/draft.ts'
 import { conflicts } from '../../engine/editing.ts'
-import { lookAhead, referenceOf } from '../../engine/lookahead.ts'
-import { hasList, type Level, type RecordStatus, type Runway } from '../../engine/runway.ts'
+import { lookAhead, referenceOf, type Ahead } from '../../engine/lookahead.ts'
+import { hasList, levelOf, type Level, type RecordStatus, type Runway } from '../../engine/runway.ts'
 import { countOf, halvesOf, rateOf } from '../../engine/scout.ts'
 import type { Series } from '../../engine/series.ts'
-import type { Lineups, Role, Side } from '../../engine/types.ts'
+import type { Lineups, Role, Side, Starter } from '../../engine/types.ts'
 import { isOld, methodCopy } from '../../ui/coverage.ts'
 import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { textOf } from '../../ui/glossary.ts'
 import { LEVEL_NAMES, sourcesCopy } from '../runway/copy.ts'
-import { aheadCopy, earlierCopy, errorCopy } from '../runway/look-ahead-copy.ts'
+import { aheadCopy, earlierCopy, errorCopy, ifCopy, WORD } from '../runway/look-ahead-copy.ts'
 import { versionOf, type Plan } from '../runway/plan.ts'
 import { allRunways } from '../runway/wave.ts'
 import { banOf, fewGamesCopy, uncheckedCopy } from '../scout/ban-warning.ts'
@@ -50,6 +50,11 @@ export interface Sheet {
   tendencies: { title: string; about: string[]; items: SheetTendency[] } | null
   /** Planned picks of ours that the opponent bans more than the league, or that nobody could check. */
   plannedBans: string[]
+  /**
+   * Which runways would fall short in the games to come, by Look ahead and never by the plan: what the alerts
+   * already say is not here. Null where nobody would.
+   */
+  outlook: { title: string; items: { side: Side; who: string; text: string }[] } | null
   /** The last game used and what the numbers of the games to come are. Null where there are none. */
   ahead: string | null
   /** Comfort picks of ours that the opponent bans more than the league, and are not a tendency above. */
@@ -143,6 +148,24 @@ function alertCopy(views: Runway[]): string | null {
   })
   return sentences.length === 0 ? null : sentences.join(' ')
 }
+
+/**
+ * "about 4 by Game 3 and 2 by Game 5": the first game where the runway would be low, and critical, if the
+ * plan alone does not already leave it like that.
+ */
+function outlookCopy(views: Runway[], ahead: (Ahead | null)[]): string | null {
+  const levels = views.map(({ record, starter }, game) => {
+    const then = ahead[game]
+    return then ? levelOf(then.left, record, hasList(starter)) : null
+  })
+  const low = levels.findIndex((level, game) => level !== null && isShort(level) && !isShort(views[game]!.level))
+  const critical = levels.findIndex((level, game) => level === 'critical' && views[game]!.level !== 'critical')
+  const games = [...new Set([low, critical])].filter((game) => game >= 0).toSorted((a, b) => a - b)
+  if (games.length === 0) return null
+  return `${WORD[ahead[games[0]!]!.method]} ${games.map((game) => `${number(ahead[game]!.left)} by Game ${game + 1}`).join(' and ')}`
+}
+
+const isShort = (level: Level) => level === 'low' || level === 'critical'
 
 function tendencyOf(
   tendency: Tendency,
@@ -285,6 +308,8 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
     ),
   )
   const planned = new Set(picks.map(({ championId }) => championId))
+  const aheadOf = (side: Side, index: number) =>
+    planner.lookAhead ? lookAhead(reference, series, views.map((game) => game[side][index]!)) : []
   const bans = { us: bansOf(series, 'us', nameOf), them: bansOf(series, 'them', nameOf) }
 
   const teams = sides.map((side): SheetTeam => ({
@@ -293,7 +318,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
     rows: lineups[side].starters.map(({ role, player }, index): SheetRow => {
       const { players, medianLights } = planner.baselines[role]
       const lane = views.map((game) => game[side][index]!)
-      const ahead = planner.lookAhead ? lookAhead(reference, series, lane) : []
+      const ahead = aheadOf(side, index)
       return {
         role,
         player: player ?? 'Open spot',
@@ -317,10 +342,17 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
     brokenBans: bans[side].map((game) => game.flatMap(({ name, playedIn }) => (playedIn === null ? [] : [name]))),
   }))
 
+  const whoOf = ({ role, player }: Starter) => `${ROLE_NAMES[role]} ${player ?? '(open spot)'}`
+  const outlook = sides.flatMap((side) =>
+    lineups[side].starters.flatMap((starter, index) => {
+      const text = outlookCopy(views.map((game) => game[side][index]!), aheadOf(side, index))
+      return text === null ? [] : [{ side, who: whoOf(starter), text }]
+    }),
+  )
   const alerts = sides.flatMap((side) => {
-    const ofRunways = lineups[side].starters.flatMap(({ role, player }, index) => {
+    const ofRunways = lineups[side].starters.flatMap((starter, index) => {
       const lane = views.map((game) => game[side][index]!)
-      const who = `${ROLE_NAMES[role]} ${player ?? '(open spot)'}`
+      const who = whoOf(starter)
       const broken = lane.flatMap(({ picked, pickedBefore }, game) =>
         picked && pickedBefore !== null
           ? [noLongerHolds(nameOf(picked), game, pickedBefore)]
@@ -354,6 +386,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
     alerts,
     tendencies: scout && tendenciesOf(scout, lineups, plan, nameOf),
     plannedBans: plannedBansOf(scout, plan, lineups, picks, nameOf),
+    outlook: outlook.length > 0 ? { title: ifCopy(planner), items: outlook } : null,
     ahead: hasAhead ? [methodCopy(planner), errorCopy(planner)].filter(Boolean).join(' ') : null,
     theyMayBan: scout && mayBanOf(scout, lineups, plan, nameOf, planned),
     notes: plan.notes ?? '',
@@ -365,7 +398,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
 
 /** The same sheet to paste in a chat or a document. */
 export function sheetText(sheet: Sheet): string {
-  const { title, detail, teams, curve, alerts, tendencies, plannedBans, ahead, theyMayBan, notes, terms } = sheet
+  const { title, detail, teams, curve, alerts, outlook, tendencies, plannedBans, ahead, theyMayBan, notes, terms } = sheet
   const lines = [`STAFF SHEET: ${title}`, detail]
   const part = (name: string, ...content: string[]) => lines.push('', name.toUpperCase(), ...content)
   if (notes) part('Staff notes', notes)
@@ -386,7 +419,14 @@ export function sheetText(sheet: Sheet): string {
     })
     lines.push(`Bans: ${planned.length > 0 ? planned.join(' | ') : 'none planned'}`)
   }
-  part('Alerts', ...(alerts.length > 0 ? alerts.map(({ side, who, text }) => `${teamName(teams, side)} ${who}: ${text}`) : ['None.']), curve)
+  part('Alerts', alertsScope(sheet), ...alerts.map(({ side, who, text }) => `${teamName(teams, side)} ${who}: ${text}`), curve)
+  if (outlook ?? ahead) {
+    part(
+      'Look ahead',
+      ...(outlook ? [outlook.title, ...outlook.items.map(({ side, who, text }) => `- ${teamName(teams, side)} ${who}, ${text}`)] : []),
+      ...(ahead ? [ahead] : []),
+    )
+  }
   if (tendencies) {
     part(
       tendencies.title,
@@ -396,10 +436,13 @@ export function sheetText(sheet: Sheet): string {
   }
   if (plannedBans.length > 0) part(plannedBansTitle(sheet), ...plannedBans)
   if (theyMayBan) part(mayBanTitle(sheet), theyMayBan)
-  if (ahead) part('Look ahead', ahead)
   lines.push('', terms, 'Match data provided by GRID. Made with FearlessRunway, which is not endorsed by Riot Games.')
   return `${lines.join('\n')}\n`
 }
+
+/** What the alerts count. Next to what would be left in the games to come, it has to be said. */
+export const alertsScope = ({ alerts }: Sheet) =>
+  `Counting only the picks and bans already planned${alerts.length > 0 ? ':' : ', no runway falls to 4 or fewer.'}`
 
 /** The same over the lines on the page and in the text. */
 export const plannedBansTitle = ({ teams }: Sheet) => `Our planned picks that ${teamName(teams, 'them')} tends to ban`

@@ -30,6 +30,12 @@ export const aheadCopy = ({ method, left, there }: Ahead): string =>
     ? `said ${number(left)}${there === undefined ? '' : `, left ${number(there)}`}`
     : `${WORD[method]} ${number(left)} left`
 
+/** Over the runways that would fall short, on the sheet: what has to happen for it. */
+export const ifCopy = ({ lookAhead }: Planner): string =>
+  lookAhead && isFresh(lookAhead)
+    ? `If pros pick like in the last ${lookAhead.games} games:`
+    : 'If one comfort pick is spent per game:'
+
 /** A light for screen readers, only where the rule speaks of that champion. */
 export const chanceNote = (chance: number, game: number): string =>
   `still open about ${percent(chance)} of the time by Game ${game + 1}`

@@ -6,7 +6,7 @@ import { Sideways } from '../../ui/Sideways.tsx'
 import { lineupsOf } from '../runway/plan.ts'
 import type { Session } from '../runway/useSession.ts'
 import { NOTES, toNotes } from '../session/saved.ts'
-import { mayBanTitle, plannedBansTitle, sheetOf, sheetText, type Sheet, type SheetTeam } from './sheet.ts'
+import { alertsScope, mayBanTitle, plannedBansTitle, sheetOf, sheetText, type Sheet, type SheetTeam } from './sheet.ts'
 import './FlightPlan.css'
 
 export interface FlightPlanProps {
@@ -134,7 +134,8 @@ interface PaperProps {
 }
 
 function Paper({ sheet, onNotes, scouting, isLoading }: PaperProps) {
-  const { title, detail, teams, curve, alerts, tendencies, plannedBans, ahead, theyMayBan, notes, terms } = sheet
+  const { title, detail, teams, curve, alerts, outlook, tendencies, plannedBans, ahead, theyMayBan, notes, terms } = sheet
+  const teamName = (side: SheetTeam['side']) => teams.find((team) => team.side === side)!.name
   return (
     <article className="sheet" aria-label="Staff sheet">
       <header className="sheet__head">
@@ -148,15 +149,16 @@ function Paper({ sheet, onNotes, scouting, isLoading }: PaperProps) {
       ))}
 
       <section className="sheet__alerts">
-        <h2>Alerts</h2>
-        {alerts.length === 0 ? (
-          <p>No runway falls to 4 or fewer with this plan.</p>
-        ) : (
+        <div className="sheet__what">
+          <h2>Alerts</h2>
+          <p>{alertsScope(sheet)}</p>
+        </div>
+        {alerts.length > 0 && (
           <ul>
             {alerts.map(({ side, who, text }) => (
               <li key={`${side}${who}`}>
                 <strong>
-                  {teams.find((team) => team.side === side)!.name} {who}.
+                  {teamName(side)} {who}.
                 </strong>{' '}
                 {text}
               </li>
@@ -165,6 +167,29 @@ function Paper({ sheet, onNotes, scouting, isLoading }: PaperProps) {
         )}
         <p className="sheet__small">{curve}</p>
       </section>
+
+      {/* Not an alert: nothing here is planned. */}
+      {(outlook ?? ahead) && (
+        <section className="sheet__outlook">
+          <div className="sheet__what">
+            <h2>Look ahead</h2>
+            {outlook && <p>{outlook.title}</p>}
+          </div>
+          {outlook && (
+            <ul>
+              {outlook.items.map(({ side, who, text }) => (
+                <li key={`${side}${who}`}>
+                  <strong>
+                    {teamName(side)} {who},
+                  </strong>{' '}
+                  {text}
+                </li>
+              ))}
+            </ul>
+          )}
+          {ahead && <p className="sheet__small">{ahead}</p>}
+        </section>
+      )}
 
       <section className="sheet__repeats">
         <h2>{tendencies?.title ?? 'What the opponent repeats'}</h2>
@@ -217,7 +242,6 @@ function Paper({ sheet, onNotes, scouting, isLoading }: PaperProps) {
       </section>
 
       <footer className="sheet__foot">
-        {ahead && <p>{ahead}</p>}
         <p>{terms}</p>
         <p>
           Match data provided by GRID. FearlessRunway isn't endorsed by Riot Games and doesn't reflect the
@@ -275,8 +299,7 @@ function TeamTable({ team: { side, name, rows, bans, brokenBans } }: { team: She
             ))}
             <tr className="sheet__bans">
               <th scope="row">
-                <strong>Bans</strong>
-                <small>{planned ? `Planned for ${name}` : 'None planned'}</small>
+                <strong>Bans</strong> <small>{planned ? `Planned for ${name}` : 'None planned'}</small>
               </th>
               {bans.map((names, game) => (
                 <td key={game}>

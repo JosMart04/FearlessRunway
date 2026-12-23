@@ -54,6 +54,7 @@ there is none.
 | | | | A ban that was not possible said why, and not what to do | 2 | Each refusal ends with a way out: "Remove it first, or go to another game." | Fixed |
 | | | | Scout said "not enough games" of a team where four players had already picked | 3 | It says who has picked, and names apart who cannot be measured | Fixed |
 | 10 | Help and documentation | A legend on Runway, and words that explain themselves in Scout | There were no steps, no list of keys and nothing on what the data covers | 3 | Help on every screen: three steps, the keys and what the data covers. It never opens on its own | Fixed |
+| | | | On a phone, the last day of each league was out of view, to the right | 2 | The dates take two lines | Fixed |
 | | | | "No pro games on record" was false for a player from a league that the data does not have | 4 | It says that this data has none, and which leagues it does not cover | Fixed |
 
 ## Shneiderman's eight golden rules
@@ -83,6 +84,7 @@ each alert is also a word. What a tooltip says is also in Help, in a panel or ne
 |---|---|---|
 | Pools of 17 champions or more have rows of 19 px, under the 24 that WCAG 2.5.8 asks for | 2 | It takes 48 px more in each block. No real pool of 2027 is that long: only a coach can write one |
 | At 1024 x 768, the names of our players are under the draft until a short scroll | 2 | The bar and the draft take two lines there |
+| With the example series loaded, the draft covers the lower 19 px of our big numbers at 1280 x 720, and 9 px at 1536 x 730, until a short scroll. No light is covered | 2 | The notice of the example takes that line |
 | On a phone, the draft is under the ten runways. The message and the next turn go with the reader, and the board does not | 2 | A way down to it is new design |
 | Scout does not mark a ban that your own series has already made impossible: Runway says it on arrival | 2 | It would join both screens in a new way |
 | Skip bans turns off when the page is loaded again | 1 | Decided on purpose, not to change the saved format |
@@ -92,7 +94,8 @@ each alert is also a word. What a tooltip says is also in Help, in a panel or ne
 
 ## What holds it
 
-- `web/e2e/usability.spec.ts`: the focus, the end of a draft, Undo on every screen, the way over the bar and a lost connection.
+- `web/e2e/usability.spec.ts`: the focus, the end of a draft, Undo on every screen, the way over the bar, a lost connection and
+  the height of every control.
 - `web/e2e/sizes.spec.ts`: names, numbers, lights and the draft at seven sizes.
-- `web/e2e/help.spec.ts`: the help waits to be asked.
+- `web/e2e/help.spec.ts`: the help waits to be asked, and shows every date.
 - `web/e2e/runway.spec.ts`: the main button with a mouse, the keyboard, dragging and the search.

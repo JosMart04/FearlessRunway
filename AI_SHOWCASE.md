@@ -386,7 +386,7 @@ two public lists of usability rules. Who did what:
 - Seraphine, Rakan, Neeko and Bard went to the wrong role.
 - Ghost Draft opened out of view, the message of the draft broke into short lines, and the panel covered the draft.
 - The headline forgot Frog, and nothing said that the data has gaps for Frog and Naak Nako.
-- Loki's pool looked short only because he has few games.
+- Loki's pool looks shorter than others, with 32 games on record, and nothing said that fewer games do that.
 - A date in the future looked like a mistake, and "0% with 0" said nothing.
 - The blue side of LYON goes with the result of the game before, and the first pick does not take turns.
 - They missed what the players of the opponent pick, their wins without a click, and what changed lately.
@@ -416,7 +416,7 @@ what a coach leaves out, and what changed stays closed, because luck gives as ma
 - Taking one pick away from the real numbers of the future games: it is shown apart, as arithmetic.
 - Changing Jinx and Taliyah in Replay: on that day they did not meet the rule of a comfort pick.
 
-**What the agent fixed:** all of the above, each fault with a test that failed first. [docs/usability.md](docs/usability.md) has the 18
+**What the agent fixed:** all of the above, and each fault that they found has a test that failed first. [docs/usability.md](docs/usability.md) has the 18
 rules, with an example, what failed, how serious it was and what is still open.
 
 **What went wrong:**

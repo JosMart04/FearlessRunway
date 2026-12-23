@@ -2,11 +2,17 @@ import type { ComponentProps, ReactNode } from 'react'
 import type { Planner } from '../../data/planner.ts'
 import type { Runway } from '../../engine/runway.ts'
 import type { Lineups, Role, Side } from '../../engine/types.ts'
+import { useMatch } from '../../ui/useMatch.ts'
 import type { Focus } from './focus.ts'
-import { Lane } from './Lane.tsx'
+import { Lane, type Perspective } from './Lane.tsx'
 import type { GameViews } from './wave.ts'
 
 type LaneProps = ComponentProps<typeof Lane>
+
+const WIDE: Perspective = { narrow: 5, lean: 5 }
+/** In narrower lanes the names need the width more. */
+const LAPTOP: Perspective = { narrow: 3.5, lean: 5 }
+const SMALL: Perspective = { narrow: 1.5, lean: 3 }
 
 interface Props {
   lineups: Lineups
@@ -41,6 +47,10 @@ export function Stage(props: Props) {
   const { lineups, planner, views, game, contested, championName, selected, previews, waveOf } = props
   const { broken, onGame, onActivate, onHover, onDragStart, onFill, outsideText, message, before, after } = props
 
+  const isSmall = useMatch('(width < 1440px)')
+  const isWide = useMatch('(width >= 1600px)')
+  const perspective = isSmall ? SMALL : isWide ? WIDE : LAPTOP
+
   const block = (side: Side) => (
     <div className={`block block--${side}`}>
       <h2 className="block__team">{lineups[side].name}</h2>
@@ -50,7 +60,7 @@ export function Stage(props: Props) {
           return (
             <Lane
               key={role}
-              {...{ runway, game, index, contested, planner, championName, selected }}
+              {...{ runway, game, index, perspective, contested, planner, championName, selected }}
               {...{ onActivate, onDragStart, onHover, outsideText }}
               games={views.map((view) => view[side][index]!)}
               onFill={onFill && (() => onFill(side, role))}

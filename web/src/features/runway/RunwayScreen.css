@@ -1,17 +1,29 @@
+/* The runways and what goes with them, then the draft, then the credits. */
 .screen {
-  display: grid;
-  grid-template:
-    'bar bar' auto
-    'notices notices' auto
-    'headline headline' auto
-    'stage panel' 1fr
-    'draft draft' auto
-    'credits credits' auto / minmax(0, 1fr) 280px;
-  gap: 0 28px;
+  --side: 280px;
+  --between: 28px;
+  display: flex;
+  flex-direction: column;
   max-width: 1720px;
   min-height: 100vh;
   margin: 0 auto;
   padding: 0 24px;
+}
+
+.screen__top {
+  display: grid;
+  flex: 1;
+  grid-template:
+    'bar bar' auto
+    'notices notices' auto
+    'headline headline' auto
+    'stage panel' 1fr / minmax(0, 1fr) var(--side);
+  gap: 0 var(--between);
+}
+
+/* What the draft covers while it stays at the bottom. Focusing something never leaves it under there. */
+html {
+  scroll-padding-bottom: var(--dock, 0px);
 }
 
 .bar__format {
@@ -45,7 +57,8 @@
 .headline {
   grid-area: headline;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  /* A title that names several players takes two lines before its detail runs out of room. */
+  grid-template-columns: fit-content(76%) minmax(0, 1fr);
   gap: 2px 24px;
   align-items: center;
   padding: 2px 0 6px;
@@ -66,7 +79,8 @@
 .stage {
   grid-area: stage;
   display: grid;
-  grid-template-rows: minmax(284px, 1fr) auto minmax(284px, 1fr);
+  /* Each block asks for the rows of its longest pool, so placing a pick never moves the page. */
+  grid-template-rows: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
   padding-bottom: 6px;
 }
 
@@ -104,7 +118,7 @@
   justify-content: center;
 }
 
-/* Wide screens show the draft, and its message, next to the runways. */
+/* Except on a phone, the draft is always in view, and its message with it. */
 .games__message {
   display: none;
 }
@@ -157,8 +171,14 @@
   scrollbar-width: thin;
 }
 
-.draft {
-  grid-area: draft;
+/* Where the page is taller than the screen, the draft stays in view and the runways go under it. */
+@media (width >= 760px) {
+  .draft {
+    position: sticky;
+    z-index: 5;
+    bottom: 0;
+    background: var(--night);
+  }
 }
 
 .ghost {
@@ -175,7 +195,7 @@
 }
 
 /* A laptop: runways, games, draft and credits fit in 900 px, also with a row of notices. */
-@media (width >= 1200px) and (height < 960px) {
+@media (width >= 1240px) and (height < 960px) {
   .bar {
     padding: 3px 0;
   }
@@ -197,29 +217,91 @@
   }
 }
 
-@media (width < 1200px) {
-  /* The line keeps its place while it is empty, so that a message never covers a light. */
-  .games__message {
-    display: block;
-    min-height: 22px;
-    padding-top: 2px;
-    font: 500 17px/20px var(--sign);
-    text-align: center;
+/* A small laptop: the panel gives room to the runways, so that two long names fit in one line. */
+@media (width >= 1240px) and (width < 1440px) {
+  .screen {
+    --side: 246px;
+    --between: 16px;
+    padding: 0 16px;
   }
 
+  .block__lanes {
+    gap: 4px;
+  }
+}
+
+/* The headline that names a player without games is long: its detail goes in three lines. */
+@media (width >= 1240px) and (width < 1440px) {
+  .headline {
+    column-gap: 16px;
+  }
+
+  .headline p {
+    line-height: 16px;
+  }
+}
+
+@media (width >= 1240px) and (width < 1280px) {
   .screen {
-    grid-template:
-      'bar' auto
-      'notices' auto
-      'headline' auto
-      'stage' auto
-      'draft' auto
-      'panel' auto
-      'credits' auto / minmax(0, 1fr);
+    --side: 230px;
+  }
+}
+
+/* A low screen: every pixel over the runways is one that the draft would take from them. */
+@media (width >= 760px) and (height < 880px) {
+  .bar {
+    row-gap: 4px;
+    padding: 3px 0;
+  }
+
+  .headline {
+    padding: 0;
+  }
+
+  .headline h1 {
+    line-height: 0.9;
+  }
+
+  .headline p {
+    line-height: 17px;
+  }
+
+  .stage {
+    padding-bottom: 0;
+  }
+
+  .games {
+    padding: 0;
+  }
+
+  .games__game,
+  .games-row .button--small,
+  .games-row .chip {
+    min-height: 28px;
+  }
+
+  .notice {
+    padding: 1px 12px;
+  }
+}
+
+@media (width < 1240px) {
+  /* One column, with the panel after the draft. */
+  .screen__top {
+    display: contents;
+  }
+
+  .draft {
+    order: 1;
   }
 
   .panel {
+    order: 2;
     padding-top: 20px;
+  }
+
+  .credits {
+    order: 3;
   }
 
   .panel > * {
@@ -227,21 +309,28 @@
     padding: 0;
   }
 
-  /* No room at the side: the panel opens over the page, away from what was touched last. */
+  /* No room at the side: the panel opens over the page, on the draft and away from what was pressed. */
   .panel--open {
     position: fixed;
     z-index: 4;
     right: 0;
-    bottom: 0;
+    bottom: var(--dock, 0px);
     width: 380px;
     max-width: 100%;
-    max-height: 62vh;
+    max-height: min(62vh, 100vh - var(--dock, 0px) - 12px);
     padding: 14px 16px 18px;
     overflow-y: auto;
     overscroll-behavior: contain;
     border: 1px solid var(--line-strong);
     border-radius: 12px 12px 0 0;
     background: var(--surface);
+  }
+}
+
+@media (width >= 760px) and (width < 1240px) {
+  .panel--open.panel--left {
+    right: auto;
+    left: 0;
   }
 }
 
@@ -260,11 +349,14 @@
   }
 }
 
-@media (width < 1000px) {
+@media (width < 1240px) {
   .headline {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .headline p {
+    max-width: none;
+  }
 }
 
 @media (width < 760px) {
@@ -322,6 +414,15 @@
   .games__game {
     min-height: 44px;
     font-size: 18px;
+  }
+
+  /* The line keeps its place while it is empty, so that a message never covers a light. */
+  .games__message {
+    display: block;
+    min-height: 22px;
+    padding-top: 2px;
+    font: 500 17px/20px var(--sign);
+    text-align: center;
   }
 
   .block {

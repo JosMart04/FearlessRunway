@@ -31,7 +31,10 @@ import {
 import { ROLES, type Role, type Side } from '../../engine/types.ts'
 import { Credits } from '../../ui/Credits.tsx'
 import { pointerPlace } from '../../ui/pointer.ts'
+import { Menu } from '../../ui/Menu.tsx'
+import { Steps } from '../../ui/Steps.tsx'
 import { TopBar } from '../../ui/TopBar.tsx'
+import { useMatch } from '../../ui/useMatch.ts'
 import { drawnCopy, GhostPanel } from '../ghost/GhostPanel.tsx'
 import { PoolEditor } from '../pool/PoolEditor.tsx'
 import { SavedNotice } from '../session/SavedNotice.tsx'
@@ -46,7 +49,7 @@ import {
   ROLE_NAMES,
 } from './copy.ts'
 import { DraftBoard } from './DraftBoard.tsx'
-import { sameFocus, type Focus } from './focus.ts'
+import { panelSide, sameFocus, type Focus } from './focus.ts'
 import { Legend } from './Legend.tsx'
 import { exampleState, lineupsOf, versionOf, type PlanAction, type Version } from './plan.ts'
 import { RunwayPanel } from './RunwayPanel.tsx'
@@ -60,8 +63,8 @@ import './RunwayScreen.css'
 
 const FORMATS: Record<Format, string> = { bo3: 'Bo3', bo5: 'Bo5' }
 
-/** Room for the panel next to the runways. On smaller screens it covers them. */
-const hasSidePanel = () => window.matchMedia('(width >= 1200px)').matches
+/** Room for the panel next to the runways. On smaller screens it covers some of them. */
+const hasSidePanel = () => window.matchMedia('(width >= 1240px)').matches
 
 /** Long enough to cross the runways without lighting up everything on the way. */
 const HOVER_DELAY = 70
@@ -98,11 +101,11 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     find?.()?.focus({ preventScroll: true })
   })
   useEffect(() => {
-    if (hasSidePanel()) return
     if (focus?.kind === 'champion') {
+      // Out from under the draft, or from under the panel of a phone.
       const light = document.querySelector('.light__button[aria-pressed="true"]')
       light?.scrollIntoView({ block: 'nearest' })
-    } else if (focus?.kind === 'pool') {
+    } else if (focus?.kind === 'pool' && !hasSidePanel()) {
       // On a phone the editor opens at the top: what it lights goes right under it.
       document.querySelector(`[data-lane="${focus.side}-${focus.role}"]`)?.scrollIntoView({ block: 'end' })
     }
@@ -364,6 +367,20 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const example = exampleState(plan)
   const exampleNotice = example === 'none' ? null : exampleCopy(example)
 
+  /** Not enough width for every button in one line, and not a phone, where they have lines of their own. */
+  const isLaptop = useMatch('(760px <= width < 1440px)')
+  const resetButton = (
+    <button
+      type="button"
+      className="button"
+      title="Picks and bans only. Your pools and lineups stay."
+      disabled={series.games.every((other) => other.slots.every((slot) => !slot))}
+      onClick={() => discard({ type: 'reset-series' }, 'The series is empty')}
+    >
+      Reset series
+    </button>
+  )
+
   const shown = writing
     ? views.map((view): GameViews => ({ us: view.us.map(calm), them: view.them.map(calm) }))
     : views
@@ -378,292 +395,272 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
 
   return (
     <div className={`screen ${practice ? 'screen--practice' : ''}`}>
-      <TopBar
-        screen={practice ? 'replay' : 'runway'}
-        matchup={
-          practice
-            ? undefined
-            : {
-                teams: roster,
-                selected: plan.teams,
-                onTeam: (side, index) =>
-                  discard({ type: 'team', side, index }, 'New matchup', series.games, {
-                    notes: plan.notes !== undefined,
-                    twin: plan.twin !== undefined,
-                  }),
-              }
-        }
-        tools={
-          <>
-            <button
-              type="button"
-              className="button"
-              title="Ctrl+Z"
-              disabled={history.past.length === 0}
-              onClick={() => step('undo')}
-            >
-              Undo
-            </button>
-            <button
-              type="button"
-              className="button"
-              title="Ctrl+Y"
-              disabled={history.future.length === 0}
-              onClick={() => step('redo')}
-            >
-              Redo
-            </button>
-            {!practice && (
-              <>
+      <div className="screen__top">
+        <TopBar
+          screen={practice ? 'replay' : 'runway'}
+          matchup={
+            practice
+              ? undefined
+              : {
+                  teams: roster,
+                  selected: plan.teams,
+                  onTeam: (side, index) =>
+                    discard({ type: 'team', side, index }, 'New matchup', series.games, {
+                      notes: plan.notes !== undefined,
+                      twin: plan.twin !== undefined,
+                    }),
+                }
+          }
+          tools={
+            <>
+              <Steps past={history.past.length} future={history.future.length} onStep={step} />
+              {!practice && (
+                <>
+                  {isLaptop ? <Menu name="More">{resetButton}</Menu> : resetButton}
+                  <button
+                    type="button"
+                    className="button"
+                    aria-label="Load example series"
+                    onClick={() =>
+                      discard(
+                        { type: 'example' },
+                        'The example took the place of your series',
+                        example === 'original' ? [] : series.games,
+                      )
+                    }
+                  >
+                    Load example<span className="bar__rest"> series</span>
+                  </button>
+                </>
+              )}
+            </>
+          }
+        >
+          {!practice && (
+            <div className="bar__format" role="group" aria-label="Series format">
+              {(['bo3', 'bo5'] as const).map((format) => (
                 <button
+                  key={format}
                   type="button"
-                  className="button"
-                  title="Picks and bans only. Your pools and lineups stay."
-                  disabled={series.games.every((other) => other.slots.every((slot) => !slot))}
-                  onClick={() => discard({ type: 'reset-series' }, 'The series is empty')}
-                >
-                  Reset series
-                </button>
-                <button
-                  type="button"
-                  className="button"
+                  aria-pressed={series.format === format}
                   onClick={() =>
                     discard(
-                      { type: 'example' },
-                      'The example took the place of your series',
-                      example === 'original' ? [] : series.games,
+                      { type: 'format', format },
+                      'Games 4 and 5 are gone',
+                      series.games.slice(GAMES[format]),
                     )
                   }
                 >
-                  Load example series
+                  {FORMATS[format]}
+                </button>
+              ))}
+            </div>
+          )}
+        </TopBar>
+
+        <div className="notices">
+          {practice?.banner}
+          {invented && !practice && (
+            <p className="notice">
+              <strong>Invented data.</strong>{' '}
+              {exampleNotice || conflict
+                ? 'Not real.'
+                : 'These teams, players and numbers are made up. To see real ones, build them from your own copy of the match data, as the README explains.'}
+            </p>
+          )}
+          {!practice && <SavedNotice {...{ session, planner }} />}
+          {exampleNotice && (
+            <p className="notice notice--example" role="status">
+              <strong>{exampleNotice.title}</strong> {exampleNotice.detail}
+            </p>
+          )}
+          {conflict && (
+            <p className="notice notice--conflict" role="status">
+              <strong>
+                {championName(conflict.championId)} in Game {conflict.game + 1} no longer holds:
+              </strong>{' '}
+              played in Game {conflict.playedIn + 1}.
+              {conflicts.length > 1 && ` And ${conflicts.length - 1} more.`}{' '}
+              {conflict.game !== game && (
+                <button type="button" className="link" onClick={() => goTo(conflict.game)}>
+                  Go to Game {conflict.game + 1}
+                </button>
+              )}
+            </p>
+          )}
+        </div>
+
+        <div className="headline">
+          <h1>{title.title}</h1>
+          <p>{title.detail}</p>
+        </div>
+
+        <Stage
+          {...{ lineups, planner, game, contested, championName, previews, message }}
+          views={shown}
+          selected={focus}
+          broken={new Set(conflicts.map((other) => other.game))}
+          waveOf={(side, index) =>
+            wave && {
+              id: wave.id,
+              runway: wave.before[game]![side][index]!,
+              games: wave.before.map((view) => view[side][index]!),
+              delay: delayOf(side, index),
+            }
+          }
+          before={
+            !practice && (
+              <>
+                <VersionChoice plan={plan} onOpen={openVersion} />
+                <button
+                  id="ghost-toggle"
+                  type="button"
+                  className="button button--small"
+                  aria-pressed={ghost.on}
+                  title="Likely picks of the rival, and a way to practice against them"
+                  onClick={toggleGhost}
+                >
+                  Ghost Draft
                 </button>
               </>
-            )}
-          </>
-        }
-      >
-        {!practice && (
-          <div className="bar__format" role="group" aria-label="Series format">
-            {(['bo3', 'bo5'] as const).map((format) => (
-              <button
-                key={format}
-                type="button"
-                aria-pressed={series.format === format}
-                onClick={() =>
-                  discard(
-                    { type: 'format', format },
-                    'Games 4 and 5 are gone',
-                    series.games.slice(GAMES[format]),
-                  )
-                }
-              >
-                {FORMATS[format]}
-              </button>
-            ))}
-          </div>
-        )}
-      </TopBar>
-
-      <div className="notices">
-        {practice?.banner}
-        {invented && !practice && (
-          <p className="notice">
-            <strong>Invented data.</strong>{' '}
-            {exampleNotice || conflict
-              ? 'Not real.'
-              : 'These teams, players and numbers are made up. To see real ones, build them from your own copy of the match data, as the README explains.'}
-          </p>
-        )}
-        {!practice && <SavedNotice {...{ session, planner }} />}
-        {exampleNotice && (
-          <p className="notice notice--example" role="status">
-            <strong>{exampleNotice.title}</strong> {exampleNotice.detail}
-          </p>
-        )}
-        {conflict && (
-          <p className="notice notice--conflict" role="status">
-            <strong>
-              {championName(conflict.championId)} in Game {conflict.game + 1} no longer holds:
-            </strong>{' '}
-            played in Game {conflict.playedIn + 1}.
-            {conflicts.length > 1 && ` And ${conflicts.length - 1} more.`}{' '}
-            {conflict.game !== game && (
-              <button type="button" className="link" onClick={() => goTo(conflict.game)}>
-                Go to Game {conflict.game + 1}
-              </button>
-            )}
-          </p>
-        )}
-      </div>
-
-      <div className="headline">
-        <h1>{title.title}</h1>
-        <p>{title.detail}</p>
-      </div>
-
-      <Stage
-        {...{ lineups, planner, game, contested, championName, previews, message }}
-        views={shown}
-        selected={focus}
-        broken={new Set(conflicts.map((other) => other.game))}
-        waveOf={(side, index) =>
-          wave && {
-            id: wave.id,
-            runway: wave.before[game]![side][index]!,
-            games: wave.before.map((view) => view[side][index]!),
-            delay: delayOf(side, index),
+            )
           }
-        }
-        before={
-          !practice && (
-            <>
-              <VersionChoice plan={plan} onOpen={openVersion} />
-              <button
-                id="ghost-toggle"
-                type="button"
-                className="button button--small"
-                aria-pressed={ghost.on}
-                title="Likely picks of the rival, and a way to practice against them"
-                onClick={toggleGhost}
-              >
-                Ghost Draft
-              </button>
-            </>
-          )
-        }
-        after={
-          !practice && (
-            <>
-              <CompareButton
-                {...{ plan, lineups, planner }}
-                onDrop={() => {
-                  change({ type: 'drop-twin' })
-                  setMessage('Only this plan is left. Undo brings the other one back.')
-                }}
-              />
-              <a className="button button--small" href="#flight-plan">
-                Flight Plan
-              </a>
-            </>
-          )
-        }
-        onGame={goTo}
-        onActivate={activate}
-        onDragStart={start}
-        onHover={hover}
-        onFill={practice ? undefined : (side, role) => setFocus({ kind: 'pool', side, role })}
-      />
+          after={
+            !practice && (
+              <>
+                <CompareButton
+                  {...{ plan, lineups, planner }}
+                  onDrop={() => {
+                    change({ type: 'drop-twin' })
+                    setMessage('Only this plan is left. Undo brings the other one back.')
+                  }}
+                />
+                <a className="button button--small" href="#flight-plan">
+                  Flight Plan
+                </a>
+              </>
+            )
+          }
+          onGame={goTo}
+          onActivate={activate}
+          onDragStart={start}
+          onHover={hover}
+          onFill={practice ? undefined : (side, role) => setFocus({ kind: 'pool', side, role })}
+        />
 
-      <aside className={`panel ${focus ? 'panel--open' : ''} ${writing ? 'panel--pool' : ''}`}>
-        {champion && main ? (
-          <ChampionPanel
-            focus={champion}
-            name={championName(champion.championId)}
-            game={game}
-            lastGame={series.games.length - 1}
-            action={main}
-            slot={attempt?.ok ? attempt.slot : null}
-            next={next}
-            costs={costOf(series, lineups, game, main)}
-            chance={chance}
-            pain={
-              contested.has(champion.championId)
-                ? painCopy(
-                    painOf(series, lineups, game, champion.championId, planner.curve),
-                    lineups,
-                    championName(champion.championId),
-                  )
-                : null
-            }
-            loadGames={dataset.loadGames}
-            state={stateOf(champion.championId)}
-            placed={TURNS[slotOf(champion.championId)]?.kind ?? null}
-            lineups={lineups}
-            views={views[game]!}
-            championName={championName}
-            draft={draft}
-            windowDays={planner.windowDays}
-            pros={champions.get(champion.championId)}
-            play={apply(
-              series,
-              game,
-              playAction(champion.side, champion.role, champion.championId),
-            )}
-            playCosts={costOf(
-              series,
-              lineups,
-              game,
-              playAction(champion.side, champion.role, champion.championId),
-            )}
-            ban={{
-              us: apply(series, game, banAction('us', champion.championId)),
-              them: apply(series, game, banAction('them', champion.championId)),
-            }}
-            onTarget={(side, role) => setFocus({ ...champion, side, role })}
-            onPlay={() => {
-              act(playAction(champion.side, champion.role, champion.championId))
-              settle(champion.side, champion.role)
-            }}
-            onBan={(side) => {
-              act(banAction(side, champion.championId))
-              settle(champion.side, champion.role)
-            }}
-            onRemove={() => {
-              remove(slotOf(champion.championId))
-              settle(champion.side, champion.role)
-            }}
-            onEdit={(side, role, edit) => {
-              const crew = pool.edited(side, role, champion.championId, edit)
-              change({ type: 'crew', crew }, champion, { side, role })
-            }}
-            onClose={() => setFocus(null)}
-            mainAction={mainAction}
-          />
-        ) : writing ? (
-          <PoolEditor
-            key={`${writing.side}-${writing.role}`}
-            runway={viewOf(writing.side, writing.role)}
-            champions={planner.champions}
-            championName={championName}
-            onEdit={(championId, edit) => {
-              const crew = pool.edited(writing.side, writing.role, championId, edit)
-              change({ type: 'crew', crew }, writing, writing)
-            }}
-            onRestore={() =>
-              change({ type: 'crew', crew: pool.restored(writing.side, writing.role) }, writing, writing)
-            }
-            onClose={() => setFocus(null)}
-          />
-        ) : focus && focus.kind !== 'champion' ? (
-          <RunwayPanel
-            runway={viewOf(focus.side, focus.role)}
-            game={game}
-            chance={chance}
-            planner={planner}
-            championName={championName}
-            onPool={practice ? undefined : () => setFocus({ ...focus, kind: 'pool' })}
-            onClose={() => setFocus(null)}
-          />
-        ) : ghostIsOn ? (
-          <GhostPanel
-            {...{ lineups, championName }}
-            ghost={ghost.data}
-            failed={ghost.failed}
-            turn={waiting}
-            list={likely}
-            onLook={({ championId, roles }) => {
-              if (waiting.kind === 'pick') setChosenTurn(waiting.slot)
-              setFocus({ kind: 'champion', championId, side: 'them', role: roles[0]!.role })
-            }}
-            onDraw={letThemPick}
-            onNext={setChosenTurn}
-            onRetry={ghost.retry}
-            onClose={toggleGhost}
-          />
-        ) : (
-          <Legend />
-        )}
-      </aside>
+        <aside
+          className={`panel ${focus ? 'panel--open' : ''} ${writing ? 'panel--pool' : ''} ${panelSide(focus)}`}
+        >
+          {champion && main ? (
+            <ChampionPanel
+              focus={champion}
+              name={championName(champion.championId)}
+              game={game}
+              lastGame={series.games.length - 1}
+              action={main}
+              slot={attempt?.ok ? attempt.slot : null}
+              next={next}
+              costs={costOf(series, lineups, game, main)}
+              chance={chance}
+              pain={
+                contested.has(champion.championId)
+                  ? painCopy(
+                      painOf(series, lineups, game, champion.championId, planner.curve),
+                      lineups,
+                      championName(champion.championId),
+                    )
+                  : null
+              }
+              loadGames={dataset.loadGames}
+              state={stateOf(champion.championId)}
+              placed={TURNS[slotOf(champion.championId)]?.kind ?? null}
+              lineups={lineups}
+              views={views[game]!}
+              championName={championName}
+              draft={draft}
+              windowDays={planner.windowDays}
+              pros={champions.get(champion.championId)}
+              play={apply(
+                series,
+                game,
+                playAction(champion.side, champion.role, champion.championId),
+              )}
+              playCosts={costOf(
+                series,
+                lineups,
+                game,
+                playAction(champion.side, champion.role, champion.championId),
+              )}
+              ban={{
+                us: apply(series, game, banAction('us', champion.championId)),
+                them: apply(series, game, banAction('them', champion.championId)),
+              }}
+              onTarget={(side, role) => setFocus({ ...champion, side, role })}
+              onPlay={() => {
+                act(playAction(champion.side, champion.role, champion.championId))
+                settle(champion.side, champion.role)
+              }}
+              onBan={(side) => {
+                act(banAction(side, champion.championId))
+                settle(champion.side, champion.role)
+              }}
+              onRemove={() => {
+                remove(slotOf(champion.championId))
+                settle(champion.side, champion.role)
+              }}
+              onEdit={(side, role, edit) => {
+                const crew = pool.edited(side, role, champion.championId, edit)
+                change({ type: 'crew', crew }, champion, { side, role })
+              }}
+              onClose={() => setFocus(null)}
+              mainAction={mainAction}
+            />
+          ) : writing ? (
+            <PoolEditor
+              key={`${writing.side}-${writing.role}`}
+              runway={viewOf(writing.side, writing.role)}
+              champions={planner.champions}
+              championName={championName}
+              onEdit={(championId, edit) => {
+                const crew = pool.edited(writing.side, writing.role, championId, edit)
+                change({ type: 'crew', crew }, writing, writing)
+              }}
+              onRestore={() =>
+                change({ type: 'crew', crew: pool.restored(writing.side, writing.role) }, writing, writing)
+              }
+              onClose={() => setFocus(null)}
+            />
+          ) : focus && focus.kind !== 'champion' ? (
+            <RunwayPanel
+              runway={viewOf(focus.side, focus.role)}
+              game={game}
+              chance={chance}
+              planner={planner}
+              championName={championName}
+              onPool={practice ? undefined : () => setFocus({ ...focus, kind: 'pool' })}
+              onClose={() => setFocus(null)}
+            />
+          ) : ghostIsOn ? (
+            <GhostPanel
+              {...{ lineups, championName }}
+              ghost={ghost.data}
+              failed={ghost.failed}
+              turn={waiting}
+              list={likely}
+              onLook={({ championId, roles }) => {
+                if (waiting.kind === 'pick') setChosenTurn(waiting.slot)
+                setFocus({ kind: 'champion', championId, side: 'them', role: roles[0]!.role })
+              }}
+              onDraw={letThemPick}
+              onNext={setChosenTurn}
+              onRetry={ghost.retry}
+              onClose={toggleGhost}
+            />
+          ) : (
+            <Legend />
+          )}
+        </aside>
+      </div>
 
       <DraftBoard
         game={game}

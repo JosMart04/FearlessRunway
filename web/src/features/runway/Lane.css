@@ -183,12 +183,21 @@
   flex-direction: column-reverse;
 }
 
+/* Its height comes from the pool and has room for one pick from outside: the draft never changes it. */
+.lane__body {
+  min-height: calc((var(--rows, 8) * var(--row-height) + 8) * 1px);
+}
+
 .lane__lights {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-auto-rows: calc(var(--row-height) * 1px);
-  align-content: start;
   padding: 4px 0;
+}
+
+/* Two lights, one at each edge. They share the width: a long name takes what a short one leaves. */
+.lane__row {
+  display: flex;
+  gap: 4px;
+  justify-content: space-between;
+  height: calc(var(--row-height) * 1px);
 }
 
 /* Fills from the near end: a short pool lights a short stretch. */
@@ -196,7 +205,7 @@
   transform: scaleY(-1);
 }
 
-.lane--us .light {
+.lane--us .lane__row {
   transform: scaleY(-1);
 }
 
@@ -206,18 +215,16 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  /* Percentages here refer to half a lane, so they count twice. */
-  padding-left: calc(var(--t) * (var(--narrow) + var(--lean)) * 2 + 5px);
+  padding-left: calc(var(--t) * (var(--narrow) + var(--lean)) + 5px);
   font: 500 16px/1 var(--sign);
   white-space: nowrap;
 }
 
 .light__button {
-  /* On small screens the panel covers the bottom of the page and the games stick to the top. */
-  scroll-margin: 92px 0 58vh;
   display: flex;
-  gap: 5px;
+  gap: 4px;
   align-items: center;
+  min-width: 0;
   height: 100%;
   padding: 0 3px 0 0;
   border: 0;
@@ -248,8 +255,16 @@
   font-weight: 600;
 }
 
-.light--outside {
-  grid-column: 1 / 3;
+.light:not(.light--gives) {
+  flex: none;
+}
+
+/* Only when two names do not fit in the lane. The panel has them in full. */
+.light__name {
+  overflow: hidden;
+  /* Room for the letters that go under the line, and for the line of the one that is selected. */
+  padding: 3px 0 4px;
+  text-overflow: ellipsis;
 }
 
 .light .mark {
@@ -270,14 +285,14 @@
   font-size: 14px;
 }
 
-.light:nth-child(even) .light__button {
+.light:nth-child(2) .light__button {
   flex-direction: row-reverse;
   padding: 0 0 0 3px;
 }
 
-.light:nth-child(even) {
+.light:nth-child(2) {
   flex-direction: row-reverse;
-  padding-right: calc(var(--t) * (var(--narrow) - var(--lean)) * 2 + 5px);
+  padding-right: calc(var(--t) * (var(--narrow) - var(--lean)) + 5px);
   padding-left: 0;
   text-align: right;
 }
@@ -312,11 +327,11 @@
 }
 
 /* A long pool: ten rows where there were eight. */
-.lane:has(.lane__lights--dense) {
+.lane--dense {
   --row-height: 19;
 }
 
-.lane__lights--dense .light {
+.lane--dense .light {
   font-size: 15px;
 }
 
@@ -396,16 +411,26 @@
     zoom: 1.2;
   }
 
-  .lane:has(.lane__lights--dense) {
+  .lane--dense {
     --row-height: 27;
   }
 
-  .lane__lights--dense .light {
+  .lane--dense .light {
     font-size: 18px;
   }
 }
 
-@media (width < 1200px) {
+@media (width >= 760px) and (height < 880px) {
+  .lane__threshold {
+    height: 54px;
+  }
+
+  .lane__games {
+    padding: 2px 0;
+  }
+}
+
+@media (width < 1240px) {
   .lane__line {
     font-size: 14px;
   }
@@ -459,29 +484,36 @@
 
   .lane__lights,
   .lane--us .lane__lights {
+    display: grid;
     grid-column: 1 / 3;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-auto-rows: 32px;
     transform: none;
   }
 
+  .lane__row {
+    display: contents;
+  }
+
   .light,
-  .lane--us .light,
-  .light:nth-child(even) {
+  .light:nth-child(2) {
     --t: 0.2;
     flex-direction: row;
     padding: 0;
-    transform: none;
     text-align: left;
   }
 
-  .light:nth-child(even) .light__button {
+  /* The panel covers the bottom of the page and the games stick to the top. */
+  .light__button {
+    scroll-margin: 92px 0 58vh;
+  }
+
+  .light:nth-child(2) .light__button {
     flex-direction: row;
     padding: 0 3px 0 0;
   }
 
-  .light--outside,
-  .lane--us .light--outside {
+  .light--outside {
     grid-column: 1 / 4;
   }
 

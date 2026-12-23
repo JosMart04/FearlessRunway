@@ -20,12 +20,14 @@
   width: 210px;
 }
 
+/* It takes a line of its own before it gets narrow, and two lines of text fit without moving anything. */
 .draft__message {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 240px;
+  max-height: 32px;
+  overflow: hidden;
   color: var(--text);
   font-size: 14px;
-  line-height: 1.25;
+  line-height: 16px;
   text-align: right;
 }
 
@@ -201,6 +203,10 @@
   font-size: 14px;
 }
 
+.turn__kind {
+  display: none;
+}
+
 .turn--next .turn__main {
   border-color: var(--lamp);
 }
@@ -267,6 +273,59 @@
   opacity: 1;
 }
 
+@media (width >= 760px) and (width < 1440px) {
+  .draft__head {
+    column-gap: 14px;
+  }
+
+  .draft__head .search {
+    width: 176px;
+  }
+
+  .first-pick__why {
+    display: none;
+  }
+}
+
+@media (width >= 760px) and (height < 880px) {
+  .draft {
+    padding-top: 2px;
+  }
+
+  .draft__board {
+    padding: 1px 0;
+  }
+
+  .draft:not(.draft--played) .draft__team {
+    margin-top: 2px;
+  }
+
+  .draft:not(.draft--played) .turn__main {
+    height: 28px;
+  }
+
+  .draft:not(.draft--played) .turn__remove {
+    height: 26px;
+  }
+
+  .draft:not(.draft--played) .draft__phases {
+    display: none;
+  }
+
+  .turn__kind {
+    display: block;
+    margin-left: auto;
+    color: var(--text-2);
+    font-size: 14px;
+  }
+
+  .turn--next .turn__kind {
+    margin-left: 0;
+    color: var(--lamp);
+    text-transform: lowercase;
+  }
+}
+
 @media (width < 760px) {
   .draft {
     padding-top: 14px;
@@ -283,6 +342,7 @@
 
   .draft__message {
     flex: 1 0 100%;
+    max-height: none;
     text-align: left;
   }
 

@@ -1,9 +1,10 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useRef, type CSSProperties, type ReactNode } from 'react'
 import type { Conflict } from '../../engine/editing.ts'
 import { slotsOf, TURNS } from '../../engine/draft.ts'
 import { nextTurn, type GameDraft } from '../../engine/series.ts'
 import { SIDES, type Lineups, type Side } from '../../engine/types.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
+import { useDock } from '../../ui/useDock.ts'
 import { ROLE_NAMES } from './copy.ts'
 import './DraftBoard.css'
 
@@ -54,6 +55,8 @@ export function DraftBoard(props: Props) {
   const { game, draft, lineups, conflicts, championName, chosen = null, dragging, over = null } = props
   const { onTurn, message, edit, comfort, latest = null, children } = props
   const { next = nextTurn(draft) } = props
+  const section = useRef<HTMLElement>(null)
+  useDock(section)
   const empty = draft.slots.every((placement) => !placement)
 
   const turn = (side: Side, slot: number, index: number, starts: boolean) => {
@@ -111,6 +114,8 @@ export function DraftBoard(props: Props) {
             </span>
           )}
           {!champion && slot === next && <span className="turn__role">Next</span>}
+          {/* On a low screen, in the place of the line over the turns that says it. */}
+          {!champion && edit && <span className="turn__kind">{kind === 'ban' ? 'Ban' : 'Pick'}</span>}
         </button>
         {champion && edit && (
           <button
@@ -128,6 +133,7 @@ export function DraftBoard(props: Props) {
 
   return (
     <section
+      ref={section}
       className={[
         'draft',
         dragging && 'draft--dragging',
@@ -155,7 +161,13 @@ export function DraftBoard(props: Props) {
               </button>
             ))}
             <span className={draft.firstPickAssumed ? 'first-pick__assumed' : 'first-pick__set'}>
-              {draft.firstPickAssumed ? 'Assumed: it alternates. Choose to set it.' : 'Set by you'}
+              {draft.firstPickAssumed ? (
+                <>
+                  A guess<span className="first-pick__why">, so you can plan</span>.
+                </>
+              ) : (
+                'Set by you'
+              )}
             </span>
             {edit.more && (
               <a className="first-pick__more" href={edit.more}>

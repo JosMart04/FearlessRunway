@@ -15,7 +15,7 @@ import { date } from '../../ui/format.ts'
 import { TopBar } from '../../ui/TopBar.tsx'
 import { headlineCopy } from '../runway/copy.ts'
 import { DraftBoard } from '../runway/DraftBoard.tsx'
-import { sameFocus, type Focus } from '../runway/focus.ts'
+import { panelSide, sameFocus, type Focus } from '../runway/focus.ts'
 import { startPlan } from '../runway/plan.ts'
 import { RunwayPanel } from '../runway/RunwayPanel.tsx'
 import { Stage } from '../runway/Stage.tsx'
@@ -163,76 +163,78 @@ function Playing({ dataset, replays, place, setPlace, replay, planner, loadGames
 
   return (
     <div className={`screen screen--replay ${place.recap ? 'screen--recap' : ''}`}>
-      <TopBar screen="replay">
-        <div className="chooser" role="group" aria-label="Series to replay">
-          {replays.series.map((one, index) => (
-            <button
-              key={index}
-              type="button"
-              aria-pressed={index === place.series}
-              onClick={() => choose(index)}
-            >
-              {titleOf(one)}
-            </button>
-          ))}
+      <div className="screen__top">
+        <TopBar screen="replay">
+          <div className="chooser" role="group" aria-label="Series to replay">
+            {replays.series.map((one, index) => (
+              <button
+                key={index}
+                type="button"
+                aria-pressed={index === place.series}
+                onClick={() => choose(index)}
+              >
+                {titleOf(one)}
+              </button>
+            ))}
+          </div>
+        </TopBar>
+
+        <div className="notices">
+          <p className="notice played">
+            <strong>{titleOf(replay)}</strong>
+            <span>{eventOf(replay)}</span>
+            <span>{date(replay.day)}</span>
+            <span className="played__apart">
+              {dataset.invented ? 'An invented series.' : 'A real series.'} Your plan is not here: it waits in{' '}
+              <a href="#runway">Runway</a>.
+            </span>
+          </p>
         </div>
-      </TopBar>
 
-      <div className="notices">
-        <p className="notice played">
-          <strong>{titleOf(replay)}</strong>
-          <span>{eventOf(replay)}</span>
-          <span>{date(replay.day)}</span>
-          <span className="played__apart">
-            {dataset.invented ? 'An invented series.' : 'A real series.'} Your plan is not here: it waits in{' '}
-            <a href="#runway">Runway</a>.
-          </span>
-        </p>
-      </div>
+        <div className="headline">
+          <h1>{title.title}</h1>
+          <p>{title.detail}</p>
+        </div>
 
-      <div className="headline">
-        <h1>{title.title}</h1>
-        <p>{title.detail}</p>
-      </div>
-
-      {place.recap ? (
-        <Recap {...{ replay, recap, championName }} fiveGames={replays.fiveGames} onGame={goTo} />
-      ) : (
-        <Stage
-          {...{ lineups, planner, views, game, contested, championName }}
-          selected={focus}
-          waveOf={(side, index) => waves.get(laneKey(side, index)) ?? null}
-          onGame={goTo}
-          onActivate={look}
-          outsideText="not comfort"
-        />
-      )}
-
-      <aside className={`panel ${focus ? 'panel--open' : ''}`}>
-        {focus?.kind === 'champion' ? (
-          <PlayedChampion
-            championId={focus.championId}
-            name={championName(focus.championId)}
-            game={game}
-            state={states.get(focus.championId)}
-            lineups={lineups}
-            views={views[game]!}
-            day={replay.day}
-            loadGames={loadGames}
-            onClose={() => setFocus(null)}
-          />
-        ) : focus ? (
-          <RunwayPanel
-            runway={views[game]![focus.side].find((view) => view.starter.role === focus.role)!}
-            {...{ game, chance, planner, championName }}
-            onClose={() => setFocus(null)}
-          />
-        ) : place.recap ? (
-          <RecapNotes {...{ replay }} fiveGames={replays.fiveGames} />
+        {place.recap ? (
+          <Recap {...{ replay, recap, championName }} fiveGames={replays.fiveGames} onGame={goTo} />
         ) : (
-          <Tally {...{ replay, moment, recap, views }} />
+          <Stage
+            {...{ lineups, planner, views, game, contested, championName }}
+            selected={focus}
+            waveOf={(side, index) => waves.get(laneKey(side, index)) ?? null}
+            onGame={goTo}
+            onActivate={look}
+            outsideText="not comfort"
+          />
         )}
-      </aside>
+
+        <aside className={`panel ${focus ? 'panel--open' : ''} ${panelSide(focus)}`}>
+          {focus?.kind === 'champion' ? (
+            <PlayedChampion
+              championId={focus.championId}
+              name={championName(focus.championId)}
+              game={game}
+              state={states.get(focus.championId)}
+              lineups={lineups}
+              views={views[game]!}
+              day={replay.day}
+              loadGames={loadGames}
+              onClose={() => setFocus(null)}
+            />
+          ) : focus ? (
+            <RunwayPanel
+              runway={views[game]![focus.side].find((view) => view.starter.role === focus.role)!}
+              {...{ game, chance, planner, championName }}
+              onClose={() => setFocus(null)}
+            />
+          ) : place.recap ? (
+            <RecapNotes {...{ replay }} fiveGames={replays.fiveGames} />
+          ) : (
+            <Tally {...{ replay, moment, recap, views }} />
+          )}
+        </aside>
+      </div>
 
       <DraftBoard
         {...{ game, draft, lineups, championName, comfort, message, onTurn }}

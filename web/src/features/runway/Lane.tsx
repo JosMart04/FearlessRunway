@@ -19,8 +19,10 @@ import { STEP } from './wave.ts'
 import './Lane.css'
 
 /** How much each lane narrows and leans at the horizon, in percent of its width. */
-const NARROW = 5
-const LEAN = 5
+export interface Perspective {
+  narrow: number
+  lean: number
+}
 
 interface Props {
   runway: Runway
@@ -29,6 +31,7 @@ interface Props {
   game: number
   /** Position from left to right: outer lanes lean towards the horizon. */
   index: number
+  perspective: Perspective
   contested: ReadonlySet<string>
   planner: Planner
   championName: (id: string) => string
@@ -47,9 +50,14 @@ interface Props {
   onFill?: () => void
 }
 
-/** Rows that fit between the near end and the games. A longer pool stands closer together. */
+/** Lights that a runway has without standing closer together, and the most that it shows. */
 const ROOMY = 16
 const DENSE = 20
+/** Rows that every runway has, however short its pool is. */
+const ROWS = 8
+
+const pairs = <T,>(items: T[]): T[][] =>
+  Array.from({ length: Math.ceil(items.length / 2) }, (_, row) => items.slice(2 * row, 2 * row + 2))
 
 interface Item {
   championId: string
@@ -61,11 +69,13 @@ interface Item {
 }
 
 export function Lane(props: Props) {
-  const { runway, games, game, index, contested, planner, championName } = props
+  const { runway, games, game, index, perspective, contested, planner, championName } = props
   const { selected, preview, wave, onHover, onActivate, onDragStart, onFill, outsideText } = props
   const { side, starter, lights, options, picked, record, level } = runway
   const { role } = starter
-  const list = useRef<HTMLUListElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const { narrow } = perspective
+  const lean = (2 - index) * perspective.lean
 
   const status = LEVEL_NAMES[level]
   const [first, second] = laneCopy(runway, planner, championName)
@@ -82,6 +92,10 @@ export function Lane(props: Props) {
       ? [{ championId: outside, state: outsideState(runway), games: null }]
       : []),
   ]
+  // The room is the one of the pool with one more, for a pick from outside: the draft never moves it.
+  const pool = lights.length + (starter.removed ?? []).length
+  const isDense = pool > ROOMY
+  const rows = isDense ? DENSE / 2 : Math.max(ROWS, Math.ceil((pool + 1) / 2))
   // Every light counts, but not every one fits: the rest are one click away.
   const items = all.length > DENSE ? all.slice(0, DENSE - 1) : all
   const hidden = all.length - items.length
@@ -128,17 +142,93 @@ export function Lane(props: Props) {
     buttons[buttons.indexOf(event.target as HTMLButtonElement) + step]?.focus()
   }
 
+  const light = (item: Item, position: number) => {
+    const { championId, state, games: played, added, marked, removed: isOut } = item
+    const isContested = contested.has(championId) && state.kind === 'available' && !isOut
+    const isOutside = championId === outside
+    const name = championName(championId)
+    // If both do not fit, only the longer one is cut.
+    const other = items[position % 2 === 0 ? position + 1 : position - 1]
+    const otherName = other ? championName(other.championId) : ''
+    const gives = isOutside || name.length > otherName.length || (name.length === otherName.length && position % 2 === 1)
+    return (
+      <div
+        key={championId}
+        role="listitem"
+        className={[
+          'light',
+          `light--${state.kind}`,
+          isOutside && 'light--outside',
+          gives && 'light--gives',
+          isOut && 'light--removed',
+          state.kind === 'available' && goingOut.has(championId) && 'light--going-out',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
+        <button
+          type="button"
+          className="light__button"
+          tabIndex={position === stop ? 0 : -1}
+          aria-pressed={championId === chosen}
+          aria-label={lightCopy(name, state, isContested, played, record, {
+            added,
+            marked,
+            note: noteOf(item),
+          })}
+          onClick={() => onActivate({ kind: 'champion', championId, side, role })}
+          onKeyDown={onArrow}
+          onPointerEnter={(event) =>
+            event.pointerType !== 'touch' && onHover?.({ kind: 'champion', championId, side, role })
+          }
+          onPointerLeave={() => onHover?.(null)}
+          onFocus={(event) =>
+            event.currentTarget.matches(':focus-visible') &&
+            onHover?.({ kind: 'champion', championId, side, role })
+          }
+          onBlur={() => onHover?.(null)}
+          onPointerDown={(event) =>
+            state.kind === 'available' && !isOut && onDragStart?.(event, { championId, side, role })
+          }
+        >
+          <LightMark
+            key={wave?.id}
+            state={state}
+            contested={isContested}
+            outside={isOutside}
+            added={added}
+            marked={marked}
+            removed={isOut}
+            was={wasAt(item)}
+            delay={wave?.delay}
+          />
+          <span className="light__name">
+            {name}
+            {isOutside && <small>{outsideText ?? outsideNote(runway, championId)}</small>}
+          </span>
+        </button>
+      </div>
+    )
+  }
+  const more = (
+    <div key="more" role="listitem" className="light light--more">
+      <button type="button" className="light__button" tabIndex={-1} onClick={onFill}>
+        {hidden} more
+      </button>
+    </div>
+  )
+
   return (
     <section
-      className={`lane lane--${side} lane--${level}`}
+      className={`lane lane--${side} lane--${level} ${isDense ? 'lane--dense' : ''}`}
       data-lane={`${side}-${role}`}
       style={
-        { '--narrow': `${NARROW}%`, '--lean': `${(2 - index) * LEAN}%` } as CSSProperties
+        { '--narrow': `${narrow}%`, '--lean': `${lean}%`, '--rows': rows } as CSSProperties
       }
       aria-label={`${ROLE_NAMES[role]}, ${starter.player ?? 'open spot'}`}
     >
       <svg className="lane__edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <Edges lean={(2 - index) * LEAN} />
+        <Edges {...{ narrow, lean }} />
       </svg>
       {turnsCritical && (
         <m.span
@@ -180,84 +270,13 @@ export function Lane(props: Props) {
 
       <div className="lane__body">
         {items.length > 0 && (
-          <ul
-            className={`lane__lights ${items.length + (hidden > 0 ? 1 : 0) > ROOMY ? 'lane__lights--dense' : ''}`}
-            ref={list}
-          >
-            {items.map((item, position) => {
-              const { championId, state, games: played, added, marked, removed: isOut } = item
-              const isContested = contested.has(championId) && state.kind === 'available' && !isOut
-              const isOutside = championId === outside
-              return (
-                <li
-                  key={championId}
-                  className={[
-                    'light',
-                    `light--${state.kind}`,
-                    isOutside && 'light--outside',
-                    isOut && 'light--removed',
-                    state.kind === 'available' && goingOut.has(championId) && 'light--going-out',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  style={{ '--row': Math.floor(position / 2) } as CSSProperties}
-                >
-                  <button
-                    type="button"
-                    className="light__button"
-                    tabIndex={position === stop ? 0 : -1}
-                    aria-pressed={championId === chosen}
-                    aria-label={lightCopy(
-                      championName(championId),
-                      state,
-                      isContested,
-                      played,
-                      record,
-                      { added, marked, note: noteOf(item) },
-                    )}
-                    onClick={() => onActivate({ kind: 'champion', championId, side, role })}
-                    onKeyDown={onArrow}
-                    onPointerEnter={(event) =>
-                      event.pointerType !== 'touch' &&
-                      onHover?.({ kind: 'champion', championId, side, role })
-                    }
-                    onPointerLeave={() => onHover?.(null)}
-                    onFocus={(event) =>
-                      event.currentTarget.matches(':focus-visible') &&
-                      onHover?.({ kind: 'champion', championId, side, role })
-                    }
-                    onBlur={() => onHover?.(null)}
-                    onPointerDown={(event) =>
-                      state.kind === 'available' && !isOut && onDragStart?.(event, { championId, side, role })
-                    }
-                  >
-                    <LightMark
-                      key={wave?.id}
-                      state={state}
-                      contested={isContested}
-                      outside={isOutside}
-                      added={added}
-                      marked={marked}
-                      removed={isOut}
-                      was={wasAt(item)}
-                      delay={wave?.delay}
-                    />
-                    <span className="light__name">
-                      {championName(championId)}
-                      {isOutside && <small>{outsideText ?? outsideNote(runway, championId)}</small>}
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-            {hidden > 0 && (
-              <li className="light light--more" style={{ '--row': Math.floor(items.length / 2) } as CSSProperties}>
-                <button type="button" className="light__button" tabIndex={-1} onClick={onFill}>
-                  {hidden} more
-                </button>
-              </li>
-            )}
-          </ul>
+          <div className="lane__lights" role="list" ref={list}>
+            {pairs([...items.map(light), ...(hidden > 0 ? [more] : [])]).map((pair, row) => (
+              <div key={row} className="lane__row" role="presentation" style={{ '--row': row } as CSSProperties}>
+                {pair}
+              </div>
+            ))}
+          </div>
         )}
         {!counted && (
           <div className="lane__note">
@@ -312,9 +331,9 @@ const outsideState = ({ pickedBefore }: Runway): LightState =>
   pickedBefore === null ? { kind: 'picked' } : { kind: 'used', game: pickedBefore }
 
 /** Runway outline, drawn for the near end at the bottom. The rival's block flips it. */
-function Edges({ lean }: { lean: number }) {
-  const left = NARROW + lean
-  const right = 100 - NARROW + lean
+function Edges({ narrow, lean }: Perspective) {
+  const left = narrow + lean
+  const right = 100 - narrow + lean
   return (
     <>
       <path className="lane__surface" d={`M${left} 0H${right}L100 100H0Z`} />

@@ -108,13 +108,15 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const search = useRef<HTMLInputElement>(null)
   const mainAction = useRef<HTMLButtonElement>(null)
   const cameFromSearch = useRef(false)
-  /** Finds what gets the keyboard focus once the next update is on the page. */
-  const focusNext = useRef<(() => HTMLElement | null) | null>(null)
+  /**
+   * Finds what gets the keyboard focus once the update that asks for it is on the page. It goes in that same
+   * update: something else that arrives in the same moment, like the bans, would look for it too soon.
+   */
+  const [toFocus, setToFocus] = useState<{ find: () => HTMLElement | null } | null>(null)
+  const focusNext = (find: () => HTMLElement | null) => setToFocus({ find })
   useEffect(() => {
-    const find = focusNext.current
-    focusNext.current = null
-    find?.()?.focus({ preventScroll: true })
-  })
+    toFocus?.find()?.focus({ preventScroll: true })
+  }, [toFocus])
   useEffect(() => {
     if (focus?.kind === 'champion') {
       // Out from under the draft, or from under the panel of a phone.
@@ -230,10 +232,11 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     change(action)
     say(removedCopy(what, countPlaced(games), also))
     // The button that was pressed can be off now, and this is the one that takes it back.
-    focusNext.current = () =>
+    focusNext(() =>
       document.activeElement === document.body || document.activeElement?.matches(':disabled')
         ? document.querySelector<HTMLElement>('.bar__step:not(:disabled)')
-        : null
+        : null,
+    )
   }
 
   const openVersion = (to: Version) => {
@@ -259,11 +262,11 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     const { championId, role } = slots[to.slot]!
     goTo(to.game)
     select({ kind: 'champion', championId, side: turnSide(to.slot, firstPick), role })
-    focusNext.current = () => {
+    focusNext(() => {
       const turn = document.querySelector<HTMLElement>(`[data-slot="${to.slot}"] .turn__main`)
       if (!hasSidePanel()) turn?.scrollIntoView({ block: 'start' })
       return turn
-    }
+    })
   }
 
   /** A pick asked for by its name, also while the draft waits for a ban. */
@@ -324,7 +327,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const choose = (championId: string) => {
     const side = next === null ? 'us' : turnSide(next, draft.firstPick)
     cameFromSearch.current = true
-    focusNext.current = () => mainAction.current
+    focusNext(() => mainAction.current)
     say(null)
     select({ kind: 'champion', championId, side, role: whoPlays(side, championId) })
   }
@@ -337,10 +340,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
 
   /** The button that had the focus is gone after an action of the panel. */
   const settle = (side: Side, role: Role | null) => {
-    focusNext.current = () =>
-      cameFromSearch.current || role === null
-        ? search.current
-        : laneButton(side, role)
+    focusNext(() => (cameFromSearch.current || role === null ? search.current : laneButton(side, role)))
   }
 
   const onTurn = (slot: number) => {
@@ -383,11 +383,11 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     const target = ghost.on ? 'ghost-toggle' : 'ghost-title'
     select(null)
     ghost.toggle()
-    focusNext.current = () => {
+    focusNext(() => {
       const element = document.getElementById(target)
       if (!hasSidePanel()) element?.scrollIntoView({ block: ghost.on ? 'center' : 'start' })
       return element
-    }
+    })
   }
   useShortcuts({
     game: goTo,
@@ -424,8 +424,9 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const goBack = () => {
     select(focus ?? seen)
     // Not every button of one champion is there for another.
-    focusNext.current = () =>
-      document.activeElement === document.body ? document.querySelector<HTMLElement>('.card__close') : null
+    focusNext(() =>
+      document.activeElement === document.body ? document.querySelector<HTMLElement>('.card__close') : null,
+    )
   }
   useChoice(panel, seen && goBack)
   const champion = looking?.kind === 'champion' ? looking : null
@@ -832,7 +833,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               className="button button--small button--main draft__done"
               onClick={() => {
                 goTo(game + 1)
-                focusNext.current = () => document.querySelector<HTMLElement>('.games__game[aria-current]')
+                focusNext(() => document.querySelector<HTMLElement>('.games__game[aria-current]'))
               }}
             >
               Plan Game {game + 2}

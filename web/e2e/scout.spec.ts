@@ -51,6 +51,8 @@ test('Scout and its map wait until they open, and the bans that Runway needs com
   page.on('request', (request) => asked.push(new URL(request.url()).pathname))
   await page.goto('/')
   await expect(page.locator('[data-lane]').first()).toBeVisible()
+  // They are asked for a moment after the lights: a slow computer can be idle before that.
+  await page.waitForFunction(() => performance.getEntriesByType('resource').some(({ name }) => /scout/.test(name)))
   await page.waitForLoadState('networkidle')
   const files = (name: RegExp) => asked.filter((path) => name.test(path)).length
   expect(files(/Report|vision/)).toBe(0)

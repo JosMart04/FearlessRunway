@@ -25,7 +25,7 @@ const test = base.extend<{ app: Page }>({
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
 const panel = (page: Page) => page.locator('.ghost-draft')
-const theirPicks = (page: Page) => page.getByRole('button', { name: /Summit pick: [^,]+,/ })
+const theirPicks = (page: Page) => page.getByRole('button', { name: /Summit pick: (?!empty)[^,]+,/ })
 
 test('the list always goes with what it is worth and where it comes from', async ({ app }) => {
   const worth = [
@@ -42,6 +42,21 @@ test('the list always goes with what it is worth and where it comes from', async
   for (const text of worth) await expect(panel(app)).toContainText(text)
   await expect(panel(app)).toContainText('Turn 8: Summit picks, with every role open')
   await expect(panel(app)).not.toContainText(/predict/i)
+})
+
+test('it opens in view with the keyboard on its title, and closing goes back to its button', async ({ app }) => {
+  const title = app.getByRole('heading', { name: /^Ghost Draft/ })
+  const toggle = app.locator('#ghost-toggle')
+  const { width } = app.viewportSize()!
+  for (const size of width < 1200 ? [width] : [1440, 1180, 1024]) {
+    await app.setViewportSize({ width: size, height: 800 })
+    if (await title.isVisible()) await button(app, 'Turn Ghost Draft off').click()
+    await expect(toggle).toBeFocused()
+    await expect(toggle).toBeInViewport({ ratio: 1 })
+    await toggle.click()
+    await expect(title).toBeFocused()
+    await expect(title).toBeInViewport({ ratio: 1 })
+  }
 })
 
 test('five different champions, each with the record of the player of that role', async ({ app }) => {

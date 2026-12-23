@@ -32,7 +32,9 @@ export function GhostPanel(props: Props) {
   return (
     <section className="ghost-draft" aria-labelledby="ghost-title">
       <header className="card__head">
-        <h2 id="ghost-title">Ghost Draft</h2>
+        <h2 id="ghost-title" tabIndex={-1}>
+          Ghost Draft
+        </h2>
         <button type="button" className="card__close" aria-label="Turn Ghost Draft off" onClick={onClose}>
           ×
         </button>

@@ -3,6 +3,11 @@
   line-height: 1.4;
 }
 
+/* The games stick to the top of a phone. */
+.ghost-draft h2 {
+  scroll-margin-top: 92px;
+}
+
 .ghost-draft p {
   color: var(--text-2);
 }

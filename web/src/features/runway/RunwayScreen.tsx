@@ -316,6 +316,17 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
         : [],
     [ghostIsOn, ghost.data, waiting],
   )
+  /** It opens far below on a small screen: it comes into view, and the keyboard goes with it. */
+  const toggleGhost = () => {
+    const target = ghost.on ? 'ghost-toggle' : 'ghost-title'
+    setFocus(null)
+    ghost.toggle()
+    focusNext.current = () => {
+      const element = document.getElementById(target)
+      if (!hasSidePanel()) element?.scrollIntoView({ block: ghost.on ? 'center' : 'start' })
+      return element
+    }
+  }
   const letThemPick = () => {
     const drawn = drawOne(likely, Math.random())
     if (!drawn || waiting.kind !== 'pick') return
@@ -508,14 +519,12 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
             <>
               <VersionChoice plan={plan} onOpen={openVersion} />
               <button
+                id="ghost-toggle"
                 type="button"
                 className="button button--small"
                 aria-pressed={ghost.on}
                 title="Likely picks of the rival, and a way to practice against them"
-                onClick={() => {
-                  setFocus(null)
-                  ghost.toggle()
-                }}
+                onClick={toggleGhost}
               >
                 Ghost Draft
               </button>
@@ -649,7 +658,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
             onDraw={letThemPick}
             onNext={setChosenTurn}
             onRetry={ghost.retry}
-            onClose={ghost.toggle}
+            onClose={toggleGhost}
           />
         ) : (
           <Legend />

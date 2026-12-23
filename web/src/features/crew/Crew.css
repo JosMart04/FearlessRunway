@@ -1,14 +1,16 @@
 .crew {
   display: grid;
-  grid-template:
-    'head head' auto
-    'teams player' 1fr
-    'kept kept' auto / minmax(0, 11fr) minmax(0, 13fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A row of its own: the page of the player follows the screen only as far as the teams go. */
+.crew__row {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
   gap: 0 48px;
 }
 
 .crew__head {
-  grid-area: head;
   padding: 6px 0 18px;
 }
 
@@ -22,10 +24,6 @@
   margin-top: 4px;
   color: var(--text-2);
   font-size: 17px;
-}
-
-.crew__teams {
-  grid-area: teams;
 }
 
 .team {
@@ -120,7 +118,6 @@
 .crew__player {
   position: sticky;
   top: 12px;
-  grid-area: player;
   align-self: start;
   scroll-margin-top: 12px;
 }
@@ -344,7 +341,6 @@
 
 .kept {
   display: grid;
-  grid-area: kept;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px 48px;
   margin-top: 32px;
@@ -377,7 +373,8 @@
 }
 
 @media (width < 1100px) {
-  .crew {
+  .crew,
+  .crew__row {
     display: block;
   }
 

@@ -37,6 +37,25 @@ test('it waits for somebody to ask, in the bar of every screen and at its end', 
   }
 })
 
+test('the panel of a champion opens it on the test that it is talking about, and gets the keyboard back', async ({ app }) => {
+  await app.locator('[data-lane="us-mid"]').getByRole('button', { name: /^Orianna,/ }).click()
+  const link = app.locator('.card__ahead').getByRole('button', { name: 'See the test' })
+  await link.focus()
+  await app.keyboard.press('Enter')
+  const title = help(app).getByRole('heading', { name: 'What would be left in a game to come' })
+  await expect(title).toBeFocused()
+  await expect(title).toBeInViewport({ ratio: 1 })
+  // What it was tested on, how far it was, and why the count of the panel says nothing of what comes.
+  await expect(help(app)).toContainText('Tested on 48 series of the Example League 2029 with 100 days without games: off by 0.80')
+  await expect(help(app).getByText('it did not tell which one goes first')).toBeInViewport()
+  await app.keyboard.press('Escape')
+  await expect(help(app)).toHaveCount(0)
+  await expect(link).toBeFocused()
+  // From the bar it opens at its start, as always.
+  await app.getByRole('button', { name: 'Help', exact: true }).click()
+  await expect(help(app).getByRole('heading', { name: 'How it works' })).toBeInViewport({ ratio: 1 })
+})
+
 test('it has three steps, the keys, and each league with its dates and what is not there', async ({ app }) => {
   await expect(app.getByText('Data to Dec 11, 2029:')).toBeVisible()
   await app.getByRole('button', { name: 'Help', exact: true }).click()

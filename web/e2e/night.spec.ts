@@ -181,6 +181,7 @@ test.describe('Look ahead in Runway', () => {
     await app.keyboard.press('Escape')
     await mid.getByRole('button', { name: /^Orianna,/ }).click()
     await expect(app.locator('.card')).toContainText('Picked in 26 of the 71 games where it was still open (37%)')
+    await expect(app.locator('.card__ahead')).toContainText('Not a prediction.')
     await expect(app.locator('body')).not.toContainText(/usually (gone|left|still)/i)
     await mid.locator('.lane__threshold').click()
     await expect(app.locator('.card')).toContainText('About 5 comfort picks in Game 2')

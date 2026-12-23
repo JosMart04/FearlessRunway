@@ -98,7 +98,7 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
   const report = useReport(dataset)
   const [place, setPlace] = useState(FIRST_PLACE)
   const screen = useScreen()
-  const [helping, setHelping] = useState(false)
+  const [helping, setHelping] = useState<'start' | 'test' | null>(null)
   /** By itself, only for who arrives by the front door: an address of a screen goes straight to it. */
   const [welcoming, setWelcoming] = useState(() => opened.isNew && window.location.hash === '')
   const leaveWelcome = () => {
@@ -111,12 +111,19 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
     // What somebody pastes a link for goes first. Nobody closed the welcome, so it is not marked as seen.
     useCallback(() => {
       setWelcoming(false)
-      setHelping(false)
+      setHelping(null)
     }, []),
   )
   const { planner } = dataset
   const { us, them } = session.history.present.teams
-  const help = useMemo(() => ({ open: () => setHelping(true), data: coverageLine(planner.coverage) }), [planner])
+  const help = useMemo(
+    () => ({
+      open: () => setHelping('start'),
+      openTest: () => setHelping('test'),
+      data: coverageLine(planner.coverage),
+    }),
+    [planner],
+  )
 
   const shown = useRef(screen)
   useEffect(() => {
@@ -153,7 +160,14 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
           onClose={close}
         />
       )}
-      {helping && <Help planner={planner} onClose={() => setHelping(false)} onWelcome={() => setWelcoming(true)} />}
+      {helping && (
+        <Help
+          planner={planner}
+          onTest={helping === 'test'}
+          onClose={() => setHelping(null)}
+          onWelcome={() => setWelcoming(true)}
+        />
+      )}
       {welcoming && (
         <Welcome
           dataset={dataset}

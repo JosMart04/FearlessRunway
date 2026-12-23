@@ -25,6 +25,11 @@
   font: 600 20px/1.2 var(--sign);
 }
 
+/* It gets the keyboard when Help opens on it, and nothing can be done with it. */
+.help h3:focus {
+  outline: none;
+}
+
 .help h4 {
   margin-top: 4px;
   color: var(--text-2);

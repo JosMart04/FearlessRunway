@@ -10,6 +10,7 @@ import { changesCopy, gamesCopy, nameOfStarter } from '../pool/copy.ts'
 import { PoolActions } from '../pool/PoolActions.tsx'
 import { PoolSearch } from '../pool/PoolSearch.tsx'
 import { GameList } from '../runway/Evidence.tsx'
+import { undecidedCopy } from '../scout/player-picks.ts'
 import { recordCopy } from './copy.ts'
 import { PlayerSearch } from './PlayerSearch.tsx'
 
@@ -205,7 +206,7 @@ function PoolRow({ light, kind, name, champion, leagues, playerId, loadGames, on
               {games}
             </button>
           </span>
-          <span>{champion && `${champion.wins[0]} of ${champion.wins[1]}`}</span>
+          <span>{champion && `${champion.wins[0]} of ${champion.wins[1]}${undecidedCopy(champion.wins[1], games)}`}</span>
           <span>{date(lastPlayed)}</span>
           <span>{leagues}</span>
         </span>

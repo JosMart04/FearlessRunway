@@ -130,7 +130,7 @@ function Pick({ championId, name, games, total, wins, last, league, playedAs, pl
         <b>
           {games} of {total}
         </b>
-        , {winsCopy(wins)}
+        , {winsCopy(wins, games)}
       </p>
       <p className="picks__more">
         {percent(rateOf([games, total]))} of their games. Pros {percent(rateOf(league))} of {number(league[1])}{' '}

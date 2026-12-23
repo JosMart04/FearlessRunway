@@ -40,7 +40,7 @@ export function Holders({ holders, championId, loadGames }: Props) {
               'added by you'
             ) : (
               <>
-                {plural(light.games, 'game')}, {light.wins && `${winsCopy(light.wins)}, `}last on{' '}
+                {plural(light.games, 'game')}, {light.wins && `${winsCopy(light.wins, light.games)}, `}last on{' '}
                 {date(light.lastPlayed)}
               </>
             )}

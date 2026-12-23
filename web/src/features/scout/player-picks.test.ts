@@ -37,8 +37,13 @@ describe('the picks that a rival player uses most', () => {
   })
 })
 
+it('wins say how many games have no valid result, so the two numbers can be read together', () => {
+  expect(winsCopy([2, 2], 3)).toBe('won 2 of 2, 1 without a valid result')
+  expect(winsCopy([1, 4], 6)).toBe('won 1 of 4, 2 without a valid result')
+})
+
 it('wins are a count with its sample, and nothing else', () => {
-  expect(winsCopy([1, 6])).toBe('won 1 of 6')
-  expect(winsCopy([0, 0])).toBe('no valid results')
-  expect(winsCopy(undefined)).toBe('')
+  expect(winsCopy([1, 6], 6)).toBe('won 1 of 6')
+  expect(winsCopy([0, 0], 2)).toBe('no valid results')
+  expect(winsCopy(undefined, 2)).toBe('')
 })

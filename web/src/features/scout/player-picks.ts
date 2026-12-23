@@ -50,6 +50,13 @@ export function picksOf(
   }
 }
 
-/** "won 1 of 6". Empty where the file does not have it. */
-export const winsCopy = (wins: Count | undefined): string =>
-  wins === undefined ? '' : wins[1] === 0 ? 'no valid results' : `won ${wins[0]} of ${wins[1]}`
+/** "won 1 of 6", and how many of the games are not in that count. Empty where the file does not have it. */
+export function winsCopy(wins: Count | undefined, games: number): string {
+  if (wins === undefined) return ''
+  const [won, decided] = wins
+  return decided === 0 ? 'no valid results' : `won ${won} of ${decided}${undecidedCopy(decided, games)}`
+}
+
+/** Three games and two results: without a word, one of the numbers looks wrong. */
+export const undecidedCopy = (decided: number, games: number): string =>
+  decided < games ? `, ${games - decided} without a valid result` : ''

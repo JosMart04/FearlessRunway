@@ -244,6 +244,15 @@ test('what is not clear waits in one line, and what changed says first what luck
   await expect(scout.getByRole('dialog').getByRole('heading', { name: 'Bans Orianna' })).toBeVisible()
 })
 
+test('wins say how many games have no valid result, also in Runway and in Lineups', async ({ scout }) => {
+  const said = /3 games, won 2 of 2, 1 without a valid result, last on/
+  await scout.locator('[data-lane="them-bot"]').getByRole('button', { name: /^Zeri,/ }).click()
+  await expect(scout.locator('.card')).toContainText(said)
+  await scout.getByRole('navigation', { name: 'Screens' }).getByRole('link', { name: 'Lineups' }).click()
+  await scout.getByRole('button', { name: /^Bot, Cindral/ }).click()
+  await expect(scout.locator('.record li', { hasText: 'Zeri' })).toContainText('2 of 2, 1 without a valid result')
+})
+
 test('First Selection opens from the first pick, and every number has its games', async ({ scout }) => {
   await scout.getByRole('link', { name: 'Does it matter?' }).click()
   const block = scout.getByRole('region', { name: 'First Selection: the side or the draft order?' })

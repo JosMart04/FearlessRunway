@@ -91,8 +91,14 @@ for (const role of ROLES) {
   for (const { name, games } of OTHERS[role].split(', ').map(parse)) addPicks(name, role, games)
 }
 
-/** Won in an invented but steady way, and never every game. */
-export const winsOf = (games: number): [number, number] => [Math.ceil(games * 0.55), games]
+/** Won in an invented but steady way, and never every game. Some games have no valid result. */
+export const winsOf = (games: number, undecided = 0): [number, number] => [
+  Math.ceil((games - undecided) * 0.55),
+  games - undecided,
+]
+
+/** One game of the three that Cindral played with it has no valid result, as it happens in the real data. */
+const UNDECIDED: Record<string, number> = { Zeri: 1 }
 
 const dayBefore = (days: number, from: string) =>
   new Date(Date.parse(from) - days * DAY).toISOString().slice(0, 10)
@@ -117,7 +123,7 @@ function starterFrom(role: Role, [player, list, overrides, earlier = 0]: Player)
   const lights = playedFrom(list, dayBefore(earlier, REFERENCE)).map(({ name, championId, games }) => {
     addPicks(name, role, games.length)
     ;(evidence[playerId] ??= {})[championId] = games
-    return { championId, games: games.length, wins: winsOf(games.length), lastPlayed: games[0]![0] }
+    return { championId, games: games.length, wins: winsOf(games.length, UNDECIDED[name]), lastPlayed: games[0]![0] }
   })
   const comfort = lights.reduce((sum, light) => sum + light.games, 0)
   return {

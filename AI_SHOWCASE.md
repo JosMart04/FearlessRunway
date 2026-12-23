@@ -519,3 +519,16 @@ comparison with the average of every champion, which would make any pool look hi
 - Checking the new screens on a phone, the agent saw the controls of Replay cut at the left. That was already published, and
   no test looked at it.
 - Several expected values of its new tests were wrong again, and the code was right.
+- "league median null" was on the ten runways of a capture that the agent had delivered as good. **The developer saw it, and no
+  test did.** Now one goes through every screen, panel and series, with the invented teams and the real ones.
+- The explanation next to the runways was so long that it hid the legend. The developer asked for three lines.
+- A new part of Help pushed the last day of each league out of view on a phone. An older test caught it, and the text moved.
+
+**How it ended:**
+
+- The developer chose between captures: whole lamps in Runway, because a subtraction does not know which champion goes, and lamps
+  that empty in the night before, where the test supports it. The looks that were not chosen were deleted.
+- The night before now ends with "it said 66. 60 were left", and under it the error of the series, the one of the test and the one
+  of taking one champion away per game. That subtraction was off by 1.6 there, and by 0.95 in the test: the series on the
+  screen flatter the rule next to it, so both are shown.
+- The advisor compared the 40 numbers that were said and the 40 that were left with their own, and they are the same.

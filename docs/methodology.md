@@ -257,10 +257,12 @@ comfort picks would be left by then. How it counts depends on how old the data i
 
 | Last game used | What it does | On the screen |
 |---|---|---|
-| 30 days ago or less | **The rule:** how often pros spent each champion | "usually 5", and each light goes down with its champion |
-| More than 30 days ago | **A subtraction:** one comfort pick fewer for each game without a plan | "about 8" |
+| 30 days ago or less | **The rule:** how often pros spent each champion | "usually 5 left", and each light goes down with its champion |
+| More than 30 days ago | **A subtraction:** one comfort pick fewer for each game without a plan | "about 8 left", and every light stays whole |
 
-On January 23, 2027, the last game used is 103 days old, so Runway uses the subtraction. No alert, headline or real number
+On January 23, 2027, the last game used is 103 days old, so Runway uses the subtraction. Next to the runways, three lines say
+the last game used, what is done with data that old and its mean error. Counting champion by champion was further off in that
+same test, by 0.85 against 0.77 in whole numbers, and only Help and this page say it: the screens do not use it. No alert, headline or real number
 counts with either of them, and none of it is advice or a chance of winning.
 
 **The rule** was written in `ingest/lookahead.py` and committed on December 23, 2026, before that code measured anything:
@@ -340,6 +342,13 @@ for the ten players and for every game that the format allows: nobody knew how m
 - **The misses are in it.** The rule was off by 0.8 comfort picks on average in the series that opens by default, by 0.8 in
   Cloud9 against LYON and by 0.6 in FlyQuest against Team Liquid. In the test, by 0.58 over 71 series of the LCS 2026, also
   with whole numbers. None of the three is better than the average, and none was changed for it.
+- **The title adds the ten players up,** as in "The night before it said 66. 60 were left." A total hides the misses that cancel
+  out, so the error of each player goes right under it.
+- **Next to a subtraction.** One comfort pick fewer for each game would have been off by 1.6, 1.4 and 1.5 in those three series.
+  In the test it was off by 0.95, so the three make the rule look better next to it than it usually is. The screen shows both
+  numbers of the test, and would show the subtraction ahead if it were.
+- **The lamps** hold as much light as chance of being still open. In this view they are all of one size and without the ring of
+  a contested champion, which nearly all of them would have.
 - **One series proves nothing,** and the screen says so next to both errors. The test counts whole seasons, also series of
   after the one on the screen.
 

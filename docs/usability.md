@@ -116,6 +116,20 @@ On December 23, in the published app. Each fault has now a test that failed firs
 While checking this on a phone, the agent found one more, **already published**: the controls of Replay were cut at the left
 (3). They have the width of the screen now, and a test holds it.
 
+## What the captures of the first part showed
+
+Before publishing it, the developer and the agent looked at the captures of the new screens. The first two were seen by the
+developer, and the other four by the agent. Each one has a test now.
+
+| # | Rule | What failed | Severity | Fix |
+|---|---|---|---|---|
+| 1 | Match with the real world | "league median null" under the ten players of the night before | 3 | A number that does not exist takes its line away. A test goes through every screen looking for "null", "undefined" and "NaN" |
+| 2 | Aesthetic and minimalist design | How Look ahead counts took half of the panel, and pushed the legend out of view | 3 | Three lines. The rest is in Help |
+| 3 | Visibility | On a phone, the end of the night before cut "One series proves nothing" | 3 | The title has the height of its words |
+| 4 | Prevent errors | On a phone, the light around a lamp took the tap of the one next to it | 3 | Only the lamp and its name can be pressed |
+| 5 | Aesthetic and minimalist design | The ban warning was also on a champion that was already gone, over the button to go to its pick | 2 | Only while it can be picked |
+| 6 | Consistency | On a phone, a letter of the role was out of a turn with the mark of a ban | 1 | The mark and the role share a line |
+
 ## Left for the developer to decide
 
 | What | Severity | Why it was not fixed |
@@ -136,6 +150,7 @@ While checking this on a phone, the agent found one more, **already published**:
   the height of every control.
 - `web/e2e/sizes.spec.ts`: names, numbers, lights and the draft at seven sizes, and the same heights before and after
   completing it, with the longest messages.
+- `web/e2e/words.spec.ts`: no screen, panel or series says "null", "undefined" or "NaN", with the invented teams and the real ones.
 - `web/e2e/help.spec.ts`: the help waits to be asked, and shows every date.
 - `web/e2e/runway.spec.ts`: the main button with a mouse, the keyboard, dragging and the search.
 - `web/e2e/actions.spec.ts`: a chosen turn, a refused ban, the mouse at rest, the keys under a dialog and Escape.

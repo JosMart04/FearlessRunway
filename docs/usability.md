@@ -119,7 +119,7 @@ While checking this on a phone, the agent found one more, **already published**:
 ## What the captures of the first part showed
 
 Before publishing it, the developer and the agent looked at the captures of the new screens. The first two were seen by the
-developer, and the other four by the agent. Each one has a test now.
+developer, and the others by the agent. Each one has a test now.
 
 | # | Rule | What failed | Severity | Fix |
 |---|---|---|---|---|
@@ -129,6 +129,7 @@ developer, and the other four by the agent. Each one has a test now.
 | 4 | Prevent errors | On a phone, the light around a lamp took the tap of the one next to it | 3 | Only the lamp and its name can be pressed |
 | 5 | Aesthetic and minimalist design | The ban warning was also on a champion that was already gone, over the button to go to its pick | 2 | Only while it can be picked |
 | 6 | Consistency | On a phone, a letter of the role was out of a turn with the mark of a ban | 1 | The mark and the role share a line |
+| 7 | Aesthetic and minimalist design | With games of 30 days ago or less, the staff sheet took two pages. It cannot be seen with the data of today | 2 | What usually goes earlier is two champions, next to the name of the player |
 
 ## Left for the developer to decide
 

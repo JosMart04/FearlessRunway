@@ -124,7 +124,7 @@ function oldCopy({ lookAhead }: Planner): string | null {
   return days ? `In the test with ${days} days without games, this count did not tell which champion goes first.` : null
 }
 
-export const EARLIER = 'Usually gone earlier'
+const EARLIER = 'Usually gone earlier'
 
 /** Which ones go before and after the rest of the pool, with their counts. Empty with old data. */
 export function orderCopy(planner: Planner, { lights }: Starter, nameOf: (id: string) => string) {
@@ -137,6 +137,13 @@ export function orderCopy(planner: Planner, { lights }: Starter, nameOf: (id: st
     { title: EARLIER, text: say(order.earlier) },
     { title: 'Usually still there later', text: say(order.later) },
   ].filter(({ text }) => text !== '')
+}
+
+/** The first two alone, for the sheet: they go next to the name of the player, or it would not fit on one page. */
+export function earlierCopy(planner: Planner, { lights }: Starter, nameOf: (id: string) => string): string | null {
+  const reference = referenceOf(planner)
+  const { earlier } = reference ? orderOf(reference, lights.map(({ championId }) => championId)) : { earlier: [] }
+  return earlier.length === 0 ? null : `${EARLIER}: ${earlier.slice(0, 2).map(nameOf).join(', ')}`
 }
 
 /** Everything that the panel of a champion says of how early it goes. */

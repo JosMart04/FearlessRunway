@@ -252,11 +252,10 @@ function TeamTable({ team: { side, name, rows, bans, brokenBans } }: { team: She
             {rows.map(({ role, player, pool, league, earlier, cells }) => (
               <tr key={role}>
                 <th scope="row">
-                  <strong>{ROLE_NAMES[role]}</strong> {player}
+                  <strong>{ROLE_NAMES[role]}</strong> {player} {earlier && <em className="sheet__earlier">{earlier}</em>}
                   <small>
                     {pool}. {league}
                   </small>
-                  {earlier && <small>{earlier}</small>}
                 </th>
                 {cells.map(({ options, ahead, alert, level, pick, broken }, game) => (
                   <td key={game} className={`sheet__cell sheet__cell--${level}`}>

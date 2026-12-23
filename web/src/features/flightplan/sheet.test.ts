@@ -239,7 +239,7 @@ describe('the games to come', () => {
 
   it('with recent data have one line for each player', () => {
     const one = freshSheet(start)
-    expect(one.teams[0]!.rows[2]!.earlier).toMatch(/^Usually gone earlier: \w+ \d+ of \d+/)
+    expect(one.teams[0]!.rows[2]!.earlier).toMatch(/^Usually gone earlier: \w+(, \w+)?$/)
     expect(one.teams[0]!.rows[2]!.cells[1]!.ahead).toMatch(/^usually \d left$/)
     // Nobody without a pool gets one.
     expect(one.teams[0]!.rows[0]!.earlier).toBeNull()

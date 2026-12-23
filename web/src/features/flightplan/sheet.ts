@@ -12,7 +12,7 @@ import { isOld, methodCopy } from '../../ui/coverage.ts'
 import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { textOf } from '../../ui/glossary.ts'
 import { LEVEL_NAMES, sourcesCopy } from '../runway/copy.ts'
-import { aheadCopy, EARLIER, errorCopy, orderCopy } from '../runway/look-ahead-copy.ts'
+import { aheadCopy, earlierCopy, errorCopy } from '../runway/look-ahead-copy.ts'
 import { versionOf, type Plan } from '../runway/plan.ts'
 import { allRunways } from '../runway/wave.ts'
 import { banOf, fewGamesCopy, uncheckedCopy } from '../scout/ban-warning.ts'
@@ -294,13 +294,12 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
       const { players, medianLights } = planner.baselines[role]
       const lane = views.map((game) => game[side][index]!)
       const ahead = planner.lookAhead ? lookAhead(reference, series, lane) : []
-      const [order] = orderCopy(planner, lineups[side].starters[index]!, nameOf)
       return {
         role,
         player: player ?? 'Open spot',
         pool: poolCopy(views[0]![side][index]!, empty[side][index]!, planner.coverage),
         league: medianLights === null ? 'No league median' : `Median ${medianLights}, ${plural(players, 'player')}`,
-        earlier: order?.title === EARLIER ? `${order.title}: ${order.text}` : null,
+        earlier: earlierCopy(planner, lineups[side].starters[index]!, nameOf),
         cells: lane.map((view, game): SheetCell => {
           const then = ahead[game]
           return {

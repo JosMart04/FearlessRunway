@@ -139,6 +139,11 @@
 }
 
 /* An estimate next to a real number: lighter and leaning, like on the screen. */
+.sheet__earlier {
+  color: var(--ink-2);
+  font: italic 500 1em/1.15 var(--sign);
+}
+
 .sheet__ahead {
   color: var(--ink-2);
   font-style: italic;
@@ -301,6 +306,11 @@
   .sheet th:first-child {
     position: static;
     width: 34%;
+  }
+
+  /* What usually goes earlier is next to the name, in the same line. */
+  .sheet table:has(.sheet__earlier) th:first-child {
+    width: 40%;
   }
 
   .sheet th,

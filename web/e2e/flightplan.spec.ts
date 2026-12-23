@@ -1,5 +1,6 @@
 /** The sheet of the staff and the two plans, at 1440 and 390 px, on the invented teams. */
 import { expect, test as base, type Page } from '@playwright/test'
+import { examplePlanner } from '../src/data/example.ts'
 
 const test = base.extend<{ app: Page }>({
   app: async ({ page }, provide) => {
@@ -260,6 +261,22 @@ test.describe('at 390 px', () => {
 test.describe('on paper', () => {
   test.skip(({ isMobile }) => isMobile)
 
+  test('with recent games it says what usually goes earlier, and is still one page', async ({ app }) => {
+    const lookAhead = { ...examplePlanner.lookAhead!, age: 12 }
+    await app.route('**/data/planner.json', (route) => route.fulfill({ json: { ...examplePlanner, lookAhead } }))
+    await app.reload()
+    await expect(app.locator('.lane').first()).toBeVisible()
+    // One pick alone: nearly every game has what would be left, and nearly every player who goes first.
+    await button(app, 'Skip bans').click()
+    await play(app, 'Orianna')
+    await openSheet(app)
+    await expect(app.locator('.sheet__earlier').first()).toHaveText(/^Usually gone earlier: \w+/)
+    for (const format of ['A4', 'Letter']) {
+      const margin = { top: '10mm', right: '10mm', bottom: '10mm', left: '10mm' }
+      expect(pagesOf(await app.pdf({ format, margin })), format).toBe(1)
+    }
+  })
+
   for (const format of ['A4', 'Letter']) {
     test(`a series with every pick fits on one page of ${format}, with letters of 8 points or more`, async ({ app }) => {
       await button(app, 'Load example series').click()
@@ -267,6 +284,7 @@ test.describe('on paper', () => {
       await app.getByLabel('Staff notes').fill('Ban Vi first.\nKeep Azir for Game 3.')
       const margin = { top: '10mm', right: '10mm', bottom: '10mm', left: '10mm' }
       expect(pagesOf(await app.pdf({ format, margin }))).toBe(1)
+      await expect(app.locator('.sheet__earlier')).toHaveCount(0)
 
       await app.emulateMedia({ media: 'print' })
       const smallest = await app.evaluate(() =>

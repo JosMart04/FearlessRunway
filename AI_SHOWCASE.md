@@ -400,6 +400,10 @@ Sin.
 **What the review of the first stop found,** in the captures of the agent: the names of our five players half hidden on a low
 laptop, and Scout saying "not enough games" of a team where four players had already picked.
 
+**What the advisor found in the build of the second stop,** by using it: with the draft complete, "Game 1 is complete." hid every
+other message, such as a pick that was refused; at 1440 x 900 the button to go on sent "Reset game" to a second line, and the
+runways shrank; and the headline said "Blaber 14 in 78" once the draft had taken a champion of a pool of 15.
+
 **What the agent found:** the draft order has the same effect as the side; about as many patterns "change" by luck as the ones
 LYON has, 14 against 12; and one screen said that the data ended a day later than the others. With the keyboard alone, it
 also found 48 presses of Tab from Scout to the button of a ban, seven places where the focus fell out of the page, a
@@ -430,4 +434,7 @@ rules, with an example, what failed, how serious it was and what is still open.
   teams showed it.
 - "Lineups" is longer than "Crew", and it sent a button of the bar to a second line at 1440 px. Every test passed, because
   the invented teams have short names. Measuring the build for publishing showed it, and the test has a long name now.
+- The notice of a complete draft, added in this same phase, brought two of the three faults of the second stop. The agent had
+  tested that it appeared, and not what it hid or moved. The new tests complete a draft at the seven sizes, in the first game
+  and in the last, with the longest messages and team names. They also caught a jump of 15 px that the first fix brought.
 - Several expected values that it worked out by hand for its tests were wrong. The code was right each time.

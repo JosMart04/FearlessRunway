@@ -34,6 +34,7 @@ there is none.
 | # | Heuristic | What the app does, checked | What failed | Severity | Fix | Status |
 |---|---|---|---|---|---|---|
 | 1 | Visibility of system status | The turn that waits is marked Next, and the panel says whose it is: "Next: turn 2, LYON bans." | A complete draft said nothing | 3 | "Game 1 is complete." with a button to Game 2, or to the sheet after the last game | Fixed |
+| | | | With the draft complete, "Game 1 is complete." hid every other message: a pick that was refused, a plan that opened. The advisor found it in the build of this phase | 3 | What has just happened is always said, also to a screen reader, and the button to go on stays | Fixed |
 | | | | Ghost Draft opened out of view under 1200 px, so its button seemed dead | 3 | It comes into view, with the keyboard on its title | Fixed |
 | | | | At 1366 x 768 and 1536 x 730 the whole draft was under the edge | 3 | It stays at the bottom, and the page keeps room for it | Fixed |
 | 2 | Match between the system and the real world | A light, a runway and its length are explained in the first panel and in Help | "Crew", "Flight Plan" and "Mark" said nothing to a coach | 2 | Lineups, Staff sheet, Highlight. The old addresses still open | Fixed |
@@ -43,6 +44,7 @@ there is none.
 | 4 | Consistency and standards | The same bar, the same names and the same colors of both teams on every screen | The main button always said "Play it", also in the turn of a ban | 4 | It does what the turn is for, and a second press does the same | Fixed |
 | | | | Champions were counted as "lights" in some places and as "comfort picks" in others | 2 | Comfort picks wherever they are counted | Fixed |
 | 5 | Error prevention | Going back to the original data and opening a file ask first, and say what would be lost | A champion that nobody had went to the first free role, Top: Seraphine, Rakan, Neeko, Bard | 3 | The role where pros pick it most, with its sample. Without any game, the panel asks | Fixed |
+| | | | At 1440 x 900, completing the draft sent "Reset game" to a second line, and the runways shrank. The advisor found it | 3 | The head of the draft has one height, with any message and with the longest team names | Fixed |
 | | | | A pick from outside a full pool made the runways grow, and everything under them moved | 2 | The height comes from the pool, never from the draft | Fixed |
 | 6 | Recognition rather than recall | The panel shows the cost of a pick before it is made, and who else has that champion | The wins of a player on a champion were one click away | 2 | "6 games, won 1 of 6", in the panel and in Scout | Fixed |
 | | | | "7 7 7 7 7" seemed to say that nothing is ever spent | 3 | A thinner row with what is left if one is spent a game, or the same in the panel of the player | Fixed |
@@ -73,6 +75,7 @@ there is none.
 | 7 | Keep users in control | Help, Ghost Draft and Replay start only when somebody asks. Reduced motion is respected | The focus fell out of the page in seven places, such as closing a pool or opening Replay | 3 | It always goes somewhere, and a test walks through them | Fixed |
 | | | | An assumed first pick was presented as if it always alternated | 3 | "A guess, so you can plan", and how it really went: it changed teams in 71 of 137 games | Fixed |
 | 8 | Reduce short-term memory load | The series, both plans and the open game are kept from one screen to another | The headline forgot the player without games, and compared pools without their samples | 3 | It names them, and says that few games make a pool look short | Fixed |
+| | | | The headline spoke of a whole pool with the number that the draft had left: "Blaber 14 in 78" after one pick of that player. The advisor found it | 3 | It counts the pool on record, which no draft changes | Fixed |
 | | | | The blue side was shown as a habit of the team | 3 | Its line has Game 1, after a win and after a loss, next to the league | Fixed |
 
 **Not only color.** Every state of a light has a form of its own, low is a line around the number and critical fills it, and
@@ -96,6 +99,7 @@ each alert is also a word. What a tooltip says is also in Help, in a panel or ne
 
 - `web/e2e/usability.spec.ts`: the focus, the end of a draft, Undo on every screen, the way over the bar, a lost connection and
   the height of every control.
-- `web/e2e/sizes.spec.ts`: names, numbers, lights and the draft at seven sizes.
+- `web/e2e/sizes.spec.ts`: names, numbers, lights and the draft at seven sizes, and the same heights before and after
+  completing it, with the longest messages.
 - `web/e2e/help.spec.ts`: the help waits to be asked, and shows every date.
 - `web/e2e/runway.spec.ts`: the main button with a mouse, the keyboard, dragging and the search.

@@ -599,3 +599,40 @@ finding, Scout in one screen, pictures of the champions that stay off, what a li
   showed it, and in the narrow columns it is now "No ban: played in Game 1".
 - The first screen of Scout was measured with an empty plan. With a whole series planned, those notes take it to 950 px.
 - Several of its new tests failed for reasons of their own, and the app was right.
+
+**Result:** published on December 23, at 13:02, at <https://fearlessrunway.vercel.app>.
+
+**Third part, a plan in a link (December 23, 2026):**
+
+**Tools:** JetBrains Air running Claude Code, Playwright.
+
+**Delegated:** a coach sends the plan to the staff with a link, and who opens it sees the same plan. There is still no server: the
+plan goes in the part of the address after the `#`, which browsers do not send.
+
+**What was measured before writing any code,** with the real teams:
+
+- The way in which the app already saves its work made links of 3,707 characters for one whole series with notes. A message in
+  Discord takes 2,000. Nearly all of it was the IDs of the champions, of 36 characters each.
+- The agent proposed names instead of IDs, only inside the link. The largest plan that we expect from a coach went from 5,347
+  characters to about 2,400.
+- The compression with a checksum refused all of 432 links with one letter changed. The one without it turned 379 of them
+  into another text.
+
+**What the developer decided:**
+
+- **Names, with conditions.** By fields and not by looking for text, so a note that says "Ban Ahri" or holds an ID comes back the
+  same. A name that is not in the list, or is there twice, refuses the link, and nothing similar is tried. The link has a version of
+  its own. The rest of the app still joins by ID.
+- **Undo was not enough.** It only lasts while the page is open. The question before opening the plan of somebody else can now save
+  your own to a file first, and the keyboard starts on "Keep mine".
+- **What happens in a browser that lacks one of the two functions it uses,** tested by taking each one away.
+- **The sheet on paper** has no button and no warning, and is still one page of A4 and of Letter.
+
+**What went wrong:**
+
+- The plan of the agent gave 2,390 characters for the largest link. Its first test then said 2,208, because its note repeated one
+  sentence nine times, and that compresses too well. With a note as somebody would write it, the longest of 25 is 2,470.
+- Several of its new tests failed for reasons of their own, and the app was right.
+- Only Chromium is tested. Firefox and Safari are a task apart, for the whole app.
+
+**Result:** published on December 23, at <https://fearlessrunway.vercel.app>.

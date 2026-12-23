@@ -31,3 +31,16 @@
   gap: 8px;
   margin-top: 18px;
 }
+
+/* Something to do before answering. It answers nothing. */
+.confirm__first {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.confirm__first p {
+  overflow-wrap: anywhere;
+}

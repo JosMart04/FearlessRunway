@@ -138,7 +138,8 @@ export function CrewView({ dataset, session }: CrewProps) {
           <h2 id="kept-title">Saved only in this browser</h2>
           <p>
             Your notes, lineups and series stay here for your next visit. Nothing you write is sent
-            anywhere: there is no account, no server, no cookies and no analytics.
+            anywhere, unless you send it in a file or a link: there is no account, no server, no cookies and
+            no analytics.
           </p>
         </div>
         <WorkFile {...{ session, planner }} />

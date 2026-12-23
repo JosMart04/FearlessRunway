@@ -1,5 +1,5 @@
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DamagedDataError, loadDataset, type Dataset } from './data/load.ts'
 import { CrewPage } from './features/crew/CrewPage.tsx'
 import { RunwayScreen } from './features/runway/RunwayScreen.tsx'
@@ -8,7 +8,9 @@ import { FlightPlanPage } from './features/flightplan/FlightPlanPage.tsx'
 import { FIRST_PLACE } from './features/replay/place.ts'
 import { ReplayPage } from './features/replay/ReplayPage.tsx'
 import { ScoutPage } from './features/scout/ScoutPage.tsx'
+import { OpenWork } from './features/session/OpenWork.tsx'
 import { markSeen, openSaved, type Opened } from './features/session/store.ts'
+import { useSharedPlan } from './features/session/useSharedPlan.ts'
 import { useReport } from './features/scout/useReport.ts'
 import { Welcome } from './features/welcome/Welcome.tsx'
 import { arrive, arriveIfLost } from './ui/arrival.ts'
@@ -103,6 +105,15 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
     markSeen(dataset)
     setWelcoming(false)
   }
+  const { shared, close } = useSharedPlan(
+    dataset,
+    session,
+    // What somebody pastes a link for goes first. Nobody closed the welcome, so it is not marked as seen.
+    useCallback(() => {
+      setWelcoming(false)
+      setHelping(false)
+    }, []),
+  )
   const { planner } = dataset
   const { us, them } = session.history.present.teams
   const help = useMemo(() => ({ open: () => setHelping(true), data: coverageLine(planner.coverage) }), [planner])
@@ -125,7 +136,23 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
   }
   return (
     <HelpContext value={help}>
-      {screens[screen]()}
+      {shared.kind === 'reading' && shared.isFirst ? (
+        <p className="message" role="status">
+          Opening the shared plan…
+        </p>
+      ) : (
+        screens[screen]()
+      )}
+      {shared.kind === 'asking' && (
+        <OpenWork
+          {...{ session, planner }}
+          incoming={shared.incoming}
+          players={shared.players}
+          saved={shared.saved}
+          from="link"
+          onClose={close}
+        />
+      )}
       {helping && <Help planner={planner} onClose={() => setHelping(false)} onWelcome={() => setWelcoming(true)} />}
       {welcoming && (
         <Welcome

@@ -119,6 +119,11 @@ welcome was closed, and nothing else is kept. There is no account, server, cooki
 analytics. It can be saved as a file and opened in another browser. The app checks the size, the version and
 every field of that file first, and changes nothing if one is wrong.
 
+*Copy link*, in Lineups and on the staff sheet, puts the same work in an address, compressed, after the `#`. Browsers
+do not send that part to any server, but the link carries the whole plan, staff notes included: anyone who has it can
+read it. Whoever opens it gets a copy, after the same checks as a file. If that browser already has work of its own, the app
+asks before replacing it, and offers to save it to a file first.
+
 `config/champions.json` has the name of every champion of the game. The ones without games in the data can still
 be added, picked and banned. Add new names there when Riot releases a champion.
 

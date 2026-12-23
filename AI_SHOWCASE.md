@@ -635,4 +635,4 @@ plan goes in the part of the address after the `#`, which browsers do not send.
 - Several of its new tests failed for reasons of their own, and the app was right.
 - Only Chromium is tested. Firefox and Safari are a task apart, for the whole app.
 
-**Status:** on its branch, not published.
+**Result:** published on December 23, at <https://fearlessrunway.vercel.app>.

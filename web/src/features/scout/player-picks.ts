@@ -1,6 +1,7 @@
 import type { Planner } from '../../data/planner.ts'
 import type { Player } from '../../data/players.ts'
 import type { Count } from '../../data/scout.ts'
+import { picksIn } from '../../engine/practice.ts'
 import { ROLES, type Role, type Starter } from '../../engine/types.ts'
 
 export interface PlayerPick {
@@ -30,13 +31,9 @@ const FIRST = 3
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
-/** Every pick of the pros in one role. */
-const picksIn = (champions: Planner['champions'], role: number) =>
-  champions.reduce((sum, { picks }) => sum + (picks?.[role] ?? 0), 0)
-
 /** The same when it is one number for the five roles, so it can be said once. Null when each one has its own. */
 export function picksOfEachRole({ champions }: Pick<Planner, 'champions'>): number | null {
-  const [first, ...others] = ROLES.map((_, role) => picksIn(champions, role))
+  const [first, ...others] = ROLES.map((role) => picksIn(champions, role))
   return others.every((picks) => picks === first) ? first! : null
 }
 
@@ -50,7 +47,7 @@ export function picksOf(
   if (!player?.role || player.champions.length === 0) return null
   const at = ROLES.indexOf(player.role)
   const picked = new Map(champions.map(({ id, picks }) => [id, picks?.[at] ?? 0]))
-  const all = picksIn(champions, at)
+  const all = picksIn(champions, player.role)
   const names = new Map(champions.map(({ id, name }) => [id, name]))
   const picks = player.champions
     // By name when the games and the day are the same. Without a tie, each browser put them in an order of its own.

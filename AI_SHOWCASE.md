@@ -186,9 +186,9 @@ days, and added conditions to the plan:
 
 **Tools:** JetBrains Air running Claude Code, PyCharm with its database console, DuckDB, Playwright.
 
-**Delegated:** a report that answers two questions about the opponent, *Which opponent pick/ban
-tendencies repeat most?* and *How does their draft change in Fearless Game 3, 4 or 5?*, with the games behind each number one click
-away. Also who remains from 2026, first objectives, a vision map, and a way back to the series.
+**Delegated:** a report that answers the two questions of the category, *What pick/ban tendencies repeat most often for this
+opponent?* and *How does the opponent's draft strategy shift in a Fearless Draft Game 3, 4, or 5 scenario?*, with the games
+behind each number one click away. Also who remains from 2026, first objectives, a vision map, and a way back to the series.
 
 **Result:** 124 patterns are checked for every team with a fixed rule. Each tendency is a row of lights,
 one per game, lit where it happened, so the sample, the rate and a change during the season show before
@@ -575,7 +575,8 @@ finding, Scout in one screen, pictures of the champions that stay off, what a li
   one, five numbers over Runway, the problem had to be read. The one that was not chosen was deleted.
 - **The words.** "Where our count would have put it the night before" was the agent's, and nobody would understand it. It is now
   "Orange line: what this app would have said the night before". "One fewer: 81% to 75%" became a sentence. The two questions of
-  the category are there word for word.
+  the category went to the top of Scout. This page said that they were there word for word, and they were in words of our own:
+  the advisor compared them with Devpost, and since phase 9 they are the exact text.
 
 **What was measured:**
 

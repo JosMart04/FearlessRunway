@@ -88,7 +88,7 @@ export function TendencyAnswer({ scout, subject, nameOf, nested, onEvidence, onO
   return (
     <section className="question" aria-labelledby={id}>
       <Title id={id} className="question__title">
-        Which {side === 'them' ? 'opponent' : 'of our'} pick/ban tendencies repeat most?
+        What pick/ban tendencies repeat most often for {side === 'them' ? 'this opponent' : 'our team'}?
       </Title>
       {main ? (
         <div className="lead stretched">

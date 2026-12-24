@@ -38,7 +38,8 @@ export function StagesAnswer({ scout, subject: { team, side }, stages, nested, c
   return (
     <section className="question" aria-labelledby={id}>
       <Title id={id} className="question__title">
-        How does {side === 'them' ? 'their' : 'our'} draft change in Fearless Game 3, 4 or 5?
+        How does {side === 'them' ? "the opponent's" : 'our'} draft strategy shift in a Fearless Draft Game 3, 4, or 5
+        scenario?
       </Title>
       <p className="answer">{answer.title}</p>
       {compared && <Caution notes={[rosterCaution(team)]} />}

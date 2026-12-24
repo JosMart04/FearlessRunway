@@ -26,13 +26,13 @@ const test = base.extend<{ scout: Page }>({
 
 /** The two questions of the category, word for word. */
 const QUESTIONS = [
-  'Which opponent pick/ban tendencies repeat most?',
-  'How does their draft change in Fearless Game 3, 4 or 5?',
+  'What pick/ban tendencies repeat most often for this opponent?',
+  "How does the opponent's draft strategy shift in a Fearless Draft Game 3, 4, or 5 scenario?",
 ] as const
 
 const open = async (page: Page) => {
   await page.getByRole('link', { name: 'Scout' }).click()
-  await expect(page.getByRole('heading', { name: QUESTIONS[0] })).toBeVisible()
+  await expect(page.getByRole('heading', { name: QUESTIONS[0], exact: true })).toBeVisible()
 }
 /** The title of that part is its main message. */
 const OBJECTIVES = /dragon|objective|Void Grubs|Rift Herald/
@@ -227,7 +227,12 @@ test('our own report opens under what they see in us, with its evidence', async 
   await scout.getByText('Open our report').click()
   const ours = scout.locator('.report__us')
   await expect(ours.getByText(/^Summit bans Nautilus \d+% of the time\.$/)).toBeVisible()
-  await expect(ours.getByRole('heading', { name: 'How does our draft change in Fearless Game 3, 4 or 5?' })).toBeVisible()
+  for (const question of [
+    'What pick/ban tendencies repeat most often for our team?',
+    'How does our draft strategy shift in a Fearless Draft Game 3, 4, or 5 scenario?',
+  ]) {
+    await expect(ours.getByRole('heading', { name: question, exact: true })).toBeVisible()
+  }
   await expect(ours.getByRole('heading', { name: 'Comfort picks of theirs we ban' })).toBeVisible()
   await ours.locator('.lead .proof').click()
   await expect(scout.getByRole('dialog').getByRole('heading', { name: 'Bans Nautilus' })).toBeVisible()

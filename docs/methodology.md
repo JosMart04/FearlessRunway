@@ -37,8 +37,8 @@ A pattern is called a tendency only if all of this holds:
 4. It is above the league in **both halves** of the team's season.
 
 It is **Strong** when its whole 95% Wilson interval is above the league, and **Lean** when it is not.
-Everything else is left out. Under "Which opponent pick/ban tendencies repeat most?" the screen lists only the Strong
-ones, up to five and never filled up. The Lean ones go apart, as weaker signals.
+Everything else is left out. Under "What pick/ban tendencies repeat most often for this opponent?" the screen lists only
+the Strong ones, up to five and never filled up. The Lean ones go apart, as weaker signals.
 
 Details that change the numbers:
 

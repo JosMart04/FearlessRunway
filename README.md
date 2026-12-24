@@ -18,9 +18,9 @@ Built for *Sky's The Limit 2026*, the Cloud9 x JetBrains hackathon, Category 2 (
 - **Runway:** plan a whole series and see how many comfort picks each role has left in every game, and how many would be
   left if one is spent a game. It says when the opponent often bans a champion of yours, before you pick it. Keep two plans
   of the same series and compare them.
-- **Scout:** in one screen, what goes to the meeting: which pick/ban tendencies the opponent repeats most, how their draft
-  changes in Fearless Game 3, 4 or 5, what their players pick, which of your comfort picks they ban and their shortest
-  runway. Under it, one line for each other part. The games behind each number are one click away.
+- **Scout:** in one screen, what goes to the meeting: what pick/ban tendencies repeat most often for the opponent, how its
+  draft strategy shifts in a Fearless Draft Game 3, 4, or 5, what its players pick, which of your comfort picks it bans and
+  its shortest runway. Under it, one line for each other part. The games behind each number are one click away.
 - **Lineups:** the players of 2027 with their record, and the champions that only the coach knows about.
 - **Replay:** a real series turn by turn, with only what was known on that day, and a way to try a different pick. *The
   night before* shows how many comfort picks a simple rule expected to be left in each game, next to what happened, with

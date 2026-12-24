@@ -54,11 +54,21 @@
 }
 
 .picks li > .art {
-  grid-row: 1 / span 4;
+  grid-row: 1 / span 2;
 }
 
 .picks li > .art ~ * {
   grid-column: 2;
+}
+
+/* The games go under the picture, with the width that they have without it. */
+.picks li > .art ~ details {
+  grid-column: 1 / -1;
+}
+
+/* It goes whole to the next line, so no number is left alone in one. */
+.picks__won {
+  display: inline-block;
 }
 
 .picks ol b {

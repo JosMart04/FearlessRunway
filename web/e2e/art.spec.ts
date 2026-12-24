@@ -118,6 +118,24 @@ test('no name is cut because of a picture, whatever champion it is', async ({ ap
   await plain.context().close()
 })
 
+test('in the whole list of picks, the games keep their width and no number is left alone in a line', async ({ app, isMobile }) => {
+  if (!isMobile) await app.setViewportSize({ width: 1280, height: 800 })
+  await go(app, 'Scout')
+  await unfoldAll(app)
+  const picks = app.locator('.picks ol > li:has(> .art)')
+  expect(await picks.count()).toBeGreaterThan(10)
+  const found = await picks.evaluateAll((all) =>
+    all.map((one) => {
+      const text = one.querySelector('.picks__won') ?? one.querySelector('p')!.lastChild!
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      const lines = new Set([...range.getClientRects()].map(({ top }) => Math.round(top)))
+      return { games: one.querySelector('details')!.offsetWidth === one.clientWidth, won: lines.size }
+    }),
+  )
+  expect(found.filter(({ games, won }) => !games || won > 1)).toEqual([])
+})
+
 test('nothing moves when the pictures arrive', async ({ app }) => {
   let arrive = () => {}
   const waits = new Promise<void>((done) => (arrive = done))

@@ -10,7 +10,7 @@ export interface Holder {
   light: Light
 }
 
-/** Every player of both teams with this champion among their lights. */
+/** Every player of both teams with this champion among their lights, also the ones who have to practice it. */
 export const holdersIn = (lineups: Lineups, championId: string): Holder[] =>
   SIDES.flatMap((team) =>
     lineups[team].starters.flatMap((starter) =>
@@ -26,9 +26,30 @@ interface Props {
   loadGames: Dataset['loadGames']
 }
 
-/** Who is comfortable on a champion, with the games behind it one click away. */
+/** Who is comfortable on a champion, with the games behind it one click away. Who has to practice it goes apart. */
 export function Holders({ holders, championId, loadGames }: Props) {
-  if (holders.length === 0) return null
+  const comfortable = holders.filter(({ light }) => !light.practice)
+  const learning = holders.filter(({ light }) => light.practice)
+  return (
+    <>
+      {learning.length > 0 && (
+        <div className="card__part">
+          <h3>To practice</h3>
+          <ul>
+            {learning.map(({ team, starter }) => (
+              <li key={`${team}${starter.role}`} className={`card__holder card__holder--${team}`}>
+                <strong>{starter.player ?? ROLE_NAMES[starter.role]}</strong> added by you, and not a comfort pick
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {comfortable.length > 0 && <Comfortable holders={comfortable} {...{ championId, loadGames }} />}
+    </>
+  )
+}
+
+function Comfortable({ holders, championId, loadGames }: Props) {
   return (
     <div className="card__part">
       <h3>Who is comfortable on it</h3>

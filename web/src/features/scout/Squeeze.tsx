@@ -84,6 +84,7 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
                             state={{ kind: 'available' }}
                             contested={costs.length > 0}
                             added={lightOf.get(championId)?.added}
+                            practice={lightOf.get(championId)?.practice}
                             marked={lightOf.get(championId)?.marked}
                           />
                           <span>{nameOf(championId)}</span>

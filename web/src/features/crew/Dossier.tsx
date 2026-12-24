@@ -183,6 +183,7 @@ function PoolRow({ light, kind, name, champion, leagues, playerId, loadGames, on
       <LightMark
         state={{ kind: 'available' }}
         added={light.added}
+        practice={light.practice}
         marked={light.marked}
         removed={removed}
         dark={kind === 'elsewhere'}

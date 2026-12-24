@@ -12,17 +12,21 @@ const list = new Intl.ListFormat('en-US')
 export const nameOfStarter = ({ player, role }: Starter) => player ?? `the open ${ROLE_NAMES[role]} spot`
 
 /** What the record holds for a champion, next to its light. */
-export const gamesCopy = ({ championId, games }: Light) =>
+export const gamesCopy = ({ championId, games, practice }: Light) =>
   games !== null
     ? plural(games, 'game')
-    : hasGames(championId)
-      ? 'Added by you'
-      : `Added by you, ${NO_GAMES_COPY}`
+    : practice
+      ? 'To practice, added by you'
+      : hasGames(championId)
+        ? 'Added by you'
+        : `Added by you, ${NO_GAMES_COPY}`
 
 /** Why a champion was not added. Null when it can be. */
 export function cannotAdd(starter: Starter, championId: string, name: string): string | null {
   const light = starter.lights.find((one) => one.championId === championId)
   const player = nameOfStarter(starter)
+  // Writing one that was to practice says that the player can take it now. It was already counted.
+  if (light?.practice) return null
   if (light) {
     return light.games === null
       ? `${name} is already on your list.`
@@ -39,10 +43,12 @@ export function cannotAdd(starter: Starter, championId: string, name: string): s
 
 /** What you wrote about this player, in numbers. Null when it is nothing. */
 export function changesCopy({ lights, removed = [] }: Starter): string | null {
-  const added = lights.filter((light) => light.added).length
+  const added = lights.filter((light) => light.added && !light.practice).length
+  const practice = lights.filter((light) => light.practice).length
   const marked = lights.filter((light) => light.marked).length
   const parts = [
     added > 0 && `${added} added`,
+    practice > 0 && `${practice} to practice`,
     removed.length > 0 && `${removed.length} removed`,
     marked > 0 && `${marked} highlighted`,
   ].filter((part) => part !== false)

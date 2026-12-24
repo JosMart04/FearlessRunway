@@ -30,7 +30,9 @@ export function crewCopy(starters: Starter[], coverage: Coverage): { title: stri
 
 function whyNot(starter: Starter): string {
   const { player, role, recordedGames, recordedRole, windowGames } = starter
-  const wrote = hasList(starter) ? ` You added ${starter.lights.filter((light) => light.added).length}.` : ''
+  const practice = starter.lights.filter((light) => light.practice).length
+  const added = starter.lights.filter((light) => light.added).length - practice
+  const wrote = `${added > 0 ? ` You added ${added}.` : ''}${practice > 0 ? ` ${practice} to practice.` : ''}`
   switch (recordOf(starter)) {
     case 'open-spot':
       return `The ${ROLE_NAMES[role]} spot is open.${wrote}`

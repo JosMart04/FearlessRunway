@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { applyNotes, type Note } from './crew.ts'
 import { conflicts } from './editing.ts'
 import { exampleSeries } from './example.ts'
 import { lineups, starter } from './fixtures.ts'
 import { headline } from './headline.ts'
 import { pickSlot, createSeries } from './series.ts'
+import type { RecordLight, Starter } from './types.ts'
 
 // Later letters have more games, so the rule starts from the end of each pool.
 const teams = lineups({ mid: 'ABCDEFG', jungle: 'abcdefgh' }, { mid: 'GFEDCBAZYXWV', bot: '12345678' })
@@ -27,6 +29,14 @@ describe('example series', () => {
   it('never breaks Fearless, and gives the same result every time', () => {
     expect(conflicts(series)).toEqual([])
     expect(exampleSeries(teams)).toEqual(series)
+  })
+
+  it('is the same with champions to practice: putting one in would say that the player will play it', () => {
+    const practiced = (one: Starter, ...ids: string[]): Starter =>
+      applyNotes(one as Starter<RecordLight>, ids.map((championId): Note => ({ championId, change: 'practice', marked: false })))
+    const [top, , mid] = teams.us.starters
+    const us = lineups({ mid: practiced(mid!, 'X', 'Y'), jungle: 'abcdefgh', top: practiced(top!, 'P') })
+    expect(exampleSeries({ ...teams, us: us.us })).toEqual(series)
   })
 
   it('adapts to three games', () => {

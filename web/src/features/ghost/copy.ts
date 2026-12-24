@@ -45,7 +45,8 @@ export function playerCopy(starter: Starter, championId: string, once: Ghost['on
   const { player, playerId, lights, removed = [] } = starter
   if (player === null) return 'Nobody confirmed in this spot'
   const light = lights.find((one) => one.championId === championId)
-  if (light?.added) return `${player}: on your list, no games in this data`
+  if (light?.practice) return `${player}: to practice, on your list`
+  if (light?.added) return `${player}: on your list, not a comfort pick in this data`
   const known = light ?? removed.find((one) => one.championId === championId)
   if (known?.games != null && known.lastPlayed !== null) {
     return `${player}: ${plural(known.games, 'game')} on it, last on ${date(known.lastPlayed)}${light ? '' : ', removed by you'}`

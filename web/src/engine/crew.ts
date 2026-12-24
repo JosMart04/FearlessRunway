@@ -4,7 +4,8 @@ import { ROLES, type Light, type RecordLight, type Role, type Starter, type Team
 /** What the coach says about one champion of one player. */
 export interface Note {
   championId: string
-  change: 'added' | 'removed' | null
+  /** To practice counts like added, and is never called a comfort pick. */
+  change: 'added' | 'practice' | 'removed' | null
   marked: boolean
 }
 
@@ -27,7 +28,7 @@ export const personOf = (team: string, { playerId, role }: Pick<Starter, 'player
 
 export const noteKey = (person: string, role: Role) => `${person}:${role}`
 
-export type Edit = 'add' | 'remove' | 'mark' | 'unmark'
+export type Edit = 'add' | 'practice' | 'remove' | 'mark' | 'unmark'
 
 /** One change of the coach. A champion of the record is taken out or put back, never erased. */
 export function editNotes(
@@ -40,6 +41,7 @@ export function editNotes(
   const before = notes[index] ?? { championId, change: null, marked: false }
   const after: Note = {
     add: { ...before, change: inRecord ? null : ('added' as const) },
+    practice: { ...before, change: inRecord ? null : ('practice' as const) },
     remove: { championId, change: inRecord ? ('removed' as const) : null, marked: false },
     mark: { ...before, marked: true },
     unmark: { ...before, marked: false },
@@ -53,8 +55,9 @@ export function editNotes(
  * Champions that the coach added to one player, for the limit. It counts what is written and not what
  * shows: one that the record has come to hold is not lit as added any more, and its note is still there.
  */
-export const countAdded = (notes: readonly Note[]): number =>
-  notes.filter(({ change }) => change === 'added').length
+export const countAdded = (notes: readonly Note[]): number => notes.filter(isAdded).length
+
+const isAdded = ({ change }: Note) => change === 'added' || change === 'practice'
 
 /** The same crew with other notes for one player in one role. */
 export function withNotes(crew: Crew, key: string, notes: readonly Note[]): Crew {
@@ -72,12 +75,13 @@ export function applyNotes(starter: Starter<RecordLight>, notes: readonly Note[]
     .filter((light) => !gone(light))
     .map((light) => (noteOf.get(light.championId)?.marked ? { ...light, marked: true } : light))
   const added = notes
-    .filter((note) => note.change === 'added' && !recorded.has(note.championId))
-    .map(({ championId, marked }): Light => ({
+    .filter((note) => isAdded(note) && !recorded.has(note.championId))
+    .map(({ championId, change, marked }): Light => ({
       championId,
       games: null,
       lastPlayed: null,
       added: true,
+      ...(change === 'practice' && { practice: true }),
       ...(marked && { marked: true }),
     }))
   return {

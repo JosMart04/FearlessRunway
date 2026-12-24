@@ -521,12 +521,12 @@ export interface Holder {
   lastPlayed: string | null
 }
 
-/** Who of our starters is comfortable on a champion, the one with more games first. */
+/** Who of our starters is comfortable on a champion, the one with more games first. Not who has to practice it. */
 export const holdersOf = (championId: string, us: Team): Holder[] =>
   us.starters
     .flatMap(({ role, player, lights }) =>
       lights
-        .filter((light) => light.championId === championId && player !== null)
+        .filter((light) => light.championId === championId && player !== null && !light.practice)
         .map(({ games, lastPlayed }) => ({ role, player: player!, games, lastPlayed })),
     )
     .toSorted((a, b) => (b.games ?? 0) - (a.games ?? 0))

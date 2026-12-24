@@ -66,7 +66,7 @@ interface ColumnProps extends Pick<Props, 'planner' | 'nameOf' | 'loadGames' | '
 function PlayerColumn({ starter, byId, planner, nameOf, loadGames, onOpen, coverage }: ColumnProps) {
   const { role, player, playerId, lastPlayed } = starter
   const known = picksOf(starter, byId, planner)
-  const listed = starter.lights.filter((light) => light.added)
+  const listed = starter.lights.filter((light) => light.added && !light.practice)
   /** Those games say nothing of the role that they have now: they go apart, and say whose they are. */
   const isOther = known !== null && known.role !== role
   const other = isOther ? `Played as ${ROLE_NAMES[known.role]}, another role` : undefined

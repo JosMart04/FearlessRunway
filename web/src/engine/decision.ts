@@ -139,10 +139,15 @@ export function costOf(series: Series, lineups: Lineups, game: number, action: A
   return costs
 }
 
-/** Champions that are comfortable for someone in both teams. */
+/** Champions that are comfortable for someone in both teams. One to practice is not, for now. */
 export function contested(lineups: Lineups): Set<string> {
   const [ours, theirs] = SIDES.map(
-    (side) => new Set(lineups[side].starters.flatMap((s) => s.lights.map((l) => l.championId))),
+    (side) =>
+      new Set(
+        lineups[side].starters.flatMap(({ lights }) =>
+          lights.filter(({ practice }) => !practice).map(({ championId }) => championId),
+        ),
+      ),
   )
   return new Set([...ours!].filter((championId) => theirs!.has(championId)))
 }

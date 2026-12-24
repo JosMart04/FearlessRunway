@@ -58,6 +58,11 @@
   fill: var(--lamp);
 }
 
+/* To practice: the lamp is lit around, and its center waits. */
+.mark__core {
+  fill: var(--night);
+}
+
 /* As much light as chance of being still there, from the bottom up. */
 .mark--part .mark__lamp {
   clip-path: inset(calc(100% - 100% * var(--chance)) 0 0);

@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { examplePlanner as planner } from '../../data/example.ts'
 import { applyNotes, editNotes, type Edit, type Note } from '../../engine/crew.ts'
 import { chanceAt } from '../../engine/curve.ts'
-import { costOf, painOf } from '../../engine/decision.ts'
+import { contested, costOf, painOf } from '../../engine/decision.ts'
 import { lineups, play, starter } from '../../engine/fixtures.ts'
 import { headline } from '../../engine/headline.ts'
 import { runway } from '../../engine/runway.ts'
 import { createSeries } from '../../engine/series.ts'
 import { squeezeOf } from '../../engine/squeeze.ts'
 import type { RecordLight, Starter } from '../../engine/types.ts'
-import { gamesCopy } from '../pool/copy.ts'
+import { changesCopy, gamesCopy } from '../pool/copy.ts'
 import {
   costUnknownCopy,
   holderCopy,
@@ -22,6 +22,7 @@ import {
   squeezePoolCopy,
 } from '../scout/copy.ts'
 import {
+  costCopy,
   curveCopy,
   headlineCopy,
   laneCopy,
@@ -217,6 +218,72 @@ describe('Loki, with one light added', () => {
     const pain = painCopy(painOf(createSeries(), teams, 0, 'X', planner.curve), teams, 'X')!
     expect(pain.lines[0]!.change).toBe('on your list, so it has no percentage')
     expect(pain.summary).toBe('Nothing to compare: your list has no percentages.')
+  })
+})
+
+describe('what is to practice', () => {
+  const both = (who: Starter<RecordLight>, ...edits: [Edit, string][]) =>
+    applyNotes(
+      who,
+      edits.reduce<readonly Note[]>(
+        (notes, [edit, id]) => editNotes(notes, who.lights.some((light) => light.championId === id), id, edit),
+        [],
+      ),
+    )
+  const two = both(loki, ['practice', 'X'], ['practice', 'Y'])
+
+  it('counts in the big number, and is never read as a comfort pick', () => {
+    expect(at(two)).toMatchObject({ options: 9, recorded: { options: 7 }, changes: { added: 0, practice: 2, removed: 0 } })
+    expect(lane(at(two))).toEqual(['7 comfort + 2 to practice', 'league median 9'])
+    expect(optionsCopy(at(two), 0, same)).toBe(
+      'Loki has 9 champions to choose from in Game 1: 7 comfort picks and 2 to practice.',
+    )
+    const roles = ['top', 'jungle', 'mid', 'bot', 'support'] as const
+    const six = play([...roles.map((role, index) => [1, 'them', 'pick', 'ABCDE'[index]!, role] as const), [1, 'us', 'pick', 'F', 'mid']].map((step) => [...step] as Parameters<typeof play>[0][number]))
+    expect(optionsCopy(at(two, 1, six), 1, same)).toBe(
+      'Loki has 3 champions to choose from in Game 2: 1 comfort pick and 2 to practice.',
+    )
+  })
+
+  it('goes apart from what the coach added and took out, and the parts add up', () => {
+    const all = both(loki, ['remove', 'A'], ['add', 'W'], ['practice', 'X'], ['practice', 'Y'])
+    expect(at(all).options).toBe(9)
+    expect(lane(at(all))[0]).toBe('6 comfort + 1 yours + 2 to practice')
+    expect(optionsCopy(at(all), 0, same)).toBe(
+      'Loki has 9 champions to choose from in Game 1: 7 in this data, and you removed 1 and added 1, plus 2 to practice.',
+    )
+  })
+
+  it('of a player without games is all that there is, and says so', () => {
+    const top = both(frog, ['practice', 'X'], ['practice', 'Y'])
+    expect(lane(at(top))).toEqual(['2 to practice', 'no games in this data'])
+    expect(optionsCopy(at(top), 0, same)).toBe('Frog has 2 champions to choose from in Game 1: no comfort picks and 2 to practice.')
+    expect(recordNote('no-games', top, planner.coverage)).toMatch(/The champions here are to practice\.$/)
+    const teams = lineups({ ...long, top, mid: loki })
+    expect(headlineCopy(headline(createSeries(), teams), teams, planner, chance)).toEqual({
+      title: 'Top is almost out of runway in Game 1.',
+      detail:
+        'Frog has 2 champions to choose from: no comfort picks and 2 to practice. No percentage: it only describes champions with pro games.',
+    })
+  })
+
+  it('says it in every other place where a champion of the coach has a name', () => {
+    expect(gamesCopy(two.lights.at(-1)!)).toBe('To practice, added by you')
+    expect(changesCopy(both(loki, ['add', 'W'], ['practice', 'X']))).toBe('1 added and 1 to practice')
+    expect(lightCopy('Zed', { kind: 'available' }, false, null, 'known', { added: true, practice: true })).toBe(
+      'Zed, available, to practice, added by you',
+    )
+    const teams = lineups({ mid: two }, { mid: 'XAB' })
+    // The opponent has X. For Loki it is not a comfort pick, so nobody fights over it.
+    expect([...contested(teams)]).toEqual(['A', 'B'])
+    expect(holdersOf('X', teams.us)).toEqual([])
+    expect(holdersOf('A', teams.us)).toHaveLength(1)
+  })
+
+  it('never says that Banning one takes a comfort pick', () => {
+    const teams = lineups({ mid: two }, { mid: 'ABC' })
+    const ban = { kind: 'ban', side: 'them', role: null, championId: 'X' } as const
+    expect(costCopy(ban, costOf(createSeries(), teams, 0, ban), 0, 4, 'X', null)).toBe('Banning X takes an option away in Game 1 only.')
   })
 })
 

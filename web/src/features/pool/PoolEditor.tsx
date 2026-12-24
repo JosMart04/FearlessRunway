@@ -51,7 +51,7 @@ export function PoolEditor({ runway, champions, coverage, championName, onEdit, 
       <ul className="pool__list">
         {lights.toReversed().map((light) => (
           <li key={light.championId}>
-            <LightMark state={{ kind: 'available' }} added={light.added} marked={light.marked} />
+            <LightMark state={{ kind: 'available' }} added={light.added} practice={light.practice} marked={light.marked} />
             <span className="pool__name">
               {championName(light.championId)} <small>{gamesCopy(light)}</small>
             </span>

@@ -58,7 +58,8 @@ describe('the record of the player, next to a champion', () => {
     const [removed, kept] = mid.lights
     const added = { championId: 'Z', games: null, lastPlayed: null, added: true as const }
     const edited = { ...mid, lights: [kept!, added], removed: [removed!] }
-    expect(copy('Z', edited)).toBe('mid player: on your list, no games in this data')
+    // It can have a game or two, or older ones: the only thing sure is that it is no comfort pick.
+    expect(copy('Z', edited)).toBe('mid player: on your list, not a comfort pick in this data')
     expect(copy('A', edited)).toBe('mid player: 2 games on it, last on Jan 1, 2030, removed by you')
     // Of a player from outside the lineups, single games are not in the file.
     expect(copy('D', { ...mid, playerId: 'other', changed: true })).toBe(

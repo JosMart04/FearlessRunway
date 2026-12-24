@@ -99,6 +99,51 @@ describe('the most champions that can be added to one player', () => {
   })
 })
 
+describe('a champion to practice', () => {
+  const ternby = 'example-ternby:mid'
+  const note = (name: string, change: Note['change']): Note => ({ championId: idOf(name), change, marked: false })
+  const withPool = (...notes: Note[]): Plan => ({ ...plan, crew: { ...plan.crew, notes: { ...plan.crew.notes, [ternby]: notes } } })
+  const saved = (one: Plan) => write({ plan: one, game: 3 }, planner)
+
+  it('comes back the same, in a version of its own', () => {
+    const one = withPool(note('Ryze', 'practice'), note('Akali', 'added'))
+    expect(JSON.parse(saved(one))).toMatchObject({ version: 3, pools: { [ternby]: [[idOf('Ryze'), 'practice', false], [idOf('Akali'), 'added', false]] } })
+    expect(read(saved(one), known)).toEqual({ plan: one, game: 3, problems: [], doubles: [] })
+    expect(isOriginal({ ...startPlan().present, crew: { seats: {}, notes: { [ternby]: [note('Ryze', 'practice')] } } }, planner)).toBe(false)
+  })
+
+  it('leaves the plans without any as they were, letter by letter, so the app of before still opens them', () => {
+    expect(text).toMatch(/^{"app":"FearlessRunway","version":2,/)
+    const back = read(text, known)
+    expect(write({ plan: back.plan, game: back.game }, planner)).toBe(text)
+    // Marked and taken off again: nothing of it is left.
+    const notes = editNotes(editNotes([], false, idOf('Ryze'), 'practice'), false, idOf('Ryze'), 'remove')
+    expect(notes).toEqual([])
+  })
+
+  it('is not taken in a file of the version of before, which never had one', () => {
+    const forged = saved(withPool(note('Ryze', 'practice'))).replace('"version":3', '"version":2')
+    expect(read(forged, known).problems).toEqual(['pools'])
+  })
+
+  it('counts for the limit of one player, and a mix of both kinds comes back whole', () => {
+    const own = new Set(planner.teams[0]!.starters[2]!.lights.map(({ championId }) => championId))
+    const free = planner.champions.filter(({ id }) => !own.has(id))
+    const some = free
+      .slice(0, MAX_ADDED)
+      .map(({ id }, index): Note => ({ championId: id, change: index % 2 ? 'practice' : 'added', marked: false }))
+    const more = free[MAX_ADDED]!
+    const starterOf = (notes: readonly Note[]) => rosterOf(planner.teams, { seats: {}, notes: { [ternby]: notes } }, null)[0]!.starters[2]!
+    expect(read(saved(withPool(...some)), known).problems).toEqual([])
+    expect(cannotAdd(starterOf(some), more.id, more.name)).toBe('20 champions is the most you can add to one player.')
+    expect(read(saved(withPool(...some, note(more.name, 'practice'))), known).problems).toEqual(['pools'])
+    // One of them, written by hand: the player can take it now, and it was already counted.
+    expect(cannotAdd(starterOf(some), some[1]!.championId, free[1]!.name)).toBeNull()
+    const written = editNotes(some, false, some[1]!.championId, 'add')
+    expect([written.length, written[1]!.change]).toEqual([MAX_ADDED, 'added'])
+  })
+})
+
 describe('a champion without games in this data', () => {
   const kayle = 'no-games:kayle'
   const written: Plan = {
@@ -128,7 +173,7 @@ describe('what cannot be read leaves the original data', () => {
     ['cut in half', text.slice(0, 200), 'damaged'],
     ['not even text of ours', '[1, 2]', 'other-app'],
     ['another app', '{"app":"Other","version":1}', 'other-app'],
-    ['another version', text.replace('"version":2', '"version":3'), 'version'],
+    ['another version', text.replace('"version":2', '"version":4'), 'version'],
     ['far too long', text + ' '.repeat(MAX_LENGTH), 'size'],
     ['a field more', text.replace('{"app"', '{"extra":1,"app"'), 'damaged'],
   ] as const)('%s', (_, bad, problem) => {

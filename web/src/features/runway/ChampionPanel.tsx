@@ -103,7 +103,7 @@ export function ChampionPanel(props: Props) {
     target && role
       ? costCopy({ kind: 'pick', side, role, championId }, playCosts, game, lastGame, name, target)
       : null
-  const nobody = hasGames(championId) && holders.length === 0 && takenOut.length === 0
+  const nobody = hasGames(championId) && holders.every(({ light }) => light.practice) && takenOut.length === 0
   const { lost, regained } = costLines(costs, lastGame)
   const costLists = [
     { title: 'Options lost', lines: lost },

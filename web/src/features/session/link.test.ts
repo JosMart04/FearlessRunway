@@ -46,6 +46,16 @@ describe('a plan in a link', () => {
     }
   })
 
+  it('carries what is to practice, in the same kind of link', async () => {
+    const crew: Crew = { seats: {}, notes: { 'example-ternby:mid': [{ championId: idOf('Ryze'), change: 'practice', marked: false }] } }
+    const written = write({ plan: { ...plan, crew }, game: 0 }, planner)
+    const link = await linkOf(written)
+    expect(link).toContain('#plan=1.')
+    const back = await fromLink(hashOf(link), planner)
+    expect(back).toEqual({ text: written })
+    expect(read((back as { text: string }).text, known)).toMatchObject({ plan: { crew }, problems: [] })
+  })
+
   it('leaves the notes of the staff as they are, with the names and IDs of champions in them', async () => {
     const { present } = startPlan()
     for (const notes of [WRITTEN, 'Ahri', idOf('Ahri'), '["Ahri",null]', '[["Ahri","added",false]]']) {

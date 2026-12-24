@@ -28,7 +28,12 @@ import { exampleState, startPlan, versionOf, type Plan } from '../runway/plan.ts
  * What the coach did, as text: for the storage of the browser and for a file. It holds IDs and
  * choices, never a statistic, so nothing written in it can pass for the record.
  */
-export const VERSION = 2
+export const VERSION = 3
+/**
+ * The same without anything to practice. A plan that has none is still written with it, letter by letter as
+ * before, so whoever has the app of before can open it.
+ */
+const PLAIN = 2
 /** The one of before the notes and the second plan. What somebody saved with it still opens. */
 const FIRST = 1
 const APP = 'FearlessRunway'
@@ -83,7 +88,7 @@ export function write({ plan, game }: Work, { teams }: Planner): string {
   })
   return JSON.stringify({
     app: APP,
-    version: VERSION,
+    version: Object.values(crew.notes).some((notes) => notes.some(({ change }) => change === 'practice')) ? VERSION : PLAIN,
     matchup: [teams[plan.teams.us]!.name, teams[plan.teams.them]!.name],
     // Going from five games to three can leave the screen on a game that is gone.
     series: seriesOf(plan, Math.min(game, plan.series.games.length - 1)),
@@ -136,7 +141,7 @@ export function read(
   }
   if (!isFields(file) || file['app'] !== APP) return nothing('other-app')
   const isFirst = file['version'] === FIRST
-  if (!isFirst && file['version'] !== VERSION) return nothing('version')
+  if (!isFirst && file['version'] !== PLAIN && file['version'] !== VERSION) return nothing('version')
   const fields = ['app', 'version', 'matchup', 'series', 'lineups', 'pools']
   if (!hasOnly(file, isFirst ? fields : [...fields, 'plan', 'other', 'notes'])) return nothing('damaged')
 
@@ -162,7 +167,7 @@ export function read(
       problems.push('two-spots')
     }
   }
-  const notes = readNotes(file['pools'], known, championOf)
+  const notes = readNotes(file['pools'], known, championOf, file['version'] === VERSION)
   if (!notes) problems.push('pools')
 
   const crew: Crew = { seats: seats ?? {}, notes: notes ?? {} }
@@ -287,7 +292,13 @@ function readSeats(value: unknown, known: Known): Crew['seats'] | null {
   return Object.fromEntries(entries) as Record<string, string>
 }
 
-function readNotes(value: unknown, known: Known, championOf: ChampionOf): Crew['notes'] | null {
+function readNotes(
+  value: unknown,
+  known: Known,
+  championOf: ChampionOf,
+  /** Only the last version knows of champions to practice. */
+  hasPractice: boolean,
+): Crew['notes'] | null {
   if (!isFields(value)) return null
   const pools: [string, Note[]][] = []
   for (const [key, list] of Object.entries(value)) {
@@ -300,10 +311,11 @@ function readNotes(value: unknown, known: Known, championOf: ChampionOf): Crew['
       const [saved, change, marked] = entry as unknown[]
       const championId = championOf(saved)
       if (championId === null) return null
-      if (change !== 'added' && change !== 'removed' && change !== null) return null
+      const isPractice = hasPractice && change === 'practice'
+      if (change !== 'added' && change !== 'removed' && change !== null && !isPractice) return null
       if (typeof marked !== 'boolean' || (change === null && !marked)) return null
       if (notes.some((note) => note.championId === championId)) return null
-      notes.push({ championId, change, marked })
+      notes.push({ championId, change: change as Note['change'], marked })
     }
     if (countAdded(notes) > MAX_ADDED) return null
     pools.push([key, notes])

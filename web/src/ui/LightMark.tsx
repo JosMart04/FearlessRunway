@@ -11,6 +11,8 @@ interface Look {
   outside?: boolean
   /** The diamond is always the hand of the coach. Added: the whole light is one. */
   added?: boolean
+  /** Added to practice: the same diamond with a dark center, so nobody takes it for one that the player has. */
+  practice?: boolean
   /** Marked: a small one next to the light. */
   marked?: boolean
   /** Taken out of the pool: a hollow one, for as long as the coach wants it out. */
@@ -88,7 +90,7 @@ function Outline({ className, reach, added }: { className: string; reach: number
 }
 
 /** Every state has its own form, so color is never the only signal. */
-function Mark({ state, contested = false, outside = false, added = false, marked, removed, dark, chance }: Look) {
+function Mark({ state, contested = false, outside = false, added = false, practice, marked, removed, dark, chance }: Look) {
   const kind = removed
     ? 'removed'
     : dark
@@ -116,6 +118,7 @@ function Mark({ state, contested = false, outside = false, added = false, marked
     >
       <svg viewBox="0 0 20 20">
         {kind === 'available' && lamp(6, 7.8)}
+        {kind === 'available' && practice && <Outline className="mark__core" reach={3.6} added />}
         {kind === 'contested' && (
           <>
             {lamp(4.4, 5.4)}

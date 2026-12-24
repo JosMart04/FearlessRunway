@@ -18,6 +18,7 @@ export function PoolSearch({ starter, champions, onEdit, ref }: Props) {
   const { lights, removed = [] } = starter
   const about = (championId: string) => {
     const light = lights.find((one) => one.championId === championId)
+    if (light?.practice) return 'To practice'
     if (light) return light.added ? 'On your list' : 'Comfort pick'
     if (removed.some((one) => one.championId === championId)) return 'Removed by you'
     return hasGames(championId) ? null : NO_GAMES_COPY

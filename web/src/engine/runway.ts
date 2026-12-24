@@ -42,8 +42,8 @@ export interface Runway {
   options: number
   /** The same two counts with the record alone, as if the coach had written nothing. */
   recorded: { options: number; left: number }
-  /** What the coach did to the options: how many are theirs, and how many they took out. */
-  changes: { added: number; removed: number }
+  /** What the coach did to the options: how many are theirs, how many are to practice, and how many they took out. */
+  changes: { added: number; practice: number; removed: number }
   /** The coach added or removed champions, whether or not they are still there to choose. */
   edited: boolean
   record: RecordStatus
@@ -121,7 +121,8 @@ export function runway(series: Series, game: number, side: Side, starter: Starte
   })
   const { options, left } = count(pool)
   const record = recordOf(starter)
-  const added = starter.lights.filter((light) => light.added && !atPick.has(light.championId)).length
+  const own = starter.lights.filter((light) => light.added && !atPick.has(light.championId))
+  const practice = own.filter((light) => light.practice).length
   const recorded = edited ? count(recordPool) : { options, left }
   const picked = slot === null ? null : draft.slots[slot]!.championId
   const pickedBefore = picked === null ? null : (played.get(picked) ?? null)
@@ -142,7 +143,7 @@ export function runway(series: Series, game: number, side: Side, starter: Starte
     pickedBefore,
     options,
     recorded,
-    changes: { added, removed: recorded.options + added - options },
+    changes: { added: own.length - practice, practice, removed: recorded.options + own.length - options },
     edited,
     record,
     level: levelOf(options, record, listed),

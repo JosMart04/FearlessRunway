@@ -18,6 +18,8 @@ export interface Light {
   wins?: [won: number, decided: number]
   /** The coach added it: the record does not have it as a comfort pick. */
   added?: true
+  /** Always with `added`: the coach wants the player to practice it, and nobody says that they can play it. */
+  practice?: true
   /** The coach pointed at it. It changes no number. */
   marked?: true
 }

@@ -81,6 +81,7 @@ interface Item {
   state: LightState
   games: number | null
   added?: boolean
+  practice?: boolean
   marked?: boolean
   removed?: boolean
 }
@@ -129,17 +130,17 @@ export function Lane(props: Props) {
   )
   const before = new Map(wave?.runway.lights.map((light) => [light.championId, light.state]))
   const wasOut = new Set(wave?.runway.starter.removed?.map((light) => light.championId))
-  const wasAt = ({ championId, state, added, removed: isOut }: Item) => {
+  const wasAt = ({ championId, state, added, practice, removed: isOut }: Item) => {
     if (!wave) return undefined
     const was = before.get(championId)
     if (was) {
       return !sameState(was, state) || isOut
-        ? { state: was, contested: contested.has(championId), added }
+        ? { state: was, contested: contested.has(championId), added, practice }
         : undefined
     }
     // Not there a moment ago: the coach has just turned it on, or put it back.
     if (isOut || state.kind !== 'available') return undefined
-    return wasOut.has(championId) ? { state, removed: true } : { state, added, dark: true }
+    return wasOut.has(championId) ? { state, removed: true } : { state, added, practice, dark: true }
   }
   /** What the record cannot say of a light in games. */
   const noteOf = ({ championId, added, removed: isOut }: Item) => {
@@ -161,7 +162,7 @@ export function Lane(props: Props) {
   }
 
   const light = (item: Item, position: number) => {
-    const { championId, state, games: played, added, marked, removed: isOut } = item
+    const { championId, state, games: played, added, practice, marked, removed: isOut } = item
     const isContested = contested.has(championId) && state.kind === 'available' && !isOut
     const isOutside = championId === outside
     const name = championName(championId)
@@ -195,6 +196,7 @@ export function Lane(props: Props) {
           aria-pressed={championId === chosen}
           aria-label={`${lightCopy(name, state, isContested, played, record, {
             added,
+            practice,
             marked,
             note: noteOf(item),
           })}${chance === undefined ? '' : `, ${chanceNote(chance, game)}`}`}
@@ -219,6 +221,7 @@ export function Lane(props: Props) {
             contested={isContested}
             outside={isOutside}
             added={added}
+            practice={practice}
             marked={marked}
             removed={isOut}
             chance={chance}

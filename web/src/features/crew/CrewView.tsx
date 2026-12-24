@@ -86,6 +86,7 @@ export function CrewView({ dataset, session }: CrewProps) {
                                 key={light.championId}
                                 state={{ kind: 'available' }}
                                 added={light.added}
+                                practice={light.practice}
                                 marked={light.marked}
                               />
                             ))}

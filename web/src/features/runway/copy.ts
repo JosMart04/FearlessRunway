@@ -39,11 +39,18 @@ export const LEVEL_NAMES: Record<Level, string | null> = {
 
 const list = new Intl.ListFormat('en-US')
 
+/** Nothing lights this runway but what the player has to practice. */
+const isOnlyPractice = ({ lights }: Starter) => lights.length > 0 && lights.every((light) => light.practice)
+
 /** Why a runway has no lights, or not enough of them to judge. Null when it can be judged. */
 export function recordNote(record: RecordStatus, starter: Starter, coverage: Coverage): string | null {
   const { player, recordedGames, recordedRole, role, windowGames, lastPlayed } = starter
   const listed = hasList(starter)
-  const yours = 'These comfort picks are your list.'
+  const yours = isOnlyPractice(starter)
+    ? 'The champions here are to practice.'
+    : starter.lights.some((light) => light.practice)
+      ? 'These champions are your list, some of them to practice.'
+      : 'These comfort picks are your list.'
   const lights = listed ? yours : 'This runway starts empty.'
   const said = (...parts: (string | false)[]) => parts.filter(Boolean).join(' ')
   switch (record) {
@@ -123,12 +130,23 @@ export function beforeCopy({ lights, removed = [] }: Starter): string | null {
   return changes === 0 ? null : `before your ${changes === 1 ? 'change' : 'changes'}`
 }
 
-/** Where the options of an edited pool come from: "7 in this data, and you removed 1". */
+/**
+ * Where the options of an edited pool come from: "7 in this data, and you removed 1". What is to practice goes
+ * apart, "5 comfort picks and 2 to practice": nobody should read that the player has seven of them.
+ */
 export function sourcesCopy({
   options,
   recorded,
-  changes: { added, removed },
+  changes: { added, practice, removed },
 }: Pick<Runway, 'options' | 'recorded' | 'changes'>): string {
+  if (practice > 0) {
+    if (added + removed === 0) {
+      const comfort = recorded.options === 0 ? 'no comfort picks' : plural(recorded.options, 'comfort pick')
+      return `${comfort} and ${number(practice)} to practice`
+    }
+    const others = { options: options - practice, recorded, changes: { added, practice: 0, removed } }
+    return `${sourcesCopy(others)}, plus ${number(practice)} to practice`
+  }
   if (recorded.options === 0 && added > 0) {
     return options === 1 ? 'added by you' : `all ${number(options)} added by you`
   }
@@ -233,6 +251,7 @@ export function othersCopy(others: Runway[]): string {
   return others
     .map(({ starter, options, record }) => {
       const start = `${ROLE_NAMES[starter.role]} has ${number(options)}`
+      if (isOnlyPractice(starter)) return `${start}, to practice.`
       if (hasList(starter) && record !== 'known') return `${start}, from your list.`
       return record === 'known'
         ? `${start} after your changes.`
@@ -270,7 +289,11 @@ export function headlineCopy(
     const start = {
       options: lights.length,
       recorded: { options: recorded, left: recorded },
-      changes: { added: lights.filter((light) => light.added).length, removed: removed.length },
+      changes: {
+        added: lights.filter((light) => light.added && !light.practice).length,
+        practice: lights.filter((light) => light.practice).length,
+        removed: removed.length,
+      },
     }
     const whose = !unknown
       ? `${lineups.us.name}'s shortest runway`
@@ -397,15 +420,17 @@ function editedLaneCopy(runway: Runway, median: number | null): [string, string 
     ? options === 1
       ? 'option at pick'
       : 'options at pick'
-    : recorded.options === 0 && changes.added > 0
-      ? `${number(changes.added)} added by you`
-      : [
-          `${number(recorded.options)} in this data`,
-          changes.removed > 0 && `, ${number(changes.removed)} removed`,
-          changes.added > 0 && ` + ${number(changes.added)} yours`,
-        ]
-          .filter(Boolean)
-          .join('')
+    : changes.practice > 0
+      ? practiceLaneCopy(options, changes)
+      : recorded.options === 0 && changes.added > 0
+        ? `${number(changes.added)} added by you`
+        : [
+            `${number(recorded.options)} in this data`,
+            changes.removed > 0 && `, ${number(changes.removed)} removed`,
+            changes.added > 0 && ` + ${number(changes.added)} yours`,
+          ]
+            .filter(Boolean)
+            .join('')
   if (picked) return [first, `${number(left)} left now`]
   if (record === 'new-role') return [first, `record is as ${starter.recordedRole ?? 'another role'}`]
   if (record !== 'known') return [first, SHORT_RECORD[record]]
@@ -416,6 +441,18 @@ function editedLaneCopy(runway: Runway, median: number | null): [string, string 
       ? medianCopy(median)
       : `in this data: ${LEVEL_NAMES[alone]?.toLowerCase() ?? 'no alert'}`,
   ]
+}
+
+/** "5 comfort + 2 to practice": the parts of the big number, which they always add up to. */
+function practiceLaneCopy(options: number, { added, practice }: Runway['changes']): string {
+  const comfort = options - added - practice
+  return [
+    comfort > 0 && `${number(comfort)} comfort`,
+    added > 0 && `${number(added)} yours`,
+    `${number(practice)} to practice`,
+  ]
+    .filter(Boolean)
+    .join(' + ')
 }
 
 /** The same in full: the number at the pick, what the pick spent and what went out later. */
@@ -458,12 +495,13 @@ export function lightCopy(
   contested: boolean,
   games: number | null,
   record: RecordStatus,
-  coach: { added?: boolean; marked?: boolean; note?: string } = {},
+  coach: { added?: boolean; practice?: boolean; marked?: boolean; note?: string } = {},
 ): string {
   const from = coach.note ?? (games === null ? outsideCopy(record) : plural(games, 'game'))
-  const played = coach.added ? `added by you${coach.note ? `, ${coach.note}` : ''}` : from
+  const yours = coach.practice ? 'to practice, added by you' : 'added by you'
+  const played = coach.added ? `${yours}${coach.note ? `, ${coach.note}` : ''}` : from
   const mark = coach.marked ? ', highlighted by you' : ''
-  const source = coach.added ? ', added by you' : ''
+  const source = coach.added ? `, ${yours}` : ''
   switch (state.kind) {
     case 'available':
       return `${name}, available, ${played}${contested ? ', contested' : ''}${mark}`
@@ -544,8 +582,10 @@ export function costCopy(
   picker: Runway | null,
 ) {
   if (action.kind === 'ban') {
+    // Of a pool that the coach changed, what goes can be one of theirs.
+    const what = costs.length > 0 && costs.every(({ edited }) => edited) ? 'an option' : 'a comfort pick'
     return costs.length > 0
-      ? `Banning ${name} takes a comfort pick away in Game ${game + 1} only.`
+      ? `Banning ${name} takes ${what} away in Game ${game + 1} only.`
       : `Banning ${name} takes no comfort pick away in Game ${game + 1}.`
   }
   const role = ROLE_NAMES[action.role!]

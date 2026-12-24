@@ -11,6 +11,7 @@ import { Games } from './Evidence.tsx'
 import {
   emptyCopy,
   moreCopy,
+  noneCopy,
   openCopy,
   ownCopy,
   ownNote,
@@ -34,6 +35,8 @@ interface Props {
   loadOwnGames: Dataset['loadOwnGames']
   /** Marks a champion to practice, or takes it off. */
   onMark: (championId: string, isMarked: boolean) => void
+  /** Fills the series with the example. Only while nothing is planned, when every champion is open. */
+  onExample?: () => void
 }
 
 type Own = { kind: 'loading' } | { kind: 'failed' } | ({ kind: 'ready' } & OwnGames)
@@ -76,7 +79,7 @@ const buttonOf = (championId: string) =>
  * open. It counts and orders. Whether they should is for the coach.
  */
 export function WhatToPractice(props: Props) {
-  const { runway, lineups, planner, list, length, championName, loadOwnGames, onMark } = props
+  const { runway, lineups, planner, list, length, championName, loadOwnGames, onMark, onExample } = props
   const { starter, side } = runway
   const { role } = starter
   const rival = starterOf(lineups, otherSide(side), role)
@@ -123,10 +126,10 @@ export function WhatToPractice(props: Props) {
           </button>
         </div>
         <p>
-          {openCopy(one, length, lineups)} <span className="drill__pros">{prosShareCopy(one, total)}.</span>
+          {!onExample && openCopy(one, length, lineups)} <span className="drill__pros">{prosShareCopy(one, total)}</span>
         </p>
         {/* Its games are behind the light of the opponent. Two lines to press, one on the other, would be too close. */}
-        {theirs && <p>{theirs}.</p>}
+        {theirs && <p>{theirs}</p>}
         <OwnLine {...{ own, planner, championId, starter }} />
       </li>
     )
@@ -141,6 +144,14 @@ export function WhatToPractice(props: Props) {
           {number(total)} {ROLE_NAMES[role]} picks
         </span>
       </header>
+      {onExample && shown.length > 0 && (
+        <p className="to-practice__note">
+          Nothing planned yet, so every one is open.{' '}
+          <button type="button" className="link" onClick={onExample}>
+            Load the example series
+          </button>
+        </p>
+      )}
       {notes.map((note) => (
         <p key={note} className="to-practice__note">
           {note}
@@ -192,8 +203,8 @@ function OwnLine({ own, planner, championId, starter }: OwnProps) {
   if (player === null || recordedGames === 0 || own.kind === 'failed') return null
   if (own.kind === 'loading') return <p>{player}: …</p>
   const found = ownOf(own, championId, planner)
-  const text = ownCopy(found, starter)
-  if (!text) return <p>{own.isWhole ? `No games of ${player} on it.` : `Fewer than 2 games of ${player} in the last year.`}</p>
+  const text = ownCopy(found, starter, planner)
+  if (!text) return <p>{noneCopy(starter, own.isWhole)}</p>
   return (
     <details className="drill__proof">
       <summary>{text}</summary>

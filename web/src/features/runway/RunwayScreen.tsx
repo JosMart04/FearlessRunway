@@ -246,8 +246,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   }
 
   /**
-   * A champion to practice, or not any more, from the panel of the player, which stays as it was. While it is
-   * open, a runway that only this lights raises no alert, like while its pool is being written.
+   * A champion to practice, or not any more, from the panel of the player, which stays as it was.
    */
   const mark = (side: Side, role: Role, championId: string, isMarked: boolean) => {
     const crew = pool.edited(side, role, championId, isMarked ? 'practice' : 'remove')
@@ -261,6 +260,13 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
       }
       return markButton(championId)
     })
+  }
+
+  /** The example series, asked for from the list of a player, which stays open to show what it changes. */
+  const fillFor = (role: Role) => {
+    change({ type: 'example' }, { kind: 'runway', side: 'us', role })
+    // The link that was pressed is gone: the keyboard goes on from the first champion.
+    focusNext(() => (document.activeElement === document.body ? document.querySelector<HTMLElement>('.drill__mark') : null))
   }
 
   /** A change that throws picks or bans away says how many, and how to get them back. */
@@ -500,9 +506,8 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const isInTheWay = pickedAt && (pickedAt.game < game || champion.note !== undefined)
 
   /** A list that is being written is not a short pool yet: its alert waits until it closes. */
-  const quiet = writing ?? marking
   const isQuiet = ({ side, starter, record }: Runway) =>
-    side === quiet?.side && starter.role === quiet.role && record !== 'known'
+    side === writing?.side && starter.role === writing.role && record !== 'known'
   const calm = (view: Runway): Runway =>
     isQuiet(view) && view.level !== 'unknown' ? { ...view, level: 'clear' } : view
   const title = headlineCopy(headline(series, lineups, isQuiet), lineups, planner, chance, {
@@ -514,6 +519,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   /** A complete draft says so while there is nothing newer to say. */
   const said = message?.text ?? (isComplete ? completeCopy(game) : null)
   const isLastGame = game === series.games.length - 1
+  const isBlank = series.games.every((other) => other.slots.every((slot) => !slot))
   const example = exampleState(plan)
   const exampleNotice = example === 'none' ? null : exampleCopy(example)
 
@@ -524,14 +530,14 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
       type="button"
       className="button"
       title="Picks and bans only. Your pools and lineups stay."
-      disabled={series.games.every((other) => other.slots.every((slot) => !slot))}
+      disabled={isBlank}
       onClick={() => discard({ type: 'reset-series' }, 'The series is empty')}
     >
       Reset series
     </button>
   )
 
-  const shown = quiet
+  const shown = writing
     ? views.map((view): GameViews => ({ us: view.us.map(calm), them: view.them.map(calm) }))
     : views
 
@@ -547,6 +553,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
           length={series.games.length}
           loadOwnGames={dataset.loadOwnGames}
           onMark={(championId, isMarked) => mark('us', role, championId, isMarked)}
+          onExample={isBlank ? () => fillFor(role) : undefined}
         />
       )
     )

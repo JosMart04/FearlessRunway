@@ -1,8 +1,8 @@
 import type { OwnGames, PlayedGame, Planner } from '../../data/planner.ts'
 import { MINIMUM_PICKS, reasonOf, type Candidate, type Closing, type PracticeList } from '../../engine/practice.ts'
-import { recordOf, starterOf, type Runway } from '../../engine/runway.ts'
+import { recordOf, recordSize, starterOf, type Runway } from '../../engine/runway.ts'
 import type { Lineups, Role, Side, Starter } from '../../engine/types.ts'
-import { number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
+import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { leaguesCopy, optionsCopy, sourcesCopy } from './copy.ts'
 
 /**
@@ -12,23 +12,27 @@ import { leaguesCopy, optionsCopy, sourcesCopy } from './copy.ts'
 
 const list = new Intl.ListFormat('en-GB')
 const DAY = 24 * 60 * 60 * 1000
+/** The day that is some days before another. */
+const daysBefore = (day: string, days: number) => new Date(Date.parse(day) - days * DAY).toISOString().slice(0, 10)
 
 /**
  * The big number in one short sentence, over the list: "7 comfort picks and 2 to practice to choose from in Game 1."
- * Marking a champion changes its words and not how many lines it takes. With other changes of the coach it is the
- * whole sentence of the panels.
+ * Marking a champion changes its words and not how many lines it takes. Without comfort picks what is to practice goes
+ * first: "1 to practice and no comfort picks in Game 1." With other changes of the coach it is the whole sentence of
+ * the panels.
  */
 export function numberCopy(runway: Runway, game: number, championName: (id: string) => string): string {
-  const { options, left, picked, pickedBefore, changes, recorded, lights } = runway
+  const { starter, options, left, picked, pickedBefore, changes, recorded, lights } = runway
   if (lights.length === 0 && !picked && !runway.edited) return 'No comfort picks in this data.'
   const isPlain = options > 0 && changes.added + changes.removed === 0 && pickedBefore === null
   if (!isPlain || (picked && !lights.some(({ championId }) => championId === picked))) {
     return optionsCopy(runway, game, championName)
   }
+  const hasNone = recorded.options === 0
   const what = changes.practice > 0 ? sourcesCopy(runway) : plural(recorded.options, 'comfort pick')
   const said = picked
     ? `${what} when picking ${championName(picked)}, ${number(left)} left now.`
-    : `${what} to choose from in Game ${game + 1}.`
+    : `${what}${hasNone ? (recordSize(starter) > 0 ? ' left' : '') : ' to choose from'} in Game ${game + 1}.`
   return `${said[0]!.toUpperCase()}${said.slice(1)}`
 }
 
@@ -53,15 +57,16 @@ export function openCopy({ open, closings }: Candidate, length: number, lineups:
   return [start, ...closings.map((closing) => closingCopy(closing, lineups))].map((one) => `${one}.`).join(' ')
 }
 
-/** "5% of picks, 43": out of the picks of the role, which go once over the list. */
-export const prosShareCopy = ({ picks }: Candidate, total: number): string => `${percent(picks / total)} of picks, ${number(picks)}`
+/** "Pros 5%, 43 picks.": out of the picks of the role, which go once over the list. */
+export const prosShareCopy = ({ picks }: Candidate, total: number): string =>
+  `Pros ${percent(picks / total)}, ${plural(picks, 'pick')}.`
 
-/** Whether the direct opponent has it. Null when nobody knows: that is said once, over the list. */
+/** Whether it is in the pool of the direct opponent. Null when nobody knows: that is said once, over the list. */
 export function rivalCopy({ rival: { has, games } }: Candidate, { player, role }: Starter): string | null {
-  const who = player ?? `their ${ROLE_NAMES[role]}`
+  const pool = `${player ?? `their ${ROLE_NAMES[role]}`}'s pool`
   if (has === null) return null
-  if (!has) return `Not a comfort pick of ${who}`
-  return games === null ? `On your list for ${who}` : `Comfort pick of ${who}, ${plural(games, 'game')}`
+  if (!has) return `Not in ${pool}.`
+  return `In ${pool}: ${games === null ? 'added by you' : plural(games, 'game')}.`
 }
 
 /** Why the list cannot say what the direct opponent has. Null when it can. */
@@ -91,20 +96,34 @@ export interface Own {
 }
 
 export function ownOf({ games }: OwnGames, championId: string, { referenceDate, windowDays }: Pick<Planner, 'referenceDate' | 'windowDays'>): Own {
-  const first = new Date(Date.parse(referenceDate) - windowDays * DAY).toISOString().slice(0, 10)
+  const first = daysBefore(referenceDate, windowDays)
   const all = games[championId] ?? []
   return { year: all.filter(([day]) => day >= first), before: all.filter(([day]) => day < first) }
 }
 
-/** "Loki: 1 game in the last year, 9 before". Null without any. In a new role, those games were not played in it. */
-export function ownCopy({ year, before }: Own, starter: Starter): string | null {
+/**
+ * "Loki: 1 game in the last year, 9 before." Null without any. In a new role, those games were not played in it.
+ *
+ * The last year ends the day of the series, so a game from just before it can be less than a year old for who reads
+ * this. It is "over a year ago" only when it was already by the end of the data, and its day goes otherwise.
+ */
+export function ownCopy(
+  { year, before }: Own,
+  starter: Starter,
+  { coverage, windowDays }: Pick<Planner, 'coverage' | 'windowDays'>,
+): string | null {
   if (year.length + before.length === 0) return null
+  const last = before.map(([day]) => day).toSorted().at(-1)
   const games =
-    year.length === 0
-      ? `${plural(before.length, 'game')}, before the last year`
-      : `${plural(year.length, 'game')} in the last year${before.length > 0 ? `, ${number(before.length)} before` : ''}`
-  return `${starter.player}: ${games}${recordOf(starter) === 'new-role' ? `, usually as ${starter.recordedRole}` : ''}`
+    year.length > 0
+      ? `${plural(year.length, 'game')} in the last year${before.length > 0 ? `, ${number(before.length)} before` : ''}`
+      : `${plural(before.length, 'game')}, ${last! < daysBefore(coverage.days[1], windowDays) ? 'over a year ago' : `the last on ${date(last!)}`}`
+  return `${starter.player}: ${games}${recordOf(starter) === 'new-role' ? `, usually as ${starter.recordedRole}` : ''}.`
 }
+
+/** Without any of its games. "On it", because "no games in this data" is what the app says of who has none at all. */
+export const noneCopy = ({ player }: Starter, isWhole: boolean): string =>
+  isWhole ? `${player}: no games on it in this data.` : `${player}: fewer than 2 games in the last year.`
 
 /** Said once over the list, for a spot without games of its own to count. The line over it says why. */
 export function ownNote({ player, role, recordedGames }: Starter, isWhole: boolean): string | null {
@@ -132,10 +151,10 @@ export function ruleCopy({ total }: PracticeList, side: Side, role: Role, lineup
   const [who, rival] = [starterOf(lineups, side, role), starterOf(lineups, side === 'us' ? 'them' : 'us', role)]
   const order = [
     'open in more games of this plan',
-    ...(recordOf(rival) === 'known' ? [`not a comfort pick of ${rival.player}`] : []),
+    ...(recordOf(rival) === 'known' ? [`not in ${rival.player}'s pool`] : []),
     'picked more by pros',
   ]
-  return `Champions outside the pool of ${who.player ?? 'this spot'} with ${MINIMUM_PICKS} or more of the ${number(total)} ${ROLE_NAMES[role]} picks of the last ${windowDays} days, ${leaguesCopy(leagues)}. Order: ${order.join(', then ')}. These are counts, not advice.`
+  return `Champions outside ${who.player ?? 'this spot'}'s pool with ${MINIMUM_PICKS} or more of the ${number(total)} ${ROLE_NAMES[role]} picks of the last ${windowDays} days, ${leaguesCopy(leagues)}. Order: ${order.join(', then ')}. These are counts, not advice.`
 }
 
 /** One of the sheet of the staff: "Azir (open in Games 1 and 2, Saint picks it in Game 3; 102 of 872 picks)". */

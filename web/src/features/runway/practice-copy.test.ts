@@ -14,6 +14,7 @@ import {
   emptyCopy,
   markedCopy,
   moreCopy,
+  noneCopy,
   numberCopy,
   openCopy,
   ownCopy,
@@ -64,28 +65,36 @@ describe('one champion', () => {
   })
 
   it('goes with its share of the picks of the role', () => {
-    expect(prosShareCopy(one('Q'), 872)).toBe('5% of picks, 43')
+    expect(prosShareCopy(one('Q'), 872)).toBe('Pros 5%, 43 picks.')
   })
 
   it('says if the direct opponent has it, with the games, and never a no that nobody can know', () => {
-    expect(rivalCopy(one('X'), saint)).toBe('Comfort pick of Saint, 2 games')
-    expect(rivalCopy(one('P'), saint)).toBe('Not a comfort pick of Saint')
+    expect(rivalCopy(one('X'), saint)).toBe("In Saint's pool: 2 games.")
+    expect(rivalCopy(one('P'), saint)).toBe("Not in Saint's pool.")
     const listed = { ...one('P'), rival: { has: true, games: null } }
-    expect(rivalCopy(listed, saint)).toBe('On your list for Saint')
+    expect(rivalCopy(listed, saint)).toBe("In Saint's pool: added by you.")
+    expect(rivalCopy(listed, { ...saint, player: null })).toBe("In their Mid's pool: added by you.")
     expect(rivalCopy({ ...one('P'), rival: { has: null, games: null } }, saint)).toBeNull()
   })
 
+  it('without games on it never says that the player has none at all', () => {
+    expect(noneCopy(loki, true)).toBe('Loki: no games on it in this data.')
+    expect(noneCopy(loki, false)).toBe('Loki: fewer than 2 games in the last year.')
+  })
+
   it('has the games of the player, in the year of the comfort picks and before it', () => {
-    const days = { referenceDate: '2027-01-23', windowDays: 365 }
+    const days = { referenceDate: '2027-01-23', windowDays: 365, coverage: { ...examplePlanner.coverage, days: ['2025-01-15', '2026-10-12'] as [string, string] } }
     const game = (day: string) => [day, 'LCS', 1] as [string, string, number]
-    const own = (...played: string[]) => ownCopy(ownOf({ games: { P: played.map(game) }, isWhole: true }, 'P', days), loki)
-    expect(own('2026-05-01', '2026-01-22', '2025-03-01')).toBe('Loki: 1 game in the last year, 2 before')
+    const own = (...played: string[]) => ownCopy(ownOf({ games: { P: played.map(game) }, isWhole: true }, 'P', days), loki, days)
+    expect(own('2026-05-01', '2026-01-22', '2025-03-01')).toBe('Loki: 1 game in the last year, 2 before.')
     // The first day of that year is in it.
-    expect(own('2026-01-23')).toBe('Loki: 1 game in the last year')
-    expect(own('2025-03-01')).toBe('Loki: 1 game, before the last year')
+    expect(own('2026-01-23')).toBe('Loki: 1 game in the last year.')
+    expect(own('2025-08-02', '2025-03-01')).toBe('Loki: 2 games, over a year ago.')
+    // The year ends the day of the series. Whoever reads this in December is not a year away from January.
+    expect(own('2026-01-19', '2025-03-01')).toBe('Loki: 2 games, the last on Jan 19, 2026.')
     expect(own()).toBeNull()
     const impact = starter('support', '', { player: 'Impact', manualPool: true, recordedRole: 'top' })
-    expect(ownCopy({ year: [game('2026-05-01')], before: [] }, impact)).toBe('Impact: 1 game in the last year, usually as top')
+    expect(ownCopy({ year: [game('2026-05-01')], before: [] }, impact, days)).toBe('Impact: 1 game in the last year, usually as top.')
   })
 })
 
@@ -115,6 +124,14 @@ describe('over the list', () => {
     expect(at(loki, 0)).toBe('7 comfort picks when picking F, 1 left now.')
     expect(at(practice(loki, 'P', 'Q'), 0)).toBe('7 comfort picks and 2 to practice when picking F, 3 left now.')
   })
+
+  it('puts what is to practice first when there is nothing else', () => {
+    const at = (who: Starter, series = createSeries(), game = 0) => numberCopy(runway(series, game, 'us', who), game, same)
+    expect(at(practice(frog, 'P'))).toBe('1 to practice and no comfort picks in Game 1.')
+    // Of a player who had some, they are gone.
+    const short = starter('mid', 'A', { player: 'Loki' })
+    expect(at(practice(short, 'P', 'Q'), play([[1, 'them', 'pick', 'A', 'mid']]), 1)).toBe('2 to practice and no comfort picks left in Game 2.')
+  })
 })
 
 describe('the line about the most picked one', () => {
@@ -136,7 +153,7 @@ describe('the rest', () => {
       'Nothing left to list: every champion with 10 or more pro picks as Bot is in this pool, or you removed it.',
     )
     expect(ruleCopy(listOf(), 'us', 'mid', teams, examplePlanner)).toBe(
-      'Champions outside the pool of Loki with 10 or more of the 282 Mid picks of the last 365 days, Example League 2029. Order: open in more games of this plan, then not a comfort pick of Saint, then picked more by pros. These are counts, not advice.',
+      "Champions outside Loki's pool with 10 or more of the 282 Mid picks of the last 365 days, Example League 2029. Order: open in more games of this plan, then not in Saint's pool, then picked more by pros. These are counts, not advice.",
     )
   })
 

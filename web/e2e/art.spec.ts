@@ -121,6 +121,7 @@ test('no name is cut because of a picture, whatever champion it is', async ({ ap
 test('in the whole list of picks, the games keep their width and no number is left alone in a line', async ({ app, isMobile }) => {
   if (!isMobile) await app.setViewportSize({ width: 1280, height: 800 })
   await go(app, 'Scout')
+  await expect(app.locator('.brief__players .art').first()).toBeAttached()
   await unfoldAll(app)
   const picks = app.locator('.picks ol > li:has(> .art)')
   await expect.poll(() => picks.count()).toBeGreaterThan(10)

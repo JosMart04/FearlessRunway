@@ -720,3 +720,43 @@ Riot is still pending. In the repository they stay off and out of git, and publi
   between. With the same steps in the app without pictures as a control, none moves.
 
 **Result:** published on December 23, at <https://fearlessrunway.vercel.app>.
+
+**Seventh part, what to practice (December 24, 2026):**
+
+**Tools:** JetBrains Air running Claude Code, Playwright, DuckDB.
+
+**Delegated:** the only feature that the developer let in after the freeze. Runway already said when a player runs out of comfort
+picks. It did not say what to do about it in the weeks before. The panel of each player of the coach's team now lists champions out
+of their pool and in which games of the plan they would still be open. The coach marks the ones to practice, and they go to the
+staff sheet. Also two errors in the text: the two questions of the category were not word for word, and Replay gave another last day
+of the data than the rest of the app.
+
+**What the developer decided:**
+
+- The order of the list, before seeing it: more games open, then not in the pool of the direct opponent, then more picked by pros.
+  With the example series it leaves Azir out, the most picked of the ones that Loki does not play. Instead of changing the order,
+  the app answers the question that a coach would ask: "Why not Azir? Saint picks it in Game 3."
+- The list is only for our five players. A coach does not decide what the opponent practices.
+- What is to practice counts and is never called a comfort pick. It can lower an alert and never raises one. The agent had built it
+  so that marking one champion for Frog, who has no games in this data, showed a critical alert.
+- The rule was committed before anything was measured, and the result is published with its weak points.
+
+**What was measured:** how many champions the other team had already taken before Games 4 and 5, in 73 and 28 series. The ones shared
+with the direct opponent went more often: 25.1% against 10.8% of the comfort picks before Game 4. Between champions as popular as each
+other, one of the four intervals reaches zero, so for comfort picks popularity can account for it. For the candidates of the list,
+the difference stays. The LCS 2026 alone has too few series to say anything. All of it is in `docs/methodology.md`. The agent counted
+the main numbers a second time with SQL, and they match.
+
+**What went wrong:**
+
+- Replay counted the last day with the UTC time of the last game, which started after midnight. The invented teams had the same
+  error, so no test could see it.
+- After the first version, 4 of 441 browser tests failed, all because of the change. One was a sheet that had grown to two pages. No
+  test was relaxed. Now the sheet is one page in the 56 matchups with one champion marked for each player.
+- The captures showed what no test asked: Look ahead called comfort picks to champions that were only to practice, and the line under
+  the big number lost its end.
+- "Over a year ago" was not true for six games of January 2026: the year of the app ends the day of the series, in January 2027, and
+  not today. Those say the day of the last game.
+
+**Result:** ready to publish, in two steps. The app that is live cannot read a plan with champions to practice, so going back to it
+would lose them. The first step publishes the two errors and the part that reads those plans, and the second one the feature.

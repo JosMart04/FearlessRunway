@@ -123,7 +123,7 @@ test('in the whole list of picks, the games keep their width and no number is le
   await go(app, 'Scout')
   await unfoldAll(app)
   const picks = app.locator('.picks ol > li:has(> .art)')
-  expect(await picks.count()).toBeGreaterThan(10)
+  await expect.poll(() => picks.count()).toBeGreaterThan(10)
   const found = await picks.evaluateAll((all) =>
     all.map((one) => {
       const text = one.querySelector('.picks__won') ?? one.querySelector('p')!.lastChild!

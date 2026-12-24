@@ -758,5 +758,7 @@ the main numbers a second time with SQL, and they match.
 - "Over a year ago" was not true for six games of January 2026: the year of the app ends the day of the series, in January 2027, and
   not today. Those say the day of the last game.
 
-**Result:** ready to publish, in two steps. The app that is live cannot read a plan with champions to practice, so going back to it
-would lose them. The first step publishes the two errors and the part that reads those plans, and the second one the feature.
+**Result:** published on December 24, at <https://fearlessrunway.vercel.app>, in two steps. The app that was live could not read a plan
+with champions to practice, so going back to it would have lost them. The first step published the two errors and the part that
+reads those plans, and the second one the feature. The agent tried it before with both builds: going back one step keeps what the
+coach marked. The features are frozen again, with no more exceptions.

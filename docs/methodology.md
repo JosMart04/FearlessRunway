@@ -409,7 +409,11 @@ suits the player, that it wins or that they will play it.
 - **What the coach marks to practice** changes neither the list nor its order. It lights a diamond with a dark center and counts in the
   big number, which says its parts: "7 comfort picks and 2 to practice". It is never called a comfort pick, does not move the
   percentages, and the example series leaves it out, because putting it in a game would say that the player will play it.
-- **The games of the player** on each champion are split at the first day of the last 365, and open with one click. They are here for
+  **It can lower an alert and never raises one.** A player without enough games, and without a list of the coach, stays without an
+  alert and without an estimate of the games to come, whatever is marked: nobody knows more of them than before.
+- **The games of the player** on each champion are split at the first day of the last 365, which end the day of the series, and open
+  with one click. Without any in that year the app says "over a year ago" only of games that were already that old by the end of
+  the data, and gives the day of the last one otherwise. They are here for
   the 33 players of the lineups of 2027 with a record. Of anybody else that a coach brings in, the older ones are not, and the app
   says so. For a player without games, such as Frog, the list has what pros pick in the role, and says that too.
 - **Only our own team has a list.** What the opponent practices is not for our coach to plan.

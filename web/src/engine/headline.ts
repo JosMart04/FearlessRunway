@@ -1,4 +1,4 @@
-import { hasList, isCounted, teamRunways, type Runway } from './runway.ts'
+import { hasList, isCounted, isStillUnknown, teamRunways, type Runway } from './runway.ts'
 import type { Series } from './series.ts'
 import { SIDES, type Lineups } from './types.ts'
 
@@ -8,7 +8,7 @@ export type Headline = (
   | ({ kind: 'shortest' } & Comparison)
   | { kind: 'no-data' }
 ) & {
-  /** Our runways that nothing lights: there is nothing to compare them with, and they have to be named. */
+  /** Our runways that nothing lights, or only what is to practice: nothing to compare, and they have to be named. */
   unknown: Runway[]
 }
 
@@ -36,12 +36,12 @@ export function shortestOf(views: Runway[]): Comparison | null {
     .toSorted((a, b) => a.recorded.options - b.recorded.options)
   if (!runway) return null
   const others = views.filter((view) => {
-    if (view === runway || view.starter.lights.length === 0) return false
+    if (view === runway || view.starter.lights.length === 0 || isStillUnknown(view)) return false
     const isList = view.record !== 'known' && hasList(view.starter)
     if (isList) return true
     return (view.edited || view.record !== 'known') && view.options <= runway.options
   })
-  const changed = views.some((view) => view.edited)
+  const changed = views.some((view) => view.edited && !isStillUnknown(view))
   const [most] = views
     .filter((view) => view.record === 'known')
     .toSorted((a, b) => b.starter.windowGames - a.starter.windowGames)
@@ -64,7 +64,7 @@ export function headline(
   quiet: (view: Runway) => boolean = () => false,
 ): Headline {
   const ours = teamRunways(series, 0, 'us', lineups)
-  const unknown = ours.filter((view) => !isCounted(view) && view.starter.lights.length === 0)
+  const unknown = ours.filter((view) => (!isCounted(view) && view.starter.lights.length === 0) || isStillUnknown(view))
   for (const level of ['critical', 'low'] as const) {
     for (const side of SIDES) {
       for (let game = 0; game < series.games.length; game++) {

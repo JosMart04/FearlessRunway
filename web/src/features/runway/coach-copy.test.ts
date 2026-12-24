@@ -264,14 +264,23 @@ describe('what is to practice', () => {
   it('of a player without games is all that there is, and says so', () => {
     const top = both(frog, ['practice', 'X'], ['practice', 'Y'])
     expect(lane(at(top))).toEqual(['2 to practice', 'no games in this data'])
-    expect(optionsCopy(at(top), 0, same)).toBe('Frog has 2 champions to choose from in Game 1: no comfort picks and 2 to practice.')
+    expect(optionsCopy(at(top), 0, same)).toBe('Frog has 2 champions to choose from in Game 1: 2 to practice and no comfort picks.')
     expect(recordNote('no-games', top, planner.coverage)).toMatch(/It does not cover the Rival League 2029\.$/)
-    const teams = lineups({ ...long, top, mid: loki })
-    expect(headlineCopy(headline(createSeries(), teams), teams, planner, chance)).toEqual({
-      title: 'Top is almost out of runway in Game 1.',
-      detail:
-        'Frog has no comfort picks and 2 to practice. No percentage: it only describes champions with pro games.',
-    })
+    // Nobody knows more of the player than before: no alert, and the headline is the same, with who has no games.
+    expect(at(top).level).toBe('unknown')
+    const said = (who: Starter) => {
+      const teams = lineups({ ...long, top: who, mid: loki })
+      return headlineCopy(headline(createSeries(), teams), teams, planner, chance)
+    }
+    expect(said(top)).toEqual(said(frog))
+    expect(said(top).title).toBe('Mid is the shortest known runway. Top has no games in this data.')
+  })
+
+  it('of a player with few games says how many of the number are to practice', () => {
+    const horder = both(starter('bot', 'AB', { player: 'Horder', windowGames: 9 }) as Starter<RecordLight>, ['practice', 'X'])
+    expect(at(horder).level).toBe('unknown')
+    const teams = lineups({ ...long, bot: horder, mid: loki })
+    expect(headlineCopy(headline(createSeries(), teams), teams, planner, chance).detail).toMatch(/^Bot has 3, 1 of them to practice\. /)
   })
 
   it('is a champion, and no comfort pick, in what would be left in the games to come', () => {

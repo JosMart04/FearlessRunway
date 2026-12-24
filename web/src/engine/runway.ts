@@ -50,12 +50,22 @@ export interface Runway {
   level: Level
 }
 
-/** The coach wrote what this player can take, whatever the record holds. */
-export const hasList = ({ lights }: Starter): boolean => lights.some((light) => light.added)
+/**
+ * The coach wrote what this player can take, whatever the record holds. What is only to practice is no such list:
+ * it counts, and can lower an alert, but never raises one where nobody knows what the player takes.
+ */
+export const hasList = ({ lights }: Starter): boolean => lights.some((light) => light.added && !light.practice)
+
+/** Nothing lights this runway but what the player has to practice. */
+export const isOnlyPractice = ({ lights }: Starter): boolean => lights.length > 0 && lights.every((light) => light.practice)
 
 /** There is something to count: enough games on record, or the list of the coach. */
 export const isCounted = ({ record, starter }: Pick<Runway, 'record' | 'starter'>): boolean =>
   record === 'known' || hasList(starter)
+
+/** Nobody knows what the player takes, and the coach has only marked what to practice: as unknown as without it. */
+export const isStillUnknown = (view: Pick<Runway, 'record' | 'starter'>): boolean =>
+  !isCounted(view) && isOnlyPractice(view.starter)
 
 export function recordOf(starter: Starter): RecordStatus {
   if (starter.player === null) return 'open-spot'
@@ -108,7 +118,7 @@ export function runway(series: Series, game: number, side: Side, starter: Starte
   const pool = starter.lights.map((light) => light.championId)
   const removed = starter.removed ?? []
   const listed = hasList(starter)
-  const edited = listed || removed.length > 0
+  const edited = removed.length > 0 || starter.lights.some((light) => light.added)
   const recordPool = edited
     ? [...starter.lights.filter((light) => !light.added), ...removed].map((light) => light.championId)
     : pool

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { applyNotes } from './crew.ts'
 import { lineups, play, starter } from './fixtures.ts'
 import { headline } from './headline.ts'
 import {
@@ -13,7 +14,7 @@ import {
 } from './lookahead.ts'
 import { runway, teamRunways } from './runway.ts'
 import { createSeries, type Series } from './series.ts'
-import { ROLES, type Role } from './types.ts'
+import { ROLES, type RecordLight, type Role, type Starter } from './types.ts'
 
 /** Picks in 100 open games, always as mid unless told otherwise. */
 const reference = (picks: Record<string, number>, as: Record<string, number[]> = {}): Reference => ({
@@ -26,6 +27,19 @@ const loki = starter('mid', 'ABCD', { player: 'Loki' })
 const lane = (series: Series, who = loki) => series.games.map((_, game) => runway(series, game, 'us', who))
 const left = (from: Reference | null, series: Series) =>
   lookAhead(from, series, lane(series)).map((ahead) => ahead && ahead.left)
+
+describe('what is to practice', () => {
+  const mark = (who: Starter) => applyNotes(who as Starter<RecordLight>, [{ championId: 'P', change: 'practice', marked: false }])
+  const unknown = starter('mid', '', { player: 'Frog', recordedGames: 0, windowGames: 0 })
+
+  it('says nothing of the games to come where nobody knows what the player takes', () => {
+    for (const from of [reference({ P: 40 }), null]) {
+      expect(lookAhead(from, createSeries(), lane(createSeries(), mark(unknown)))).toEqual(Array(5).fill(null))
+      // With a record it is one more of the champions that are left.
+      expect(lookAhead(from, createSeries(), lane(createSeries(), mark(loki)))[1]).not.toBeNull()
+    }
+  })
+})
 
 describe('the rule', () => {
   const known = reference({ A: 40, B: 20 })

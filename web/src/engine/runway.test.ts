@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { examplePlanner } from '../data/example.ts'
+import { applyNotes, type Note } from './crew.ts'
+import { exampleSeries } from './example.ts'
 import { lineups, play, starter } from './fixtures.ts'
-import { levelOf, recordOf, runway, starterOf } from './runway.ts'
+import { headline } from './headline.ts'
+import { levelOf, recordOf, runway, starterOf, type Level } from './runway.ts'
 import { createSeries } from './series.ts'
+import type { RecordLight, Starter } from './types.ts'
 
 const teams = lineups({ mid: 'ABCDEFG' })
 const mid = starterOf(teams, 'us', 'mid')
@@ -91,5 +96,60 @@ describe('levels', () => {
   it('never raises an alert for a player without data', () => {
     const newcomer = starter('top', '', { recordedGames: 0, windowGames: 0 })
     expect(runway(createSeries(), 4, 'us', newcomer).level).toBe('unknown')
+  })
+})
+
+describe('what is to practice', () => {
+  const RANK: Record<Level, number> = { clear: 0, low: 1, critical: 2, unknown: -1 }
+  const note = (championId: string, change: Note['change']): Note => ({ championId, change, marked: false })
+  const mark = (who: Starter, count: number, others: Note[] = []) =>
+    applyNotes(who as Starter<RecordLight>, [...others, ...Array.from({ length: count }, (_, index) => note(`practice ${index}`, 'practice'))])
+  const levelAt = (who: Starter) => runway(createSeries(), 0, 'us', who).level
+
+  it('counts, and can lower an alert', () => {
+    const short = starter('mid', 'AB')
+    expect([0, 1, 2, 3].map((count) => levelAt(mark(short, count)))).toEqual(['critical', 'low', 'low', 'clear'])
+    expect(runway(createSeries(), 0, 'us', mark(short, 3)).options).toBe(5)
+  })
+
+  it.each([
+    ['nobody confirmed', { player: null, recordedGames: 0, windowGames: 0 }],
+    ['no games at all', { recordedGames: 0, windowGames: 0 }],
+    ['games in another role', { manualPool: true }],
+    ['only old games', { windowGames: 0 }],
+    ['14 games', { windowGames: 14 }],
+  ])('never raises one where nobody knows what the player takes: %s', (_, overrides) => {
+    const who = starter('mid', '', overrides)
+    for (const count of [1, 2, 3, 5]) {
+      const view = runway(createSeries(), 0, 'us', mark(who, count))
+      expect(view).toMatchObject({ level: 'unknown', options: count, edited: true })
+      const teams = lineups({ mid: mark(who, count) })
+      expect(headline(createSeries(), teams)).toMatchObject({ kind: 'no-data' })
+      expect(headline(createSeries(), teams).unknown.map(({ starter: { role } }) => role)).toContain('mid')
+    }
+    // Once the coach writes what the player takes there is something to judge, and what is to practice counts in it.
+    const listed = [note('A', 'added')]
+    expect([0, 2, 4].map((count) => levelAt(mark(who, count, listed)))).toEqual(['critical', 'low', 'clear'])
+  })
+
+  it('never leaves any runway of a series worse than it was', () => {
+    for (const us of examplePlanner.teams) {
+      for (const them of examplePlanner.teams) {
+        if (us === them) continue
+        const series = exampleSeries({ us, them })
+        for (const side of [us, them]) {
+          for (const who of side.starters) {
+            for (let game = 0; game < series.games.length; game++) {
+              const before = runway(series, game, side === us ? 'us' : 'them', who).level
+              for (const count of [1, 2, 4]) {
+                const after = runway(series, game, side === us ? 'us' : 'them', mark(who, count)).level
+                if (before === 'unknown') expect(after).toBe('unknown')
+                else expect(RANK[after]).toBeLessThanOrEqual(RANK[before])
+              }
+            }
+          }
+        }
+      }
+    }
   })
 })

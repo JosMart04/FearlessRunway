@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import type { Planner } from '../../data/planner.ts'
-import { hasList } from '../../engine/runway.ts'
 import type { Series } from '../../engine/series.ts'
 import { costGroups, squeezeOf, type SqueezedRunway } from '../../engine/squeeze.ts'
 import type { Lineups, Role } from '../../engine/types.ts'
@@ -46,7 +45,7 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
   const others = squeezeOthersCopy(report)
   const { us, them } = lineups
   const notKnown = costUnknownCopy(costUnknown)
-  const edited = us.starters.some((starter) => hasList(starter) || (starter.removed?.length ?? 0) > 0)
+  const edited = us.starters.some(({ lights, removed = [] }) => removed.length > 0 || lights.some((light) => light.added))
   const rows = (list: SqueezedRunway[]) => (
     <ul className="squeeze">
       {list.map((one) => {

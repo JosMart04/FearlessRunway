@@ -1,6 +1,6 @@
 import type { Planner } from '../data/planner.ts'
 import { TURNS } from './draft.ts'
-import type { Runway } from './runway.ts'
+import { isStillUnknown, type Runway } from './runway.ts'
 import type { GameDraft, Series } from './series.ts'
 import { ifSpent } from './spending.ts'
 import { ROLES, type Role } from './types.ts'
@@ -111,13 +111,16 @@ export const whole = (value: number) => Math.floor(value + 0.5)
 
 /**
  * What would be left of a runway in each game. Null where there is nothing to estimate: the first game,
- * a game where the role has its pick, or one with everything before it already planned.
+ * a game where the role has its pick, or one with everything before it already planned. Nor where nobody knows
+ * what the player takes: what is to practice is not spent game after game.
  */
 export function lookAhead(
   reference: Reference | null,
   series: Series,
   games: readonly Runway[],
 ): (Ahead | null)[] {
+  const [first] = games
+  if (first && isStillUnknown(first)) return games.map(() => null)
   return reference ? byRule(reference, series, games) : bySubtraction(games)
 }
 

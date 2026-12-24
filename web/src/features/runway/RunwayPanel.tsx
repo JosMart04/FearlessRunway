@@ -1,7 +1,7 @@
 import type { Chance } from '../../engine/curve.ts'
 import type { Ahead } from '../../engine/lookahead.ts'
 import type { ReactNode } from 'react'
-import { recordSize, type Runway } from '../../engine/runway.ts'
+import { hasList, recordSize, type Runway } from '../../engine/runway.ts'
 import type { Planner } from '../../data/planner.ts'
 import { baselineCopy, curveCopy, lastGameCopy, optionsCopy, plural, recordNote, ROLE_NAMES } from './copy.ts'
 import { gamesAheadCopy, orderCopy, poolCopy } from './look-ahead-copy.ts'
@@ -77,8 +77,8 @@ export function RunwayPanel(props: Props) {
         </>
       )}
       {last && <p className="card__text">{last}</p>}
-      {record !== 'known' && edited && <p className="card__text">{curveCopy(runway, chance)}</p>}
-      {record === 'small-sample' && !edited && (
+      {record !== 'known' && hasList(starter) && <p className="card__text">{curveCopy(runway, chance)}</p>}
+      {record === 'small-sample' && !hasList(starter) && (
         <p className="card__text">
           It takes {planner.minimumGames} games to raise an alert or give a chance.
         </p>

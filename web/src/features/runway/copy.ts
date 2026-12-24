@@ -5,6 +5,7 @@ import { TURNS, turnSide } from '../../engine/draft.ts'
 import type { Comparison, Headline } from '../../engine/headline.ts'
 import {
   hasList,
+  isOnlyPractice,
   levelOf,
   recordOf,
   recordSize,
@@ -39,9 +40,6 @@ export const LEVEL_NAMES: Record<Level, string | null> = {
 
 const list = new Intl.ListFormat('en-US')
 
-/** Nothing lights this runway but what the player has to practice. */
-const isOnlyPractice = ({ lights }: Starter) => lights.length > 0 && lights.every((light) => light.practice)
-
 /** The only thing that the coach did to this pool is to mark what to practice. */
 const isPracticeAlone = ({ lights, removed = [] }: Starter) =>
   removed.length === 0 && lights.some((light) => light.practice) && lights.every((light) => !light.added || light.practice)
@@ -50,13 +48,11 @@ const isPracticeAlone = ({ lights, removed = [] }: Starter) =>
 export function recordNote(record: RecordStatus, starter: Starter, coverage: Coverage): string | null {
   const { player, recordedGames, recordedRole, role, windowGames, lastPlayed } = starter
   const listed = hasList(starter)
+  const yours = starter.lights.some((light) => light.practice)
+    ? 'These champions are your list, some of them to practice.'
+    : 'These comfort picks are your list.'
   // What is only to practice is said next to the number, and is no list of what the player takes.
-  const yours = isOnlyPractice(starter)
-    ? ''
-    : starter.lights.some((light) => light.practice)
-      ? 'These champions are your list, some of them to practice.'
-      : 'These comfort picks are your list.'
-  const lights = listed ? yours : 'This runway starts empty.'
+  const lights = listed ? yours : starter.lights.length === 0 && 'This runway starts empty.'
   const said = (...parts: (string | false)[]) => parts.filter(Boolean).join(' ')
   switch (record) {
     case 'known':
@@ -146,8 +142,9 @@ export function sourcesCopy({
 }: Pick<Runway, 'options' | 'recorded' | 'changes'>): string {
   if (practice > 0) {
     if (added + removed === 0) {
-      const comfort = recorded.options === 0 ? 'no comfort picks' : plural(recorded.options, 'comfort pick')
-      return `${comfort} and ${number(practice)} to practice`
+      return recorded.options === 0
+        ? `${number(practice)} to practice and no comfort picks`
+        : `${plural(recorded.options, 'comfort pick')} and ${number(practice)} to practice`
     }
     const others = { options: options - practice, recorded, changes: { added, practice: 0, removed } }
     return `${sourcesCopy(others)}, plus ${number(practice)} to practice`
@@ -261,10 +258,11 @@ export function unknownCopy(unknown: Runway[]): string {
 /** Why a smaller number on the screen does not deny the headline. Empty when there is none. */
 export function othersCopy(others: Runway[]): string {
   return others
-    .map(({ starter, options, record }) => {
+    .map(({ starter, options, record, changes }) => {
       const start = `${ROLE_NAMES[starter.role]} has ${number(options)}`
       if (isOnlyPractice(starter)) return `${start}, to practice.`
       if (hasList(starter) && record !== 'known') return `${start}, from your list.`
+      if (record !== 'known' && changes.practice > 0) return `${start}, ${number(changes.practice)} of them to practice.`
       return record === 'known'
         ? `${start} after your changes.`
         : `${start}, from only ${plural(starter.windowGames, 'game')}.`

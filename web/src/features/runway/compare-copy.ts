@@ -43,5 +43,6 @@ export const brokenCopy = ({ plan, kind, game, championId, playedIn }: Broken, c
 export function sourceCopy(starter: Starter): string {
   const record = recordOf(starter)
   if (record === 'known' || record === 'small-sample') return `from ${plural(starter.windowGames, 'game')}`
-  return hasList(starter) ? 'from your list' : 'no list yet'
+  if (hasList(starter)) return 'from your list'
+  return starter.lights.length > 0 ? 'only to practice' : 'no list yet'
 }

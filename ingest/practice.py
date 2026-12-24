@@ -63,6 +63,15 @@ How it will be read, fixed here:
 - The result is published whatever it is, and the rule of the list does not change with it.
 
 `python -m ingest.practice test` prints both tables.
+
+WHAT HAPPENED, on December 24, 2026, the only time that it was run before being written down here:
+
+- Comfort picks: shared ones went more often, in the four counts. Between champions as popular as
+  each other, the interval reaches zero before Game 5 with games of 100 days before (-0.7 to +7.6).
+  So how often everybody picks them can account for it.
+- Candidates: shared ones went more often in the four, and also between champions as popular as each
+  other. The second step of the order has something behind.
+- The rule of the list did not change. The main numbers were counted again apart, in SQL.
 """
 
 import argparse

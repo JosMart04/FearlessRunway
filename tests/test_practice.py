@@ -7,7 +7,8 @@ from datetime import date, timedelta
 
 import pytest
 
-from ingest.lookahead import Pick, Played, with_gone
+from ingest.ghost import champions_of_the_game
+from ingest.lookahead import GAP, Pick, Played, load_games, with_gone
 from ingest.practice import (
     MINIMUM_PICKS,
     Held,
@@ -211,3 +212,30 @@ def test_the_team_of_each_player_comes_from_the_series(con):  # noqa: F811
     teams = team_of_each(con)
     assert teams["final", "home-mid"] == "home"
     assert teams["final", "away-mid"] == "away"
+
+
+@pytest.fixture(scope="module")
+def real(database):
+    return load_games(database), team_of_each(database), champions_of_the_game(database)
+
+
+@pytest.mark.real_data
+@pytest.mark.parametrize(
+    ("gap", "number", "comfort", "candidates"),
+    [
+        (0, 4, (1260, 5020, 227, 2105), (338, 1859, 359, 4522)),
+        (0, 5, (609, 1928, 132, 799), (161, 705, 213, 1654)),
+        (GAP.days, 4, (608, 2648, 184, 1238), (201, 1089, 324, 2874)),
+        (GAP.days, 5, (303, 1018, 106, 502), (101, 437, 165, 1128)),
+    ],
+)
+def test_the_published_counts_are_the_ones_of_the_data(real, gap, number, comfort, candidates):
+    found = count(*real, number, timedelta(days=gap))
+    assert tuple(
+        tuple(
+            sum(one.shared is kind and (one.taken or whole) for one in table.held)
+            for kind in (True, False)
+            for whole in (False, True)
+        )
+        for table in found.values()
+    ) == (comfort, candidates)

@@ -422,6 +422,33 @@ Game 4 and before Game 5, with both cuts. A shared champion is often one that ev
 between champions that were picked about as often. If that one reaches zero, how popular they are can account for it, and this page
 will say so. The rule of the list does not change with the result, whatever it is.
 
+**The result** (December 24, 2026). Out of the champions of each kind, how many the other team had already picked:
+
+| | Known until | Series | Shared with the direct opponent | Not shared | Difference, in points | Between champions as popular |
+|---|---|---|---|---|---|---|
+| **Comfort picks,** before Game 4 | The day before | 73 | 25.1%, 1,260 of 5,020 | 10.8%, 227 of 2,105 | +14.3 (+13.0 to +15.7) | +8.2 (+5.8 to +10.5) |
+| | 100 days before | 53 | 23.0%, 608 of 2,648 | 14.9%, 184 of 1,238 | +8.1 (+5.7 to +10.4) | +3.5 (+0.8 to +6.5) |
+| before Game 5 | The day before | 28 | 31.6%, 609 of 1,928 | 16.5%, 132 of 799 | +15.1 (+12.4 to +17.7) | +7.5 (+4.2 to +10.9) |
+| | 100 days before | 21 | 29.8%, 303 of 1,018 | 21.1%, 106 of 502 | +8.6 (+4.5 to +12.9) | **+3.2 (-0.7 to +7.6)** |
+| **Candidates,** before Game 4 | The day before | 73 | 18.2%, 338 of 1,859 | 7.9%, 359 of 4,522 | +10.2 (+8.2 to +12.4) | +6.5 (+4.4 to +8.6) |
+| | 100 days before | 53 | 18.5%, 201 of 1,089 | 11.3%, 324 of 2,874 | +7.2 (+5.0 to +9.3) | +4.8 (+2.5 to +7.0) |
+| before Game 5 | The day before | 28 | 22.8%, 161 of 705 | 12.9%, 213 of 1,654 | +10.0 (+6.9 to +13.4) | +4.8 (+1.9 to +8.2) |
+| | 100 days before | 21 | 23.1%, 101 of 437 | 14.6%, 165 of 1,128 | +8.5 (+3.8 to +13.2) | +5.8 (+1.4 to +10.4) |
+
+- **Comfort picks.** Before Game 4, the other team had taken 1.9 of the 7.5 that a player shared with the direct opponent, and 0.3
+  of the 3.2 that they did not. Before Game 5, 2.4 of 7.7 and 0.5 of 3.2. Shared ones went more often in the four counts. But
+  between champions as popular as each other the last interval reaches zero, so **how often everybody picks them can account for it.**
+- **Candidates.** Shared ones went more often in the four counts, and also between champions as popular as each other. The second
+  step of the order has something behind. It does not say that a champion is worth practicing, or that it will be there: about
+  one in eight of the ones not shared was gone before Game 5 too.
+- **Where it is weak.** Three in four of these series are from 2025. In the LCS 2026 there are 10 series with a Game 4 and 3 with a
+  Game 5, too few for an interval, and with games of 100 days before, the comfort picks point the other way: 27.3% of the shared
+  ones and 29.3% of the others before Game 5.
+- **Who is not in it.** Of the 79 series that reached Game 4, 73 have a pair of direct opponents with 15 games each, and of the 30
+  that reached Game 5, 28. With players of 40 games or more, the numbers are similar.
+
+`uv run python -m ingest.practice test` repeats all of it.
+
 ## Ghost Draft
 
 When the opponent has to pick, Ghost Draft lists five champions. **It is not about that opponent.** The list is what

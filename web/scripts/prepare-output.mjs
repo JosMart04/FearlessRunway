@@ -14,7 +14,7 @@ const EXPECTED = [
   /^(config|builds)\.json$/,
   /^static\/(index\.html|favicon\.svg|share\.png)$/,
   /^static\/riot\.txt$/, // the public code that proves to Riot who owns the address
-  /^static\/data\/(planner|evidence|players|players-evidence|scout|vision|replay|replay-evidence|ghost)\.json$/,
+  /^static\/data\/(planner|evidence|players|players-evidence|rest-evidence|scout|vision|replay|replay-evidence|ghost)\.json$/,
   /^static\/assets\/[\w.-]+\.(js|css|woff2?)$/,
 ]
 const DATA = [
@@ -22,6 +22,7 @@ const DATA = [
   'evidence.json',
   'players.json',
   'players-evidence.json',
+  'rest-evidence.json',
   'scout.json',
   'vision.json',
   'replay.json',
@@ -103,7 +104,14 @@ export function inspect(output, { published, teams, secrets, art = null }) {
     const champions = (planner.champions ?? []).map(({ name }) => name.toLowerCase().replace(/[^a-z]/g, ''))
     if (new Set(champions).size !== champions.length) problems.push('planner.json: a champion is there twice')
   }
-  for (const name of ['evidence.json', 'players-evidence.json', 'replay-evidence.json']) {
+  // What each file of games may have in a row. The last one has only the players of the lineups.
+  const rows = {
+    'evidence.json': published.evidenceRow,
+    'players-evidence.json': published.evidenceRow,
+    'rest-evidence.json': published.restEvidenceRow,
+    'replay-evidence.json': published.evidenceRow,
+  }
+  for (const [name, row] of Object.entries(rows)) {
     const evidence = data(name)
     if (!evidence) continue
     // The one of the replays is a list, with one entry for each series.
@@ -111,8 +119,18 @@ export function inspect(output, { published, teams, secrets, art = null }) {
       Object.values(players).flatMap((champions) => Object.values(champions).flat()),
     )
     if (games.length === 0) problems.push(`${name}: empty`)
-    if (!games.every((game) => isEvidenceRow(game, published.evidenceRow))) {
-      problems.push(`${name}: a row is not [${published.evidenceRow.join(', ')}]`)
+    if (!row) problems.push(`${name}: its fields are not in published-fields.json`)
+    else if (!games.every((game) => isEvidenceRow(game, row))) problems.push(`${name}: a row is not [${row.join(', ')}]`)
+  }
+  const rest = data('rest-evidence.json')
+  if (rest && planner) {
+    const starters = new Set((planner.teams ?? []).flatMap((team) => (team.starters ?? []).map(({ playerId }) => playerId)))
+    const champions = new Set((planner.champions ?? []).map(({ id }) => id))
+    if (!Object.keys(rest).every((player) => starters.has(player))) {
+      problems.push('rest-evidence.json: a player who is not in the lineups')
+    }
+    if (!Object.values(rest).every((played) => Object.keys(played).every((id) => champions.has(id)))) {
+      problems.push('rest-evidence.json: a champion that is not in the planner')
     }
   }
   const players = data('players.json')
@@ -365,6 +383,7 @@ function fieldProblems(value, allowed, group) {
 const hasTime = (text) => /\d:\d\d/.test(text)
 
 const isEvidenceRow = (row, fields) =>
+  Array.isArray(row) &&
   row.length === fields.length &&
   /^\d{4}-\d\d-\d\d$/.test(row[0]) &&
   typeof row[1] === 'string' &&

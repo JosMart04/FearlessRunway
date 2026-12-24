@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import published from '../../config/published-fields.json'
 import { exampleScout } from '../src/data/example-scout.ts'
 import { exampleVision } from '../src/data/example-vision.ts'
-import { exampleOthers, examplePlayers } from '../src/data/example-players.ts'
+import { exampleOthers, examplePlayers, exampleRest } from '../src/data/example-players.ts'
 import { exampleGhost } from '../src/data/example-ghost.ts'
 import { exampleReplayGames, exampleReplays } from '../src/data/example-replay.ts'
 import { exampleEvidence, examplePlanner } from '../src/data/example.ts'
@@ -17,6 +17,7 @@ const PLANNER = 'static/data/planner.json'
 const EVIDENCE = 'static/data/evidence.json'
 const PLAYERS = 'static/data/players.json'
 const OTHERS = 'static/data/players-evidence.json'
+const REST = 'static/data/rest-evidence.json'
 const SCOUT = 'static/data/scout.json'
 const VISION = 'static/data/vision.json'
 const REPLAY = 'static/data/replay.json'
@@ -44,6 +45,7 @@ beforeEach(() => {
   write(EVIDENCE, exampleEvidence)
   write(PLAYERS, examplePlayers)
   write(OTHERS, exampleOthers)
+  write(REST, exampleRest)
   write(SCOUT, exampleScout)
   write(VISION, exampleVision)
   write(REPLAY, exampleReplays)
@@ -117,6 +119,35 @@ it('drops the traces and the folders of this computer, and keeps the command', (
     argv: ['node', 'vercel', 'build', '--prod'],
     builds: [{ use: '@vercel/static-build' }],
   })
+})
+
+it('stops with a field in the other games that published-fields.json does not have, or with somebody else in them', () => {
+  const [player] = Object.keys(exampleRest)
+  const [champion] = Object.keys(exampleRest[player])
+  const [game, ...others] = exampleRest[player][champion]
+  const withGame = (row) => write(REST, { ...exampleRest, [player]: { [champion]: [row, ...others] } })
+  expect(published.restEvidenceRow).toEqual(['day', 'event', 'game'])
+  const refused = ['rest-evidence.json: a row is not [day, event, game]']
+  for (const more of ['LYON', 1234.5, true, { champion }]) {
+    withGame([...game, more])
+    expect(problems()).toEqual(refused)
+  }
+  withGame({ day: game[0], event: game[1], game: game[2], patch: '16.1' })
+  expect(problems()).toEqual(refused)
+  withGame([`${game[0]}T18:00`, game[1], game[2]])
+  expect(problems()).toEqual(refused)
+  // The list is what decides: a field that is taken out of it cannot be published any more.
+  write(REST, exampleRest)
+  const fewer = { ...published, restEvidenceRow: ['day', 'event'] }
+  expect(problems({ published: fewer })).toEqual(['rest-evidence.json: a row is not [day, event]'])
+  const { restEvidenceRow: _, ...none } = published
+  expect(problems({ published: none })).toEqual(['rest-evidence.json: its fields are not in published-fields.json'])
+  write(REST, { ...exampleRest, 'example-brindle': { [champion]: [game] } })
+  expect(problems()).toEqual(['rest-evidence.json: a player who is not in the lineups'])
+  write(REST, { [player]: { ...exampleRest[player], patch: [game] } })
+  expect(problems()).toEqual(['rest-evidence.json: a champion that is not in the planner'])
+  rmSync(join(output, REST))
+  expect(problems()).toEqual(['static/data/rest-evidence.json: missing'])
 })
 
 it('stops with a player who carries anything else, or a result that does not add up', () => {

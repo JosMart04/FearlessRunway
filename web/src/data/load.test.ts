@@ -3,7 +3,7 @@ import { recordOf } from '../engine/runway.ts'
 import { exampleReplayGames, exampleReplays } from './example-replay.ts'
 import { exampleScout } from './example-scout.ts'
 import { exampleVision } from './example-vision.ts'
-import { exampleEvidence, examplePlanner } from './example.ts'
+import { exampleEvidence, examplePlanner, idOf } from './example.ts'
 import { DamagedDataError, loadDataset } from './load.ts'
 import { isPlanner } from './planner.ts'
 
@@ -104,6 +104,48 @@ describe('the data of Replay', () => {
         }
       }
     })
+  })
+})
+
+describe('every game of one player', () => {
+  const game = (day: string) => [day, 'Example Cup 2029', 1]
+  const files = (bodies: Record<string, unknown>) =>
+    ((address: string) => {
+      const body = { 'planner.json': examplePlanner, ...bodies }[address.split('/').pop()!]
+      return body === undefined ? answer('', 404)('') : answer(JSON.stringify(body))('')
+    }) as typeof fetch
+  const bodies = {
+    'evidence.json': { 'example-ternby': { a: [game('2029-12-01')] } },
+    'players-evidence.json': { 'example-otterby': { a: [game('2029-12-02')] }, 'example-brindle': { c: [game('2029-12-03')] } },
+    'rest-evidence.json': { 'example-ternby': { a: [game('2028-05-01')], b: [game('2029-11-01')] }, 'example-otterby': { a: [game('2028-05-02')] } },
+  }
+
+  it('puts together what the three files have, newest first, and counts none twice', async () => {
+    const { loadOwnGames, loadGames } = await loadDataset(files(bodies))
+    expect(await loadOwnGames('example-ternby')).toEqual({
+      isWhole: true,
+      games: { a: [game('2029-12-01'), game('2028-05-01')], b: [game('2029-11-01')] },
+    })
+    // In another role than the usual one, the games of the year are in the file of everybody else.
+    expect((await loadOwnGames('example-otterby')).games).toEqual({ a: [game('2029-12-02'), game('2028-05-02')] })
+    // The light still counts the games of the year alone.
+    expect(await loadGames('example-ternby', 'a')).toEqual([game('2029-12-01')])
+  })
+
+  it('says that it is not whole for somebody who is not in the lineups', async () => {
+    const { loadOwnGames } = await loadDataset(files(bodies))
+    expect(await loadOwnGames('example-brindle')).toEqual({ isWhole: false, games: { c: [game('2029-12-03')] } })
+  })
+
+  it('fails when the file did not come: that is not a player without games', async () => {
+    const { 'rest-evidence.json': _, ...others } = bodies
+    await expect((await loadDataset(files(others))).loadOwnGames('example-ternby')).rejects.toThrow(DamagedDataError)
+  })
+
+  it('is there for the invented teams too, with older games only of who has them', async () => {
+    const { loadOwnGames } = await loadDataset(answer('', 404))
+    const { games } = await loadOwnGames('example-ternby')
+    expect(games[idOf('Ryze')]!.map(([day]) => day)).toEqual(['2029-08-18', '2028-10-07', '2028-06-10'])
   })
 })
 

@@ -82,7 +82,7 @@ describe('what a replay says', () => {
     const { coverage } = examplePlanner
     expect(coverageLine(coverage)).toBe('Data to Dec 11, 2029:')
     expect(referenceCopy(final, fiveGames, coverage)).toBe(
-      'The 10 series that reached Game 5, and their players with 40 or more games before: 80 picks in each game. It uses all the data, Feb 3, 2029 to Dec 11, 2029, not only what was known on Sep 15, 2029. This series is not one of them: it did not reach Game 5.',
+      'The 10 series that reached Game 5, and their players with 40 or more games before: 80 picks in each game. It uses all the data, Feb 5, 2028 to Dec 11, 2029, not only what was known on Sep 15, 2029. This series is not one of them: it did not reach Game 5.',
     )
     expect(referenceCopy({ ...final, inFiveGames: true }, fiveGames, coverage)).toMatch(/This series is one of them\.$/)
   })

@@ -9,7 +9,7 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from ingest.comfort import MINIMUM_GAMES
+from ingest.comfort import MINIMUM_GAMES, WINDOW
 from ingest.database import SCHEMA, load_lineups
 from ingest.export import export
 from ingest.players import DUO_GAMES
@@ -28,6 +28,7 @@ NAMES = (
     "evidence",
     "players",
     "players-evidence",
+    "rest-evidence",
     "scout",
     "vision",
     "replay",
@@ -53,7 +54,7 @@ def assert_fields(value, allowed, group):
 
 
 def assert_only_allowed_fields(
-    planner, evidence, players, others, scout, vision, replay, replay_evidence, ghost
+    planner, evidence, players, others, rest, scout, vision, replay, replay_evidence, ghost
 ):
     once = ghost["once"]
     assert_fields({key: value for key, value in ghost.items() if key != "once"}, GHOST, "ghost")
@@ -83,9 +84,11 @@ def assert_only_allowed_fields(
             assert set(starter) == ALLOWED["planner.teams.starters"]
             for light in starter["lights"]:
                 assert set(light) == ALLOWED["planner.teams.starters.lights"]
-    assert PUBLISHED["evidenceRow"] == ["day", "event", "game"]
+    assert PUBLISHED["evidenceRow"] == PUBLISHED["restEvidenceRow"] == ["day", "event", "game"]
+    # Every other game, only of the players of the lineups.
+    assert set(rest) <= {s["playerId"] for team in planner["teams"] for s in team["starters"]}
     replayed = (champions for one in replay_evidence for champions in one.values())
-    for champions in (*evidence.values(), *others.values(), *replayed):
+    for champions in (*evidence.values(), *others.values(), *rest.values(), *replayed):
         for games in champions.values():
             for day, event, number in games:  # three values, no more
                 assert datetime.strptime(day, "%Y-%m-%d")
@@ -329,6 +332,26 @@ def test_the_record_in_another_role_can_be_read_with_its_games(files):
     assert "ana" not in files["players-evidence.json"]
 
 
+def test_the_games_that_are_left_of_a_starter_are_in_a_file_of_their_own(files, con, tmp_path):
+    """C once in the year, and D from more than a year ago: neither is a comfort pick of Ana."""
+    rest = files["rest-evidence.json"]
+    assert rest["ana"] == {
+        "c": [["2030-01-05", "LEAGUE - Cup", 1]],
+        "d": [["2028-12-17", "LEAGUE - Cup", 1], ["2028-12-16", "LEAGUE - Cup", 1]],
+    }
+    # Ben has them too: he is in the lineups, in another role. Somebody who is not has nothing here.
+    assert set(rest) == {"ana", "ben"}
+    con.execute("UPDATE lineups_2027 SET player_id = NULL WHERE player_id = 'ben'")
+    assert set(load(export(con, tmp_path / "one", DATE))["rest-evidence.json"]) == {"ana"}
+
+
+def test_an_old_game_on_a_comfort_pick_is_not_among_the_ones_that_its_light_counts(con, tmp_path):
+    con.execute("UPDATE roster_entries SET champion_id = 'a' WHERE game_id = 'g2'")
+    files = load(export(con, tmp_path / "web", DATE))
+    assert len(files["evidence.json"]["ana"]["a"]) == 2
+    assert files["rest-evidence.json"]["ana"]["a"] == [["2028-12-17", "LEAGUE - Cup", 1]]
+
+
 def test_a_history_together_takes_twenty_games(con, tmp_path):
     assert load(export(con, tmp_path / "few", DATE))["players.json"]["duos"] == []
     for number in range(8, DUO_GAMES + 1):
@@ -413,6 +436,37 @@ def test_real_export(database, tmp_path):
         for one in person["champions"]:
             found = [e.get(person["id"], {}).get(one["championId"], []) for e in games_of]
             assert sum(len(games) for games in found) == one["games"]
+    # The three files of games together are every game of the 33 starters with a record: none is
+    # lost and none is there twice. The last year is told by the day, the same as by the hour.
+    starters = {s["playerId"] for team in planner["teams"] for s in team["starters"]} - {None}
+    published = {
+        (person, champion): sorted(
+            tuple(game)
+            for name in ("evidence", "players-evidence", "rest-evidence")
+            for game in files[f"{name}.json"].get(person, {}).get(champion, [])
+        )
+        for person in starters
+        for champion in (c["id"] for c in planner["champions"])
+    }
+    first = f"{datetime.fromisoformat(planner['referenceDate']) - WINDOW:%Y-%m-%d}"
+    played = {}
+    for person, champion, recent, *game in database.execute(
+        """
+        SELECT player_id, champion_id, started_at >= $first,
+            coalesce(scheduled_start, started_at)::DATE::VARCHAR, event, game_number
+        FROM roster_entries JOIN main_games USING (series_id, session, game_id)
+        JOIN series USING (series_id)
+        """,
+        {"first": datetime.fromisoformat(first)},
+    ).fetchall():
+        assert (game[0] >= first) == recent
+        if person in starters:
+            played.setdefault((person, champion), []).append(tuple(game))
+    assert {pair: games for pair, games in published.items() if games} == {
+        pair: sorted(games) for pair, games in played.items()
+    }
+    assert set(files["rest-evidence.json"]) <= starters
+    assert len(files["rest-evidence.json"]) == 33
     assert not {"Cloud9 Kia", "Team Liquid Alienware"} & set(files["players.json"]["teams"])
     assert {team["name"] for team in planner["teams"]} - {"OpTic Gaming"} <= set(
         files["players.json"]["teams"]

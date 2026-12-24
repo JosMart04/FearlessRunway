@@ -1,7 +1,7 @@
 /** Invented players for a clone without the match files: the two teams, and some without a spot. */
 import type { Role } from '../engine/types.ts'
-import { examplePlanner, playedFrom, winsOf } from './example.ts'
-import type { Evidence } from './planner.ts'
+import { examplePlanner, idOf, playedFrom, winsOf } from './example.ts'
+import type { Evidence, PlayedGame } from './planner.ts'
 import type { Player, Players } from './players.ts'
 
 const TEAMS = ['Harbor', 'Summit', 'Lantern', 'Orchard']
@@ -17,6 +17,17 @@ const OTHERS: [name: string, role: Role, team: number, pool: string][] = [
 ]
 
 export const exampleOthers: Evidence = {}
+
+const old = (day: string, game: number): PlayedGame => [day, 'Example League 2028', game]
+/** Every other game of the players of the two teams: once in the year, or from before it. */
+export const exampleRest: Evidence = {
+  'example-ternby': {
+    [idOf('Ryze')]: [['2029-08-18', 'Example Cup 2029', 2], old('2028-10-07', 1), old('2028-06-10', 3)],
+    [idOf('LeBlanc')]: [old('2028-09-02', 2)],
+  },
+  'example-mosswick': { [idOf('Pantheon')]: [['2029-06-09', 'Example Cup 2029', 1]] },
+  'example-ferrowe': { [idOf('Draven')]: [old('2028-03-11', 1), old('2028-03-04', 2)] },
+}
 
 const others = OTHERS.map(([name, role, team, pool]): Player => {
   const id = `example-${name.toLowerCase()}`

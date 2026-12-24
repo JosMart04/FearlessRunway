@@ -84,6 +84,10 @@ export type PlayedGame = [day: string, event: string, game: number]
 /** Games behind each light: player, champion, then day, event and game number. */
 export type Evidence = Record<string, Record<string, PlayedGame[]>>
 
+/** The IDs of everybody in the lineups. A player without games has none. */
+export const startersOf = ({ teams }: Pick<Planner, 'teams'>): Set<string> =>
+  new Set(teams.flatMap(({ starters }) => starters.flatMap(({ playerId }) => playerId ?? [])))
+
 /** Enough to know the file is ours and complete, not to check every value. */
 export function isPlanner(value: unknown): value is Planner {
   const planner = value as Partial<Planner> | null

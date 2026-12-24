@@ -39,6 +39,7 @@
     "planner.teams.starters.lights": ["championId", "games", "wins", "lastPlayed"]
   },
   "evidenceRow": ["day", "event", "game"],
+  "restEvidenceRow": ["day", "event", "game"],
   "players": {
     "players": ["schema", "duoGames", "leagues", "teams", "players", "duos"],
     "players.players": [

@@ -40,13 +40,14 @@ def export(con: duckdb.DuckDBPyConnection, target: Path = WEB_DATA, date: dateti
     history = load_history(con)
     planner = build_planner(con, history, date)
     players = build_players(con, date)
-    evidence, others = build_evidence(con, planner, players, date)
+    evidence, others, rest = build_evidence(con, planner, players, date)
     replay, replay_evidence = build_replays(con, history)
     files = {
         "planner.json": planner,
         "evidence.json": evidence,
         "players.json": players,
         "players-evidence.json": others,
+        "rest-evidence.json": rest,
         "scout.json": build_scout(con, date),
         "vision.json": build_vision(con, date),
         "replay.json": replay,
@@ -156,11 +157,13 @@ def _teams(con: duckdb.DuckDBPyConnection, history: History, date: datetime) -> 
 
 def build_evidence(
     con: duckdb.DuckDBPyConnection, planner: dict, players: dict, date: datetime
-) -> tuple[dict, dict]:
+) -> tuple[dict, dict, dict]:
     """The games behind each light, newest first: player, champion, then [day, event, game].
 
     First those of the 2027 runways. Then the rest of the comfort champions, which only a coach who
-    changes a lineup or reads a record in another role asks for.
+    changes a lineup or reads a record in another role asks for. Last, every other game of the
+    players of the 2027 lineups, and of nobody else: once in the year, or from before it. No game is
+    in two of the three.
     """
     lit = {
         (starter["playerId"], light["championId"])
@@ -169,13 +172,24 @@ def build_evidence(
         for light in starter["lights"]
     }
     known = {(p["id"], one["championId"]) for p in players["players"] for one in p["champions"]}
-    evidence, others = {}, {}
+    starters = {starter["playerId"] for team in planner["teams"] for starter in team["starters"]}
+    evidence, others, rest = {}, {}, {}
+
+    def add(target: dict, player_id: str, champion_id: str, game: list) -> None:
+        target.setdefault(player_id, {}).setdefault(champion_id, []).append(game)
+
     for player_id, champion_id, *game in games_behind(con, date):
         pair = player_id, champion_id
-        target = evidence if pair in lit else others if pair in known else None
-        if target is not None:
-            target.setdefault(player_id, {}).setdefault(champion_id, []).append(game)
-    return evidence, others
+        if pair in lit:
+            add(evidence, player_id, champion_id, game)
+        elif pair in known:
+            add(others, player_id, champion_id, game)
+        elif player_id in starters:
+            add(rest, player_id, champion_id, game)
+    for player_id, champion_id, *game in games_behind(con, date, older=True):
+        if player_id in starters:
+            add(rest, player_id, champion_id, game)
+    return evidence, others, rest
 
 
 def main() -> None:

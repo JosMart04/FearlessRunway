@@ -13,6 +13,7 @@ const files = [
   'evidence.json',
   'players.json',
   'players-evidence.json',
+  'rest-evidence.json',
   'scout.json',
   'vision.json',
   'replay.json',

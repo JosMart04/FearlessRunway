@@ -199,8 +199,9 @@ export const examplePlanner: Planner = {
     support: { players: 10, medianLights: 8 },
   },
   coverage: {
-    days: ['2029-02-03', dayBefore(40, REFERENCE)],
+    days: ['2028-02-05', dayBefore(40, REFERENCE)],
     leagues: [
+      { league: 'Example League', season: 2028, series: 40, games: 98, first: '2028-02-05', last: '2028-11-26' },
       {
         league: 'Example League',
         season: 2029,

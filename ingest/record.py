@@ -207,19 +207,26 @@ def last_used(con: duckdb.DuckDBPyConnection, date: datetime) -> dict:
     }
 
 
-def games_behind(con: duckdb.DuckDBPyConnection, date: datetime) -> Iterable[tuple]:
-    """Every game of the year before `date`: player, champion, day, event and game number."""
+def games_behind(
+    con: duckdb.DuckDBPyConnection, date: datetime, older: bool = False
+) -> Iterable[tuple]:
+    """Every game of the year before `date`: player, champion, day, event and game number.
+
+    With `older`, the ones from before that year instead.
+    """
+    when = "started_at < $first" if older else "started_at >= $first AND started_at < $date"
+    days = {"first": date - WINDOW} | ({} if older else {"date": date})
     # The series date keeps games played past midnight UTC next to the rest of their series.
     rows = con.execute(
-        """
+        f"""
         SELECT player_id, champion_id,
             coalesce(scheduled_start, started_at)::DATE, event, game_number
         FROM roster_entries
         JOIN main_games USING (series_id, session, game_id)
         JOIN series USING (series_id)
-        WHERE started_at >= $first AND started_at < $date
+        WHERE {when}
         ORDER BY player_id, champion_id, started_at DESC
         """,
-        {"first": date - WINDOW, "date": date},
+        days,
     ).fetchall()
     return [(player, one, f"{day:%Y-%m-%d}", *where) for player, one, day, *where in rows]

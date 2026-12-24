@@ -350,7 +350,7 @@ function Playing({ dataset, replays, place, setPlace, plan, replay, planner, loa
           ) : night ? (
             <NightTally {...{ replay, game }} players={night} />
           ) : place.recap ? (
-            <RecapNotes {...{ replay }} fiveGames={replays.fiveGames} />
+            <RecapNotes {...{ replay }} fiveGames={replays.fiveGames} coverage={planner.coverage} />
           ) : (
             <Tally {...{ replay, moment, recap, views }} />
           )}

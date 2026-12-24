@@ -293,12 +293,4 @@ def _five_games(con) -> tuple[dict, set[str]]:
         "minimumGames": LONG_SERIES_GAMES,
         "picks": rows[0][1] if rows else 0,
         "comfort": [comfort for _, _, comfort, _ in rows],
-        "days": _span(con),
     }, series
-
-
-def _span(con) -> list[str]:
-    first, last = con.execute(
-        "SELECT min(started_at)::DATE, max(started_at)::DATE FROM main_games"
-    ).fetchone()
-    return [f"{first:%Y-%m-%d}", f"{last:%Y-%m-%d}"]

@@ -46,8 +46,6 @@ export interface FiveGames {
   /** The same number in each game. */
   picks: number
   comfort: number[]
-  /** First and last day of the data. */
-  days: [string, string]
 }
 
 /** Contents of replay.json, written by `ingest/replay.py`. */

@@ -140,7 +140,7 @@
   },
   "replay": {
     "replay": ["schema", "fiveGames", "series"],
-    "replay.fiveGames": ["series", "minimumGames", "picks", "comfort", "days"],
+    "replay.fiveGames": ["series", "minimumGames", "picks", "comfort"],
     "replay.series": [
       "day",
       "event",

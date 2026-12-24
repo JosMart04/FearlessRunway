@@ -6,6 +6,7 @@ import type { Replay, Replays } from '../../data/replay.ts'
 import { headline } from '../../engine/headline.ts'
 import { LAST_TURN, lineupsOfReplay, next, recapOf, seriesAt, START, type Moment } from '../../engine/replay.ts'
 import { headlineCopy } from '../runway/copy.ts'
+import { coverageLine } from '../../ui/coverage.ts'
 import { allRunways } from '../runway/wave.ts'
 import {
   comfortBySlot,
@@ -45,7 +46,7 @@ function everything(replay: Replay): string[] {
     recap.detail,
     winnerCopy(replay),
     leaguesCopy(replay),
-    referenceCopy(replay, exampleReplays.fiveGames),
+    referenceCopy(replay, exampleReplays.fiveGames, examplePlanner.coverage),
   ]
 }
 
@@ -76,12 +77,14 @@ describe('what a replay says', () => {
     expect(winnerCopy(final)).toBe('Harbor won the series 3-1.')
   })
 
-  it('says that the reference uses all the data, and whether this series is in it', () => {
+  it('says that the reference uses all the data, with the days of the foot of the screen, and whether this series is in it', () => {
     const { fiveGames } = exampleReplays
-    expect(referenceCopy(final, fiveGames)).toBe(
-      'The 10 series that reached Game 5, and their players with 40 or more games before: 80 picks in each game. It uses all the data, Jan 10, 2029 to Nov 20, 2029, not only what was known on Sep 15, 2029. This series is not one of them: it did not reach Game 5.',
+    const { coverage } = examplePlanner
+    expect(coverageLine(coverage)).toBe('Data to Dec 11, 2029:')
+    expect(referenceCopy(final, fiveGames, coverage)).toBe(
+      'The 10 series that reached Game 5, and their players with 40 or more games before: 80 picks in each game. It uses all the data, Feb 3, 2029 to Dec 11, 2029, not only what was known on Sep 15, 2029. This series is not one of them: it did not reach Game 5.',
     )
-    expect(referenceCopy({ ...final, inFiveGames: true }, fiveGames)).toMatch(/This series is one of them\.$/)
+    expect(referenceCopy({ ...final, inFiveGames: true }, fiveGames, coverage)).toMatch(/This series is one of them\.$/)
   })
 
   it('gives the league next to a count of five', () => {

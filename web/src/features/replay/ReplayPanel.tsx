@@ -1,4 +1,5 @@
 import type { Dataset } from '../../data/load.ts'
+import type { Coverage } from '../../data/planner.ts'
 import type { FiveGames, Replay } from '../../data/replay.ts'
 import { isComfort, LAST_TURN, type Moment, type RecapTeam } from '../../engine/replay.ts'
 import type { LightState, Runway } from '../../engine/runway.ts'
@@ -91,7 +92,7 @@ export function Tally({ replay, moment, recap, views }: TallyProps) {
 }
 
 /** What the table of the whole series counts, and what it cannot say. */
-export function RecapNotes({ replay, fiveGames }: { replay: Replay; fiveGames: FiveGames }) {
+export function RecapNotes({ replay, fiveGames, coverage }: { replay: Replay; fiveGames: FiveGames; coverage: Coverage }) {
   return (
     <section className="tally" aria-labelledby="notes-title">
       <h2 id="notes-title">How to read it</h2>
@@ -105,7 +106,7 @@ export function RecapNotes({ replay, fiveGames }: { replay: Replay; fiveGames: F
         not explain the other.
       </p>
       <p>
-        <strong>The last row.</strong> {referenceCopy(replay, fiveGames)}
+        <strong>The last row.</strong> {referenceCopy(replay, fiveGames, coverage)}
       </p>
     </section>
   )

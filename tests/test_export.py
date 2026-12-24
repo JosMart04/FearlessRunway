@@ -212,6 +212,29 @@ def test_the_coverage_is_counted_by_league_and_season(files, con, tmp_path):
     assert before["coverage"]["days"][1] == "2029-12-31"
 
 
+def test_a_game_after_midnight_goes_with_the_day_of_its_series_in_every_file(con, tmp_path):
+    """The last real series ends after midnight in UTC, and Replay gave it another day."""
+    scheduled = datetime(2030, 1, 18, 23, 0)
+    con.execute(
+        "INSERT INTO series VALUES ('late', 'LEAGUE', 2030, 'LEAGUE - Cup', NULL, ?)", [scheduled]
+    )
+    for number, minutes in ((1, 10), (2, 90)):
+        con.execute(
+            "INSERT INTO games VALUES ('late', 1, ?, ?, NULL, ?, true, true, '1', '2', '1', '1')",
+            [f"late-{number}", number, scheduled + timedelta(minutes=minutes)],
+        )
+        con.execute(
+            "INSERT INTO roster_entries VALUES "
+            "('late', 1, ?, 'ana', '1', 'blue', ?, 0, 0, 1.0, 1.0, 'top')",
+            [f"late-{number}", "ab"[number - 1]],
+        )
+    files = load(export(con, tmp_path / "web", DATE))
+    assert files["planner.json"]["coverage"]["days"][1] == "2030-01-18"
+    plan = files["planner.json"].pop("referenceDate")
+    days = set(re.findall(r"\d{4}-\d\d-\d\d", json.dumps(files)))
+    assert max(days - {plan}) == "2030-01-18"
+
+
 def test_what_the_data_is_said_not_to_have_goes_away_once_it_has_it(files, con, tmp_path):
     said = ["the LCK 2026", "the LPL", "international events"]
     assert files["planner.json"]["coverage"]["missing"] == said
@@ -410,6 +433,9 @@ def test_real_export(database, tmp_path):
     # One of the 1,740 games of the index never started: no hour, no players and no draft.
     assert sum(one["games"] for one in covered["leagues"]) == 1739
     assert files["ghost.json"]["days"][1] == covered["days"][1]
+    # One last day in every file: Replay said the 13th, and the rest of the app the 12th.
+    text = json.dumps(files).replace(planner["referenceDate"], "")
+    assert max(re.findall(r"\d{4}-\d\d-\d\d", text)) == covered["days"][1]
     seraphine = next(c for c in planner["champions"] if c["name"] == "Seraphine")
     assert seraphine["picks"] == [0, 0, 0, 2, 79]
 

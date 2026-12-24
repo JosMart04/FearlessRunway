@@ -1,4 +1,4 @@
-import type { Planner } from '../../data/planner.ts'
+import type { Coverage, Planner } from '../../data/planner.ts'
 import type { FiveGames, Replay } from '../../data/replay.ts'
 import type { CurveRange } from '../../engine/curve.ts'
 import { TURNS, turnSide } from '../../engine/draft.ts'
@@ -125,10 +125,14 @@ export function winnerCopy({ games, teams }: Replay): string {
 
 /**
  * What the reference of the five-game series is made of. It is the only number of the screen that
- * uses games of after that day, and it can hold the very series on the screen: it says both.
+ * uses games of after that day, and it can hold the very series on the screen: it says both. The days of
+ * the data are the ones that the foot of every screen says.
  */
-export function referenceCopy(replay: Replay, { series, picks, minimumGames, days }: FiveGames): string {
-  const [first, last] = days
+export function referenceCopy(
+  replay: Replay,
+  { series, picks, minimumGames }: FiveGames,
+  { days: [first, last] }: Coverage,
+): string {
   const itself = replay.inFiveGames
     ? 'This series is one of them.'
     : 'This series is not one of them: it did not reach Game 5.'

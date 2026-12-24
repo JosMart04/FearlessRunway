@@ -147,7 +147,6 @@ export const exampleReplays: Replays = {
     minimumGames: 40,
     picks: 80,
     comfort: [66, 62, 58, 52, 48],
-    days: ['2029-01-10', '2029-11-20'],
   },
   series: [final, short],
 }

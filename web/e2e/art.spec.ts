@@ -136,9 +136,15 @@ test('nothing moves when the pictures arrive', async ({ app }) => {
         return [left, top + scrollY, width, height].map(Math.round).join()
       }),
     )
+  // Some parts ask for a file of their own when they open: until they have it, they do grow.
+  let before = await places()
+  await expect(async () => {
+    const last = before
+    before = await places()
+    expect(before).toEqual(last)
+  }).toPass({ intervals: [400] })
   const arrived = () => app.locator('.report .art').evaluateAll((all: HTMLImageElement[]) => all.filter((one) => one.naturalWidth > 0).length)
   expect(await arrived()).toBe(0)
-  const before = await places()
   arrive()
   await app.locator('.brief__bans .art').last().scrollIntoViewIfNeeded()
   await expect.poll(arrived).toBeGreaterThan(5)

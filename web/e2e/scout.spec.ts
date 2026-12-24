@@ -515,8 +515,12 @@ test.describe('what goes to the meeting', () => {
     await level.getByRole('button').click()
     await scout.getByRole('button', { name: 'Harbor bans it' }).click()
     await open(scout)
-    await expect(level.locator('.blocked')).toBeVisible()
-    expect(await level.innerText()).toMatch(new RegExp(`^Tied: ${tied} No ban: `))
+    const note = level.locator('.blocked')
+    await expect(note).toContainText('No ban: ')
+    await expect(level).toContainText(new RegExp(`^Tied: ${tied} No ban: `))
+    // On the screen: in a line of its own, or apart from the name.
+    const [name, why] = [(await level.getByRole('button').boundingBox())!, (await note.boundingBox())!]
+    expect(why.y >= name.y + name.height - 4 || why.x >= name.x + name.width + 2).toBe(true)
   })
 
   test('says once the picks behind every percentage of the pros, where they are the same in the five roles', async ({ scout }) => {

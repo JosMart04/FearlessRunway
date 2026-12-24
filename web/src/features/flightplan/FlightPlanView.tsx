@@ -189,9 +189,12 @@ function Paper({ sheet, onNotes, scouting, isLoading }: PaperProps) {
           </div>
           <ul>
             {practice.map(({ who, champions }) => (
-              <li key={who}>
-                <strong>{who}:</strong> {onPaper(champions)}
-              </li>
+              // On paper one goes after the other, in the same lines.
+              <Fragment key={who}>
+                <li>
+                  <strong>{who}:</strong> {onPaper(champions)}
+                </li>{' '}
+              </Fragment>
             ))}
           </ul>
         </section>

@@ -361,4 +361,30 @@
   .sheet__written {
     display: block;
   }
+
+  /* With something to practice everything stands closer, so that one for each player is still one page. */
+  .sheet:has(.sheet__practice) {
+    line-height: 1.18;
+  }
+
+  .sheet:has(.sheet__practice) > * + * {
+    margin-top: 1mm;
+  }
+
+  .sheet:has(.sheet__practice) :is(th, td) {
+    padding-block: 0.06em 0.1em;
+  }
+
+  /* The parts of the number go next to it in one line. */
+  .sheet:has(.sheet__practice) th:first-child {
+    width: 41%;
+  }
+
+  .sheet__practice ul {
+    margin-top: 0.1em;
+  }
+
+  .sheet__practice li {
+    display: inline;
+  }
 }

@@ -324,17 +324,17 @@ test.describe('on paper', () => {
     }
   })
 
-  test('with two champions to practice it is still one page, and with ten whole parts go to a second one', async ({ page }) => {
+  test('with one champion to practice for each player it is still one page, and with ten two at most', async ({ page }) => {
     test.skip(!existsSync(REAL), 'the match data is not here')
     test.setTimeout(60_000)
     await page.goto('/')
     await expect(page.locator('.lane').first()).toBeVisible()
-    await button(page, 'Load example series').click()
-    /** Two for each role. Each press leaves one button fewer. */
-    const mark = async (roles: string[]) => {
-      for (const role of roles) {
+    const [us, them] = [page.locator('.bar select').first(), page.locator('.bar select').nth(1)]
+    /** One more for each player. */
+    const mark = async () => {
+      for (const role of ['top', 'jungle', 'mid', 'bot', 'support']) {
         await page.locator(`[data-lane="us-${role}"] .lane__threshold`).click()
-        for (let times = 0; times < 2; times++) await button(page, /^Practice it: /).first().click()
+        await button(page, /^Practice it: /).first().click()
         await button(page, 'Close').click()
       }
       await openSheet(page)
@@ -343,12 +343,20 @@ test.describe('on paper', () => {
       for (const format of FORMATS) pages.push(pagesOf(await page.pdf({ format, margin })))
       return pages
     }
-    expect(await mark(['mid'])).toEqual([1, 1])
-    await expect(page.locator('.sheet__practice li')).toHaveText(/^Mid Loki: Annie \(open in all 5 games; 43 of 872 picks\), Galio /)
-    await page.getByRole('link', { name: 'Back to Runway' }).click()
-    const pages = await mark(['top', 'jungle', 'bot', 'support'])
-    await expect(page.locator('.sheet__practice li')).toHaveCount(5)
-    for (const count of pages) expect(count).toBeLessThanOrEqual(2)
+    const lines = page.locator('.sheet__practice li')
+    // The three with the least room to spare of the 56, and the one of the video.
+    for (const [ours, theirs] of [['OpTic Gaming', 'Sentinels'], ['LYON', 'Sentinels'], ['Team Liquid', 'Disguised'], ['Cloud9', 'LYON']] as const) {
+      // One team cannot be on both sides.
+      await them.selectOption({ label: 'FlyQuest' })
+      await us.selectOption({ label: ours })
+      await them.selectOption({ label: theirs })
+      await button(page, 'Load example series').click()
+      expect(await mark(), `${ours} against ${theirs}`).toEqual([1, 1])
+      await expect(lines).toHaveCount(5)
+      await page.getByRole('link', { name: 'Back to Runway' }).click()
+    }
+    for (const count of await mark()) expect(count).toBeLessThanOrEqual(2)
+    await expect(lines.nth(2)).toHaveText(/^Mid Loki: Annie \(open in all 5 games; 43 of 872 picks\), Galio /)
   })
 
   for (const format of FORMATS) {

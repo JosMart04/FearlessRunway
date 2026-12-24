@@ -5,7 +5,7 @@ import { slotsOf } from '../../engine/draft.ts'
 import { conflicts } from '../../engine/editing.ts'
 import { lookAhead, referenceOf, type Ahead } from '../../engine/lookahead.ts'
 import { practiceOf } from '../../engine/practice.ts'
-import { hasList, levelOf, type Level, type RecordStatus, type Runway } from '../../engine/runway.ts'
+import { hasList, isStillUnknown, levelOf, type Level, type RecordStatus, type Runway } from '../../engine/runway.ts'
 import { countOf, halvesOf, rateOf } from '../../engine/scout.ts'
 import type { Series } from '../../engine/series.ts'
 import type { Lineups, Role, Side, Starter } from '../../engine/types.ts'
@@ -122,17 +122,20 @@ const NO_RECORD: Partial<Record<RecordStatus, string>> = {
 export function poolCopy({ starter, record, edited, lights }: Runway, start: Runway, coverage: Coverage): string {
   const { windowGames, recordedGames, recordedRole, lastPlayed } = starter
   const last = windowGames > 0 && isOld(lastPlayed, coverage) ? `, last on ${date(lastPlayed!)}` : ''
-  if (edited) {
+  const { added, practice, removed } = start.changes
+  // What is to practice says nothing of why there is no record: both go.
+  const isUnknown = removed === 0 && isStillUnknown(start)
+  if (edited && !isUnknown) {
     const sources = sourcesCopy(start)
-    const { added, practice, removed } = start.changes
     const isPracticeAlone = practice > 0 && added + removed === 0
     const games = windowGames > 0 && record !== 'new-role' ? `, ${plural(windowGames, 'game')}${last}` : ''
     // The parts are the whole number: on paper it is not said twice.
     return `${isPracticeAlone ? `${sources[0]!.toUpperCase()}${sources.slice(1)}` : `${plural(start.options, 'champion')}: ${sources}`}${games}`
   }
-  if (record === 'new-role') return `New role: ${plural(recordedGames, 'game')}, usually as ${recordedRole ?? 'another role'}`
+  const also = isUnknown ? `, ${number(practice)} to practice` : ''
+  if (record === 'new-role') return `New role: ${plural(recordedGames, 'game')}, usually as ${recordedRole ?? 'another role'}${also}`
   const missing = NO_RECORD[record]
-  if (missing) return missing
+  if (missing) return `${missing}${also}`
   const only = record === 'small-sample' ? 'only ' : ''
   return `${plural(lights.length, 'comfort pick')}, ${only}${plural(windowGames, 'game')}${last}`
 }
@@ -410,8 +413,11 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
     return chance ? [`${percent(chance.rate)} with ${left} (${number(chance.picks)} picks)`] : []
   })
   const isEdited = sides.some((side) => views[0]![side].some((view) => view.edited))
-  const isListed = sides.some((side) => lineups[side].starters.some(hasList))
-  const isPracticed = sides.some((side) => lineups[side].starters.some(({ lights }) => lights.some((light) => light.practice)))
+  const lit = sides.flatMap((side) => lineups[side].starters.flatMap(({ lights }) => lights.filter((light) => light.added)))
+  const yours = [
+    lit.some((light) => !light.practice) && 'added',
+    lit.some((light) => light.practice) && 'marked to practice',
+  ].filter((one) => one !== false)
   const best = series.format === 'bo5' ? 'Best of 5' : 'Best of 3'
 
   return {
@@ -430,8 +436,8 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
     theyMayBan: scout && mayBanOf(scout, lineups, plan, nameOf, planned),
     notes: plan.notes ?? '',
     terms: `A comfort pick is a champion the player used in ${planner.comfortGames} or more pro games in the ${planner.windowDays} days before. The number of each game is how many are left when the role picks, or after the planned picks and bans if it has none. Low is 3 or 4, critical 0 to 2.${
-      isListed
-        ? ` Champions that you added${isPracticed ? ' or marked to practice' : ''} count too, and are not comfort picks in this data.`
+      yours.length > 0
+        ? ` Champions that you ${yours.join(' or ')} count too, and are not comfort picks in this data.`
         : ''
     } These are counts of what happened, not a chance of winning.`,
   }

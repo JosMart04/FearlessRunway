@@ -68,7 +68,12 @@ describe('what is to practice, on the sheet', () => {
       `Ryze (open in Games 1 and 2, Junipry picks it in Game 3; 13 of ${total} picks)`,
     ])
     expect(one.teams[0]!.rows[2]!.pool).toBe('6 comfort picks and 2 to practice, 34 games')
-    expect(one.terms).toContain('Champions that you added or marked to practice count too, and are not comfort picks in this data.')
+    // Of a player without games it still says so, and neither an alert nor an estimate comes out of a mark.
+    const top = one.teams[0]!.rows[0]!
+    expect(top.pool).toBe('No games in this data, 1 to practice')
+    expect(top.cells.map(({ options, alert, ahead }) => [options, alert, ahead])).toEqual(Array(5).fill(['1', null, null]))
+    expect(one.alerts.some(({ who }) => who === 'Top Quillon')).toBe(false)
+    expect(one.terms).toContain('Champions that you marked to practice count too, and are not comfort picks in this data.')
     const text = sheetText(one)
     expect(text).toContain('TO PRACTICE\nMarked by the coach:')
     expect(text).toContain('- Mid Ternby: LeBlanc (open in all 5 games')

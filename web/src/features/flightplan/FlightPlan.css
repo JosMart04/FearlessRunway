@@ -380,8 +380,12 @@
     width: 41%;
   }
 
-  .sheet__practice ul {
+  .sheet:has(.sheet__practice) :is(ul, ol, .sheet__small) {
     margin-top: 0.1em;
+  }
+
+  .sheet:has(.sheet__practice) li {
+    padding-block: 0;
   }
 
   .sheet__practice li {

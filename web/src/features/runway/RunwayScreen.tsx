@@ -20,6 +20,7 @@ import {
 } from '../../engine/editing.ts'
 import { candidates, drawOne, ghostTurn } from '../../engine/ghost.ts'
 import { headline } from '../../engine/headline.ts'
+import { practiceOf } from '../../engine/practice.ts'
 import { lookAhead, referenceOf } from '../../engine/lookahead.ts'
 import { draftStates, type LightState, type Runway } from '../../engine/runway.ts'
 import {
@@ -62,6 +63,7 @@ import { Legend } from './Legend.tsx'
 import { exampleState, lineupsOf, versionOf, type PlanAction, type Version } from './plan.ts'
 import { RunwayPanel } from './RunwayPanel.tsx'
 import { spendingCopy } from './look-ahead-copy.ts'
+import { markedCopy } from './practice-copy.ts'
 import { banWarning, fewGamesCopy, uncheckedCopy } from '../scout/ban-warning.ts'
 import { useBans } from './useBans.ts'
 import { Stage } from './Stage.tsx'
@@ -69,6 +71,7 @@ import { useDrag } from './useDrag.ts'
 import type { Session } from './useSession.ts'
 import { useShortcuts } from './useShortcuts.ts'
 import { CompareButton, VersionChoice } from './Versions.tsx'
+import { MarkedForRival, WhatToPractice } from './WhatToPractice.tsx'
 import { allRunways, STEP, WAVE_LENGTH, waveOn, type GameViews, type Wave } from './wave.ts'
 import './RunwayScreen.css'
 
@@ -101,6 +104,8 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const say = (text: string | null) => setMessage(text === null ? null : { text, id: ++messages.current })
   const [hovered, setHovered] = useState<Focus | null>(null)
   const [lastWave, setWave] = useState<Wave | null>(null)
+  /** Whose champions to practice are being marked, until the panel is about something else. */
+  const [marking, setMarking] = useState<{ side: Side; role: Role; championId: string } | null>(null)
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   /** Where the mouse was when something else was chosen. While it rests there, it shows nothing. */
   const restsAt = useRef(focus?.kind === 'champion' ? pointerPlace() : null)
@@ -195,9 +200,9 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   }
   const select = (next: Focus | null) => {
     stopLooking()
+    setMarking(null)
     setFocus(next)
   }
-
 
   /** What a pick or a ban did, and also that it was the last one of its game. */
   const sayPlaced = (after: Series, text: string, undo = '') => {
@@ -219,8 +224,44 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     dispatch(action)
   }
 
-  /** Going back and forth while a pool is open keeps it open. */
-  const step = (type: 'undo' | 'redo') => change({ type }, focus?.kind === 'pool' ? focus : null)
+  /** Going back and forth while a pool is open keeps it open, and so does the list to practice from. */
+  const step = (type: 'undo' | 'redo') => {
+    const to = type === 'undo' ? history.past.at(-1) : history.future[0]
+    const isOnlyPool =
+      to !== undefined && to.crew !== plan.crew && to.series === plan.series && to.teams === plan.teams && to.twin === plan.twin
+    const stays = focus?.kind === 'pool' || (focus?.kind === 'runway' && isOnlyPool)
+    change({ type }, stays ? focus : null)
+    if (stays && marking) {
+      setMarking(marking)
+      focusNext(() => markButton(marking.championId))
+    }
+  }
+
+  /** The keyboard stays on a champion that changes place in the list, or on what it is folded in. */
+  const markButton = (championId: string) => {
+    if (document.activeElement !== document.body) return null
+    const button = document.querySelector<HTMLElement>(`[data-practice="${CSS.escape(championId)}"]`)
+    if (button?.checkVisibility()) return button
+    return document.querySelector<HTMLElement>('.to-practice__more > summary') ?? document.querySelector<HTMLElement>('.card__close')
+  }
+
+  /**
+   * A champion to practice, or not any more, from the panel of the player, which stays as it was. While it is
+   * open, a runway that only this lights raises no alert, like while its pool is being written.
+   */
+  const mark = (side: Side, role: Role, championId: string, isMarked: boolean) => {
+    const crew = pool.edited(side, role, championId, isMarked ? 'practice' : 'remove')
+    change({ type: 'crew', crew }, { kind: 'runway', side, role }, { side, role })
+    setMarking({ side, role, championId })
+    say(markedCopy(championName(championId), isMarked))
+    focusNext(() => {
+      // On a phone the panel is over the runway: the new light comes out of it.
+      if (!hasSidePanel()) {
+        document.querySelector(`[data-lane="${side}-${role}"] [data-light="${CSS.escape(championId)}"] button`)?.scrollIntoView({ block: 'nearest' })
+      }
+      return markButton(championId)
+    })
+  }
 
   /** A change that throws picks or bans away says how many, and how to get them back. */
   const discard = (
@@ -418,7 +459,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   // Looking is enough to see the cost. Only where the panel fits next to the runways.
   // Not while a pool is being written: the box would go away with what was typed.
   const writing = focus?.kind === 'pool' ? focus : null
-  const seen = hovered && !drag && !writing && hasSidePanel() ? hovered : null
+  const seen = hovered && !drag && !writing && !marking && hasSidePanel() ? hovered : null
   const looking = seen ?? focus
   /** To what was chosen or, when nothing was, to what the panel shows. */
   const goBack = () => {
@@ -459,8 +500,9 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const isInTheWay = pickedAt && (pickedAt.game < game || champion.note !== undefined)
 
   /** A list that is being written is not a short pool yet: its alert waits until it closes. */
+  const quiet = writing ?? marking
   const isQuiet = ({ side, starter, record }: Runway) =>
-    side === writing?.side && starter.role === writing.role && record !== 'known'
+    side === quiet?.side && starter.role === quiet.role && record !== 'known'
   const calm = (view: Runway): Runway =>
     isQuiet(view) && view.level !== 'unknown' ? { ...view, level: 'clear' } : view
   const title = headlineCopy(headline(series, lineups, isQuiet), lineups, planner, chance, {
@@ -489,9 +531,39 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     </button>
   )
 
-  const shown = writing
+  const shown = quiet
     ? views.map((view): GameViews => ({ us: view.us.map(calm), them: view.them.map(calm) }))
     : views
+
+  /** What to practice is only for our five: a coach does not decide it for the opponent. */
+  const practiceList = (role: Role) => {
+    const runway = viewOf('us', role)
+    const list = practiceOf({ series, lineups, champions: planner.champions, side: 'us', role })
+    return (
+      list && (
+        <WhatToPractice
+          key={`${role} ${runway.starter.playerId}`}
+          {...{ runway, lineups, planner, list, championName }}
+          length={series.games.length}
+          loadOwnGames={dataset.loadOwnGames}
+          onMark={(championId, isMarked) => mark('us', role, championId, isMarked)}
+        />
+      )
+    )
+  }
+  /** Marked while that team was ours, or in the plan of somebody else. It stays lit, and can be taken off. */
+  const markedForThem = (role: Role) => {
+    const marks = viewOf('them', role).starter.lights.filter((light) => light.practice)
+    return (
+      marks.length > 0 && (
+        <MarkedForRival
+          marks={marks.map((light) => light.championId)}
+          championName={championName}
+          onMark={(championId) => mark('them', role, championId, false)}
+        />
+      )
+    )
+  }
 
   /** The wave leaves the runway that acted and reaches the others lane by lane. */
   const delayOf = (side: Side, index: number) => {
@@ -759,6 +831,8 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               planner={planner}
               championName={championName}
               onPool={practice ? undefined : () => setFocus({ ...focus, kind: 'pool' })}
+              practice={practice || focus.side === 'them' ? undefined : practiceList(focus.role)}
+              marked={practice || focus.side === 'us' ? undefined : markedForThem(focus.role)}
               onClose={closePanel}
             />
           ) : ghostIsOn ? (

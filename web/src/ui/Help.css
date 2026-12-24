@@ -30,6 +30,11 @@
   outline: none;
 }
 
+/* Whole, whatever the fraction of a pixel where the text over it ends. */
+.help h3 {
+  scroll-margin-top: 6px;
+}
+
 .help h4 {
   margin-top: 4px;
   color: var(--text-2);

@@ -90,6 +90,11 @@ test('the keyboard never falls out of the page', async ({ app }) => {
   await app.keyboard.press('Enter')
   await press(app, 'Done')
   await keeps('closing a pool')
+  await app.locator('[data-lane="us-mid"] .lane__threshold').click()
+  await press(app, 'Practice it: Ryze')
+  await keeps('marking a champion to practice')
+  await press(app, 'Take it off: Ryze')
+  await keeps('taking it off')
 
   await app.getByRole('link', { name: 'Replay' }).focus()
   await app.keyboard.press('Enter')
@@ -209,7 +214,8 @@ test('a file that does not arrive says what to do, and is not called damaged', a
 
 test('every control is 24 px high or more on every screen', async ({ app }) => {
   // A word inside a sentence is as high as its line, and WCAG 2.5.8 leaves it out.
-  const WORDS = '.link, .proof, .term__word, .picks__champion, .brief__champion'
+  // The games of a player on a champion are one line of text too, 24 px or more away from any other control.
+  const WORDS = '.link, .proof, .term__word, .picks__champion, .brief__champion, .drill__proof summary'
   const low = () =>
     app.locator('button, summary, a[href], select, input, textarea').evaluateAll(
       (all, words) =>
@@ -222,6 +228,9 @@ test('every control is 24 px high or more on every screen', async ({ app }) => {
       WORDS,
     )
   await press(app, 'Load example series')
+  await app.locator('[data-lane="us-mid"] .lane__threshold').click()
+  await expect(app.locator('.to-practice')).toBeVisible()
+  expect(await low(), 'the panel of a player').toEqual([])
   await app.locator('[data-lane="them-top"] .light__button').first().click()
   for (const [screen, ready] of [
     ['runway', '.lane'],

@@ -1,0 +1,192 @@
+/** What the list of champions to practice says. Champions and players are invented, each letter one. */
+import { existsSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { examplePlanner } from '../../data/example.ts'
+import type { Planner } from '../../data/planner.ts'
+import { applyNotes, type Note } from '../../engine/crew.ts'
+import { exampleSeries } from '../../engine/example.ts'
+import { lineups, play, starter } from '../../engine/fixtures.ts'
+import { practiceOf, type Candidate } from '../../engine/practice.ts'
+import { runway } from '../../engine/runway.ts'
+import { createSeries, type Series } from '../../engine/series.ts'
+import { ROLES, type Lineups, type RecordLight, type Role, type Starter } from '../../engine/types.ts'
+import {
+  emptyCopy,
+  markedCopy,
+  moreCopy,
+  numberCopy,
+  openCopy,
+  ownCopy,
+  ownNote,
+  ownOf,
+  prosShareCopy,
+  rivalCopy,
+  rivalUnknownCopy,
+  ruleCopy,
+  sheetPracticeCopy,
+  whyNotCopy,
+} from './practice-copy.ts'
+
+const same = (id: string) => id
+const loki = starter('mid', 'ABCDEFG', { player: 'Loki', windowGames: 32 })
+const saint = starter('mid', 'XY', { player: 'Saint' })
+const frog = starter('top', '', { player: 'Frog', playerId: null, recordedGames: 0, windowGames: 0 })
+const teams: Lineups = { us: { ...lineups({ mid: loki, top: frog }).us, name: 'Cloud9' }, them: { ...lineups({}, { mid: saint }).them, name: 'LYON' } }
+const practice = (who: Starter, ...ids: string[]) =>
+  applyNotes(who as Starter<RecordLight>, ids.map((championId): Note => ({ championId, change: 'practice', marked: false })))
+const champions = Object.entries({ X: 102, P: 60, Q: 43, R: 30, S: 20, T: 15, U: 12 }).map(([id, picks]) => ({
+  id,
+  name: id,
+  picks: ROLES.map((role) => (role === 'mid' ? picks : 0)),
+}))
+const listOf = (series: Series = createSeries(), who = teams) =>
+  practiceOf({ series, lineups: who, champions, side: 'us', role: 'mid' })!
+const one = (id: string, series?: Series): Candidate => {
+  const { shown, more } = listOf(series)
+  return [...shown, ...more].find(({ championId }) => championId === id)!
+}
+const saintPicks = play([[3, 'them', 'pick', 'X', 'mid']])
+
+describe('one champion', () => {
+  it('says in which games it is open, and who takes it from the others', () => {
+    expect(openCopy(one('P'), 5, teams)).toBe('Open in all 5 games.')
+    expect(openCopy(one('X', saintPicks), 5, teams)).toBe('Open in Games 1 and 2. Saint picks it in Game 3.')
+    const bans = play([[2, 'them', 'ban', 'P'], [4, 'us', 'ban', 'P']])
+    expect(openCopy(one('P', bans), 5, teams)).toBe(
+      'Open in Games 1, 3 and 5. LYON bans it in Game 2. Cloud9 bans it in Game 4.',
+    )
+    const long = play([[5, 'them', 'pick', 'P', 'mid']])
+    expect(openCopy(one('P', long), 5, teams)).toBe('Open in Games 1 to 4. Saint picks it in Game 5.')
+    const first = play([[1, 'them', 'pick', 'P', 'mid']])
+    expect(openCopy(one('P', first), 5, teams)).toBe('Not open in any game. Saint picks it in Game 1.')
+    const own = play([[1, 'us', 'pick', 'P', 'mid']])
+    expect(openCopy(one('P', own), 5, teams)).toBe('Open in Game 1. Loki picks it in Game 1.')
+  })
+
+  it('goes with its share of the picks of the role', () => {
+    expect(prosShareCopy(one('Q'), 872)).toBe('5% of picks, 43')
+  })
+
+  it('says if the direct opponent has it, with the games, and never a no that nobody can know', () => {
+    expect(rivalCopy(one('X'), saint)).toBe('Comfort pick of Saint, 2 games')
+    expect(rivalCopy(one('P'), saint)).toBe('Not a comfort pick of Saint')
+    const listed = { ...one('P'), rival: { has: true, games: null } }
+    expect(rivalCopy(listed, saint)).toBe('On your list for Saint')
+    expect(rivalCopy({ ...one('P'), rival: { has: null, games: null } }, saint)).toBeNull()
+  })
+
+  it('has the games of the player, in the year of the comfort picks and before it', () => {
+    const days = { referenceDate: '2027-01-23', windowDays: 365 }
+    const game = (day: string) => [day, 'LCS', 1] as [string, string, number]
+    const own = (...played: string[]) => ownCopy(ownOf({ games: { P: played.map(game) }, isWhole: true }, 'P', days), loki)
+    expect(own('2026-05-01', '2026-01-22', '2025-03-01')).toBe('Loki: 1 game in the last year, 2 before')
+    // The first day of that year is in it.
+    expect(own('2026-01-23')).toBe('Loki: 1 game in the last year')
+    expect(own('2025-03-01')).toBe('Loki: 1 game, before the last year')
+    expect(own()).toBeNull()
+    const impact = starter('support', '', { player: 'Impact', manualPool: true, recordedRole: 'top' })
+    expect(ownCopy({ year: [game('2026-05-01')], before: [] }, impact)).toBe('Impact: 1 game in the last year, usually as top')
+  })
+})
+
+describe('over the list', () => {
+  it('says once what is not known of the opponent, and why', () => {
+    const rival = (rest: Partial<Starter>) => rivalUnknownCopy(starter('mid', '', { player: 'Saint', ...rest }), 'LYON')
+    expect(rival({})).toBeNull()
+    expect(rival({ player: null })).toBe('LYON has no Mid starter confirmed.')
+    expect(rival({ recordedGames: 0 })).toBe('What Saint plays is not known: no games in this data.')
+    expect(rival({ manualPool: true })).toBe('What Saint plays as Mid is not known: no record in this role.')
+    expect(rival({ windowGames: 0 })).toBe('What Saint plays now is not known: no games in the last 365 days.')
+    expect(rival({ windowGames: 9 })).toBe('What else Saint plays is not known: only 9 games in the last 365 days.')
+  })
+
+  it('says of Frog that this is what pros pick, next to the line that says that there are no games', () => {
+    expect(ownNote(frog, true)).toBe('This is what pros pick as Top.')
+    expect(numberCopy(runway(createSeries(), 0, 'us', frog), 0, same)).toBe('No comfort picks in this data.')
+    expect(ownNote(loki, true)).toBeNull()
+    expect(ownNote(loki, false)).toBe('Games of Loki from before the last year are not in this app.')
+  })
+
+  it('splits the big number: nobody should read that Loki has three comfort picks', () => {
+    const six = play([...ROLES.map((role, index) => [1, 'them', 'pick', 'ABCDE'[index]!, role] as const), [1, 'us', 'pick', 'F', 'mid']].map((step) => [...step] as Parameters<typeof play>[0][number]))
+    const at = (who: Starter, game: number) => numberCopy(runway(six, game, 'us', who), game, same)
+    expect(at(loki, 1)).toBe('1 comfort pick to choose from in Game 2.')
+    expect(at(practice(loki, 'P', 'Q'), 1)).toBe('1 comfort pick and 2 to practice to choose from in Game 2.')
+    expect(at(loki, 0)).toBe('7 comfort picks when picking F, 1 left now.')
+    expect(at(practice(loki, 'P', 'Q'), 0)).toBe('7 comfort picks and 2 to practice when picking F, 3 left now.')
+  })
+})
+
+describe('the line about the most picked one', () => {
+  it('asks the question, answers with a fact of the plan and carries its sample', () => {
+    const { whyNot, total } = listOf(saintPicks)
+    expect(whyNotCopy(whyNot!, 'X', total, 'mid', teams)).toEqual({
+      text: 'Why not X? Saint picks it in Game 3.',
+      sample: '36% of Mid picks, 102 of 282',
+    })
+    const banned = play([[2, 'them', 'ban', 'X']])
+    expect(whyNotCopy(listOf(banned).whyNot!, 'X', total, 'mid', teams).text).toBe('Why not X? LYON bans it in Game 2.')
+  })
+})
+
+describe('the rest', () => {
+  it('names the minimum wherever it matters', () => {
+    expect(moreCopy(6, 'mid')).toBe('6 more with 10 or more picks as Mid')
+    expect(emptyCopy('bot')).toBe(
+      'Nothing left to list: every champion with 10 or more pro picks as Bot is in this pool, or you removed it.',
+    )
+    expect(ruleCopy(listOf(), 'us', 'mid', teams, examplePlanner)).toBe(
+      'Champions outside the pool of Loki with 10 or more of the 282 Mid picks of the last 365 days, Example League 2029. First the ones open in more games of this plan, then not a comfort pick of Saint, then picked more by pros. These are counts, not advice.',
+    )
+  })
+
+  it('does not say that it orders by an opponent that nobody knows', () => {
+    const unknown = { ...teams, them: { ...teams.them, starters: lineups({}).them.starters } }
+    expect(ruleCopy(listOf(undefined, unknown), 'us', 'mid', unknown, examplePlanner)).toMatch(/of this plan, then picked more by pros\./)
+  })
+
+  it('says what was done in one line of a phone', () => {
+    expect(markedCopy('Annie', true)).toBe('Annie added to practice. Undo takes it back.')
+    expect(markedCopy('Annie', false)).toBe('Annie is off the list to practice.')
+  })
+
+  it('goes to the sheet with its games and its sample', () => {
+    expect(sheetPracticeCopy(one('X', saintPicks), 'Azir', 872, 5, teams)).toBe(
+      'Azir (open in Games 1 and 2, Saint picks it in Game 3; 102 of 872 picks)',
+    )
+  })
+})
+
+const REAL = new URL('../../../../derived/web/planner.json', import.meta.url)
+describe.skipIf(!existsSync(REAL))('with the real teams, the eight as ours against each of the others', () => {
+  it('never advises, promises or leaves a hole, whoever the player is', () => {
+    const planner = JSON.parse(readFileSync(REAL, 'utf-8')) as Planner
+    const names = new Map(planner.champions.map(({ id, name }) => [id, name]))
+    let lists = 0
+    for (const us of planner.teams) {
+      for (const them of planner.teams) {
+        if (us === them) continue
+        const both: Lineups = { us, them }
+        for (const series of [createSeries(), exampleSeries(both)]) {
+          for (const role of ROLES as readonly Role[]) {
+            const list = practiceOf({ series, lineups: both, champions: planner.champions, side: 'us', role })!
+            const [who, rival] = [us, them].map((team) => team.starters.find((s) => s.role === role)!)
+            const all = [...list.shown, ...list.more]
+            const said = [
+              numberCopy(runway(series, 0, 'us', who!), 0, (id) => names.get(id)!),
+              ownNote(who!, true),
+              rivalUnknownCopy(rival!, them.name),
+              ruleCopy(list, 'us', role, both, planner),
+              ...all.flatMap((c) => [openCopy(c, 5, both), prosShareCopy(c, list.total), rivalCopy(c, rival!)]),
+              list.whyNot && whyNotCopy(list.whyNot, names.get(list.whyNot.championId)!, list.total, role, both).text,
+            ].filter((text) => text !== null)
+            expect(said.join('\n')).not.toMatch(/undefined|NaN|null|should|recommend|better|best|\bwin|will play|suits/i)
+            expect(all.every((c) => c.picks >= 10)).toBe(true)
+            lists++
+          }
+        }
+      }
+    }
+    expect(lists).toBe(560)
+  })
+})

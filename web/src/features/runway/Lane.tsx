@@ -176,6 +176,7 @@ export function Lane(props: Props) {
       <div
         key={championId}
         role="listitem"
+        data-light={championId}
         className={[
           'light',
           `light--${state.kind}`,

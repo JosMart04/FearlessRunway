@@ -245,6 +245,12 @@ describe('what is to practice', () => {
     )
   })
 
+  it('goes with the curve of the comfort picks alone, whose number is on the screen', () => {
+    expect(curveCopy(at(two), chance)).toBe('With 7 comfort picks, pros took one 80% of the time (200 picks).')
+    // With other changes the number of the record is not there, so it says from when it is.
+    expect(curveCopy(at(both(loki, ['add', 'W'], ['practice', 'X'])), chance)).toMatch(/^In this data, before your changes: with 7 left/)
+  })
+
   it('goes apart from what the coach added and took out, and the parts add up', () => {
     const all = both(loki, ['remove', 'A'], ['add', 'W'], ['practice', 'X'], ['practice', 'Y'])
     expect(at(all).options).toBe(9)
@@ -258,12 +264,12 @@ describe('what is to practice', () => {
     const top = both(frog, ['practice', 'X'], ['practice', 'Y'])
     expect(lane(at(top))).toEqual(['2 to practice', 'no games in this data'])
     expect(optionsCopy(at(top), 0, same)).toBe('Frog has 2 champions to choose from in Game 1: no comfort picks and 2 to practice.')
-    expect(recordNote('no-games', top, planner.coverage)).toMatch(/The champions here are to practice\.$/)
+    expect(recordNote('no-games', top, planner.coverage)).toMatch(/It does not cover the Rival League 2029\.$/)
     const teams = lineups({ ...long, top, mid: loki })
     expect(headlineCopy(headline(createSeries(), teams), teams, planner, chance)).toEqual({
       title: 'Top is almost out of runway in Game 1.',
       detail:
-        'Frog has 2 champions to choose from: no comfort picks and 2 to practice. No percentage: it only describes champions with pro games.',
+        'Frog has no comfort picks and 2 to practice. No percentage: it only describes champions with pro games.',
     })
   })
 

@@ -226,6 +226,12 @@ test.describe('trying a different pick', () => {
     for (const name of ['Reset series', 'Load example series', 'Bo3', 'Edit this pool']) {
       await expect(replay.button(name)).toHaveCount(0)
     }
+    // What to practice is of the plan, and here nobody may know what pros picked after that day.
+    await replay.lane('us-mid').locator('.lane__threshold').click()
+    await expect(page.getByRole('complementary').getByRole('heading', { level: 2 })).toContainText('Mid')
+    await expect(page.getByText('What to practice')).toHaveCount(0)
+    await expect(page.getByText('Practice it')).toHaveCount(0)
+    await replay.press('Escape')
     await expect(page.getByLabel('Opponent')).toHaveCount(0)
     await expect(page.getByText('Does it matter?')).toHaveCount(0)
     await expect(replay.lane('us-top')).toContainText('Dunmore')

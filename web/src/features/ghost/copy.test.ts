@@ -31,7 +31,7 @@ describe('what the list is worth', () => {
 it('says that it comes from the league, and never calls it a prediction of the rival', () => {
   const text = `${sourceCopy(exampleGhost, 'Summit')} ${gamesCopy(exampleGhost)}`
   expect(text).toBe(
-    'To practice: what pros picked most in each role in the last 20 games of the data. They are not the picks of Summit: with the same draft, any team gets the same list. Those 20 games are of the Example League 2029, Oct 1, 2029 to Dec 10, 2029.',
+    'To play against: what pros picked most in each role in the last 20 games of the data. Not the picks of Summit: with the same draft, any team gets the same list. Those 20 games are of the Example League 2029, Oct 1, 2029 to Dec 10, 2029.',
   )
   expect(text).not.toMatch(/predict|will pick|likely/i)
 })

@@ -1,5 +1,5 @@
 import { isGhost, type Ghost } from './ghost.ts'
-import { isPlanner, startersOf, type Evidence, type PlayedGame, type Planner } from './planner.ts'
+import { isPlanner, startersOf, type Evidence, type OwnGames, type PlayedGame, type Planner } from './planner.ts'
 import { isPlayers, type Players } from './players.ts'
 import { isReplays, type ReplayEvidence, type Replays } from './replay.ts'
 import { isScout, type Scout } from './scout.ts'
@@ -25,13 +25,6 @@ export interface Dataset {
   loadReplayGames: () => Promise<ReplayEvidence>
   /** What pros picked in each role, asked for when Ghost Draft is turned on. */
   loadGhost: () => Promise<Ghost>
-}
-
-/** Every game of one player that is here, by champion and newest first. */
-export interface OwnGames {
-  games: Record<string, PlayedGame[]>
-  /** Only of the players of the lineups. Of anybody else, only the games of their comfort picks are here. */
-  isWhole: boolean
 }
 
 /** The file is there, but it cannot be used. */

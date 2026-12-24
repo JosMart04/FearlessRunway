@@ -32,8 +32,8 @@ test('the list always goes with what it is worth and where it comes from', async
     'The real pick was in a list like this about 2 of 5 times.',
     '80 of 200 picks',
     'Five available champions at random: about 3%.',
-    'To practice: what pros picked most in each role in the last 20 games of the data.',
-    'They are not the picks of Summit: with the same draft, any team gets the same list.',
+    'To play against: what pros picked most in each role in the last 20 games of the data.',
+    'Not the picks of Summit: with the same draft, any team gets the same list.',
   ]
   for (const text of worth) await expect(panel(app)).toContainText(text)
   // We ban first in Game 1: the draft waits for us.

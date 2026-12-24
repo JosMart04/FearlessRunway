@@ -6,6 +6,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { examplePlanner, idOf } from '../src/data/example.ts'
 import type { Planner } from '../src/data/planner.ts'
 import { completeCopy, isLongMessage, refusalCopy, removedCopy } from '../src/features/runway/copy.ts'
+import { markedCopy } from '../src/features/runway/practice-copy.ts'
 import { drawnCopy } from '../src/features/ghost/copy.ts'
 
 const SIZES = [
@@ -311,6 +312,8 @@ const LONGEST = {
     `${completeCopy(4)} ${drawnCopy('Shipwright Rebels', 'Miss Fortune', 'Josedeodo', 'support')}`,
     'Plan B is open. It starts as a copy of Plan A.',
     'Only this plan is left. Undo brings the other one back.',
+    markedCopy('Miss Fortune', true),
+    markedCopy('Miss Fortune', false),
   ],
   open: [
     removedCopy('New matchup', { pick: 50, ban: 50 }, { notes: true, twin: true })!,

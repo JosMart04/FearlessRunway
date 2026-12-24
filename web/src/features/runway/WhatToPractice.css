@@ -1,0 +1,164 @@
+/* Five champions and why another one is not there, without scrolling, in the 280 px of the panel. */
+.to-practice {
+  margin-top: 10px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 17px;
+}
+
+/* The same lines before and after marking a champion, so the list stays where it is. */
+.card__number {
+  min-height: 65px;
+}
+
+@media (width < 1240px) {
+  .card__number {
+    min-height: 44px;
+  }
+
+  /* It stands on the bottom of the screen: if its height followed what is in it, every button would move. */
+  .panel--open:has(> .card > .to-practice > ol) {
+    height: var(--panel-height);
+  }
+}
+
+.to-practice ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.to-practice header {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.to-practice h3 {
+  color: var(--text);
+  font: 600 20px/24px var(--sign);
+}
+
+.to-practice h4 {
+  margin-top: 12px;
+  color: var(--text);
+  font: 600 17px/22px var(--sign);
+}
+
+.to-practice__note {
+  margin-top: 2px;
+}
+
+.drill {
+  padding: 3px 0;
+  border-top: 1px solid var(--line);
+}
+
+.drill__head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 24px;
+}
+
+.drill__head strong {
+  flex: 1;
+  color: var(--text);
+  font: 600 18px/1.1 var(--sign);
+}
+
+.drill__mark {
+  flex: none;
+  min-width: 76px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font: 600 15px/1 var(--sign);
+  cursor: pointer;
+}
+
+.drill__mark:hover:not(:disabled) {
+  border-color: var(--text-2);
+  background: var(--surface);
+}
+
+.drill__mark:disabled {
+  color: var(--off);
+  cursor: default;
+}
+
+/* Marked: the button has the light of the runway. */
+.drill__mark[aria-label^='Take'] {
+  border-color: var(--lamp);
+  color: var(--lamp);
+}
+
+.drill p {
+  color: var(--text-2);
+}
+
+/* A count stays with what it counts. */
+.drill__pros {
+  white-space: nowrap;
+}
+
+.drill__proof summary {
+  width: fit-content;
+  text-decoration: underline;
+  text-decoration-color: var(--off);
+  text-underline-offset: 3px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.drill__proof summary::-webkit-details-marker {
+  display: none;
+}
+
+.drill__proof summary:hover {
+  color: var(--text);
+}
+
+.to-practice__why {
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+
+.to-practice__why strong {
+  display: block;
+  color: var(--text);
+  font: 600 16px/19px var(--sign);
+}
+
+.to-practice__more {
+  border-top: 1px solid var(--line);
+}
+
+.to-practice__more > summary {
+  padding: 5px 0;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.to-practice__rule {
+  margin-top: 6px;
+}
+
+@media (width < 760px) {
+  .drill {
+    padding: 8px 0;
+  }
+
+  .drill__mark {
+    min-width: 92px;
+    height: 40px;
+  }
+
+  .drill__proof summary {
+    padding: 4px 0;
+  }
+}

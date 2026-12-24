@@ -41,18 +41,28 @@ export function GameList({ load, playerId, championId }: Props) {
       {state.kind === 'loading' && <p>Loading the games…</p>}
       {state.kind === 'failed' && <p>The games could not be loaded. Close and open to try again.</p>}
       {state.kind === 'ready' && state.games.length === 0 && <p>No games found for this champion.</p>}
-      {state.kind === 'ready' && (
-        <ul>
-          {state.games.map(([day, event, game]) => (
-            <li key={`${day}${event}${game}`}>
-              {date(day)}
-              <span>
-                {event}, game {game}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {state.kind === 'ready' && <Rows games={state.games} />}
     </div>
   )
 }
+
+/** The same when they are already here. */
+export const Games = ({ games }: { games: PlayedGame[] }) => (
+  <div className="evidence">
+    <Rows games={games} />
+  </div>
+)
+
+const Rows = ({ games }: { games: PlayedGame[] }) => (
+  <ul>
+    {/* Two series of one day can have the same row, so the place is part of the key. */}
+    {games.map(([day, event, game], index) => (
+      <li key={`${index}${day}`}>
+        {date(day)}
+        <span>
+          {event}, game {game}
+        </span>
+      </li>
+    ))}
+  </ul>
+)

@@ -84,6 +84,13 @@ export type PlayedGame = [day: string, event: string, game: number]
 /** Games behind each light: player, champion, then day, event and game number. */
 export type Evidence = Record<string, Record<string, PlayedGame[]>>
 
+/** Every game of one player that is here, by champion and newest first. */
+export interface OwnGames {
+  games: Record<string, PlayedGame[]>
+  /** Only of the players of the lineups. Of anybody else, only the games of their comfort picks are here. */
+  isWhole: boolean
+}
+
 /** The IDs of everybody in the lineups. A player without games has none. */
 export const startersOf = ({ teams }: Pick<Planner, 'teams'>): Set<string> =>
   new Set(teams.flatMap(({ starters }) => starters.flatMap(({ playerId }) => playerId ?? [])))

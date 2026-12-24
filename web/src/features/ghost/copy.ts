@@ -29,7 +29,7 @@ export function measuredCopy({ measured }: Ghost): { main: string; detail: strin
 
 /** Where the list comes from. It is about the league, whoever the opponent is. */
 export const sourceCopy = ({ games }: Ghost, team: string) =>
-  `To practice: what pros picked most in each role in the last ${number(games)} games of the data. They are not the picks of ${team}: with the same draft, any team gets the same list.`
+  `To play against: what pros picked most in each role in the last ${number(games)} games of the data. Not the picks of ${team}: with the same draft, any team gets the same list.`
 
 export const gamesCopy = ({ games, days: [first, last], leagues }: Ghost) =>
   `Those ${number(games)} games are of the ${list.format(leagues)}, ${date(first)} to ${date(last)}.`

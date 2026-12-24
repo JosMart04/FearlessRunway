@@ -42,12 +42,17 @@ const list = new Intl.ListFormat('en-US')
 /** Nothing lights this runway but what the player has to practice. */
 const isOnlyPractice = ({ lights }: Starter) => lights.length > 0 && lights.every((light) => light.practice)
 
+/** The only thing that the coach did to this pool is to mark what to practice. */
+const isPracticeAlone = ({ lights, removed = [] }: Starter) =>
+  removed.length === 0 && lights.some((light) => light.practice) && lights.every((light) => !light.added || light.practice)
+
 /** Why a runway has no lights, or not enough of them to judge. Null when it can be judged. */
 export function recordNote(record: RecordStatus, starter: Starter, coverage: Coverage): string | null {
   const { player, recordedGames, recordedRole, role, windowGames, lastPlayed } = starter
   const listed = hasList(starter)
+  // What is only to practice is said next to the number, and is no list of what the player takes.
   const yours = isOnlyPractice(starter)
-    ? 'The champions here are to practice.'
+    ? ''
     : starter.lights.some((light) => light.practice)
       ? 'These champions are your list, some of them to practice.'
       : 'These comfort picks are your list.'
@@ -57,7 +62,7 @@ export function recordNote(record: RecordStatus, starter: Starter, coverage: Cov
     case 'known':
       return null
     case 'open-spot':
-      return `No ${ROLE_NAMES[role]} starter confirmed. ${lights}`
+      return said(`No ${ROLE_NAMES[role]} starter confirmed.`, lights)
     case 'no-games':
       return said(`No games of ${player} in this data.`, notCoveredCopy(coverage), listed && yours)
     case 'new-role': {
@@ -168,6 +173,13 @@ export function curveCopy(
     return hasList(starter) ? 'No percentage: it only describes champions with pro games.' : ''
   }
   const text = chanceCopy(options, chance(options))
+  // The number of comfort picks is on the screen, next to the ones to practice: there is no "before".
+  if (isPracticeAlone(starter)) {
+    const found = chance(options)
+    return !found || options === 0
+      ? ''
+      : `With ${plural(options, 'comfort pick')}, pros took one ${percent(found.rate)} of the time (${number(found.picks)} picks).`
+  }
   const before = beforeCopy(starter)
   if (before === null || text === '') return text
   return `In this data, ${before}: ${text[0]!.toLowerCase()}${text.slice(1)}`
@@ -336,6 +348,8 @@ export function headlineCopy(
 const choiceCopy = (runway: Runway) =>
   runway.options === 0
     ? `no ${runway.edited ? 'champion' : 'comfort pick'} left to choose from`
+    : isPracticeAlone(runway.starter) && runway.changes.practice > 0
+    ? sourcesCopy(runway)
     : runway.edited
     ? `${plural(runway.options, 'champion')} to choose from: ${sourcesCopy(runway)}`
     : `${plural(runway.options, 'comfort pick')} to choose from`
@@ -347,7 +361,7 @@ export function chanceCopy(options: number, chance: Chance | null): string {
 }
 
 /** "LCS and LEC 2026": a season that they share is said once. */
-function leaguesCopy(leagues: string[]): string {
+export function leaguesCopy(leagues: string[]): string {
   const season = / \d{4}$/.exec(leagues[0] ?? '')?.[0]
   return season && leagues.every((league) => league.endsWith(season))
     ? `${list.format(leagues.map((league) => league.slice(0, -season.length)))}${season}`

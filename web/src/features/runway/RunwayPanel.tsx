@@ -1,10 +1,12 @@
 import type { Chance } from '../../engine/curve.ts'
 import type { Ahead } from '../../engine/lookahead.ts'
+import type { ReactNode } from 'react'
 import { recordSize, type Runway } from '../../engine/runway.ts'
 import type { Planner } from '../../data/planner.ts'
 import { baselineCopy, curveCopy, lastGameCopy, optionsCopy, plural, recordNote, ROLE_NAMES } from './copy.ts'
 import { gamesAheadCopy, orderCopy, poolCopy } from './look-ahead-copy.ts'
 import { LookAheadNote } from './LookAheadNote.tsx'
+import { numberCopy } from './practice-copy.ts'
 import './Panel.css'
 
 interface Props {
@@ -17,12 +19,16 @@ interface Props {
   championName: (id: string) => string
   /** Opens the pool, to add, remove or mark champions. Not where pools are only read. */
   onPool?: () => void
+  /** What to practice, only for a player of ours. */
+  practice?: ReactNode
+  /** What somebody marked to practice for a player of the opponent. */
+  marked?: ReactNode
   onClose: () => void
 }
 
 /** Everything behind the big number of a runway. */
 export function RunwayPanel(props: Props) {
-  const { runway, game, ahead, chance, planner, championName, onPool, onClose } = props
+  const { runway, game, ahead, chance, planner, championName, onPool, practice, marked, onClose } = props
   const { starter, record, lights, edited } = runway
   const note = recordNote(record, starter, planner.coverage)
   const last = record === 'known' || record === 'small-sample' ? lastGameCopy(starter, planner.coverage) : null
@@ -30,6 +36,7 @@ export function RunwayPanel(props: Props) {
   const pool = ahead ? poolCopy(planner, starter) : null
   const order = ahead ? orderCopy(planner, starter, championName) : []
   const recorded = recordSize(starter)
+  const toPool = lights.length > 0 || edited ? 'Edit this pool' : 'Add champions'
   return (
     <section className="card" aria-labelledby="card-title">
       <header className="card__head">
@@ -40,10 +47,25 @@ export function RunwayPanel(props: Props) {
           ×
         </button>
       </header>
-      {note && <p className="card__state">{note}</p>}
-      {(lights.length > 0 || edited || runway.picked) && (
-        <p className="card__text">{optionsCopy(runway, game, championName)}</p>
+      {/* Over the list, the number says what is there: the same words before and after marking a champion. */}
+      {note && <p className="card__state">{practice ? note.replace(/ This runway starts empty\.$/, '') : note}</p>}
+      {practice ? (
+        <>
+          <p className="card__text card__number">
+            {numberCopy(runway, game, championName)}{' '}
+            {/* Over the list: under it, it would be far below. */}
+            <button type="button" className="link" onClick={onPool}>
+              {toPool}
+            </button>
+          </p>
+          {practice}
+        </>
+      ) : (
+        (lights.length > 0 || edited || runway.picked) && (
+          <p className="card__text">{optionsCopy(runway, game, championName)}</p>
+        )
       )}
+      {marked}
       {record === 'known' && (
         <>
           <p className="card__text">{curveCopy(runway, chance)}</p>
@@ -74,10 +96,10 @@ export function RunwayPanel(props: Props) {
           {then && <LookAheadNote planner={planner} />}
         </div>
       )}
-      {onPool && (
+      {onPool && !practice && (
         <div className="card__actions">
           <button type="button" className="button" onClick={onPool}>
-            {lights.length > 0 || edited ? 'Edit this pool' : 'Add champions'}
+            {toPool}
           </button>
         </div>
       )}

@@ -91,8 +91,9 @@ export function Help({ planner, onTest = false, onClose, onWelcome }: Props) {
           </li>
         </ol>
         <p>
-          <strong>To practice,</strong> Ghost Draft lets the opponent take common picks of the league. They are not
-          the picks of this opponent.
+          <strong>What to practice,</strong> in the panel of each player of yours, lists champions out of their pool and
+          in which games of your plan they would still be open. <strong>To practice against common picks,</strong> Ghost
+          Draft lets the opponent take them. They are not the picks of this opponent.
         </p>
 
         <button

@@ -684,3 +684,38 @@ number, its sample or its league.
 see it: a capture did. The second one was as wide as a phone, and took one more line when the fonts arrived. A test caught that one.
 
 **Result:** published on December 23, at <https://fearlessrunway.vercel.app>.
+
+**Sixth part, the pictures of the champions (December 23, 2026):**
+
+**Tools:** JetBrains Air running Claude Code, Playwright, sharp.
+
+**Delegated:** turn on in the live demo the pictures that were built in the second part and stayed off, after checking again every
+screen that has them: the words around them had changed since.
+
+**What the developer decided:** to turn them on without waiting for Riot. Its policies allow Data Dragon, the app does not use its
+API, the product is registered, and Cloud9 accepted them in the app and in the video (thread 46150 of the forum). The review of
+Riot is still pending. In the repository they stay off and out of git, and publishing them takes the same two steps.
+
+**What was measured,** with the real teams:
+
+- Every screen with pictures, in 11 states and at 1920, 1440, 1280 and 390 px. Nothing moves when they arrive, and nothing is under
+  them. If none comes, each screen is as it is without them, but for up to 6 pixels at the edge of a light.
+- The first lights are not later. On a slow line, with a draft of 20 pictures, 2,007 ms with them, and 2,002 and 2,012 in two
+  runs of the same build without them. They are asked for when the lights are already on the page.
+- The 173 weigh 395 KB, and nobody downloads them all at once. The first visit asks for none. A draft that is complete has 20, 45 KB,
+  and the first screen of Scout 17, 39 KB.
+
+**What went wrong:**
+
+- The names of the draft had less room next to a picture than next to a number, 4 to 12 px. The agent tried the 173 names of the
+  game at seven widths: at 1440 px, four of them, like Miss Fortune, were cut in a pick only because of the picture. A comment in
+  the code said the opposite since the second part. Now no name is cut because of one, and a test tries them all.
+- At 1280 px, the whole list of Scout was 900 px higher with pictures, with numbers alone in a line. It cut nothing, so no
+  measure complained: the agent saw it because it asked why the page was higher. The games are now under the picture.
+- In Scout, "Tied: Azir" and "No ban: played in Game 1" had no space between them, with and without pictures. It was published. The
+  first test of the agent for it checked nothing, because the invented teams had no such case. It was seen by running it without the
+  fix, where it had to fail and did not.
+- Its first measure said that 80 boxes moved on a phone when a picture came. It was the measure, which scrolled the page in
+  between. With the same steps in the app without pictures as a control, none moves.
+
+**Status:** on its branch, not published.

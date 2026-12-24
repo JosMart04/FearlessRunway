@@ -25,6 +25,8 @@ If `MASTER.md` exists locally, it is the source of truth: read the sections rele
 - `uv run python -m ingest.ghost test`: repeat the test of Ghost Draft. Its rule and numbers are fixed: do not tune them.
 - `uv run python -m ingest.lookahead test`: repeat the test of Look ahead, and `ages` the one by days without games. The rule
   and its limit of 30 days are fixed: do not tune them.
+- `uv run python -m ingest.practice test`: repeat the measurement behind What to practice. Its rule was fixed before measuring:
+  do not tune it.
 - `uv run python -m ingest.report`: compare the database with the reference numbers.
 - `uv run pytest` and `uv run ruff check .`: run before every commit.
 

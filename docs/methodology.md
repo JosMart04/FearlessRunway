@@ -406,7 +406,13 @@ suits the player, that it wins or that they will play it.
 - **"Why not Azir?"** is about the most picked champion among the ones left out of the first five. It is there only if pros pick it
   more than each of those five, it is not open in every game, and it is open in fewer games than the fifth. The reason is always a
   fact of the plan: who picks it or bans it, and in which game.
-- **What the coach marks to practice** changes neither the list nor its order.
+- **What the coach marks to practice** changes neither the list nor its order. It lights a diamond with a dark center and counts in the
+  big number, which says its parts: "7 comfort picks and 2 to practice". It is never called a comfort pick, does not move the
+  percentages, and the example series leaves it out, because putting it in a game would say that the player will play it.
+- **The games of the player** on each champion are split at the first day of the last 365, and open with one click. They are here for
+  the 33 players of the lineups of 2027 with a record. Of anybody else that a coach brings in, the older ones are not, and the app
+  says so. For a player without games, such as Frog, the list has what pros pick in the role, and says that too.
+- **Only our own team has a list.** What the opponent practices is not for our coach to plan.
 
 **The measurement** asks how many comfort picks the other team had already taken before Games 4 and 5, and whether the ones shared
 with the direct opponent went more often. The advisor had already seen a trial count of it when the rule was written. The agent

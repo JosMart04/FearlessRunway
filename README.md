@@ -129,9 +129,16 @@ be added, picked and banned. Add new names there when Riot releases a champion.
 
 ### Pictures of the champions
 
-They are off, in the live demo too, and the app is complete without them. `VITE_CHAMPION_ART=on npm run dev` turns them on in your
-own copy: they are downloaded once from [Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon), made smaller, and
-served by the app itself, so no visit goes to another server. They are never in this repository.
+The live demo shows the square pictures of [Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon), which Riot lets
+other developers use. There are no logos, no splash art and no map of Riot. FearlessRunway is registered in the developer portal
+of Riot, and its review is pending.
+
+In this repository they are off, and the app is complete without them. `VITE_CHAMPION_ART=on npm run dev` turns them on in your own
+copy: they are downloaded once, made smaller, and served by the app itself, so no visit goes to another server. They are never
+in git.
+
+To turn them off again, build without that variable, or with `VITE_CHAMPION_ART=off`. That build deletes them from
+`web/public/champions/` and asks for none, and each name goes back to where it was.
 
 A **comfort pick** is a champion the player used in at least 2 professional games during the
 365 days before the series. Only games played before that series count.

@@ -129,7 +129,7 @@ function PlayerInBrief({ starter, byId, planner, isSaid, nameOf, onOpen }: Playe
                 onClick={() => open(championId)}
               >
                 {nameOf(championId)}
-              </button>
+              </button>{' '}
               <BanBlocked championId={championId} short />
             </span>
           ))}

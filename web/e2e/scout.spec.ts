@@ -508,6 +508,21 @@ test.describe('what goes to the meeting', () => {
     expect(await picks(scout)).toEqual([])
   })
 
+  test('keeps a space between who is tied and why that ban is not possible', async ({ scout }) => {
+    await open(scout)
+    const level = player(scout, 'Bot').locator('.brief__level')
+    const tied = await level.getByRole('button').innerText()
+    await level.getByRole('button').click()
+    await scout.getByRole('button', { name: 'Harbor bans it' }).click()
+    await open(scout)
+    const note = level.locator('.blocked')
+    await expect(note).toContainText('No ban: ')
+    await expect(level).toContainText(new RegExp(`^Tied: ${tied} No ban: `))
+    // On the screen: in a line of its own, or apart from the name.
+    const [name, why] = [(await level.getByRole('button').boundingBox())!, (await note.boundingBox())!]
+    expect(why.y >= name.y + name.height - 4 || why.x >= name.x + name.width + 2).toBe(true)
+  })
+
   test('says once the picks behind every percentage of the pros, where they are the same in the five roles', async ({ scout }) => {
     // As in the real league: every game has two picks of each role.
     const champions = examplePlanner.champions.map((one) => ({ ...one, picks: [4, 4, 4, 4, 4] }))

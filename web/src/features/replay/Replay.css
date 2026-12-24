@@ -103,8 +103,9 @@
   }
 }
 
+/* A pick has two lines, and room for a larger picture. A ban has one, and its name needs the room. */
 @media (width >= 1440px) {
-  .draft--played .turn .art {
+  .draft--played .turn--pick .art {
     width: 26px;
     height: 26px;
   }
@@ -115,7 +116,7 @@
 }
 
 @media (width >= 1600px) {
-  .draft--played .turn .art {
+  .draft--played .turn--pick .art {
     width: 30px;
     height: 30px;
   }

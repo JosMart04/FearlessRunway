@@ -2,8 +2,10 @@
  * The pictures of the champions, in a build of its own that has them on. The ones of Riot are never in git, so
  * these are invented: one color each. The app has to look finished with them, and without any that does not come.
  */
+import { readFileSync } from 'node:fs'
 import { expect, test as base, type Page } from '@playwright/test'
 import sharp from 'sharp'
+import { unfoldAll } from './unfold.ts'
 
 const HTML = { contentType: 'text/html', body: '<!doctype html>' }
 const picture = await sharp({ create: { width: 96, height: 96, channels: 3, background: '#7a5c99' } }).webp().toBuffer()
@@ -73,6 +75,99 @@ test('in Replay each pick keeps its light, and a ban its line', async ({ app, is
   await expect(app.locator('.turn--ban.turn--filled .turn__champion').first()).toHaveCSS('text-decoration-line', 'line-through')
   await expect.poll(() => seen(app, '.draft')).toBe(isMobile ? 0 : 20)
   expect(await extra(app)).toBe(0)
+})
+
+const { names } = JSON.parse(readFileSync(new URL('../../config/champions.json', import.meta.url), 'utf8')) as { names: string[] }
+/** The names of the game that do not fit in the narrowest ban and in the narrowest pick of the draft. */
+const cutNames = (page: Page) =>
+  page.evaluate((all) => {
+    const width = (turn: Element) => turn.getBoundingClientRect().width
+    return ['ban', 'pick'].flatMap((kind) => {
+      const [turn] = [...document.querySelectorAll(`.turn--${kind}.turn--filled`)].toSorted((a, b) => width(a) - width(b))
+      const name = turn?.querySelector('.turn__champion')
+      if (!name) return []
+      const was = name.textContent
+      const cut = all.filter((one) => {
+        name.textContent = one
+        return name.scrollWidth > name.clientWidth + 1
+      })
+      name.textContent = was
+      return cut.map((one) => `${kind} ${one}`)
+    })
+  }, names)
+
+test('no name is cut because of a picture, whatever champion it is', async ({ app, isMobile, browser, baseURL }) => {
+  test.skip(isMobile)
+  // The same screens where no picture comes: each name next to its number.
+  const plain = await (await browser.newContext({ baseURL })).newPage()
+  await plain.route('**/data/*.json', (route) => route.fulfill(HTML))
+  await plain.route('**/champions/*.webp', (route) => route.fulfill({ status: 404, body: '' }))
+  for (const page of [app, plain]) {
+    await page.goto('/#replay')
+    await expect(page.locator('.transport')).toBeVisible()
+    for (let turn = 0; turn < 20; turn++) await page.keyboard.press('ArrowRight')
+    await expect(page.locator('.turn--filled')).toHaveCount(20)
+  }
+  await expect.poll(() => seen(app, '.draft')).toBe(20)
+  await expect(plain.locator('.draft .art')).toHaveCount(0)
+  for (const width of [1240, 1280, 1366, 1440, 1536, 1920]) {
+    for (const page of [app, plain]) await page.setViewportSize({ width, height: 900 })
+    const without = await cutNames(plain)
+    expect((await cutNames(app)).filter((one) => !without.includes(one)), `${width}`).toEqual([])
+  }
+  await plain.context().close()
+})
+
+test('in the whole list of picks, the games keep their width and no number is left alone in a line', async ({ app, isMobile }) => {
+  if (!isMobile) await app.setViewportSize({ width: 1280, height: 800 })
+  await go(app, 'Scout')
+  await expect(app.locator('.brief__players .art').first()).toBeAttached()
+  await unfoldAll(app)
+  const picks = app.locator('.picks ol > li:has(> .art)')
+  await expect.poll(() => picks.count()).toBeGreaterThan(10)
+  const found = await picks.evaluateAll((all) =>
+    all.map((one) => {
+      const text = one.querySelector('.picks__won') ?? one.querySelector('p')!.lastChild!
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      const lines = new Set([...range.getClientRects()].map(({ top }) => Math.round(top)))
+      return { games: one.querySelector('details')!.offsetWidth === one.clientWidth, won: lines.size }
+    }),
+  )
+  expect(found.filter(({ games, won }) => !games || won > 1)).toEqual([])
+})
+
+test('nothing moves when the pictures arrive', async ({ app }) => {
+  let arrive = () => {}
+  const waits = new Promise<void>((done) => (arrive = done))
+  await app.route('**/champions/*.webp', async (route) => {
+    await waits
+    await route.fulfill({ contentType: 'image/webp', body: picture })
+  })
+  await app.reload()
+  await go(app, 'Scout')
+  await expect(app.locator('.brief__players .art').first()).toBeAttached()
+  await unfoldAll(app)
+  const places = () =>
+    app.locator('.report :is(h2, h3, p, li, button)').evaluateAll((all) =>
+      all.map((one) => {
+        const { left, top, width, height } = one.getBoundingClientRect()
+        return [left, top + scrollY, width, height].map(Math.round).join()
+      }),
+    )
+  // Some parts ask for a file of their own when they open: until they have it, they do grow.
+  let before = await places()
+  await expect(async () => {
+    const last = before
+    before = await places()
+    expect(before).toEqual(last)
+  }).toPass({ intervals: [400] })
+  const arrived = () => app.locator('.report .art').evaluateAll((all: HTMLImageElement[]) => all.filter((one) => one.naturalWidth > 0).length)
+  expect(await arrived()).toBe(0)
+  arrive()
+  await app.locator('.brief__bans .art').last().scrollIntoViewIfNeeded()
+  await expect.poll(arrived).toBeGreaterThan(5)
+  expect(await places()).toEqual(before)
 })
 
 test.describe('when a picture does not come', () => {

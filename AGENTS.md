@@ -45,6 +45,9 @@ To publish, from `web/`, and only when the developer says so. The repository is 
 - `npm run deploy:check`: remove local paths from the output, list every file and field, and stop on a leak.
   `config/published-fields.json` is the only list of fields that may be published. It also stops on pictures of champions:
   only the developer adds `-- --champion-art`.
+- With the pictures, as the developer decided for the live demo: `VITE_CHAMPION_ART=on vercel build --prod`, and then
+  `npm run deploy:check -- --champion-art`. To take them away: `VITE_CHAMPION_ART=off vercel build --prod`, `npm run deploy:check`
+  without anything else, which stops if one is left, and publish. `/champions/ahri.webp` has to answer 404.
 - `vercel deploy --prebuilt --prod`: upload that output and nothing else. Set `GIT_DIR` to a folder that
   does not exist, so the CLI attaches no commit data.
 - `npm run check:live -- <url>`: open the published app without a session and compare it with the build.

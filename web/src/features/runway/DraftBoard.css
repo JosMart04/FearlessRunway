@@ -204,10 +204,22 @@
   text-decoration-thickness: 1px;
 }
 
-/* With the picture of the champion, the name keeps the room it had next to a number. */
 .turn__main:has(.art) {
   gap: 4px;
   padding: 0 4px;
+}
+
+/* With the picture of the champion, the name keeps the room it had next to a number: no name is cut because of it. */
+@media (width < 1600px) {
+  .turn .art {
+    width: 20px;
+    height: 20px;
+  }
+
+  .turn__main:has(.art) {
+    gap: 3px;
+    padding: 0 3px 0 2px;
+  }
 }
 
 .turn__main:has(.art-marked) {

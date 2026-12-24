@@ -431,7 +431,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
     notes: plan.notes ?? '',
     terms: `A comfort pick is a champion the player used in ${planner.comfortGames} or more pro games in the ${planner.windowDays} days before. The number of each game is how many are left when the role picks, or after the planned picks and bans if it has none. Low is 3 or 4, critical 0 to 2.${
       isListed
-        ? ` Champions added by you${isPracticed ? ', also to practice,' : ''} count, and are not comfort picks in this data.`
+        ? ` Champions that you added${isPracticed ? ' or marked to practice' : ''} count too, and are not comfort picks in this data.`
         : ''
     } These are counts of what happened, not a chance of winning.`,
   }

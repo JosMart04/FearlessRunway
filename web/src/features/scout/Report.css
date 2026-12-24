@@ -37,6 +37,8 @@
 .question__title {
   color: var(--text-2);
   font: 600 24px/1.2 var(--sign);
+  /* The question of the later games takes two lines, and "Game 3, 4, or" alone in the first one is hard to read. */
+  text-wrap: balance;
 }
 
 .answer {

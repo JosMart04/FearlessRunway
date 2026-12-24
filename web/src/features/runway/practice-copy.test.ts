@@ -136,7 +136,7 @@ describe('the rest', () => {
       'Nothing left to list: every champion with 10 or more pro picks as Bot is in this pool, or you removed it.',
     )
     expect(ruleCopy(listOf(), 'us', 'mid', teams, examplePlanner)).toBe(
-      'Champions outside the pool of Loki with 10 or more of the 282 Mid picks of the last 365 days, Example League 2029. First the ones open in more games of this plan, then not a comfort pick of Saint, then picked more by pros. These are counts, not advice.',
+      'Champions outside the pool of Loki with 10 or more of the 282 Mid picks of the last 365 days, Example League 2029. Order: open in more games of this plan, then not a comfort pick of Saint, then picked more by pros. These are counts, not advice.',
     )
   })
 

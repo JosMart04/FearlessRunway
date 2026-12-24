@@ -82,11 +82,11 @@ export function whyCopy({ lookAhead }: Planner): string | null {
   return `In that same test, counting how often pros had picked each champion was off by ${off(measured.old.rule)}, so the app does it only with ${freshDays} days or less. That is why how often a champion was picked is no prediction: it did not tell which one goes first.`
 }
 
-/** "About 6 comfort picks in Game 2, 5 in Game 3 and 4 in Game 4." */
-export function gamesAheadCopy(ahead: readonly (Ahead | null)[]): string | null {
+/** "About 6 comfort picks in Game 2, 5 in Game 3 and 4 in Game 4." In a pool that the coach changed, champions. */
+export function gamesAheadCopy(ahead: readonly (Ahead | null)[], isEdited = false): string | null {
   const [first, ...rest] = ahead.flatMap((one, game) => (one ? [{ one, game }] : []))
   if (!first) return null
-  const start = `${WORD[first.one.method]} ${number(first.one.left)} ${first.one.left === 1 ? 'comfort pick' : 'comfort picks'} in Game ${first.game + 1}`
+  const start = `${WORD[first.one.method]} ${plural(first.one.left, isEdited ? 'champion' : 'comfort pick')} in Game ${first.game + 1}`
   const said = list.format([start, ...rest.map(({ one, game }) => `${number(one.left)} in Game ${game + 1}`)])
   return `${said[0]!.toUpperCase()}${said.slice(1)}.`
 }

@@ -215,7 +215,7 @@ export function MarkedForRival({ marks, championName, onMark }: RivalProps) {
       <header>
         <h3 id="to-practice-title">Marked to practice</h3>
       </header>
-      <p className="to-practice__note">From when this team was yours, or from the plan that you opened.</p>
+      <p className="to-practice__note">Marked while this team was yours, or in a plan that you opened.</p>
       <ol>
         {marks.map((championId) => {
           const name = championName(championId)

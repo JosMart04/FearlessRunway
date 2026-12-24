@@ -457,17 +457,12 @@ function editedLaneCopy(runway: Runway, median: number | null): [string, string 
   ]
 }
 
-/** "5 comfort + 2 to practice": the parts of the big number, which they always add up to. */
-function practiceLaneCopy(options: number, { added, practice }: Runway['changes']): string {
-  const comfort = options - added - practice
-  return [
-    comfort > 0 && `${number(comfort)} comfort`,
-    added > 0 && `${number(added)} yours`,
-    `${number(practice)} to practice`,
-  ]
-    .filter(Boolean)
-    .join(' + ')
-}
+/**
+ * "7 + 2 to practice": what is to practice apart from everything else, so that they add up to the big number.
+ * It fits in the narrowest runway, where a longer line would lose its end. The panel has every part.
+ */
+const practiceLaneCopy = (options: number, { practice }: Runway['changes']): string =>
+  `${options > practice ? `${number(options - practice)} + ` : ''}${number(practice)} to practice`
 
 /** The same in full: the number at the pick, what the pick spent and what went out later. */
 export function optionsCopy(runway: Runway, game: number, championName: (id: string) => string) {

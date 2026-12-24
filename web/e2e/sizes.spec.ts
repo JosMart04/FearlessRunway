@@ -301,6 +301,17 @@ test('"Wukong" can be read whole in the draft, as a pick and as a ban', async ({
   }
 })
 
+test('what is to practice can be read whole under the big number, at every size', async ({ page }) => {
+  await page.locator('[data-lane="us-mid"] .lane__threshold').click()
+  await page.getByRole('button', { name: /^Practice it: / }).first().click()
+  const line = page.locator('[data-lane="us-mid"] .lane__line').first()
+  await expect(line).toHaveText(/^\d+ \+ 1 to practice$/)
+  for (const size of [LOW, ...SIZES]) {
+    await resize(page, size)
+    expect(await line.evaluate((one) => one.scrollWidth - one.clientWidth), `${size.width}`).toBeLessThanOrEqual(0)
+  }
+})
+
 /** The longest things that the draft may have to say, with every turn filled and with some empty. */
 const REFUSALS = ['played-earlier', 'already-in-draft', 'role-taken', 'draft-full', 'wrong-turn', 'no-role'] as const
 const LONGEST = {

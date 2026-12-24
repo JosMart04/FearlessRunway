@@ -68,7 +68,7 @@ describe('what is to practice, on the sheet', () => {
       `Ryze (open in Games 1 and 2, Junipry picks it in Game 3; 13 of ${total} picks)`,
     ])
     expect(one.teams[0]!.rows[2]!.pool).toBe('6 comfort picks and 2 to practice, 34 games')
-    expect(one.terms).toContain('Champions added by you, also to practice, count, and are not comfort picks in this data.')
+    expect(one.terms).toContain('Champions that you added or marked to practice count too, and are not comfort picks in this data.')
     const text = sheetText(one)
     expect(text).toContain('TO PRACTICE\nMarked by the coach:')
     expect(text).toContain('- Mid Ternby: LeBlanc (open in all 5 games')

@@ -50,6 +50,10 @@
   margin-top: 2px;
 }
 
+.to-practice__note + ol {
+  margin-top: 4px;
+}
+
 .drill {
   padding: 3px 0;
   border-top: 1px solid var(--line);

@@ -21,6 +21,7 @@ import {
   squeezeOthersCopy,
   squeezePoolCopy,
 } from '../scout/copy.ts'
+import { gamesAheadCopy } from './look-ahead-copy.ts'
 import {
   costCopy,
   curveCopy,
@@ -234,7 +235,7 @@ describe('what is to practice', () => {
 
   it('counts in the big number, and is never read as a comfort pick', () => {
     expect(at(two)).toMatchObject({ options: 9, recorded: { options: 7 }, changes: { added: 0, practice: 2, removed: 0 } })
-    expect(lane(at(two))).toEqual(['7 comfort + 2 to practice', 'league median 9'])
+    expect(lane(at(two))).toEqual(['7 + 2 to practice', 'league median 9'])
     expect(optionsCopy(at(two), 0, same)).toBe(
       'Loki has 9 champions to choose from in Game 1: 7 comfort picks and 2 to practice.',
     )
@@ -251,10 +252,10 @@ describe('what is to practice', () => {
     expect(curveCopy(at(both(loki, ['add', 'W'], ['practice', 'X'])), chance)).toMatch(/^In this data, before your changes: with 7 left/)
   })
 
-  it('goes apart from what the coach added and took out, and the parts add up', () => {
+  it('goes apart from what the coach added and took out, which the panel says whole', () => {
     const all = both(loki, ['remove', 'A'], ['add', 'W'], ['practice', 'X'], ['practice', 'Y'])
     expect(at(all).options).toBe(9)
-    expect(lane(at(all))[0]).toBe('6 comfort + 1 yours + 2 to practice')
+    expect(lane(at(all))[0]).toBe('7 + 2 to practice')
     expect(optionsCopy(at(all), 0, same)).toBe(
       'Loki has 9 champions to choose from in Game 1: 7 in this data, and you removed 1 and added 1, plus 2 to practice.',
     )
@@ -271,6 +272,12 @@ describe('what is to practice', () => {
       detail:
         'Frog has no comfort picks and 2 to practice. No percentage: it only describes champions with pro games.',
     })
+  })
+
+  it('is a champion, and no comfort pick, in what would be left in the games to come', () => {
+    const ahead = [null, { method: 'one-a-game' as const, left: 8, chances: new Map() }]
+    expect(gamesAheadCopy(ahead, at(two).edited)).toBe('About 8 champions in Game 2.')
+    expect(gamesAheadCopy(ahead)).toBe('About 8 comfort picks in Game 2.')
   })
 
   it('says it in every other place where a champion of the coach has a name', () => {

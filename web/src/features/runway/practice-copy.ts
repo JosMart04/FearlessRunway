@@ -135,7 +135,7 @@ export function ruleCopy({ total }: PracticeList, side: Side, role: Role, lineup
     ...(recordOf(rival) === 'known' ? [`not a comfort pick of ${rival.player}`] : []),
     'picked more by pros',
   ]
-  return `Champions outside the pool of ${who.player ?? 'this spot'} with ${MINIMUM_PICKS} or more of the ${number(total)} ${ROLE_NAMES[role]} picks of the last ${windowDays} days, ${leaguesCopy(leagues)}. First the ones ${order.join(', then ')}. These are counts, not advice.`
+  return `Champions outside the pool of ${who.player ?? 'this spot'} with ${MINIMUM_PICKS} or more of the ${number(total)} ${ROLE_NAMES[role]} picks of the last ${windowDays} days, ${leaguesCopy(leagues)}. Order: ${order.join(', then ')}. These are counts, not advice.`
 }
 
 /** One of the sheet of the staff: "Azir (open in Games 1 and 2, Saint picks it in Game 3; 102 of 872 picks)". */

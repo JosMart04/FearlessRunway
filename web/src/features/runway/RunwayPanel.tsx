@@ -32,7 +32,7 @@ export function RunwayPanel(props: Props) {
   const { starter, record, lights, edited } = runway
   const note = recordNote(record, starter, planner.coverage)
   const last = record === 'known' || record === 'small-sample' ? lastGameCopy(starter, planner.coverage) : null
-  const then = ahead ? gamesAheadCopy(ahead) : null
+  const then = ahead ? gamesAheadCopy(ahead, edited) : null
   const pool = ahead ? poolCopy(planner, starter) : null
   const order = ahead ? orderCopy(planner, starter, championName) : []
   const recorded = recordSize(starter)

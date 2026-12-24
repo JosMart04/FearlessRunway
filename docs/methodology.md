@@ -386,6 +386,42 @@ code as the night before.
 - When one of our players has no games, their cost is unknown, not zero. The screen says it right next to
   "Costs us nothing in this data", until a coach writes that pool.
 
+## What to practice
+
+The panel of each player of our own team in Runway lists champions that are not in their pool, and in which games of the plan
+they would still be open. **It is a count and an order, never advice.** It has no score, and does not say that a champion
+suits the player, that it wins or that they will play it.
+
+**The rule of the list** was written in `ingest/practice.py` and committed on December 24, 2026, before anything was measured:
+
+- **A candidate** is a champion that pros picked 10 times or more in that role in the last 365 days, out of 872 picks in each role
+  today. It is the same 10 that a tendency asks for. As mid, that leaves out Lissandra, with 7, and Mel, with 6. The pool of
+  the player is out too: comfort picks, and what the coach added or took out. The agent had already seen the lists of Cloud9
+  and LYON with that number when it was fixed.
+- **Open in a game** means that nobody has picked it in an earlier game of the plan, and that in that one neither team bans it and
+  nobody else picks it. A planned ban closes its own game and no other. If the plan already has that player picking it, that game counts as open.
+- **The order is fixed:** first the ones that are open in more games, then the ones that the direct opponent does not have as a comfort
+  pick, then the ones that pros pick more. When the opponent has fewer than 15 games in the year or comes from another role,
+  the app says that it does not know, and that step orders nothing.
+- **"Why not Azir?"** is about the most picked champion among the ones left out of the first five. It is there only if pros pick it
+  more than each of those five, it is not open in every game, and it is open in fewer games than the fifth. The reason is always a
+  fact of the plan: who picks it or bans it, and in which game.
+- **What the coach marks to practice** changes neither the list nor its order.
+
+**The measurement** asks how many comfort picks the other team had already taken before Games 4 and 5, and whether the ones shared
+with the direct opponent went more often. The advisor had already seen a trial count of it when the rule was written. The agent
+that wrote the rule and the code had not. Two tables, with the games known on the day before each series and with the ones of 100
+days before, as in January:
+
+- **The comfort picks of each player,** shared with the direct opponent or not. It is not about the order of the list, which has
+  only champions that the player does not have.
+- **The candidates of the list,** counted on that day, with the same split. This one is.
+
+How it is read was fixed too: shared ones "went more often" only if the whole 95% interval of the difference is above zero before
+Game 4 and before Game 5, with both cuts. A shared champion is often one that everybody picks, so the same difference is counted
+between champions that were picked about as often. If that one reaches zero, how popular they are can account for it, and this page
+will say so. The rule of the list does not change with the result, whatever it is.
+
 ## Ghost Draft
 
 When the opponent has to pick, Ghost Draft lists five champions. **It is not about that opponent.** The list is what

@@ -7,7 +7,18 @@ import { lineupsOf } from '../runway/plan.ts'
 import type { Session } from '../runway/useSession.ts'
 import { CopyLink } from '../session/CopyLink.tsx'
 import { NOTES, toNotes } from '../session/saved.ts'
-import { alertsScope, mayBanTitle, plannedBansTitle, sheetOf, sheetText, type Sheet, type SheetTeam } from './sheet.ts'
+import {
+  alertsScope,
+  mayBanTitle,
+  onPaper,
+  plannedBansTitle,
+  PRACTICE_SCOPE,
+  PRACTICE_TITLE,
+  sheetOf,
+  sheetText,
+  type Sheet,
+  type SheetTeam,
+} from './sheet.ts'
 import './FlightPlan.css'
 
 export interface FlightPlanProps {
@@ -136,7 +147,7 @@ interface PaperProps {
 }
 
 function Paper({ sheet, onNotes, scouting, isLoading }: PaperProps) {
-  const { title, detail, teams, curve, alerts, outlook, tendencies, plannedBans, ahead, theyMayBan, notes, terms } = sheet
+  const { title, detail, teams, curve, alerts, practice, outlook, tendencies, plannedBans, ahead, theyMayBan, notes, terms } = sheet
   const teamName = (side: SheetTeam['side']) => teams.find((team) => team.side === side)!.name
   return (
     <article className="sheet" aria-label="Staff sheet">
@@ -169,6 +180,22 @@ function Paper({ sheet, onNotes, scouting, isLoading }: PaperProps) {
         )}
         <p className="sheet__small">{curve}</p>
       </section>
+
+      {practice.length > 0 && (
+        <section className="sheet__practice">
+          <div className="sheet__what">
+            <h2>{PRACTICE_TITLE}</h2>
+            <p>{PRACTICE_SCOPE}</p>
+          </div>
+          <ul>
+            {practice.map(({ who, champions }) => (
+              <li key={who}>
+                <strong>{who}:</strong> {onPaper(champions)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Not an alert: nothing here is planned. */}
       {(outlook ?? ahead) && (

@@ -6,7 +6,7 @@ import { rosterOf } from '../../engine/crew.ts'
 import { place, type Series } from '../../engine/series.ts'
 import type { Role } from '../../engine/types.ts'
 import { lineupsOf, planReducer, startPlan, type Plan } from '../runway/plan.ts'
-import { sheetOf, sheetText } from './sheet.ts'
+import { onPaper, sheetOf, sheetText } from './sheet.ts'
 
 const reduce = planReducer(planner.teams)
 const sheet = (plan: Plan, scout: Scout | null = exampleScout) =>
@@ -46,6 +46,42 @@ describe('the numbers of the sheet', () => {
     expect(rowOf(plan, 0, 2).pool).toBe('5 champions: 6 in this data, and you removed 1, 34 games')
     expect(sheet(plan).curve).toMatch(/These percentages describe the pools in this data, before your changes\.$/)
     expect(sheet(start).curve).not.toMatch(/your changes/)
+  })
+})
+
+describe('what is to practice, on the sheet', () => {
+  const marks = (...names: string[]) => names.map((name) => ({ championId: idOf(name), change: 'practice' as const, marked: false }))
+  const of = (notes: Record<string, ReturnType<typeof marks>>, series = start.series) => sheet({ ...start, series, crew: { seats: {}, notes } })
+
+  it('is there only once something is marked', () => {
+    expect(sheet(start).practice).toEqual([])
+    expect(sheetText(sheet(start))).not.toContain('TO PRACTICE')
+  })
+
+  it('has one line for each of our players, with the games where it is open and the picks of the pros', () => {
+    const series = put(start.series, 2, 6, 'Ryze', 'support')
+    const one = of({ 'example-ternby:mid': marks('LeBlanc', 'Ryze'), 'example-quillon:top': marks('Camille') }, series)
+    const total = planner.champions.reduce((sum, { picks }) => sum + (picks?.[2] ?? 0), 0)
+    expect(one.practice.map(({ who }) => who)).toEqual(['Top Quillon', 'Mid Ternby'])
+    expect(one.practice[1]!.champions).toEqual([
+      `LeBlanc (open in all 5 games; 10 of ${total} picks)`,
+      `Ryze (open in Games 1 and 2, Junipry picks it in Game 3; 13 of ${total} picks)`,
+    ])
+    expect(one.teams[0]!.rows[2]!.pool).toBe('6 comfort picks and 2 to practice, 34 games')
+    expect(one.terms).toContain('Champions added by you, also to practice, count, and are not comfort picks in this data.')
+    const text = sheetText(one)
+    expect(text).toContain('TO PRACTICE\nMarked by the coach:')
+    expect(text).toContain('- Mid Ternby: LeBlanc (open in all 5 games')
+  })
+
+  it('has nothing of the opponent: nobody plans here what they practice', () => {
+    expect(of({ 'example-vespery:mid': marks('Ryze') }).practice).toEqual([])
+  })
+
+  it('cuts a long list on paper, says how many are left, and keeps them all in the text', () => {
+    const six = ['A', 'B', 'C', 'D', 'E', 'F']
+    expect(onPaper(six)).toBe('A, B, C, D, and 2 more.')
+    expect(onPaper(six.slice(0, 4))).toBe('A, B, C, D.')
   })
 })
 

@@ -4,6 +4,7 @@ import { chanceAt } from '../../engine/curve.ts'
 import { slotsOf } from '../../engine/draft.ts'
 import { conflicts } from '../../engine/editing.ts'
 import { lookAhead, referenceOf, type Ahead } from '../../engine/lookahead.ts'
+import { practiceOf } from '../../engine/practice.ts'
 import { hasList, levelOf, type Level, type RecordStatus, type Runway } from '../../engine/runway.ts'
 import { countOf, halvesOf, rateOf } from '../../engine/scout.ts'
 import type { Series } from '../../engine/series.ts'
@@ -12,6 +13,7 @@ import { isOld, methodCopy } from '../../ui/coverage.ts'
 import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { textOf } from '../../ui/glossary.ts'
 import { LEVEL_NAMES, sourcesCopy } from '../runway/copy.ts'
+import { sheetPracticeCopy } from '../runway/practice-copy.ts'
 import { aheadCopy, earlierCopy, errorCopy, ifCopy, WORD } from '../runway/look-ahead-copy.ts'
 import { versionOf, type Plan } from '../runway/plan.ts'
 import { allRunways } from '../runway/wave.ts'
@@ -55,6 +57,8 @@ export interface Sheet {
    * already say is not here. Null where nobody would.
    */
   outlook: { title: string; items: { side: Side; who: string; text: string }[] } | null
+  /** What the coach marked to practice for our players, one line each. Empty when there is nothing. */
+  practice: { who: string; champions: string[] }[]
   /** The last game used and what the numbers of the games to come are. Null where there are none. */
   ahead: string | null
   /** Comfort picks of ours that the opponent bans more than the league, and are not a tendency above. */
@@ -104,6 +108,8 @@ export interface SheetTendency {
 
 /** On paper there is room for three. */
 const TENDENCIES = 3
+/** Of one player, and the copy as text has the rest. With more, the sheet would not be one page. */
+const PRACTICE = 4
 
 const list = new Intl.ListFormat('en-US')
 const NO_RECORD: Partial<Record<RecordStatus, string>> = {
@@ -117,8 +123,12 @@ export function poolCopy({ starter, record, edited, lights }: Runway, start: Run
   const { windowGames, recordedGames, recordedRole, lastPlayed } = starter
   const last = windowGames > 0 && isOld(lastPlayed, coverage) ? `, last on ${date(lastPlayed!)}` : ''
   if (edited) {
+    const sources = sourcesCopy(start)
+    const { added, practice, removed } = start.changes
+    const isPracticeAlone = practice > 0 && added + removed === 0
     const games = windowGames > 0 && record !== 'new-role' ? `, ${plural(windowGames, 'game')}${last}` : ''
-    return `${plural(start.options, 'champion')}: ${sourcesCopy(start)}${games}`
+    // The parts are the whole number: on paper it is not said twice.
+    return `${isPracticeAlone ? `${sources[0]!.toUpperCase()}${sources.slice(1)}` : `${plural(start.options, 'champion')}: ${sources}`}${games}`
   }
   if (record === 'new-role') return `New role: ${plural(recordedGames, 'game')}, usually as ${recordedRole ?? 'another role'}`
   const missing = NO_RECORD[record]
@@ -284,6 +294,33 @@ function bansOf(series: Series, side: Side, nameOf: NameOf): { name: string; pla
 const noLongerHolds = (name: string, game: number, playedIn: number) =>
   `${name} in Game ${game + 1} no longer holds: played in Game ${playedIn + 1}.`
 
+/** Marked to practice, for our five: nobody plans here what the opponent practices. */
+function practicedOf(series: Series, lineups: Lineups, planner: Planner, nameOf: NameOf): Sheet['practice'] {
+  return lineups.us.starters.flatMap((starter) => {
+    const { role, player } = starter
+    if (!starter.lights.some((light) => light.practice)) return []
+    const list = practiceOf({ series, lineups, champions: planner.champions, side: 'us', role })
+    if (!list) return []
+    const marked = [...list.shown, ...list.marked].filter(({ isMarked }) => isMarked)
+    return [
+      {
+        who: `${ROLE_NAMES[role]} ${player ?? '(open spot)'}`,
+        champions: marked.map((one) => sheetPracticeCopy(one, nameOf(one.championId), list.total, series.games.length, lineups)),
+      },
+    ]
+  })
+}
+
+/** What fits on paper of a list to practice. */
+export const onPaper = (champions: string[]): string =>
+  champions.length <= PRACTICE
+    ? `${champions.join(', ')}.`
+    : `${champions.slice(0, PRACTICE).join(', ')}, and ${champions.length - PRACTICE} more.`
+
+export const PRACTICE_TITLE = 'To practice'
+export const PRACTICE_SCOPE =
+  'Marked by the coach: in which games of this plan each one is open, and its picks by pros in that role, last 365 days.'
+
 interface Source {
   plan: Plan
   lineups: Lineups
@@ -387,6 +424,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
     alerts,
     tendencies: scout && tendenciesOf(scout, lineups, plan, nameOf),
     plannedBans: plannedBansOf(scout, plan, lineups, picks, nameOf),
+    practice: practicedOf(series, lineups, planner, nameOf),
     outlook: outlook.length > 0 ? { title: ifCopy(planner), items: outlook } : null,
     ahead: hasAhead ? [methodCopy(planner), errorCopy(planner)].filter(Boolean).join(' ') : null,
     theyMayBan: scout && mayBanOf(scout, lineups, plan, nameOf, planned),
@@ -401,7 +439,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
 
 /** The same sheet to paste in a chat or a document. */
 export function sheetText(sheet: Sheet): string {
-  const { title, detail, teams, curve, alerts, outlook, tendencies, plannedBans, ahead, theyMayBan, notes, terms } = sheet
+  const { title, detail, teams, curve, alerts, practice, outlook, tendencies, plannedBans, ahead, theyMayBan, notes, terms } = sheet
   const lines = [`STAFF SHEET: ${title}`, detail]
   const part = (name: string, ...content: string[]) => lines.push('', name.toUpperCase(), ...content)
   if (notes) part('Staff notes', notes)
@@ -423,6 +461,9 @@ export function sheetText(sheet: Sheet): string {
     lines.push(`Bans: ${planned.length > 0 ? planned.join(' | ') : 'none planned'}`)
   }
   part('Alerts', alertsScope(sheet), ...alerts.map(({ side, who, text }) => `${teamName(teams, side)} ${who}: ${text}`), curve)
+  if (practice.length > 0) {
+    part(PRACTICE_TITLE, PRACTICE_SCOPE, ...practice.map(({ who, champions }) => `- ${who}: ${champions.join(', ')}.`))
+  }
   if (outlook ?? ahead) {
     part(
       'Look ahead',

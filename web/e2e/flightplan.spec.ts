@@ -324,6 +324,33 @@ test.describe('on paper', () => {
     }
   })
 
+  test('with two champions to practice it is still one page, and with ten whole parts go to a second one', async ({ page }) => {
+    test.skip(!existsSync(REAL), 'the match data is not here')
+    test.setTimeout(60_000)
+    await page.goto('/')
+    await expect(page.locator('.lane').first()).toBeVisible()
+    await button(page, 'Load example series').click()
+    /** Two for each role. Each press leaves one button fewer. */
+    const mark = async (roles: string[]) => {
+      for (const role of roles) {
+        await page.locator(`[data-lane="us-${role}"] .lane__threshold`).click()
+        for (let times = 0; times < 2; times++) await button(page, /^Practice it: /).first().click()
+        await button(page, 'Close').click()
+      }
+      await openSheet(page)
+      await page.getByLabel('Staff notes').fill('Ban Vi first.\nKeep Azir for Game 3.')
+      const pages = []
+      for (const format of FORMATS) pages.push(pagesOf(await page.pdf({ format, margin })))
+      return pages
+    }
+    expect(await mark(['mid'])).toEqual([1, 1])
+    await expect(page.locator('.sheet__practice li')).toHaveText(/^Mid Loki: Annie \(open in all 5 games; 43 of 872 picks\), Galio /)
+    await page.getByRole('link', { name: 'Back to Runway' }).click()
+    const pages = await mark(['top', 'jungle', 'bot', 'support'])
+    await expect(page.locator('.sheet__practice li')).toHaveCount(5)
+    for (const count of pages) expect(count).toBeLessThanOrEqual(2)
+  })
+
   for (const format of FORMATS) {
     test(`a series with every pick fits on one page of ${format}, with letters of 8 points or more`, async ({ app }) => {
       await button(app, 'Load example series').click()

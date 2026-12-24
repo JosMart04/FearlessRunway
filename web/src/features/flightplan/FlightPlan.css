@@ -197,7 +197,12 @@
   margin-top: 0.25em;
 }
 
+.sheet__practice ul {
+  margin-top: 0.25em;
+}
+
 .sheet__alerts li,
+.sheet__practice li,
 .sheet__outlook li {
   break-inside: avoid;
   padding: 0.1em 0;
@@ -340,6 +345,7 @@
 
   .sheet__team,
   .sheet__alerts,
+  .sheet__practice,
   .sheet__outlook,
   .sheet__repeats,
   .sheet__notes,

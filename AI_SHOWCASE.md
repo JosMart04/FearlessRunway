@@ -718,4 +718,4 @@ Riot is still pending. In the repository they stay off and out of git, and publi
 - Its first measure said that 80 boxes moved on a phone when a picture came. It was the measure, which scrolled the page in
   between. With the same steps in the app without pictures as a control, none moves.
 
-**Status:** on its branch, not published.
+**Result:** published on December 23, at <https://fearlessrunway.vercel.app>.

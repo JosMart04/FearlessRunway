@@ -5,7 +5,7 @@
 import { expect, test as base, type Page } from '@playwright/test'
 import { exampleScout } from '../src/data/example-scout.ts'
 import { examplePlanner } from '../src/data/example.ts'
-import { atGame1, exampleButton, loadExample, openPlayer } from './example.ts'
+import { atGame1, exampleButton, loadExample, openPlayer, openPractice } from './example.ts'
 import { unfold, unfoldAll } from './unfold.ts'
 
 const PAGE = { contentType: 'text/html', body: '<!doctype html>' }
@@ -92,9 +92,10 @@ test('the keyboard never falls out of the page', async ({ app }) => {
   await press(app, 'Done')
   await keeps('closing a pool')
   await app.locator('[data-lane="us-mid"] .lane__threshold').click()
-  await press(app, 'Practice it: Ryze')
+  await openPractice(app)
+  await press(app, 'Practice it: LeBlanc')
   await keeps('marking a champion to practice')
-  await press(app, 'Take it off: Ryze')
+  await press(app, 'Take it off: LeBlanc')
   await keeps('taking it off')
 
   await app.getByRole('link', { name: 'Replay' }).focus()
@@ -234,11 +235,11 @@ test('every control is 24 px high or more on every screen', async ({ app }) => {
     await page.keyboard.press('Enter')
   })
   await openPlayer(app, 'us-mid')
-  await expect(app.locator('.to-practice')).toBeVisible()
+  await openPractice(app)
   expect(await low(), 'the panel of a player').toEqual([])
   await app.getByRole('button', { name: 'See Mid game by game' }).click()
   await app.locator('.column--unlit').first().click()
-  await expect(app.locator('.answer-box__actions')).toBeVisible()
+  await expect(app.locator('.answer-box__actions button').first()).toBeVisible()
   expect(await low(), 'one role').toEqual([])
   await app.getByRole('button', { name: 'All ten lanes' }).click()
   await app.locator('[data-lane="them-top"] .light__button').first().click()

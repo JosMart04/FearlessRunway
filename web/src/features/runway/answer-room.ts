@@ -1,10 +1,10 @@
 import type { Planner } from '../../data/planner.ts'
 import { cellsOf, effectOf, gamesOpen } from '../../engine/one-role.ts'
-import { starterOf } from '../../engine/runway.ts'
+import { recordOf, starterOf } from '../../engine/runway.ts'
 import type { Series } from '../../engine/series.ts'
 import type { Light, Lineups, Role } from '../../engine/types.ts'
 import type { Unlit } from '../../engine/unlit.ts'
-import { countsCopy, effectCopy, evidenceCopy, openInCopy, PRACTICE_NOTE } from './one-role-copy.ts'
+import { countsCopy, effectCopy, evidenceCopy, GAMES_COPY, openInCopy, PRACTICE_NOTE } from './one-role-copy.ts'
 import type { NameOfPick } from './real-copy.ts'
 
 /** What the box says of an unlit champion under its buttons, for each answer. */
@@ -15,7 +15,10 @@ export function saidOf(championId: string, answer: 'added' | 'practice' | null, 
     answer === null
       ? openInCopy({ championId, side: 'us', cells: cellsOf(series, seat, championId, false) }, series, lineups, role, who)
       : countsCopy(name, gamesOpen(series, seat, championId), series.games.length)
-  const effect = effectCopy(effectOf(series, lineups, role, championId), answer !== null)
+  const effects = effectOf(series, lineups, role, championId)
+  // Without a record there is no alert to speak of while the list is being written.
+  const isKnown = recordOf(starterOf(lineups, 'us', role)) === 'known'
+  const effect = effectCopy(isKnown ? effects : effects.map((one) => ({ ...one, before: 'unknown' as const })), answer !== null)
   return [open, effect, answer === 'practice' && PRACTICE_NOTE].filter(Boolean).join(' ')
 }
 
@@ -71,7 +74,7 @@ export function roomsOf({ unlit, plans, lineups, role, planner, championName }: 
         ),
       ),
     )
-    const evidence = evidenceCopy(one, ours, theirs, planner)
+    const evidence = `${evidenceCopy(one, ours, theirs, planner)} ${GAMES_COPY}`
     return [...said].toSorted((a, b) => b.length - a.length).slice(0, MEASURED).map((effect) => ({ effect, evidence }))
   })
 }

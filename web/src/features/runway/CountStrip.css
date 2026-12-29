@@ -1,0 +1,86 @@
+.count-strip {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.count-strip__game {
+  padding: 3px 0 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  color: var(--text);
+}
+
+.count-strip__game > span {
+  display: block;
+  color: var(--text-2);
+  font: 500 14px/1 var(--sign);
+}
+
+.count-strip__game > span::before {
+  content: 'Game ';
+}
+
+.count-strip__game strong {
+  font: 600 24px/1 var(--sign);
+  font-variant-numeric: tabular-nums;
+}
+
+.count-strip__game--low {
+  border-color: var(--low);
+  color: var(--low);
+}
+
+.count-strip__game--critical {
+  border-color: var(--critical);
+  background: var(--critical);
+  color: var(--night);
+}
+
+.count-strip__game--critical > span {
+  color: var(--night);
+}
+
+.count-strip__game[aria-current] {
+  outline: 2px solid var(--text);
+  outline-offset: 0;
+}
+
+/* Milder than the record alone would be: the difference is what the staff said, and not the data. */
+.count-strip__game--yours {
+  border-style: dashed;
+  border-color: var(--lamp);
+}
+
+.played-before {
+  margin: 8px 0 10px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.played-before p {
+  margin-top: 8px;
+}
+
+.practice-fold > summary,
+.practice-fold--empty h3 {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  font: 600 17px/22px var(--sign);
+}
+
+.practice-fold > summary {
+  cursor: pointer;
+}
+
+.practice-fold__both {
+  margin-top: 10px;
+  color: var(--text-2);
+  font-size: 14px;
+}

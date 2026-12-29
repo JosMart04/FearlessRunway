@@ -39,6 +39,8 @@ interface Props {
   loadOwnGames: Dataset['loadOwnGames']
   /** Marks a champion to practice, or takes it off. */
   onMark: (championId: string, isMarked: boolean) => void
+  /** Inside a fold that has its name, and how many champions it has. */
+  isFolded?: boolean
   /** Fills the series with the example. Only while nothing is planned, when every champion is open. */
   onExample?: { name: string; onLoad: () => void }
 }
@@ -59,7 +61,7 @@ const buttonOf = (championId: string) =>
  * open. It counts and orders. Whether they should is for the coach.
  */
 export function WhatToPractice(props: Props) {
-  const { runway, lineups, planner, list, length, championName, who, loadOwnGames, onMark, onExample } = props
+  const { runway, lineups, planner, list, length, championName, who, loadOwnGames, onMark, onExample, isFolded = false } = props
   const { starter, side } = runway
   const { role } = starter
   const rival = starterOf(lineups, otherSide(side), role)
@@ -119,7 +121,9 @@ export function WhatToPractice(props: Props) {
   return (
     <section className="to-practice" aria-labelledby="to-practice-title">
       <header>
-        <h3 id="to-practice-title">What to practice</h3>
+        <h3 id="to-practice-title" className={isFolded ? 'visually-hidden' : undefined}>
+          What to practice
+        </h3>
         <span>
           {number(total)} {ROLE_NAMES[role]} picks
         </span>

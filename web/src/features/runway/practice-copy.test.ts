@@ -11,7 +11,9 @@ import { runway } from '../../engine/runway.ts'
 import { createSeries, type Series } from '../../engine/series.ts'
 import { ROLES, type Lineups, type RecordLight, type Role, type Starter } from '../../engine/types.ts'
 import {
+  alsoAskedCopy,
   emptyCopy,
+  foldCopy,
   markedCopy,
   moreCopy,
   noneCopy,
@@ -20,12 +22,14 @@ import {
   ownCopy,
   ownNote,
   ownOf,
+  playedBeforeCopy,
   prosShareCopy,
   rivalCopy,
   rivalUnknownCopy,
   ruleCopy,
   sheetPracticeCopy,
   whyNotCopy,
+  withoutAsked,
 } from './practice-copy.ts'
 
 const same = (id: string) => id
@@ -148,6 +152,53 @@ describe('the line about the most picked one', () => {
     })
     const banned = play([[2, 'them', 'ban', 'X']])
     expect(whyNotCopy(listOf(banned).whyNot!, 'X', total, 'mid', teams).text).toBe('Why not X? LYON bans it in Game 2.')
+  })
+})
+
+describe('folded under the champions that the staff is asked about', () => {
+  const candidate = (championId: string, picks: number, open = [0, 1, 2, 3, 4]): Candidate => ({
+    championId,
+    open,
+    closings: [],
+    rival: { has: false, games: null },
+    picks,
+    isMarked: false,
+  })
+  const whole = {
+    total: 872,
+    shown: ['A', 'B', 'C', 'D', 'E'].map((id, index) => candidate(id, 50 - index)),
+    whyNot: candidate('Z', 90, [0]),
+    marked: [candidate('M', 3)],
+    more: [candidate('F', 40), candidate('G', 30), candidate('Z', 90, [0])],
+  }
+  const ids = (list: Candidate[]) => list.map(({ championId }) => championId).join('')
+
+  it('leaves them out, in the same order, and brings up the ones after them', () => {
+    const left = withoutAsked(whole, new Set(['B', 'F', 'M']), 5)
+    expect([ids(left.shown), ids(left.more), ids(left.marked), left.total]).toEqual(['ACDEG', 'Z', '', 872])
+    // The reason of the one that is missing is still the plan. Asked about, it is no longer missing.
+    expect(left.whyNot?.championId).toBe('Z')
+    expect(withoutAsked(whole, new Set(['Z']), 5).whyNot).toBeNull()
+    expect(withoutAsked(whole, new Set(), 5)).toEqual(whole)
+    expect(ids(withoutAsked(whole, new Set('ABCDEFGZM'), 5).shown)).toBe('')
+  })
+
+  it('says how many are left, how many wait for an answer and which ones it does not repeat', () => {
+    expect([foldCopy(6), foldCopy(0), foldCopy(null)]).toEqual([
+      'What to practice: 6 more that pros pick',
+      'What to practice: nothing else that pros pick',
+      'What to practice',
+    ])
+    expect([playedBeforeCopy(6, 0), playedBeforeCopy(6, 1), playedBeforeCopy(6, 6), playedBeforeCopy(1, 1)]).toEqual([
+      '6 played before, unlit now.',
+      '5 played before, unlit now.',
+      '6 played before, all answered.',
+      '1 played before, and answered.',
+    ])
+    expect(alsoAskedCopy(['Hwei', 'Azir', 'Viktor'], 'Loki', 5)).toBe(
+      'By the same rule, Hwei, Azir and Viktor are on this list too. Loki played them before: see all 5 games.',
+    )
+    expect(alsoAskedCopy(['Hwei'], 'Loki', 3)).toBe('By the same rule, Hwei is on this list too. Loki played it before: see all 3 games.')
   })
 })
 

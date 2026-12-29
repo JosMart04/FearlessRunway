@@ -6,7 +6,8 @@ import type { Comparison, Headline } from '../../engine/headline.ts'
 import {
   hasList,
   isOnlyPractice,
-  levelOf,
+  isMilder,
+  recordLevel,
   recordOf,
   recordSize,
   type Level,
@@ -464,17 +465,20 @@ function editedLaneCopy(runway: Runway, median: number | null): [string, string 
           ]
             .filter(Boolean)
             .join('')
-  if (picked) return [first, `${number(left)} left now`]
+  // Where the staff makes it milder, that goes before how many are left, which the panel still says.
+  if (picked) return [first, isMilder(runway) ? inThisData(recordLevel(runway)) : `${number(left)} left now`]
   if (record === 'new-role') return [first, `record is as ${starter.recordedRole ?? 'another role'}`]
   if (record !== 'known') return [first, SHORT_RECORD[record]]
-  const alone = levelOf(recorded.options, record)
-  return [
-    first,
-    alone === level
-      ? medianCopy(median)
-      : `in this data: ${LEVEL_NAMES[alone]?.toLowerCase() ?? 'no alert'}`,
-  ]
+  const alone = recordLevel(runway)
+  return [first, alone === level ? medianCopy(median) : inThisData(alone)]
 }
+
+/** The alert without what the coach wrote. */
+const inThisData = (level: Level) => `in this data: ${LEVEL_NAMES[level]?.toLowerCase() ?? 'no alert'}`
+
+/** Over a game whose alert is milder for what the coach wrote: "With your changes. In this data: 2, critical." */
+export const yoursTitle = (view: Pick<Runway, 'recorded' | 'record'>) =>
+  `With your changes. In this data: ${number(view.recorded.options)}, ${LEVEL_NAMES[recordLevel(view)]?.toLowerCase() ?? 'no alert'}.`
 
 /**
  * "7 + 2 to practice": what is to practice apart from everything else, so that they add up to the big number.

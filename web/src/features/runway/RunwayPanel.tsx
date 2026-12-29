@@ -7,7 +7,6 @@ import type { Planner } from '../../data/planner.ts'
 import { baselineCopy, countedCopy, curveCopy, lastGameCopy, optionsCopy, recordNote, ROLE_NAMES } from './copy.ts'
 import { gamesAheadCopy, orderCopy, poolCopy } from './look-ahead-copy.ts'
 import { LookAheadNote } from './LookAheadNote.tsx'
-import { numberCopy } from './practice-copy.ts'
 import './Panel.css'
 
 interface Props {
@@ -24,7 +23,7 @@ interface Props {
   championName: (id: string) => string
   /** Opens the pool, to add, remove or mark champions. Not where pools are only read. */
   onPool?: () => void
-  /** What to practice, only for a player of ours. */
+  /** What the staff can do about a player of ours, which starts with the number. */
   practice?: ReactNode
   /** What somebody marked to practice for a player of the opponent. */
   marked?: ReactNode
@@ -55,18 +54,7 @@ export function RunwayPanel(props: Props) {
       </header>
       {/* Over the list, the number says what is there: the same words before and after marking a champion. */}
       {note && <p className="card__state">{practice ? note.replace(/ This runway starts empty\.$/, '') : note}</p>}
-      {practice ? (
-        <>
-          <p className="card__text card__number">
-            {numberCopy(runway, game, championName)}{' '}
-            {/* Over the list: under it, it would be far below. */}
-            <button type="button" className="link" onClick={onPool}>
-              {toPool}
-            </button>
-          </p>
-          {practice}
-        </>
-      ) : (
+      {practice ?? (
         (lights.length > 0 || edited || runway.picked) && (
           <p className="card__text">{optionsCopy(runway, game, championName, said)}</p>
         )

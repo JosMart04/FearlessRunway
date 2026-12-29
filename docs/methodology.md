@@ -430,7 +430,8 @@ Loki: the commit of this page only proves that the rule is older than the code.
 - **What this data cannot tell** is whether the player still has it. The LCK 2026 is not here, so every count and date says "in this data".
 
 *What to practice* keeps its rule and its measurement, below. It asks a different question of the plan, whether a champion is free in the
-whole draft of a game, so for a few champions the two give different games.
+whole draft of a game, so for a few champions the two give different games. Since December 29, 2026, the list waits folded for a player
+with unlit champions, without the ones that the staff is asked about, and says which ones those are.
 
 ## What to practice
 
@@ -455,7 +456,8 @@ suits the player, that it wins or that they will play it.
 - **What the coach marks to practice** changes neither the list nor its order. It lights a diamond with a dark center and counts in the
   big number, which says its parts: "7 comfort picks and 2 to practice". It is never called a comfort pick, does not move the
   percentages, and the example series leaves it out, because putting it in a game would say that the player will play it.
-  **It can lower an alert and never raises one.** A player without enough games, and without a list of the coach, stays without an
+  **It can lower an alert and never raises one.** Where it does, or "Still has it" does, the runway also says what the alert would be
+  without it: "in this data: critical". A player without enough games, and without a list of the coach, stays without an
   alert and without an estimate of the games to come, whatever is marked: nobody knows more of them than before.
 - **The games of the player** on each champion are split at the first day of the last 365, which end the day of the series, and open
   with one click. The day of the last one goes with them, on whichever side of that day it is. They are here for

@@ -2,7 +2,7 @@ import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } fro
 import * as m from 'motion/react-m'
 import { hasGames, NO_GAMES_COPY } from '../../engine/champions.ts'
 import type { Ahead } from '../../engine/lookahead.ts'
-import type { LightState, Runway } from '../../engine/runway.ts'
+import { isMilder, type LightState, type Runway } from '../../engine/runway.ts'
 import type { Starter } from '../../engine/types.ts'
 import type { Planner } from '../../data/planner.ts'
 import { LightMark } from '../../ui/LightMark.tsx'
@@ -14,6 +14,7 @@ import {
   outsideNote,
   recordNote,
   ROLE_NAMES,
+  yoursTitle,
 } from './copy.ts'
 import type { Focus } from './focus.ts'
 import { aheadCopy, chanceNote, WORD } from './look-ahead-copy.ts'
@@ -341,7 +342,8 @@ export function Lane(props: Props) {
               return (
                 <li
                   key={number}
-                  className={`lane__game lane__game--${(changes ? next : view).level} ${changes ? 'lane__game--preview' : ''}`}
+                  className={`lane__game lane__game--${(changes ? next : view).level} ${changes ? 'lane__game--preview' : ''} ${isMilder(changes ? next : view) ? 'lane__game--yours' : ''}`}
+                  title={isMilder(view) ? yoursTitle(view) : undefined}
                   aria-current={number === game ? 'step' : undefined}
                   style={wave ? { transitionDelay: `${delay}s` } : undefined}
                 >

@@ -457,6 +457,11 @@
   color: var(--night);
 }
 
+/* Milder than the record alone would be: the difference is what the coach wrote, and not the data. */
+.lane__game--yours {
+  border: 1px dashed var(--lamp);
+}
+
 .lane__game--preview {
   color: var(--text);
   text-decoration: underline dashed 1.5px;

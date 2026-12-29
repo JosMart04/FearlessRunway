@@ -463,6 +463,21 @@ def test_real_export(database, tmp_path):
         for b in r["baselines"].values()
     )
 
+    # "This data has no games of Impact as Support." The app says it of who starts in a new role.
+    moved = [
+        (s["playerId"], s["role"])
+        for team in planner["teams"]
+        for s in team["starters"]
+        if s["playerId"] and s["manualPool"] and s["recordedGames"] > 0
+    ]
+    assert len(moved) == 1
+    for player, role in moved:
+        played = database.execute(
+            "SELECT count(*) FROM roster_entries WHERE player_id = ? AND game_role = ?",
+            [player, role],
+        ).fetchone()
+        assert played == (0,)
+
     # A runway says the same from the lineup and from the file of the players.
     people = {p["id"]: p for p in files["players.json"]["players"]}
     for team in planner["teams"]:

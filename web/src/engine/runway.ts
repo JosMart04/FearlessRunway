@@ -82,6 +82,13 @@ export function levelOf(options: number, record: RecordStatus, listed = false): 
   return options >= 3 ? 'low' : 'critical'
 }
 
+const SHORTEST: Level[] = ['critical', 'low', 'clear', 'unknown']
+/** The alert that the record alone would have, without anything that the coach wrote. */
+export const recordLevel = ({ recorded, record }: Pick<Runway, 'recorded' | 'record'>): Level => levelOf(recorded.options, record)
+/** What the coach wrote makes the alert milder than the record alone. The rule of the alert does not change for it. */
+export const isMilder = ({ level, recorded, record }: Pick<Runway, 'level' | 'recorded' | 'record'>): boolean =>
+  record === 'known' && SHORTEST.indexOf(level) > SHORTEST.indexOf(levelOf(recorded.options, record))
+
 /** What happened to each champion in a game, counting only the turns before `until`. */
 export function draftStates(
   draft: GameDraft,

@@ -91,6 +91,11 @@ export function Help({ planner, onTest = false, onClose, onWelcome }: Props) {
           </li>
         </ol>
         <p>
+          <strong>See Mid game by game</strong> shows both players of a role in all the games at once. Champions that your
+          player used before the last {windowDays} days are unlit there: they count only if you say that the player still
+          has them, or will practice them.
+        </p>
+        <p>
           <strong>What to practice,</strong> in the panel of each player of yours, lists champions out of their pool and
           in which games of your plan they would still be open. <strong>To practice against common picks,</strong> Ghost
           Draft lets the opponent take them. They are not the picks of this opponent.

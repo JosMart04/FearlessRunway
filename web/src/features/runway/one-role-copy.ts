@@ -2,7 +2,7 @@ import type { Planner } from '../../data/planner.ts'
 import { TURNS } from '../../engine/draft.ts'
 import { gamesOpen, type Cell, type Column, type Effect, type OneRole } from '../../engine/one-role.ts'
 import { rivalOf } from '../../engine/practice.ts'
-import { recordOf, recordSize, starterOf, type Runway } from '../../engine/runway.ts'
+import { hasList, recordOf, recordSize, starterOf, type Runway } from '../../engine/runway.ts'
 import type { Series } from '../../engine/series.ts'
 import { ROLES, type Lineups, type Role, type Side, type Starter } from '../../engine/types.ts'
 import type { Unlit } from '../../engine/unlit.ts'
@@ -19,6 +19,9 @@ import type { NameOfPick } from './real-copy.ts'
 const list = new Intl.ListFormat('en-US')
 
 export const openCopy = (role: Role) => `See ${ROLE_NAMES[role]} game by game`
+/** The same from the panel of the player, who has a name there already. */
+export const allGamesCopy = (length: number) => `See all ${length} games`
+export const GAMES_COPY = 'See its games'
 export const CLOSE_COPY = 'All ten lanes'
 
 const nameOf = ({ player, role }: Starter) => player ?? `the open ${ROLE_NAMES[role]} spot`
@@ -33,25 +36,49 @@ export const groupCopy = (id: keyof OneRole['groups'], ours: Starter, theirs: St
     unlit: `Which of these does ${nameOf(ours)} still have?`,
   })[id]
 
+/**
+ * Why nobody knows what a player takes. Of who has no game at all in the new role the data can say it, and only of the
+ * lineups that it comes with: of somebody that the coach moves, one game can be in that role, and the app does not know.
+ */
+export function whyCopy(starter: Starter, { coverage, teams }: Planner): string {
+  const { player, playerId, role } = starter
+  const isInFile = teams.some(({ starters }) => starters.some((one) => one.manualPool && one.playerId === playerId && one.role === role))
+  if (recordOf(starter) === 'new-role' && isInFile) return `This data has no games of ${player} as ${ROLE_NAMES[role]}.`
+  return (recordNote(recordOf(starter), { ...starter, lights: [] }, coverage) ?? '').replace(/ ?This runway starts empty\.$/, '')
+}
+
+/** Nothing lights the runway of this player: neither the record nor the coach. */
+export const isNobodyKnown = ({ lights, removed = [] }: Starter) => lights.length + removed.length === 0
+
 /** Without an alert, and with nothing planned. An alert has the words of the headline of the ten runways. */
-export function calmCopy(views: Runway[], isBlank: boolean, coverage: Planner['coverage']): HeadlineCopy {
+export function calmCopy(views: Runway[], isBlank: boolean, planner: Planner): HeadlineCopy {
   const { starter, record } = views[0]!
-  const { role } = starter
-  if (starter.lights.length === 0) {
-    return { title: `What ${nameOf(starter)} plays as ${ROLE_NAMES[role]} is not known.`, detail: recordNote(record, starter, coverage) ?? '' }
+  const { role, player } = starter
+  if (isNobodyKnown(starter)) {
+    return player === null
+      ? { title: `Nobody is confirmed as ${ROLE_NAMES[role]}.`, detail: '' }
+      : { title: `What ${player} plays as ${ROLE_NAMES[role]} is not known.`, detail: whyCopy(starter, planner) }
+  }
+  // A list that is being written is not a short pool yet, and a few games are not enough to say so.
+  if (record !== 'known') {
+    return hasList(starter)
+      ? { title: `${ROLE_NAMES[role]} has the list that you write.`, detail: `${whyCopy(starter, planner)} Its alert waits until you go back to the ten lanes.`.trim() }
+      : { title: `${ROLE_NAMES[role]} has too few games to judge.`, detail: whyCopy(starter, planner) }
   }
   if (isBlank) return { title: `Nothing is planned for ${ROLE_NAMES[role]} yet.`, detail: 'With nothing planned, every light is on.' }
   const least = Math.min(...views.map(({ options }) => options))
   return { title: `${ROLE_NAMES[role]} keeps ${number(least)} or more options in every game.`, detail: '' }
 }
 
-/** "6 of Loki's 7 comfort picks are Saint's too." Never that they share none when one of the two is not known. */
-export function sharedCopy({ shared }: OneRole, ours: Starter, theirs: Starter, coverage: Planner['coverage']): string {
+/**
+ * "6 of Loki's 7 comfort picks are Saint's too." Never that they share none when one of the two is not known: of ours
+ * the headline says it, and why.
+ */
+export function sharedCopy({ shared }: OneRole, ours: Starter, theirs: Starter, theirTeam: string): string {
   if (!shared) {
-    const one = recordOf(ours) === 'known' ? theirs : ours
-    return `What ${nameOf(one)} plays as ${ROLE_NAMES[one.role]} is not known. ${recordNote(recordOf(one), { ...one, lights: [] }, coverage) ?? ''}`
-      .replace(/ This runway starts empty\.$/, '')
-      .trim()
+    if (recordOf(ours) !== 'known') return ''
+    if (theirs.player === null) return `${theirTeam} has no ${ROLE_NAMES[theirs.role]} starter confirmed.`
+    return `What ${theirs.lights.length > 0 ? 'else ' : ''}${theirs.player} plays as ${ROLE_NAMES[theirs.role]} is not known.`
   }
   if (shared.both === 0) return `${nameOf(ours)} and ${nameOf(theirs)} share no comfort picks.`
   return shared.both === shared.ours
@@ -83,12 +110,12 @@ export function spentCopy({ groups, shared }: OneRole, ours: Starter, who: NameO
     : all.length === 1
       ? 'that one'
       : `those ${number(all.length)}`
-  return `Of ${those}, ${list.format([`${nameOf(ours)} picks ${number(own)}`, ...others])}${never > 0 ? `, and nobody picks the other ${never === 1 ? 'one' : number(never)}` : ''}.`
+  return `Of ${those}, ${list.format([`${nameOf(ours)} picks ${number(own)}`, ...others])}.${never > 0 ? ` Nobody picks the other ${never === 1 ? 'one' : number(never)}.` : ''}`
 }
 
 /** What the number is counted from, with the two medians of the league. */
 export function sampleCopy(ours: Starter, planner: Planner): string {
-  if (recordOf(ours) !== 'known') return recordNote(recordOf(ours), ours, planner.coverage) ?? ''
+  if (ours.windowGames === 0 || recordSize(ours) === 0) return ''
   return `${nameOf(ours)}: ${plural(recordSize(ours), 'comfort pick')} from ${plural(ours.windowGames, 'game')} in this data since ${date(firstDayOf(planner))}. ${baselineCopy(ours.role, planner)}`
 }
 
@@ -102,10 +129,11 @@ export const onceCopy = (names: string[], ours: Starter, planner: Planner): stri
     : `Outside this list, ${nameOf(ours)} played ${names.length === 1 ? 'this one' : 'these'} once since ${date(firstDayOf(planner))}, in this data: ${names.join(', ')}.`
 
 /** Under an unlit champion: its games, with the ones since, and the real last day. */
-export function footCopy({ before, since }: Unlit): { games: string; last: string } {
+export function footCopy({ before, since }: Unlit): { count: string; unit: string; last: string } {
   const [day] = (since[0] ?? before[0])!
   return {
-    games: since.length === 0 ? plural(before.length, 'game') : `${number(before.length)} + ${number(since.length)} games`,
+    count: since.length === 0 ? number(before.length) : `${number(before.length)} + ${number(since.length)}`,
+    unit: 'games',
     last: new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }),
   }
 }
@@ -222,7 +250,8 @@ export function columnCopy(column: Column, name: string, series: Series, lineups
 }
 
 /** "Game 4: 2 options, critical". */
-export const rowCopy = ({ options, level }: Runway, game: number) =>
+export const rowCopy = ({ options, level }: Pick<Runway, 'options' | 'level'>, game: number) =>
   `Game ${game + 1}: ${plural(options, 'option')}${level === 'low' || level === 'critical' ? `, ${level}` : ''}`
+export const unknownRowCopy = (game: number) => `Game ${game + 1}: not known`
 
 export const isBlankSeries = ({ games }: Series) => games.every(({ slots }) => slots.length === TURNS.length && slots.every((slot) => !slot))

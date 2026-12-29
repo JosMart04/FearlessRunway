@@ -4,6 +4,7 @@
  */
 import { existsSync } from 'node:fs'
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
+import { exampleRest } from '../src/data/example-players.ts'
 import { examplePlanner } from '../src/data/example.ts'
 import { write } from '../src/features/session/saved.ts'
 import { startPlan } from '../src/features/runway/plan.ts'
@@ -20,7 +21,14 @@ const PLANNER = {
     return count === undefined ? one : { ...one, picks: one.picks!.with(2, count) }
   }),
 }
-const FILES = { ...EXAMPLE_FILES, 'planner.json': PLANNER }
+/**
+ * With one old game of Ryze and not two, there is nobody to ask the staff about, and the list of Ternby is open. Folded
+ * under that question it is in `one-role-ways.spec.ts`.
+ */
+const TERNBY = exampleRest['example-ternby']!
+const RYZE = examplePlanner.champions.find(({ name }) => name === 'Ryze')!.id
+const REST = { ...exampleRest, 'example-ternby': { ...TERNBY, [RYZE]: TERNBY[RYZE]!.slice(0, 2) } }
+const FILES = { ...EXAMPLE_FILES, 'planner.json': PLANNER, 'rest-evidence.json': REST }
 const open = async (page: Page, address = '/') => {
   await page.goto(address)
   await expect(page.locator('.lane').first()).toBeVisible()
@@ -69,8 +77,8 @@ test('lists five champions out of the pool, and folds the rest', async ({ app })
   await expect(ryze).toContainText(/Open in all 5 games\. Pros \d+%, 25 picks\./)
   await expect(ryze).toContainText("Not in Vespery's pool.")
   // The games of the player open under their count, and are as many.
-  await ryze.getByText('Ternby: 3 games in this data, 1 since Jan 20, 2029.').click()
-  await expect(ryze.locator('.evidence li')).toHaveCount(3)
+  await ryze.getByText('Ternby: 2 games in this data, 1 since Jan 20, 2029.').click()
+  await expect(ryze.locator('.evidence li')).toHaveCount(2)
   await expect(list(app).locator('.to-practice__why')).toHaveCount(0)
   const more = list(app).getByText('4 more with 10 or more picks as Mid')
   await expect(list(app).getByText('Taliyah')).toBeHidden()
@@ -221,7 +229,7 @@ test('a file that does not come is never a player without games, and can be aske
   await page.unroute('**/data/*.json')
   await serve(page, FILES)
   await button(page, 'Try again').click()
-  await expect(list(page)).toContainText('Ternby: 3 games in this data, 1 since Jan 20, 2029.')
+  await expect(list(page)).toContainText('Ternby: 2 games in this data, 1 since Jan 20, 2029.')
   await expect(list(page).getByRole('alert')).toHaveCount(0)
 })
 
@@ -273,12 +281,14 @@ test.describe('with a mouse', () => {
   })
 
   for (const size of [{ width: 1440, height: 900 }, { width: 1536, height: 864 }]) {
-    test(`Loki against Shopify Rebellion at ${size.width} x ${size.height}: five champions, their buttons, why not Azir and how many more, without scrolling`, async ({ page }) => {
+    test(`KryRa against Cloud9 at ${size.width} x ${size.height}: five champions, their buttons, why not Jarvan IV and how many more, without scrolling`, async ({ page }) => {
       test.skip(!existsSync(REAL), 'the match data is not here')
       await page.setViewportSize(size)
       await open(page)
-      await page.locator('.bar select').nth(1).selectOption({ label: 'Shopify Rebellion' })
-      await player(page, 'us-mid').click()
+      // Of somebody with a record and nobody to ask the staff about: the list is open, as it was for everybody.
+      await page.locator('.bar select').nth(0).selectOption({ label: 'OpTic Gaming' })
+      await page.locator('.bar select').nth(1).selectOption({ label: 'Cloud9' })
+      await player(page, 'us-jungle').click()
       await button(page, 'Load the example series').click()
       const rows = list(page).locator('ol').first().locator('.drill')
       const why = list(page).locator('.to-practice__why')
@@ -299,14 +309,14 @@ test.describe('with a mouse', () => {
         expect(edges.rule).toBeGreaterThanOrEqual(edges.panel)
         expect(await page.locator('.panel > *').evaluate((card) => card.scrollTop)).toBe(0)
       }
-      expect(await names(page)).toEqual(['Anivia', 'Galio', 'LeBlanc', 'Taliyah', 'Ahri'])
-      await expect(why).toHaveText('Why not Azir? Quad picks it in Game 5.12% of Mid picks, 102 of 872')
+      expect(await names(page)).toEqual(['Aatrox', 'Zaahen', 'Jayce', 'Qiyana', 'Lee Sin'])
+      await expect(why).toHaveText('Why not Jarvan IV? Blaber picks it in Game 1.11% of Jungle picks, 95 of 872')
       expect((await why.locator('strong').boundingBox())!.height).toBeLessThan(22)
       await all()
       // And after marking two of them.
-      await button(page, 'Practice it: Anivia').click()
-      await button(page, 'Practice it: Galio').click()
-      await expect(page.locator('.card__number')).toContainText('4 comfort picks and 2 to practice')
+      await button(page, 'Practice it: Aatrox').click()
+      await button(page, 'Practice it: Zaahen').click()
+      await expect(page.locator('.card__number')).toContainText('comfort picks and 2 to practice')
       await all()
     })
   }

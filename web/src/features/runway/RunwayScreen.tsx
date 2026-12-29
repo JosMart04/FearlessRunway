@@ -25,7 +25,7 @@ import { alertOf, headline } from '../../engine/headline.ts'
 import { practiceOf } from '../../engine/practice.ts'
 import { lookAhead, referenceOf } from '../../engine/lookahead.ts'
 import { lostTurn, pickerOf, seriesToLoad } from '../../engine/real-opponent.ts'
-import { draftStates, starterOf, type LightState, type Runway } from '../../engine/runway.ts'
+import { draftStates, recordOf, starterOf, type LightState, type Runway } from '../../engine/runway.ts'
 import {
   clearSlot,
   GAMES,
@@ -44,7 +44,7 @@ import { Steps } from '../../ui/Steps.tsx'
 import { TopBar } from '../../ui/TopBar.tsx'
 import { useFromTop } from '../../ui/useFromTop.ts'
 import { useMatch } from '../../ui/useMatch.ts'
-import { addressOf, titleOf } from '../../ui/useScreen.ts'
+import { addressOf, leaveRole, showRole, titleOf, useRoleAddress } from '../../ui/useScreen.ts'
 import { drawnCopy } from '../ghost/copy.ts'
 import { GhostPanel } from '../ghost/GhostPanel.tsx'
 import { fullCopy } from '../pool/copy.ts'
@@ -89,7 +89,8 @@ import type { Session } from './useSession.ts'
 import { useShortcuts } from './useShortcuts.ts'
 import { CompareButton, VersionChoice } from './Versions.tsx'
 import { NotHere } from './NotHere.tsx'
-import { MarkedForRival, WhatToPractice } from './WhatToPractice.tsx'
+import { OurPlayer } from './OurPlayer.tsx'
+import { MarkedForRival } from './WhatToPractice.tsx'
 import { answeredCopy, calmCopy, CLOSE_COPY, isBlankSeries, openCopy } from './one-role-copy.ts'
 import { OneRole } from './OneRole.tsx'
 import { allRunways, STEP, WAVE_LENGTH, waveOn, type GameViews, type Pace, type Wave } from './wave.ts'
@@ -119,6 +120,9 @@ interface Props {
   replays?: KnownReplays
 }
 
+/** What can open the view of one role, by its id. */
+type Opener = 'see-role' | 'see-games'
+
 const NO_REPLAYS: KnownReplays = { kind: 'ready', series: [] }
 
 export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS }: Props) {
@@ -127,15 +131,37 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
   const { game: selectedGame, setGame: setSelectedGame } = session
   const { turn: chosenTurn, setTurn: setChosenTurn, skipBans } = session
   /** What has just happened. The same words again are another message, so each one has a number. */
-  const [message, setMessage] = useState<{ text: string; id: number } | null>(null)
+  const [lastMessage, setMessage] = useState<{ text: string; id: number; in: Role | null } | null>(null)
   const messages = useRef(0)
-  const say = (text: string | null) => setMessage(text === null ? null : { text, id: ++messages.current })
+  /** The role that is seen game by game, in the place of the ten runways. The address has it, so Back leaves it. */
+  const address = useRoleAddress()
+  const openRole = practice ? null : address
+  const say = (text: string | null) => setMessage(text === null ? null : { text, id: ++messages.current, in: openRole })
+  /** What was said of a place is not said in another. */
+  const message = lastMessage?.in === openRole ? lastMessage : null
   const [hovered, setHovered] = useState<Focus | null>(null)
   const [lastWave, setWave] = useState<Wave | null>(null)
-  /** The role that is seen game by game, in the place of the ten runways, and the champion that is pressed there. */
-  const [openRole, setOpenRole] = useState<Role | null>(null)
-  const [pressed, setPressed] = useState<string | null>(null)
+  /** The champion that is pressed in the view of one role. */
+  const [lastPressed, setLastPressed] = useState<{ role: Role; championId: string } | null>(null)
+  const pressed = lastPressed && lastPressed.role === openRole ? lastPressed.championId : null
+  const setPressed = (championId: string | null) => setLastPressed(championId !== null && openRole ? { role: openRole, championId } : null)
   const isStill = useReducedMotion()
+  /** What opened the view of one role from here. Null for who came with its address. */
+  const opener = useRef<Opener | null>(null)
+  /** The keyboard goes to the title when the view opens, and back to what opened it when it closes, also with Back. */
+  const seenRole = useRef(openRole)
+  useEffect(() => {
+    const before = seenRole.current
+    seenRole.current = openRole
+    if (before === openRole) return
+    // From one role to another the keyboard stays on the switch, and the page where it is.
+    if (before !== null && openRole !== null) return
+    window.scrollTo(0, 0)
+    if (openRole) return document.querySelector<HTMLElement>('.headline h1')?.focus({ preventScroll: true })
+    const from = document.getElementById(opener.current ?? 'see-role') ?? document.querySelector<HTMLElement>('.bar__screens [aria-current]')
+    opener.current = null
+    if (document.activeElement === document.body) from?.focus({ preventScroll: true })
+  }, [openRole])
   /** Whose champions to practice are being marked, until the panel is about something else. */
   const [marking, setMarking] = useState<{ side: Side; role: Role; championId: string } | null>(null)
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -558,7 +584,14 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
     undo: () => history.past.length > 0 && step('undo'),
     redo: () => history.future.length > 0 && step('redo'),
     escape: () => {
-      if (openRole !== null) return pressed === null ? closeRole() : setPressed(null)
+      if (openRole !== null) {
+        if (pressed === null) return closeRole()
+        setPressed(null)
+        // The answers go with it, and one of them could have the keyboard.
+        return focusNext(() =>
+          document.activeElement === document.body ? document.querySelector<HTMLElement>(`[data-champion="${CSS.escape(pressed)}"]`) : null,
+        )
+      }
       if (!focus && chosenTurn === null && ghostIsOn) return toggleGhost()
       // Like Close and Done, unless the keyboard is on something that stays.
       if (isLeaving(panel.current)) closePanel()
@@ -567,22 +600,22 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
     },
   })
 
-  const seeRole = (role: Role) => {
+  const seeRole = (role: Role, from: Opener) => {
     stopLooking()
     setWave(null)
-    say(null)
     setPressed(null)
-    setOpenRole(role)
-    window.scrollTo(0, 0)
-    focusNext(() => document.querySelector<HTMLElement>('.headline h1'))
+    opener.current = from
+    showRole(role, false)
   }
-  /** Back to the ten runways as they were, with the keyboard on what opened it. */
+  const switchRole = (role: Role) => {
+    setWave(null)
+    showRole(role, true)
+  }
   const closeRole = () => {
     setWave(null)
-    say(null)
-    setOpenRole(null)
-    window.scrollTo(0, 0)
-    focusNext(() => document.getElementById('see-role') ?? document.querySelector<HTMLElement>('.bar__screens [aria-current]'))
+    // It is one step back for who came from the ten runways, and for who came from a link there is none.
+    if (opener.current) window.history.back()
+    else leaveRole()
   }
   /** What the staff says of an unlit champion. It is a note like the ones of the pool, and leaves everything in place. */
   const answerFor = (role: Role, championId: string, answer: Answer) => {
@@ -691,10 +724,16 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
     const list = practiceOf({ series, lineups, champions: planner.champions, side: 'us', role })
     return (
       list && (
-        <WhatToPractice
+        <OurPlayer
           key={`${role} ${runway.starter.playerId}`}
-          {...{ runway, lineups, planner, list, championName, who }}
+          {...{ runway, lineups, planner, list, championName, who, game }}
           length={series.games.length}
+          games={views.map((view) => view.us.find(({ starter }) => starter.role === role)!)}
+          pool={{
+            name: runway.lights.length > 0 || runway.edited ? 'Edit this pool' : 'Add champions',
+            onOpen: () => setFocus({ kind: 'pool', side: 'us', role }),
+          }}
+          onAllGames={() => seeRole(role, 'see-games')}
           loadOwnGames={dataset.loadOwnGames}
           onMark={(championId, isMarked) => mark('us', role, championId, isMarked)}
           onExample={isBlank ? { name: real ? `Load ${lineups.them.name}'s real series` : 'Load the example series', onLoad: () => loadExample(role) } : undefined}
@@ -731,13 +770,15 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
      */
     const kept = wave?.plan?.pace === 'rows' && !isStill ? wave.plan : null
     const at = kept ?? { series, lineups }
-    const alert = alertOf(at.series, starterOf(at.lineups, 'us', openRole), 'us')
+    const ours = starterOf(at.lineups, 'us', openRole)
+    // The list of somebody without a record is still being written here: its alert waits for the ten runways.
+    const alert = recordOf(ours) === 'known' ? alertOf(at.series, ours, 'us') : null
     const said = alert
       ? headlineCopy({ kind: alert.runway.level as 'low' | 'critical', ...alert, unknown: [] }, at.lineups, planner, chance)
       : calmCopy(
           (kept ? wave!.before : views).map((view) => view.us.find(({ starter }) => starter.role === openRole)!),
           isBlankSeries(at.series),
-          planner.coverage,
+          planner,
         )
     const above = kept ? noticeCopy({ plan: { teams, ...kept }, lineups: kept.lineups, replays, invented }) : notice
     const load = isBlank && (
@@ -751,7 +792,15 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
           screen="runway"
           matchup={{ teams: roster, selected: plan.teams, onTeam }}
           tools={<Steps past={history.past.length} future={history.future.length} onStep={step} />}
-        />
+        >
+          <div className="bar__format bar__roles" role="group" aria-label="Role">
+            {ROLES.map((role) => (
+              <button key={role} type="button" aria-pressed={role === openRole} onClick={() => role !== openRole && switchRole(role)}>
+                {ROLE_NAMES[role]}
+              </button>
+            ))}
+          </div>
+        </TopBar>
         <div className="notices">
           {invented && (
             <p className="notice">
@@ -782,6 +831,10 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
           onPress={(championId) => {
             say(null)
             setPressed(championId)
+          }}
+          onAdd={() => {
+            select({ kind: 'pool', side: 'us', role: openRole })
+            closeRole()
           }}
           onAnswer={(championId, answer) => answerFor(openRole, championId, answer)}
           full={fullCopy(starterOf(lineups, 'us', openRole))}
@@ -899,7 +952,7 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
               type="button"
               className="button button--small headline__see"
               aria-label={openCopy('mid')}
-              onClick={() => seeRole('mid')}
+              onClick={() => seeRole('mid', 'see-role')}
             >
               See Mid<span className="headline__rest"> game by game</span>
             </button>

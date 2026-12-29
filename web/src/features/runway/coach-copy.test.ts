@@ -6,7 +6,7 @@ import { chanceAt } from '../../engine/curve.ts'
 import { contested, costOf, painOf } from '../../engine/decision.ts'
 import { lineups, play, starter } from '../../engine/fixtures.ts'
 import { headline } from '../../engine/headline.ts'
-import { runway } from '../../engine/runway.ts'
+import { isMilder, runway } from '../../engine/runway.ts'
 import { createSeries } from '../../engine/series.ts'
 import { squeezeOf } from '../../engine/squeeze.ts'
 import type { RecordLight, Starter } from '../../engine/types.ts'
@@ -33,6 +33,7 @@ import {
   outsideNote,
   painCopy,
   recordNote,
+  yoursTitle,
 } from './copy.ts'
 
 const same = (id: string) => id
@@ -391,5 +392,33 @@ describe('the rest of the app', () => {
     expect(holderCopy([{ role: 'top', player: 'Frog', games: null, lastPlayed: null }])).toBe(
       'On your list for Frog.',
     )
+  })
+})
+
+describe('an alert that is milder for what the coach wrote', () => {
+  /** One of the three is gone after Game 1: two are left to choose from in Game 2. */
+  const series = play([[1, 'us', 'pick', 'A', 'mid']])
+  const three = starter('mid', 'ABC', { player: 'Loki', windowGames: 32 }) as Starter<RecordLight>
+  const of = (who: Starter, game = 1) => runway(series, game, 'us', who)
+
+  it('says what the data says in the place of how many are left, and marks the game', () => {
+    const picked = play([[2, 'us', 'pick', 'B', 'mid']], series)
+    const view = (who: Starter) => runway(picked, 1, 'us', who)
+    expect([view(three).level, laneCopy(view(three), planner, same)[1]]).toEqual(['critical', '1 left now'])
+    expect(isMilder(view(three))).toBe(false)
+    for (const edit of ['add', 'practice'] as const) {
+      const helped = view(write(three, edit, 'X'))
+      // The rule of the alert is the one of always: what changes is what is said of it.
+      expect([helped.options, helped.level, isMilder(helped)]).toEqual([3, 'low', true])
+      expect(laneCopy(helped, planner, same)[1]).toBe('in this data: critical')
+      expect(yoursTitle(helped)).toBe('With your changes. In this data: 2, critical.')
+    }
+  })
+
+  it('is not one when the alert is the same, harsher, or of somebody without a record', () => {
+    expect(isMilder(of(three, 0))).toBe(false)
+    expect(isMilder(of(write(three, 'remove', 'B')))).toBe(false)
+    expect(isMilder(of(write(starter('mid', 'ABCDEFGH', { player: 'Loki', windowGames: 32 }) as Starter<RecordLight>, 'add', 'X')))).toBe(false)
+    expect(isMilder(runway(createSeries(), 0, 'us', write(frog, 'add', 'XYZ')))).toBe(false)
   })
 })

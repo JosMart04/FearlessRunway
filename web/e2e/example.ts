@@ -52,6 +52,15 @@ export async function atGame1(page: Page) {
   await expect(first).toHaveAttribute('aria-current', 'step')
 }
 
+/** Unfolds what to practice in the panel that is open, of a player with champions that the staff is asked about. */
+export async function openPractice(page: Page) {
+  await expect(page.locator('.to-practice')).toBeAttached()
+  await expect(page.getByText(/^Reading the games of/)).toHaveCount(0)
+  const folded = page.locator('.practice-fold:not([open]) > summary')
+  if ((await folded.count()) > 0) await folded.click()
+  await expect(page.locator('.to-practice')).toBeVisible()
+}
+
 /** Opens the panel of a player, if it is not the one that is open: a second press would close it. */
 export async function openPlayer(page: Page, lane: string) {
   const name = page.locator(`[data-lane="${lane}"] .lane__threshold`)

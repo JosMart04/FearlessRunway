@@ -73,6 +73,39 @@ test.describe('Cloud9 against LYON', () => {
     })
   }
 
+  // Without a record, what the staff says is all there is: it stays in the box too, and moves nothing.
+  for (const [us, them, role, width, height] of [
+    ['Cloud9', 'LYON', 'jungle', 1536, 864],
+    ['Cloud9', 'LYON', 'support', 1440, 780],
+    ['Team Liquid', 'Sentinels', 'support', 1536, 730],
+    ['Team Liquid', 'Sentinels', 'bot', 1366, 640],
+  ] as const) {
+    test(`nor in ${role} of ${us} against ${them}, at ${width} x ${height}`, async ({ page }) => {
+      test.setTimeout(60_000)
+      await page.setViewportSize({ width, height })
+      await page.goto('/')
+      const teams = page.locator('.bar__matchup select')
+      await teams.nth(0).selectOption({ label: us })
+      await teams.nth(1).selectOption({ label: them })
+      await page.evaluate((to) => (location.hash = `#runway/${to}`), role)
+      await page.locator('.headline__load button').click()
+      await expect(page.locator('.headline__load')).toHaveCount(0)
+      await expect(page.locator('.notice--example strong')).toBeVisible()
+      await expect(page.locator('.column--unlit').first()).toBeVisible()
+      const before = await places(page)
+      const unlit = page.locator('.column--unlit')
+      for (let index = 0; index < (await unlit.count()); index++) {
+        await unlit.nth(index).click()
+        expect(await places(page), `${index} pressed`).toEqual(before)
+        await page.locator('.answer-box__actions button').nth(index % 2).click()
+        await expect(page.locator('.answer-box__actions button[aria-pressed="true"]')).toHaveCount(1)
+        expect(await places(page), `${index} answered, over the others`).toEqual(before)
+      }
+      await page.keyboard.press('Escape')
+      expect(await places(page), 'closed').toEqual(before)
+    })
+  }
+
   test('a column under the pointer ends in Game 5, and covers nothing of what is said under it', async ({ page }) => {
     await page.setViewportSize({ width: 1536, height: 864 })
     await page.goto('/')

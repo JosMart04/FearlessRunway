@@ -56,7 +56,7 @@ describe.skipIf(!HAS_REAL_DATA)('Mid of Cloud9 against LYON, on the match data',
   it('says what both share and who spends it, with the sample and both medians', () => {
     const { planner, lineups, loki, saint, see, series, who } = setUp()
     const view = see(series)
-    expect(copy.sharedCopy(view, loki, saint, planner.coverage)).toBe("6 of Loki's 7 comfort picks are Saint's too.")
+    expect(copy.sharedCopy(view, loki, saint, 'LYON')).toBe("6 of Loki's 7 comfort picks are Saint's too.")
     expect(copy.spentCopy(view, loki, who)).toBe('Of those 7, Loki picks 5 and Saint 2.')
     expect(copy.spentCopy(see(createSeries('bo5')), loki, picksOf(null, createSeries('bo5'), lineups))).toBe('')
     expect(copy.sampleCopy(loki, planner)).toBe(
@@ -65,13 +65,13 @@ describe.skipIf(!HAS_REAL_DATA)('Mid of Cloud9 against LYON, on the match data',
   })
 
   it('counts them itself when what the opponent plays is not known', () => {
-    const { planner, nameOf, loki, source } = setUp()
+    const { nameOf, loki, source } = setUp()
     const lineups = data.lineupsOf('Cloud9', 'FlyQuest')
     const series = exampleSeries(lineups, 'bo5', null)
     const view = oneRole({ series, lineups, role: 'mid', unlit: unlitOf(source), nameOf })
-    expect(copy.sharedCopy(view, loki, starterOf(lineups, 'them', 'mid'), planner.coverage)).toMatch(/^What Hwichan plays as Mid is not known\. /)
+    expect(copy.sharedCopy(view, loki, starterOf(lineups, 'them', 'mid'), 'FlyQuest')).toBe('What Hwichan plays as Mid is not known.')
     expect(copy.spentCopy(view, loki, picksOf(null, series, lineups))).toBe(
-      "Of Loki's 7 comfort picks, Loki picks 5, and nobody picks the other 2.",
+      "Of Loki's 7 comfort picks, Loki picks 5. Nobody picks the other 2.",
     )
   })
 
@@ -83,8 +83,8 @@ describe.skipIf(!HAS_REAL_DATA)('Mid of Cloud9 against LYON, on the match data',
     )
     expect(says('Taliyah')).toContain('In this data, Loki: 9 games before Jan 23, 2026 and 1 since, on Oct 3, 2026.')
     const foot = (name: string) => copy.footCopy(columnOf(see(series), idOf(name)).unlit!)
-    expect(foot('Azir')).toEqual({ games: '10 games', last: 'Aug 2025' })
-    expect(foot('Taliyah')).toEqual({ games: '9 + 1 games', last: 'Oct 2026' })
+    expect(foot('Azir')).toEqual({ count: '10', unit: 'games', last: 'Aug 2025' })
+    expect(foot('Taliyah')).toEqual({ count: '9 + 1', unit: 'games', last: 'Oct 2026' })
   })
 
   it('names the box, and what was left out of it', () => {
@@ -121,11 +121,11 @@ describe.skipIf(!HAS_REAL_DATA)('Mid of Cloud9 against LYON, on the match data',
     const blank = createSeries('bo5')
     const views = blank.games.map((_, game) => runway(blank, game, 'us', loki))
     expect(copy.isBlankSeries(blank)).toBe(true)
-    expect(copy.calmCopy(views, true, planner.coverage)).toEqual({
+    expect(copy.calmCopy(views, true, planner)).toEqual({
       title: 'Nothing is planned for Mid yet.',
       detail: 'With nothing planned, every light is on.',
     })
-    expect(copy.calmCopy(views, false, planner.coverage).title).toBe('Mid keeps 7 or more options in every game.')
+    expect(copy.calmCopy(views, false, planner).title).toBe('Mid keeps 7 or more options in every game.')
     expect(see(blank).rows.map(({ runway: { options } }) => options)).toEqual([7, 7, 7, 7, 7])
     expect(lineups.us.name).toBe('Cloud9')
   })

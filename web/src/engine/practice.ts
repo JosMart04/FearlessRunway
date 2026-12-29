@@ -154,7 +154,7 @@ export function practiceOf({ series, lineups, champions, side, role }: Source): 
  * The one that somebody would miss: picked more than every one in view, and kept out by the plan. Not when it is as
  * open as the last one in view, because then it is out for being a comfort pick of the opponent.
  */
-function whyNotOf(shown: Candidate[], rest: Candidate[], games: number): Candidate | null {
+export function whyNotOf(shown: Candidate[], rest: Candidate[], games: number): Candidate | null {
   const [most] = rest.toSorted((a, b) => b.picks - a.picks)
   if (!most || most.isMarked) return null
   const isMissed = shown.every(({ picks }) => most.picks > picks)

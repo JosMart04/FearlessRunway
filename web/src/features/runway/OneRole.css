@@ -193,6 +193,25 @@
   font: 600 20px/1 var(--sign);
 }
 
+/* In the place of the champions of a player that nobody knows. */
+.role__nobody {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.role__number--unknown b {
+  color: var(--text-2);
+}
+
+.role__title small {
+  color: var(--text-2);
+  font: 500 15px/1 var(--sign);
+}
+
 .role__outside {
   display: block;
   padding-top: 3px;
@@ -344,10 +363,18 @@
   }
 
   .role__game {
+    position: relative;
     z-index: 1;
     grid-row: calc(4 + var(--game));
     grid-column: 1;
     align-self: center;
+  }
+
+  /* Under the name of the game, which stays in the line of its lamps. */
+  .role__outside {
+    position: absolute;
+    left: 0;
+    width: 66px;
   }
 
   .role__group {
@@ -396,7 +423,7 @@
   }
 
   .column {
-    --glow: min(11px, calc((100vw - 330px) / var(--all) / 2 - 13px));
+    --glow: clamp(2px, calc((100vw - 330px) / var(--all) / 2 - 13px), 11px);
     z-index: 1;
     display: grid;
     /* It ends in the last game, where the runway does: under it there is something to read. */
@@ -453,6 +480,41 @@
   .column__foot em {
     color: var(--them);
     font-style: normal;
+  }
+
+  .role__nobody {
+    z-index: 1;
+    grid-row: 4 / span var(--games);
+    grid-column: var(--start) / span var(--span);
+    align-content: center;
+    padding: 0 12px;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /* Many champions: the names stand up, like the ones of the teams next to the runways. */
+  .role--tight .role__group:not(.role__group--unlit) .art,
+  .role--tight-box .role__group--unlit .art {
+    display: none;
+  }
+
+  .role--tight .role__group:not(.role__group--unlit) .column__head,
+  .role--tight-box .role__group--unlit .column__head {
+    padding-bottom: 6px;
+  }
+
+  .role--tight .role__group:not(.role__group--unlit) .column__name,
+  .role--tight-box .role__group--unlit .column__name {
+    font-size: 15px;
+    white-space: nowrap;
+    writing-mode: sideways-lr;
+  }
+
+  /* Only how many games: the line under the question says from when, and the answer says the rest. */
+  .role--tight-box .column__unit,
+  .role--tight-box .column__last,
+  .role--tight-box .column__foot em {
+    display: none;
   }
 
   .role__numbers {
@@ -630,6 +692,11 @@
     color: var(--text-2);
     font-size: 14px;
     line-height: 1.3;
+  }
+
+  .role__nobody {
+    justify-items: start;
+    padding: 10px 0 4px;
   }
 
   .column {

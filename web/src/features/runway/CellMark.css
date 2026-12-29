@@ -123,3 +123,36 @@
 .cell--banned .cell__name {
   color: var(--text-2);
 }
+
+/* With the colors of the system, the shapes alone say it: a lamp in the color of the text can be seen on any of them. */
+@media (forced-colors: active) {
+  .cell__lamp,
+  .cell__dot {
+    fill: CanvasText;
+  }
+
+  .cell__check,
+  .cell__cut--lit {
+    stroke: Canvas;
+  }
+
+  .cell__core,
+  .cell__team {
+    fill: Canvas;
+  }
+
+  .cell__check--hollow,
+  .cell__dash,
+  .cell__off,
+  .cell__line,
+  .cell__team,
+  .cell__cut:not(.cell__cut--lit) {
+    stroke: CanvasText;
+  }
+
+  .column[aria-pressed='true'],
+  .bar__roles [aria-pressed='true'] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}

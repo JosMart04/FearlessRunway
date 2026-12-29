@@ -1,5 +1,5 @@
 import type { OwnGames, PlayedGame, Planner } from '../../data/planner.ts'
-import { MINIMUM_PICKS, reasonOf, type Candidate, type Closing, type PracticeList } from '../../engine/practice.ts'
+import { MINIMUM_PICKS, reasonOf, SHOWN, whyNotOf, type Candidate, type Closing, type PracticeList } from '../../engine/practice.ts'
 import { recordOf, recordSize, starterOf, type Runway } from '../../engine/runway.ts'
 import { createSeries } from '../../engine/series.ts'
 import type { Lineups, Role, Side, Starter } from '../../engine/types.ts'
@@ -108,6 +108,37 @@ export function ownOf({ games }: OwnGames, championId: string, { referenceDate, 
   const first = firstDayOf({ referenceDate, windowDays })
   const all = games[championId] ?? []
   return { year: all.filter(([day]) => day >= first), before: all.filter(([day]) => day < first) }
+}
+
+/** "6 played before, unlit now." What the staff has not answered yet. */
+export const playedBeforeCopy = (total: number, answered: number): string =>
+  answered < total ? `${number(total - answered)} played before, unlit now.` : `${number(total)} played before, ${total === 1 ? 'and answered' : 'all answered'}.`
+
+/** Over the list, folded under the ones that the staff is asked about. */
+export const foldCopy = (count: number | null): string =>
+  count === null ? 'What to practice' : count === 0 ? 'What to practice: nothing else that pros pick' : `What to practice: ${number(count)} more that pros pick`
+
+/** Why the folded list does not have some that its rule has. */
+export const alsoAskedCopy = (names: string[], player: string, length: number): string =>
+  `By the same rule, ${list.format(names)} ${names.length === 1 ? 'is' : 'are'} on this list too. ${player} played ${names.length === 1 ? 'it' : 'them'} before: see all ${length} games.`
+
+/**
+ * The list without the champions that the staff is asked about in another place: nobody has two sets of buttons. The
+ * rule and its order are the same, and the first of the ones left are in view.
+ */
+export function withoutAsked(practice: PracticeList, asked: ReadonlySet<string>, length: number): PracticeList {
+  const isLeft = ({ championId }: Candidate) => !asked.has(championId)
+  const all = [...practice.shown, ...practice.more].filter(isLeft)
+  const shown = all.slice(0, SHOWN)
+  const rest = all.slice(SHOWN)
+  const inView = new Set(shown.map(({ championId }) => championId))
+  return {
+    total: practice.total,
+    shown,
+    whyNot: shown.length > 0 ? whyNotOf(shown, rest, length) : null,
+    marked: practice.marked.filter((one) => isLeft(one) && !inView.has(one.championId)),
+    more: rest,
+  }
 }
 
 /** The first day that counts for a comfort pick. Before it, a game is in this data and in no pool. */

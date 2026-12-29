@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { expect, test as base, type Page } from '@playwright/test'
 import { examplePlanner } from '../src/data/example.ts'
 import { exampleScout } from '../src/data/example-scout.ts'
-import { closePanel, loadExample } from './example.ts'
+import { closePanel, loadExample, openPractice } from './example.ts'
 
 const test = base.extend<{ app: Page }>({
   app: async ({ page }, provide) => {
@@ -336,7 +336,17 @@ test.describe('on paper', () => {
     const mark = async () => {
       for (const role of ['top', 'jungle', 'mid', 'bot', 'support']) {
         await page.locator(`[data-lane="us-${role}"] .lane__threshold`).click()
-        await button(page, /^Practice it: /).first().click()
+        await expect(page.getByText(/^Reading the games of/)).toHaveCount(0)
+        if ((await page.locator('.practice-fold--empty').count()) === 0) await openPractice(page)
+        const one = button(page, /^Practice it: /).first()
+        if ((await one.count()) > 0) await one.click()
+        else {
+          // Everybody who is left on the list is one that the staff is asked about, in the view of the five games.
+          await button(page, 'See all 5 games').click()
+          await page.locator('.column--dark').first().click()
+          await page.getByRole('button', { name: /^To practice: / }).click()
+          await button(page, 'All ten lanes').click()
+        }
         await button(page, 'Close').click()
       }
       await openSheet(page)

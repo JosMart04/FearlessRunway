@@ -386,6 +386,45 @@ code as the night before.
 - When one of our players has no games, their cost is unknown, not zero. The screen says it right next to
   "Costs us nothing in this data", until a coach writes that pool.
 
+## The example with a real series
+
+*Load example* fills a series by one rule. Where the data has a real series of the opponent that is close enough, the opponent does what
+it really did that day, turn by turn, and only our side is filled. Written on December 29, 2026, before its code.
+
+- **Which series.** The longest one of that opponent among the three of Replay, and the latest if two are as long. It needs four games or
+  more, three or more of its five players in the lineup of 2027, none of the five in our lineup, and our team cannot be the one it
+  played against. Without one, the example is filled for both teams as before.
+- **The opponent** keeps its real picks, bans and first picks. A champion that our side has already taken in this plan leaves that turn
+  empty: nothing replaces it, and our players do not avoid it, because that would use what comes later.
+- **Our side** bans nothing. In each of our turns to pick, the player with the fewest comfort picks still open goes first (ties: Top,
+  Jungle, Mid, Bot, Support) and takes the one with the most games in the last 365 days. If two have as many, the one played last. It is
+  the same rule as before, with the same ties.
+- **The result can depend on a tie.** Loki has three champions with 4 games. With Sylas last, as the rule has it, 2 are left in Game 4 and
+  1 in Game 5. With Sylas earlier, 3 and 2. The tie was broken like this before anybody had seen that result.
+- **It is not what would have happened.** The pools are the ones of now, some of their games are from after that day, and the opponent
+  could have drafted differently.
+
+## Played before, unlit now
+
+A pool counts the last 365 days, so it hides what somebody used to play. Those champions are shown unlit, and the staff says which ones
+the player still has. The rule was written on December 29, 2026. **Several of its counts had already been seen by then,** also the ones of
+Loki: the commit of this page only proves that the rule is older than the code.
+
+- **An unlit champion** has 2 games or more of that player in this data from before the 365 days, and fewer than 2 in them. Games in any
+  league and with any team count. For the plan of January 23, 2027, the 365 days start on January 23, 2026.
+- **Whose.** The starters of 2027 with a record, in their usual role. The role of a single game can be wrong, so it is not looked at. Who
+  starts in a new role, like Impact as support, has none here.
+- **The order:** more games before the 365 days, then the most recent of them, then the name. It is not a score.
+- **It counts for nothing until somebody answers:** not in the number, the alerts, the headline, the percentages or the example.
+- **"Still has it"** makes it count like any champion that a coach adds. **"To practice"** makes it count too, and can lower an alert but
+  never raise one. Neither turns it into a comfort pick, and both can be taken back.
+- **Open in a game** means open at the turn of that player: nobody picked it before, in an earlier game or in this one, and nobody banned it
+  earlier in this one. What happens after the turn does not count. It is how the number of a runway has always counted.
+- **What this data cannot tell** is whether the player still has it. The LCK 2026 is not here, so every count and date says "in this data".
+
+*What to practice* keeps its rule and its measurement, below. It asks a different question of the plan, whether a champion is free in the
+whole draft of a game, so for a few champions the two give different games.
+
 ## What to practice
 
 The panel of each player of our own team in Runway lists champions that are not in their pool, and in which games of the plan

@@ -51,6 +51,8 @@ test('they are in the panel, the draft and the picks of Scout, and the lights st
 
   // Mid, game by game: one over each champion, and never in the drawing, where the lamps are.
   await app.getByRole('button', { name: 'See Mid game by game' }).click()
+  // The ones that are unlit come with their file.
+  await expect(app.locator('.column--unlit').first()).toBeVisible()
   const columns = await app.locator('.column').count()
   expect(columns).toBeGreaterThan(5)
   await expect.poll(() => seen(app, '.column__head')).toBe(columns)
@@ -194,7 +196,11 @@ test.describe('when a picture does not come', () => {
     await app.keyboard.press('Escape')
     await go(app, 'Scout')
     await expect(app.locator('.brief__champion').first()).toBeVisible()
-    await app.locator('.brief__bans').scrollIntoViewIfNeeded()
-    await expect(app.locator('.report .art')).toHaveCount(0)
+    // One that is far from the screen has not been asked for yet: each goes when somebody gets there.
+    const left = app.locator('.report .art')
+    await expect(async () => {
+      if ((await left.count()) > 0) await left.first().scrollIntoViewIfNeeded({ timeout: 500 })
+      await expect(left).toHaveCount(0, { timeout: 500 })
+    }).toPass({ timeout: 8_000 })
   })
 })

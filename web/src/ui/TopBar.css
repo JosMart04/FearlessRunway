@@ -119,6 +119,11 @@ main:focus {
   border-color: var(--text-2);
 }
 
+/* Its words change when the file of the series arrives. In Safari a press that began on them would be lost. */
+.bar__load {
+  pointer-events: none;
+}
+
 /* A laptop: four screens, both teams and every tool in one line. */
 @media (width >= 1200px) and (width < 1560px) {
   .bar {

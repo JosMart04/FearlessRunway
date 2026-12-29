@@ -238,7 +238,8 @@ test('what the line of each game says is also there for who cannot see it', asyn
 test('it fits, without anything to the side', async ({ app, isMobile }) => {
   const sizes = isMobile ? [{ width: 390, height: 844 }] : [[1920, 1080], [1600, 900], [1440, 900], [1280, 720]].map(([width, height]) => ({ width: width!, height: height! }))
   for (const size of sizes) {
-    await app.setViewportSize(size)
+    // A phone already has it, and Firefox would wait for it forever.
+    if (!isMobile) await app.setViewportSize(size)
     await visit(app)
     await expect(app.locator('.field')).toBeVisible()
     const [down, side] = await welcome(app).evaluate((one) => [one.scrollHeight - one.clientHeight, one.scrollWidth - one.clientWidth])

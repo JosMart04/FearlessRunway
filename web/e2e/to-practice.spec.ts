@@ -72,7 +72,7 @@ const pick = async (page: Page, game: number, lane: string, name: string) => {
 test('lists five champions out of the pool, and folds the rest', async ({ app }) => {
   await pick(app, 1, 'them-bot', 'Zeri')
   await player(app, 'us-mid').click()
-  expect(await names(app)).toEqual(['Akali', 'Cassiopeia', 'LeBlanc', 'Ryze', 'Neeko'])
+  await expect.poll(() => names(app)).toEqual(['Akali', 'Cassiopeia', 'LeBlanc', 'Ryze', 'Neeko'])
   const ryze = list(app).locator('.drill').filter({ hasText: 'Ryze' })
   await expect(ryze).toContainText(/Open in all 5 games\. Pros \d+%, 25 picks\./)
   await expect(ryze).toContainText("Not in Vespery's pool.")

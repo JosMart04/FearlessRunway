@@ -201,6 +201,22 @@ test.describe('while the file of the series is on its way', () => {
     await again.close()
   })
 
+  for (const at of [0.55, 0.65, 0.75, 0.85]) {
+    test(`a press at ${at} of the button that has begun when it arrives still counts`, async ({ page }) => {
+      const settle = await late(page)
+      await swap(page)
+      await exampleButton(page).scrollIntoViewIfNeeded()
+      const { x, y, width, height } = (await exampleButton(page).boundingBox())!
+      await page.mouse.move(x + width * at, y + height / 2)
+      await page.mouse.down()
+      // The button says something else from here on, and is not as wide.
+      settle(true)
+      await expect(exampleButton(page)).toHaveAccessibleName('Load series: Harbor, Oct 6, 2029')
+      await page.mouse.up()
+      await expect(notice(page)).toContainText('33 of 40 still fit.')
+    })
+  }
+
   test('without it the example is the one of the rule, and says so', async ({ page }) => {
     const settle = await late(page)
     await swap(page)

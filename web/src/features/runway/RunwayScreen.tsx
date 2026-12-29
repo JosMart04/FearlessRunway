@@ -157,12 +157,15 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS,
   const isStill = useReducedMotion()
   /** What opened the view of one role from here. Null for who came with its address. */
   const opener = useRef<Opener | null>(null)
+  /** The step back out of the view was asked for, and has not arrived yet. */
+  const isGoingBack = useRef(false)
   /** The keyboard goes to the title when the view opens, and back to what opened it when it closes, also with Back. */
   const seenRole = useRef(openRole)
   useEffect(() => {
     const before = seenRole.current
     seenRole.current = openRole
     if (before === openRole) return
+    isGoingBack.current = false
     // From one role to another the keyboard stays on the switch, and the page where it is.
     if (before !== null && openRole !== null) return
     // Whatever opened it, the ten runways were here: they are one step back.
@@ -651,10 +654,13 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS,
     showRole(role, true)
   }
   const closeRole = () => {
+    // It takes a moment: with a double click the second step would leave the app.
+    if (isGoingBack.current) return
     setWave(null)
     // It is one step back for who came from the ten runways, and for who came from a link there is none.
-    if (opener.current) window.history.back()
-    else leaveRole()
+    if (!opener.current) return leaveRole()
+    isGoingBack.current = true
+    window.history.back()
   }
   /** What the staff says of an unlit champion. It is a note like the ones of the pool, and leaves everything in place. */
   const answerFor = (role: Role, championId: string, answer: Answer) => {
@@ -916,7 +922,7 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS,
                       title={`${lineups.them.name}'s real picks and bans of ${date(real.day)}`}
                       onClick={() => loadExample()}
                     >
-                      {LOAD_REAL}
+                      <span className="bar__load">{LOAD_REAL}</span>
                     </button>
                   ) : (
                     <button
@@ -926,7 +932,9 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS,
                       aria-disabled={pending !== null}
                       onClick={() => loadExample()}
                     >
-                      Load example<span className="bar__rest"> series</span>
+                      <span className="bar__load">
+                        Load example<span className="bar__rest"> series</span>
+                      </span>
                     </button>
                   )}
                 </>

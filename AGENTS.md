@@ -68,16 +68,17 @@ working from a git worktree, where that relative path does not resolve.
 
 ## Other browsers
 Install them once, from `web/`: `PLAYWRIGHT_SKIP_BROWSER_GC=1 npx playwright install firefox webkit`. That variable keeps the
-browsers of other projects. Run the tests of what you change, not all of them. WebKit on Windows is not Safari: what depends on the
+browsers of other projects. Run the tests of what you change, not all of them, and write their names as `e2e/art`: a name alone is looked
+for in the whole path, folders included. WebKit on Windows is not Safari: what depends on the
 fonts, controls, clipboard or touch of the system has to be seen on an iPhone or a Mac.
 
 These fail because of the test browser or of the hurry of the test, and say nothing of the app. Do not relax them:
 - Both: everything that makes a PDF (`flightplan`, `link`), which only Chromium can; `link` tests that reload while a part is
   still arriving, or read what is saved a moment too soon; some of `replay`, which move the clock of the page by hand.
-- Firefox: tests of a phone that set again the size of the screen (`fonts`, `welcome`), which wait forever; `fonts` in Scout, by
-  one pixel.
+- Firefox: the tests of a phone that set again the size of the screen (`fonts`), which wait forever; `fonts` in Scout, by one pixel.
 - WebKit: a click does not leave the focus on a button, nor Tab go to links, as in Safari (`help`, `welcome`); `usability` asks
-  who has the focus one millisecond too soon; `help` misses a column by a rounding; `fonts`, because it does not say that a font
+  who has the focus one millisecond too soon; `help` misses a column by a rounding, and `to-practice` "KryRa against Cloud9 at 1440 x
+  900" its last line, by a third of a pixel; `fonts`, because it does not say that a font
   is on its way, and on Windows it does not find "Arial Bold" by its name.
 
 These fail because of the app, and are in the pending list: `actions` "after coming from Scout with the mouse" and `scout`

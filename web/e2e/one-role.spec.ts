@@ -38,6 +38,11 @@ async function see(page: Page) {
 /** Every column is in its place: the older games have come, and which series there would be. */
 const settled = (page: Page) => expect(page.locator('.role--waiting')).toHaveCount(0)
 const load = (page: Page) => page.locator('.headline__load button')
+/** Firefox waits forever for the size that a phone already has. */
+async function resize(page: Page, size: { width: number; height: number }) {
+  const now = page.viewportSize()
+  if (now?.width !== size.width || now.height !== size.height) await page.setViewportSize(size)
+}
 /** Pressed, and with every light settled: the words change the last. */
 async function fill(page: Page) {
   await load(page).click()
@@ -204,7 +209,7 @@ test.describe('with Cloud9 against LYON', () => {
     const sizes = isMobile
       ? [{ width: 390, height: 844 }]
       : [...WINDOWS, { width: 1536, height: 864 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }, { width: 1024, height: 768 }]
-    await app.setViewportSize(sizes[0]!)
+    await resize(app, sizes[0]!)
     await see(app)
     await fill(app)
     let alerts = 0
@@ -214,7 +219,7 @@ test.describe('with Cloud9 against LYON', () => {
       await expect(tab).toHaveAttribute('aria-pressed', 'true')
       await settled(app)
       for (const size of sizes) {
-        await app.setViewportSize(size)
+        await resize(app, size)
         // The number moves up for its word: measured once it is there.
         await app.evaluate(() => Promise.all(document.getAnimations().map((one) => one.finished.catch(() => {}))))
         const found = await app.locator('.role__number:has(small)').evaluateAll((all) =>

@@ -59,9 +59,35 @@ test.describe('with the invented teams', () => {
     await isClosed(app)
   })
 
+  test('to ask twice to close it, with a double click or with Escape too, does not leave the app', async ({ app }) => {
+    await visit(app)
+    for (const twice of [
+      () => button(app, 'All ten lanes').dblclick(),
+      // In the same moment: no browser has gone back yet.
+      () => button(app, 'All ten lanes').evaluate((one: HTMLElement) => [one.click(), one.click()]),
+      async () => {
+        await button(app, 'All ten lanes').click()
+        await app.keyboard.press('Escape')
+      },
+    ]) {
+      await button(app, 'See Mid game by game').click()
+      await expect(title(app)).toBeFocused()
+      await twice()
+      await isClosed(app)
+      await expect(app).toHaveURL(/^http:\/\/localhost:\d+\/(#runway)?$/)
+    }
+    // And it opens again, and closes, as the first time.
+    await button(app, 'See Mid game by game').click()
+    await expect(title(app)).toBeFocused()
+    await app.keyboard.press('Escape')
+    await isClosed(app)
+  })
+
   test('a link opens it, and there it closes too, on the ten runways', async ({ app }) => {
     await visit(app, '/#runway/support')
     await isOpen(app)
+    // The older games are asked for once the app is listening, also to the keyboard.
+    await expect(app.locator('.role--waiting')).toHaveCount(0)
     await app.keyboard.press('Escape')
     await isClosed(app)
     await expect(app).toHaveURL(/#runway$/)

@@ -833,6 +833,11 @@ back to another team would have called it invented. It is known by its turns.
   the agent measured 8 in Bot and Support. Now the number is as big as its box lets it be, and a test measures the five roles at eight sizes.
 - With a slow connection, the columns changed place when the older games of the player arrived. Only the test in WebKit saw it. Now no
   column is shown before its place is final, for a second and a half at most.
+- **A double click on "All ten lanes" left the app.** The view closes with a step back of the browser, which takes a moment, and the second
+  click asked for another. The tests in Chromium passed. WebKit was slower and showed an empty page, in a test about something else. Now it
+  asks once, and a test that fails without the fix closes the view twice in three ways.
+- **In WebKit, a press on "Load series" was lost if the file of the series arrived during it.** The words of the button change then, and
+  WebKit drops a click whose words are gone. It failed in one of two runs, and a test that holds the button down failed every time.
 - The agent ran two browsers at the same time once, against a rule of the developer, and repeated all of it with one.
 - An unstable test of Replay, known since phase 8, let the real clock run while it moved an invented one. Now it stops it first.
 

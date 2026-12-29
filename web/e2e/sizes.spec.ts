@@ -245,7 +245,8 @@ test('the draft never hides the light that has the keyboard, nor the one that wa
     for (let stop = 0; stop < 12; stop++) {
       await page.keyboard.press('Tab')
       if (await page.evaluate(() => document.activeElement!.closest('.draft') !== null)) break
-      expect(await isClear(':focus'), `stop ${stop} at ${size.width}`).toBe(true)
+      // WebKit moves the page a moment after the keyboard.
+      await expect.poll(() => isClear(':focus'), `stop ${stop} at ${size.width}`).toBe(true)
     }
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.locator('[data-lane="us-jungle"] .light__button').first().click()

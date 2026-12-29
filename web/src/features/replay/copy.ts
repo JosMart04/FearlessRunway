@@ -124,7 +124,8 @@ export function winnerCopy({ games, teams }: Replay): string {
 }
 
 /**
- * What the reference of the five-game series is made of. It is the only number of the screen that
+ * What the reference of the five-game series is made of. They are not every series that reached Game 5: only the ones
+ * with somebody who had enough games before. It is the only number of the screen that
  * uses games of after that day, and it can hold the very series on the screen: it says both. The days of
  * the data are the ones that the foot of every screen says.
  */
@@ -135,8 +136,10 @@ export function referenceCopy(
 ): string {
   const itself = replay.inFiveGames
     ? 'This series is one of them.'
-    : 'This series is not one of them: it did not reach Game 5.'
-  return `The ${series} series that reached Game 5, and their players with ${minimumGames} or more games before: ${number(picks)} picks in each game. It uses all the data, ${date(first)} to ${date(last)}, not only what was known on ${date(replay.day)}. ${itself}`
+    : replay.games.length < 5
+      ? 'This series is not one of them: it did not reach Game 5.'
+      : `This series is not one of them: nobody who played all five games had ${minimumGames} or more games before.`
+  return `${series} series that reached Game 5 and had players with ${minimumGames} or more games before: ${number(picks)} picks in each game. It uses all the data, ${date(first)} to ${date(last)}, not only what was known on ${date(replay.day)}. ${itself}`
 }
 
 export const leaguesCopy = ({ leagues }: Replay) => list.format(leagues)

@@ -585,7 +585,8 @@ shown; the export stops otherwise.
   subtract them.
 - **Comfort pick or not** says what the player had played before. It does not say whether the pick was good. Teams win
   without comfort picks and lose with them, and the screen says so next to the results.
-- **The last row** compares with the 22 series that reached Game 5. It is the one number of the screen that uses all
+- **The last row** compares with 22 of the 30 series that reached Game 5: the ones where somebody with 40 or more games in the
+  year before played all five. Only those players count. It is the one number of the screen that uses all
   the data, also games of after that day, and it can include the very series on the screen. It says both.
 - **Trying a different pick** opens a copy with the lineups and pools of that day, and with everything that came before that
   pick. It keeps nothing, and the plan of the coach is not touched.

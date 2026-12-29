@@ -73,8 +73,9 @@ comfort champions each player has left, and comparing everything with known resu
 
 **Result:** one command builds the database in about half a minute, and a second run produces
 identical tables. The agent wrote its calculation without opening the developer's earlier
-analysis, so the match is an independent check. In the 22 series that reached Game 5, players with
-40 or more prior games chose a comfort champion 85% of the time in Game 1 and 63% in Game 5.
+analysis, so the match is an independent check. 30 series reached Game 5, and 22 of them had players
+with 40 or more prior games. Those players chose a comfort champion 85% of the time in Game 1 and
+63% in Game 5.
 
 **Findings along the way:**
 

@@ -38,7 +38,7 @@ export interface Replay {
   inFiveGames: boolean
 }
 
-/** Comfort picks from Game 1 to 5 in the series that got there, over everything in the data. */
+/** Comfort picks from Game 1 to 5 in the series that got there with players of `minimumGames` or more, over everything in the data. */
 export interface FiveGames {
   series: number
   /** Games before the series that a player needs to count. */

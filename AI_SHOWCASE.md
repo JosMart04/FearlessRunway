@@ -14,12 +14,13 @@ code twice, and PyCharm opens the database that the app is exported from. Four m
 3. **A second reader found what the first one had written.** Junie read the code twice and found 18 faults. One could lose both saved plans,
    and it was live. `33d4689` · [Phase 7](#phase-7--review-and-fixes-first-part-december-22-2026)
 4. **Our players' counts in the example, and the totals of the welcome, are counted twice.** One more Claude Code session was given only the
-   rule and the source tables, and wrote the SQL. If one number differs from the app, the publication stops. Both sessions are the same model,
-   so it is a cross-check and not a proof. Commit: pending ·
+   rule, the source tables and the answers to four questions, and wrote the SQL. The 238 rows are the same as in the app. If one differs, the
+   publication stops. Both sessions are the same model, so it is a cross-check and not a proof. `762cfbf` ·
    [Phase 10](#phase-10--a-real-series-and-five-games-at-once-december-29-2026)
 
 **What no test saw, and who did.** The developer, by using the app: in Lineups, the page of a player over the buttons under it. The advisor:
-"league median null" on ten runways, and five rows that shrank when a champion was pressed.
+"league median null" on ten runways, five rows that shrank when a champion was pressed, and a double click that opened the five games and
+closed them again.
 
 The rest of this page is the log, written after each phase, with what went wrong in each one.
 
@@ -837,12 +838,24 @@ back to another team would have called it invented. It is known by its turns.
 - **A double click on "All ten lanes" left the app.** The view closes with a step back of the browser, which takes a moment, and the second
   click asked for another. The tests in Chromium passed. WebKit was slower and showed an empty page, in a test about something else. Now it
   asks once, and a test that fails without the fix closes the view twice in three ways.
+- **The advisor found that a double click on "See Mid game by game" opened the five games and closed them.** With the series loaded, "All ten
+  lanes" is in the same place, and the second click landed on it. It went wrong the other way too. The test that the agent had just written for
+  the double click made both clicks at once, with no pause, so the screen had not changed yet. A new one waits 180 ms, and failed in the three
+  browsers before the fix.
 - **In WebKit, a press on "Load series" was lost if the file of the series arrived during it.** The words of the button change then, and
   WebKit drops a click whose words are gone. It failed in one of two runs, and a test that holds the button down failed every time.
 - The agent ran two browsers at the same time once, against a rule of the developer, and repeated all of it with one.
 - An unstable test of Replay, known since phase 8, let the real clock run while it moved an invented one. Now it stops it first.
 
-**The second count.** The rule was committed before the code of the example, and the comparison before the SQL exists. An advisor had
+**The second count.** The rule was committed before the code of the example, and the comparison before the SQL existed. The advisor had
 already tried a query, to see whether the rule could be answered, and it had matched. Neither of the two sessions was given it.
 
-**Result:** not published yet. The SQL of the other session is pending, and until it is here the check before publishing fails.
+- **The 238 rows are the same** in the app and in the SQL of the other session, which is in the repository as it was delivered. `762cfbf`
+- **It asked four questions about the rule, and the first one showed that a published sentence was wrong.** Replay said "the 22 series that
+  reached Game 5". 30 reached it, and 22 are the ones with a player of 40 games or more in the year before. No number was wrong. The
+  sentence is corrected in the app and in these pages.
+- The developer gave the answers with the help of the advisor, who already knew the results of the app. The second session did not know
+  them. What it was told, and what it chose without asking, is at the end of [the rule](docs/counted-twice.md).
+- The second session used agents of its own to review its SQL.
+
+**Result:** not published yet. The check before publishing now runs both counts.

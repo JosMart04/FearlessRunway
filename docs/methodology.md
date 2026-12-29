@@ -422,7 +422,8 @@ published, and in SQL, from the database that those files come from. Also the co
 LYON. [counted-twice.md](counted-twice.md) is the whole rule, and names every figure. Nothing else in the app is counted twice like this.
 
 - **Who writes the SQL.** Another Claude Code session, in a folder outside the repository. It gets the rule, eight source tables and a script
-  to run a query. It does not get the code, the numbers of the app or the table with its answers.
+  to run a query. It does not get the code, the numbers of the app or the table with its answers. It asked four questions about the rule. The
+  developer answered them with the help of the advisor, who already knew the results of the app. The page of the rule has what it was told.
 - **How they are compared.** `npm run deploy:check` runs that SQL on those eight tables and compares every row in both directions. A number, a
   total or a day that differs, a row that only one side has, or a count that could not be made stops the publication.
 - **What it does not prove.** Both sessions are the same model and read the same rule, so a mistake in the rule, or in the database, would be in

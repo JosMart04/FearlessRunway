@@ -165,12 +165,12 @@ the story, with what went wrong, is at the top of [AI_SHOWCASE.md](AI_SHOWCASE.m
 | **JetBrains Air**, with Claude Code | Committed the rule of *Look ahead* before running its test. With 100 days without games it lost to a simple subtraction, and the work stopped | The rule stays as it was. The app uses it only with games of 30 days or less, and says so on the screen | `e78525e`, `48297a8` |
 | **Air Code Review** | The developer's comments on lines of a diff | To ask for the exact fraction behind a reference number. It was 481 of 914, so 53% and not 52%, and the reason had to be written next to it | `b240c60`, `7260e42` |
 | **Junie**, in Air worktrees of its own | Read the code twice, changing nothing, and found 8 and 10 faults. One could lose both saved plans | To fix the 18, each with a test that failed first | `33d4689`, `f08f109` |
-| **Air**, with two Claude Code sessions | One wrote the counts of the app. The other was given only the rule and the source tables, and wrote them again in SQL | That a number that differs stops the publication | pending |
+| **Air**, with two Claude Code sessions | One wrote the counts of the app. The other was given only the rule, the source tables and the answers to its four questions, and wrote them again in SQL | That a number that differs stops the publication. The answers, with the help of the advisor | `762cfbf` |
 | **PyCharm**, Database tool | Opens the same database that the app is exported from | That one result by role is a hint to look into, and not a headline: its two columns hold different players | `3cf5037`, `e79c567` |
 | **PyCharm**, run configurations and debugger | Build the database, compare it with the reference numbers, and stop inside the reader of the match files | To share them with whoever clones the repository | `b881cbb` |
 
-[docs/counted-twice.md](docs/counted-twice.md) is the rule that the other session received. `npm run deploy:check` runs its SQL and
-compares the result, row by row, with what the app is about to publish. Both sessions use the same model, so this is a
+[docs/counted-twice.md](docs/counted-twice.md) is the rule that the other session received, with what it asked at the end. `npm run
+deploy:check` runs its SQL and compares the result, row by row, with what the app is about to publish. Both sessions use the same model, so this is a
 cross-check and not a proof.
 
 ## Licenses and credits

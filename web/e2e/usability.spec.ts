@@ -5,6 +5,7 @@
 import { expect, test as base, type Page } from '@playwright/test'
 import { exampleScout } from '../src/data/example-scout.ts'
 import { examplePlanner } from '../src/data/example.ts'
+import { atGame1, exampleButton, loadExample, openPlayer } from './example.ts'
 import { unfold, unfoldAll } from './unfold.ts'
 
 const PAGE = { contentType: 'text/html', body: '<!doctype html>' }
@@ -124,7 +125,8 @@ test('one key goes over the bar, to what the screen is about', async ({ app }) =
 
 /** The example leaves out the players without a record: two of them, one pick each. */
 async function completeGame1(app: Page) {
-  await button(app, 'Load example series').click()
+  await loadExample(app)
+  await atGame1(app)
   await button(app, 'Skip bans').click()
   for (const [champion, team, role] of [['Camille', 'Harbor', 'Top'], ['Bard', 'Summit', 'Support']] as const) {
     await expect(app.locator('.draft__message')).not.toContainText('complete')
@@ -227,8 +229,11 @@ test('every control is 24 px high or more on every screen', async ({ app }) => {
           .map((one) => `${one.className} ${one.textContent}`),
       WORDS,
     )
-  await press(app, 'Load example series')
-  await app.locator('[data-lane="us-mid"] .lane__threshold').click()
+  await loadExample(app, async (page) => {
+    await exampleButton(page).focus()
+    await page.keyboard.press('Enter')
+  })
+  await openPlayer(app, 'us-mid')
   await expect(app.locator('.to-practice')).toBeVisible()
   expect(await low(), 'the panel of a player').toEqual([])
   await app.locator('[data-lane="them-top"] .light__button').first().click()

@@ -510,6 +510,16 @@ export const squeezeCostCopy = (costs: Role[], edited = false) =>
 export const costUnknownCopy = (runways: Runway[]) =>
   runways.length === 0 ? null : `Not known for ${starterList(runways)}`
 
+/** The roles that have picked, each with who made the pick. */
+export const pickerList = (runways: Runway[], who: (role: Role) => string) =>
+  list.format(
+    runways.map(({ starter: { role, player } }) => {
+      const name = who(role)
+      // "LYON's Top" already says the role.
+      return name === player ? `${ROLE_NAMES[role]} ${player}` : name
+    }),
+  )
+
 export const starterList = (runways: Runway[]) =>
   list.format(runways.map(({ starter }) => `${ROLE_NAMES[starter.role]} ${starter.player ?? '(open spot)'}`))
 

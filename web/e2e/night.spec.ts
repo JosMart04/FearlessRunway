@@ -2,6 +2,7 @@
 import { expect, test as base, type Page } from '@playwright/test'
 import { examplePlanner } from '../src/data/example.ts'
 import type { Planner } from '../src/data/planner.ts'
+import { loadExample } from './example.ts'
 
 const HTML = { contentType: 'text/html', body: '<!doctype html>' }
 const test = base.extend<{ app: Page }>({
@@ -204,7 +205,7 @@ test.describe('Look ahead in Runway', () => {
 
   test('says nothing where everything before is planned', async ({ app }) => {
     await open(app, '/')
-    await button(app, 'Load example series').click()
+    await loadExample(app)
     await app.locator('.games__game').nth(2).click()
     await expect(app.locator('.lane__ahead')).toHaveCount(0)
   })

@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { expect, test as base, type Page } from '@playwright/test'
 import { examplePlanner } from '../src/data/example.ts'
 import { exampleScout } from '../src/data/example-scout.ts'
+import { closePanel, loadExample } from './example.ts'
 
 const test = base.extend<{ app: Page }>({
   app: async ({ page }, provide) => {
@@ -192,7 +193,7 @@ test('the comparison names what no longer holds, with its plan, game and champio
 })
 
 test('an emptier plan never passes for a better one', async ({ app }) => {
-  await button(app, 'Load example series').click()
+  await loadExample(app)
   await button(app, '+ Plan B').click()
   await button(app, 'Compare').click()
   const table = app.getByRole('dialog')
@@ -230,7 +231,7 @@ test('what the first version of the app had saved still opens', async ({ app }) 
 
 test('nothing is wider than the page', async ({ app }) => {
   const wide = () => app.evaluate(() => document.documentElement.scrollWidth - innerWidth)
-  await button(app, 'Load example series').click()
+  await loadExample(app)
   await button(app, '+ Plan B').click()
   expect(await wide()).toBe(0)
   await button(app, 'Compare').click()
@@ -264,7 +265,7 @@ test.describe('at 390 px', () => {
     test(`${name} says that there are more columns, and gets to the last one`, async ({ app }) => {
       if (name === 'the sheet') await openSheet(app)
       else {
-        await button(app, 'Load example series').click()
+        await loadExample(app)
         await button(app, '+ Plan B').click()
         await button(app, 'Reset series').click()
         await button(app, 'Compare').click()
@@ -312,8 +313,9 @@ test.describe('on paper', () => {
     for (const [ours, theirs] of [['Sentinels', 'Team Liquid'], ['Sentinels', 'Disguised'], ['Cloud9', 'LYON']] as const) {
       await us.selectOption({ label: ours })
       await them.selectOption({ label: theirs })
-      for (const name of ['Load example series', 'Reset series']) {
-        await button(page, name).click()
+      for (const name of ['the example', 'an empty series']) {
+        if (name === 'the example') await loadExample(page)
+        else await button(page, 'Reset series').click()
         await openSheet(page)
         await page.getByLabel('Staff notes').fill('Ban Vi first.\nKeep Azir for Game 3.')
         for (const format of FORMATS) {
@@ -350,18 +352,19 @@ test.describe('on paper', () => {
       await them.selectOption({ label: 'FlyQuest' })
       await us.selectOption({ label: ours })
       await them.selectOption({ label: theirs })
-      await button(page, 'Load example series').click()
+      await loadExample(page)
+      await closePanel(page)
       expect(await mark(), `${ours} against ${theirs}`).toEqual([1, 1])
       await expect(lines).toHaveCount(5)
       await page.getByRole('link', { name: 'Back to Runway' }).click()
     }
     for (const count of await mark()) expect(count).toBeLessThanOrEqual(2)
-    await expect(lines.nth(2)).toHaveText(/^Mid Loki: Annie \(open in all 5 games; 43 of 872 picks\), Galio /)
+    await expect(lines.nth(2)).toHaveText(/^Mid Loki: Galio \(open in all 5 games; 28 of 872 picks\), Twisted Fate /)
   })
 
   for (const format of FORMATS) {
     test(`a series with every pick fits on one page of ${format}, with letters of 8 points or more`, async ({ app }) => {
-      await button(app, 'Load example series').click()
+      await loadExample(app)
       await openSheet(app)
       await app.getByLabel('Staff notes').fill('Ban Vi first.\nKeep Azir for Game 3.')
       expect(pagesOf(await app.pdf({ format, margin }))).toBe(1)

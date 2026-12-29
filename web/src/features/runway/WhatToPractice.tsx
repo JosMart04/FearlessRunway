@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { Dataset } from '../../data/load.ts'
-import type { OwnGames, Planner } from '../../data/planner.ts'
+import type { Planner } from '../../data/planner.ts'
 import { otherSide, type Lineups, type Starter } from '../../engine/types.ts'
 import type { Candidate, PracticeList } from '../../engine/practice.ts'
 import { starterOf, type Runway } from '../../engine/runway.ts'
@@ -22,6 +22,8 @@ import {
   ruleCopy,
   whyNotCopy,
 } from './practice-copy.ts'
+import type { NameOfPick } from './real-copy.ts'
+import { useOwnGames, type Own } from './useOwnGames.ts'
 import './WhatToPractice.css'
 
 interface Props {
@@ -32,35 +34,13 @@ interface Props {
   /** Games of the series. */
   length: number
   championName: (id: string) => string
+  /** Who makes each pick of the plan. */
+  who: NameOfPick
   loadOwnGames: Dataset['loadOwnGames']
   /** Marks a champion to practice, or takes it off. */
   onMark: (championId: string, isMarked: boolean) => void
   /** Fills the series with the example. Only while nothing is planned, when every champion is open. */
-  onExample?: () => void
-}
-
-type Own = { kind: 'loading' } | { kind: 'failed' } | ({ kind: 'ready' } & OwnGames)
-
-/** The games of the player, asked for when the panel opens. The list never waits for them. */
-function useOwnGames(load: Dataset['loadOwnGames'], playerId: string | null) {
-  const [asked, setAsked] = useState(0)
-  const [found, setFound] = useState<{ playerId: string | null; own: Own }>({ playerId: null, own: { kind: 'loading' } })
-  useEffect(() => {
-    if (playerId === null) return
-    let current = true
-    load(playerId).then(
-      (own) => current && setFound({ playerId, own: { kind: 'ready', ...own } }),
-      (error: unknown) => {
-        console.warn('The games of the player did not arrive.', error)
-        if (current) setFound({ playerId, own: { kind: 'failed' } })
-      },
-    )
-    return () => {
-      current = false
-    }
-  }, [load, playerId, asked])
-  const own: Own = found.playerId === playerId ? found.own : { kind: 'loading' }
-  return { own, retry: () => setAsked(asked + 1) }
+  onExample?: { name: string; onLoad: () => void }
 }
 
 /** What really scrolls: the panel, or the card in it. */
@@ -79,7 +59,7 @@ const buttonOf = (championId: string) =>
  * open. It counts and orders. Whether they should is for the coach.
  */
 export function WhatToPractice(props: Props) {
-  const { runway, lineups, planner, list, length, championName, loadOwnGames, onMark, onExample } = props
+  const { runway, lineups, planner, list, length, championName, who, loadOwnGames, onMark, onExample } = props
   const { starter, side } = runway
   const { role } = starter
   const rival = starterOf(lineups, otherSide(side), role)
@@ -126,7 +106,7 @@ export function WhatToPractice(props: Props) {
           </button>
         </div>
         <p>
-          {!onExample && openCopy(one, length, lineups)} <span className="drill__pros">{prosShareCopy(one, total)}</span>
+          {!onExample && openCopy(one, length, lineups, who)} <span className="drill__pros">{prosShareCopy(one, total)}</span>
         </p>
         {/* Its games are behind the light of the opponent. Two lines to press, one on the other, would be too close. */}
         {theirs && <p>{theirs}</p>}
@@ -135,7 +115,7 @@ export function WhatToPractice(props: Props) {
     )
   }
 
-  const why = whyNot && whyNotCopy(whyNot, championName(whyNot.championId), total, role, lineups)
+  const why = whyNot && whyNotCopy(whyNot, championName(whyNot.championId), total, role, lineups, who)
   return (
     <section className="to-practice" aria-labelledby="to-practice-title">
       <header>
@@ -147,8 +127,8 @@ export function WhatToPractice(props: Props) {
       {onExample && shown.length > 0 && (
         <p className="to-practice__note">
           Nothing planned yet, so every one is open.{' '}
-          <button type="button" className="link" onClick={onExample}>
-            Load the example series
+          <button type="button" className="link" onClick={onExample.onLoad}>
+            {onExample.name}
           </button>
         </p>
       )}

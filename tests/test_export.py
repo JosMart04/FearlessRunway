@@ -9,11 +9,11 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from ingest.comfort import MINIMUM_GAMES, WINDOW
+from ingest.comfort import MINIMUM_GAMES, WINDOW, Appearance, History
 from ingest.database import SCHEMA, load_lineups
 from ingest.export import export
 from ingest.players import DUO_GAMES
-from ingest.record import CURVE_RANGES, NO_GAMES, every_champion
+from ingest.record import CURVE_RANGES, NO_GAMES, every_champion, median_games
 from ingest.reference import curve
 from ingest.roles import ROLES
 
@@ -390,7 +390,39 @@ def test_the_curve_keeps_its_sample_and_leaves_out_short_records(files):
 def test_role_baselines_need_a_real_sample(files):
     # Ana and Ben have 5 games each, below the minimum.
     assert MINIMUM_GAMES > 5
-    assert files["planner.json"]["baselines"]["top"] == {"players": 0, "medianLights": None}
+    assert files["planner.json"]["baselines"]["top"] == {
+        "players": 0,
+        "medianLights": None,
+        "medianGames": None,
+    }
+
+
+def test_the_median_of_games_is_of_the_players_behind_the_median_of_the_pools():
+    def played(player, games, days):
+        return [
+            Appearance(player, "a", f"{player}{number}", DATE - timedelta(days=days))
+            for number in range(games)
+        ]
+
+    history = History(
+        played("few", MINIMUM_GAMES - 1, 10)
+        + played("one", MINIMUM_GAMES, 10)
+        # What is from before the year does not count, for this player either.
+        + played("one", 50, 400)
+        + played("two", 21, 10)
+        + played("three", 40, 10)
+        + played("top", 20, 10)
+    )
+    mids = [(player, "mid") for player in ("few", "one", "two", "three")]
+    assert median_games(mids, history, DATE)["mid"] == 21
+    medians = median_games([*mids[:3], ("top", "top")], history, DATE)
+    assert medians == {
+        "top": 20,
+        "jungle": None,
+        "mid": (MINIMUM_GAMES + 21) / 2,
+        "bot": None,
+        "support": None,
+    }
 
 
 def test_exporting_twice_gives_identical_files(con, tmp_path):
@@ -417,6 +449,19 @@ def test_real_export(database, tmp_path):
     }
     for team, sizes in expected.items():
         assert tuple(lights[team, role] for role in ROLES) == sizes
+
+    assert {role: one["medianGames"] for role, one in planner["baselines"].items()} == {
+        "top": 43,
+        "jungle": 43.5,
+        "mid": 44,
+        "bot": 44,
+        "support": 44,
+    }
+    assert all(
+        "medianGames" not in b
+        for r in files["replay.json"]["series"]
+        for b in r["baselines"].values()
+    )
 
     # A runway says the same from the lineup and from the file of the players.
     people = {p["id"]: p for p in files["players.json"]["players"]}

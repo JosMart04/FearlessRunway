@@ -4,10 +4,10 @@
  */
 import { existsSync } from 'node:fs'
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
-import { examplePlayers, exampleRest } from '../src/data/example-players.ts'
-import { exampleEvidence, examplePlanner } from '../src/data/example.ts'
+import { examplePlanner } from '../src/data/example.ts'
 import { write } from '../src/features/session/saved.ts'
 import { startPlan } from '../src/features/runway/plan.ts'
+import { FILES as EXAMPLE_FILES, serve } from './example.ts'
 
 const REAL = new URL('../public/data/planner.json', import.meta.url)
 const MID: Record<string, number> = {
@@ -20,21 +20,7 @@ const PLANNER = {
     return count === undefined ? one : { ...one, picks: one.picks!.with(2, count) }
   }),
 }
-const FILES: Record<string, unknown> = {
-  'planner.json': PLANNER,
-  'evidence.json': exampleEvidence,
-  'players.json': examplePlayers,
-  'players-evidence.json': {},
-  'rest-evidence.json': exampleRest,
-}
-
-/** Serves some files, and says that the others are not there, like Vite does. */
-async function serve(page: Page, files = FILES) {
-  await page.route('**/data/*.json', (route) => {
-    const file = files[new URL(route.request().url()).pathname.split('/').pop()!]
-    return file === undefined ? route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }) : route.fulfill({ json: file })
-  })
-}
+const FILES = { ...EXAMPLE_FILES, 'planner.json': PLANNER }
 const open = async (page: Page, address = '/') => {
   await page.goto(address)
   await expect(page.locator('.lane').first()).toBeVisible()
@@ -45,7 +31,7 @@ const test = base.extend<{ app: Page }>({
   app: async ({ page }, provide) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
-    await serve(page)
+    await serve(page, FILES)
     await open(page)
     await provide(page)
     expect(errors).toEqual([])
@@ -83,7 +69,7 @@ test('lists five champions out of the pool, and folds the rest', async ({ app })
   await expect(ryze).toContainText(/Open in all 5 games\. Pros \d+%, 25 picks\./)
   await expect(ryze).toContainText("Not in Vespery's pool.")
   // The games of the player open under their count, and are as many.
-  await ryze.getByText('Ternby: 1 game in the last year, 2 before.').click()
+  await ryze.getByText('Ternby: 3 games in this data, 1 since Jan 20, 2029.').click()
   await expect(ryze.locator('.evidence li')).toHaveCount(3)
   await expect(list(app).locator('.to-practice__why')).toHaveCount(0)
   const more = list(app).getByText('4 more with 10 or more picks as Mid')
@@ -104,7 +90,8 @@ test('with nothing planned it says once that every one is open, and fills the se
   await button(app, 'Load the example series').focus()
   await app.keyboard.press('Enter')
   await expect(app.locator('.notice--example')).toContainText('Example series.')
-  // The same player, with the keyboard where it can go on.
+  // The same player, in the game where they are shortest, with the keyboard where it can go on.
+  await expect(app.locator('.games__game').nth(3)).toHaveAttribute('aria-current', 'step')
   await expect(player(app, 'us-mid')).toHaveAttribute('aria-pressed', 'true')
   await expect(open).toHaveCount(0)
   await expect(list(app).locator('.drill').first()).toContainText(/Open in .*Pros \d+%, /)
@@ -195,7 +182,7 @@ test('of a player without games it shows what pros pick, and marking one raises 
   expect(await options(app, 'us-top')).toEqual([1, 1, 1, 1, 1])
   await expect(app.locator('[data-lane="us-top"] :is(.lane__status, .lane__ahead)')).toHaveCount(0)
   await expect(app.locator('.headline')).not.toContainText(/running short|out of runway/)
-  await expect(app.locator('.headline h1')).toContainText('Top')
+  await expect(app.locator('.headline p')).toContainText('Top has none.')
   await app.locator('.games__game').nth(4).click()
   await expect(app.locator('[data-lane="us-top"] :is(.lane__status, .lane__ahead)')).toHaveCount(0)
   // Once the coach writes what the player takes there is something to judge.
@@ -232,9 +219,9 @@ test('a file that does not come is never a player without games, and can be aske
   await expect(list(page).getByRole('alert')).toContainText('The games of Ternby could not be loaded.')
   await expect(list(page)).not.toContainText('No games of Ternby')
   await page.unroute('**/data/*.json')
-  await serve(page)
+  await serve(page, FILES)
   await button(page, 'Try again').click()
-  await expect(list(page)).toContainText('Ternby: 1 game in the last year, 2 before.')
+  await expect(list(page)).toContainText('Ternby: 3 games in this data, 1 since Jan 20, 2029.')
   await expect(list(page).getByRole('alert')).toHaveCount(0)
 })
 
@@ -255,7 +242,7 @@ test('it is on the sheet, stays after a reload, and goes in the link', async ({ 
     return copied[0]!
   })
   const other = await context.browser()!.newPage()
-  await serve(other)
+  await serve(other, FILES)
   await open(other, address)
   await expect(light(other, 'us-mid', 'Ryze')).toHaveAccessibleName(/to practice, added by you/)
   await other.close()
@@ -267,7 +254,7 @@ test('twenty is the most for one player, and the list says it', async ({ page })
   const notes = { 'example-ternby:mid': some.map(({ id }) => ({ championId: id, change: 'added' as const, marked: false })) }
   const text = write({ plan: { ...startPlan().present, crew: { seats: {}, notes } }, game: 0 }, PLANNER)
   await page.addInitScript((saved) => localStorage.setItem('fearlessrunway', saved), text)
-  await serve(page)
+  await serve(page, FILES)
   await open(page)
   await player(page, 'us-mid').click()
   await expect(list(page)).toContainText('20 champions is the most you can add to one player.')
@@ -286,10 +273,11 @@ test.describe('with a mouse', () => {
   })
 
   for (const size of [{ width: 1440, height: 900 }, { width: 1536, height: 864 }]) {
-    test(`Loki against LYON at ${size.width} x ${size.height}: five champions, their buttons, why not Azir and how many more, without scrolling`, async ({ page }) => {
+    test(`Loki against Shopify Rebellion at ${size.width} x ${size.height}: five champions, their buttons, why not Azir and how many more, without scrolling`, async ({ page }) => {
       test.skip(!existsSync(REAL), 'the match data is not here')
       await page.setViewportSize(size)
       await open(page)
+      await page.locator('.bar select').nth(1).selectOption({ label: 'Shopify Rebellion' })
       await player(page, 'us-mid').click()
       await button(page, 'Load the example series').click()
       const rows = list(page).locator('ol').first().locator('.drill')
@@ -311,14 +299,14 @@ test.describe('with a mouse', () => {
         expect(edges.rule).toBeGreaterThanOrEqual(edges.panel)
         expect(await page.locator('.panel > *').evaluate((card) => card.scrollTop)).toBe(0)
       }
-      expect(await names(page)).toEqual(['Annie', 'Galio', 'Twisted Fate', 'Hwei', 'Viktor'])
-      await expect(why).toHaveText('Why not Azir? Saint picks it in Game 3.12% of Mid picks, 102 of 872')
+      expect(await names(page)).toEqual(['Anivia', 'Galio', 'LeBlanc', 'Taliyah', 'Ahri'])
+      await expect(why).toHaveText('Why not Azir? Quad picks it in Game 5.12% of Mid picks, 102 of 872')
       expect((await why.locator('strong').boundingBox())!.height).toBeLessThan(22)
       await all()
-      // And after marking two of them: that is the shot.
-      await button(page, 'Practice it: Annie').click()
-      await button(page, 'Practice it: Hwei').click()
-      await expect(page.locator('.card__number')).toContainText('7 comfort picks and 2 to practice')
+      // And after marking two of them.
+      await button(page, 'Practice it: Anivia').click()
+      await button(page, 'Practice it: Galio').click()
+      await expect(page.locator('.card__number')).toContainText('4 comfort picks and 2 to practice')
       await all()
     })
   }

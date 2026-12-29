@@ -17,6 +17,7 @@ import { FirstSelectionPart, TeamPlaces } from './FirstSelection.tsx'
 import { Fold } from './Fold.tsx'
 import { Objectives } from './Objectives.tsx'
 import { BlockedContext } from './blocked.ts'
+import type { NameOfPick } from '../runway/real-copy.ts'
 import { blockedBanCopy, type BanToOpen } from './opening.ts'
 import { Squeeze } from './Squeeze.tsx'
 import { Stages, StagesAnswer, StagesTable } from './Stages.tsx'
@@ -41,6 +42,8 @@ export interface ReportProps {
   lineups: Lineups
   teams: Record<Side, number>
   series: Series
+  /** Who makes each pick of the plan. */
+  who: NameOfPick
   game: number
   onGame: (game: number) => void
   onOpen: (ban: BanToOpen) => void
@@ -57,7 +60,7 @@ export interface ReportProps {
  * ban of ours and their shortest runway. Everything else waits under it, one line for each part.
  */
 export function Report(props: ReportProps) {
-  const { scout, planner, lineups, teams, series, game, onGame, onOpen, onLane, onFill, loadVision } = props
+  const { scout, planner, lineups, teams, series, who, game, onGame, onOpen, onLane, onFill, loadVision } = props
   const { players, loadGames } = props
   const [them, us] = useMemo(
     () => [subjectOf('them', scout, lineups, teams), subjectOf('us', scout, lineups, teams)] as const,
@@ -171,7 +174,7 @@ export function Report(props: ReportProps) {
           detail={`What each champion would take from them in Game ${game + 1}, and what it would cost us.`}
           action="See the champions"
         >
-          {() => <Squeeze {...{ series, lineups, planner, game, onGame, nameOf, onOpen, onFill }} />}
+          {() => <Squeeze {...{ series, lineups, planner, game, onGame, nameOf, who, onOpen, onFill }} />}
         </Fold>
         <FirstSelectionPart
           {...{ scout }}

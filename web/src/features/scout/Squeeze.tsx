@@ -8,6 +8,7 @@ import { LightMark } from '../../ui/LightMark.tsx'
 import { Term } from '../../ui/Term.tsx'
 import {
   costUnknownCopy,
+  pickerList,
   squeezeAnswerCopy,
   squeezeCostCopy,
   squeezeCurveCopy,
@@ -16,6 +17,7 @@ import {
   starterList,
   type NameOf,
 } from './copy.ts'
+import type { NameOfPick } from '../runway/real-copy.ts'
 import type { BanToOpen } from './opening.ts'
 import './Squeeze.css'
 
@@ -27,6 +29,8 @@ interface Props {
   game: number
   onGame: (game: number) => void
   nameOf: NameOf
+  /** Who makes each pick of the plan. */
+  who: NameOfPick
   onOpen: (ban: BanToOpen) => void
   /** Opens the pool of one of our players, to write what the record does not know. */
   onFill: (role: Role) => void
@@ -36,7 +40,7 @@ interface Props {
 const OPEN = 2
 
 /** What every champion would take from the opponent in one game, and what it costs us. */
-export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen, onFill }: Props) {
+export function Squeeze({ series, lineups, planner, game, onGame, nameOf, who, onOpen, onFill }: Props) {
   const report = useMemo(
     () => squeezeOf(series, lineups, game, planner.curve),
     [series, lineups, game, planner],
@@ -169,7 +173,7 @@ export function Squeeze({ series, lineups, planner, game, onGame, nameOf, onOpen
       )}
       {decided.length > 0 && (
         <p className="luck">
-          Already picked in Game {game + 1}: {starterList(decided)}.
+          Already picked in Game {game + 1}: {pickerList(decided, (role) => who(game, 'them', role))}.
         </p>
       )}
     </>

@@ -6,6 +6,7 @@ import { Steps } from '../../ui/Steps.tsx'
 import { TopBar } from '../../ui/TopBar.tsx'
 import { openScreen } from '../../ui/useScreen.ts'
 import { lineupsOf } from '../runway/plan.ts'
+import { originOf, picksOf, type KnownReplays } from '../runway/real-copy.ts'
 import type { Session } from '../runway/useSession.ts'
 import { useStepKeys } from '../runway/useShortcuts.ts'
 import { MatchupNotice } from '../session/MatchupNotice.tsx'
@@ -18,14 +19,16 @@ interface Props {
   dataset: Dataset
   session: Session
   report: ReturnType<typeof useReport>
+  replays: KnownReplays
 }
 
 /** The frame of Scout: teams, notices, and the report once it is here. */
-export function ScoutPage({ dataset, session, report: { state, load } }: Props) {
+export function ScoutPage({ dataset, session, report: { state, load }, replays }: Props) {
   const { planner, invented } = dataset
   const { history, dispatch } = session
   const plan = history.present
   const lineups = useMemo(() => lineupsOf(session.teams, plan), [session.teams, plan])
+  const who = useMemo(() => picksOf(originOf(plan, replays), plan.series, lineups), [plan, replays, lineups])
   const game = Math.min(session.game, plan.series.games.length - 1)
   useEffect(load, [load])
   useStepKeys(session)
@@ -91,6 +94,7 @@ export function ScoutPage({ dataset, session, report: { state, load } }: Props) 
           lineups={lineups}
           teams={plan.teams}
           series={plan.series}
+          who={who}
           game={game}
           onGame={session.setGame}
           onOpen={openInRunway}

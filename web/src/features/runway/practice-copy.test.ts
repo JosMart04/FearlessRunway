@@ -79,22 +79,25 @@ describe('one champion', () => {
 
   it('without games on it never says that the player has none at all', () => {
     expect(noneCopy(loki, true)).toBe('Loki: no games on it in this data.')
-    expect(noneCopy(loki, false)).toBe('Loki: fewer than 2 games in the last year.')
+    expect(noneCopy(loki, false)).toBe('Loki: fewer than 2 games on it in this data in the last 365 days.')
   })
 
   it('has the games of the player, in the year of the comfort picks and before it', () => {
     const days = { referenceDate: '2027-01-23', windowDays: 365, coverage: { ...examplePlanner.coverage, days: ['2025-01-15', '2026-10-12'] as [string, string] } }
     const game = (day: string) => [day, 'LCS', 1] as [string, string, number]
     const own = (...played: string[]) => ownCopy(ownOf({ games: { P: played.map(game) }, isWhole: true }, 'P', days), loki, days)
-    expect(own('2026-05-01', '2026-01-22', '2025-03-01')).toBe('Loki: 1 game in the last year, 2 before.')
+    expect(own('2026-05-01', '2026-01-22', '2025-03-01')).toBe(
+      'Loki: 3 games in this data, 1 since Jan 23, 2026.',
+    )
     // The first day of that year is in it.
-    expect(own('2026-01-23')).toBe('Loki: 1 game in the last year.')
-    expect(own('2025-08-02', '2025-03-01')).toBe('Loki: 2 games, over a year ago.')
-    // The year ends the day of the series. Whoever reads this in December is not a year away from January.
-    expect(own('2026-01-19', '2025-03-01')).toBe('Loki: 2 games, the last on Jan 19, 2026.')
+    expect(own('2026-01-23')).toBe('Loki: 1 game in this data, on Jan 23, 2026.')
+    // Never how long ago: a league that is not here can have a later one.
+    expect(own('2025-08-02', '2025-03-01')).toBe('Loki: 2 games in this data, the last on Aug 2, 2025.')
+    expect(own('2026-01-19', '2025-03-01')).toBe('Loki: 2 games in this data, the last on Jan 19, 2026.')
+    expect(own('2025-03-01')).toBe('Loki: 1 game in this data, on Mar 1, 2025.')
     expect(own()).toBeNull()
     const impact = starter('support', '', { player: 'Impact', manualPool: true, recordedRole: 'top' })
-    expect(ownCopy({ year: [game('2026-05-01')], before: [] }, impact, days)).toBe('Impact: 1 game in the last year, usually as top.')
+    expect(ownCopy({ year: [game('2026-05-01')], before: [] }, impact, days)).toBe('Impact: 1 game in this data, on May 1, 2026, usually as top.')
   })
 })
 
@@ -105,15 +108,17 @@ describe('over the list', () => {
     expect(rival({ player: null })).toBe('LYON has no Mid starter confirmed.')
     expect(rival({ recordedGames: 0 })).toBe('What Saint plays is not known: no games in this data.')
     expect(rival({ manualPool: true })).toBe('What Saint plays as Mid is not known: no record in this role.')
-    expect(rival({ windowGames: 0 })).toBe('What Saint plays now is not known: no games in the last 365 days.')
-    expect(rival({ windowGames: 9 })).toBe('What else Saint plays is not known: only 9 games in the last 365 days.')
+    expect(rival({ windowGames: 0 })).toBe('What Saint plays now is not known: no games in this data in the last 365 days.')
+    expect(rival({ windowGames: 9 })).toBe(
+      'What else Saint plays is not known: only 9 games in this data in the last 365 days.',
+    )
   })
 
   it('says of Frog that this is what pros pick, next to the line that says that there are no games', () => {
     expect(ownNote(frog, true)).toBe('This is what pros pick as Top.')
     expect(numberCopy(runway(createSeries(), 0, 'us', frog), 0, same)).toBe('No comfort picks in this data.')
     expect(ownNote(loki, true)).toBeNull()
-    expect(ownNote(loki, false)).toBe('Games of Loki from before the last year are not in this app.')
+    expect(ownNote(loki, false)).toBe('Games of Loki from before the last 365 days are not in this app.')
   })
 
   it('splits the big number: nobody should read that Loki has three comfort picks', () => {
@@ -153,7 +158,7 @@ describe('the rest', () => {
       'Nothing left to list: every champion with 10 or more pro picks as Bot is in this pool, or you removed it.',
     )
     expect(ruleCopy(listOf(), 'us', 'mid', teams, examplePlanner)).toBe(
-      "Champions outside Loki's pool with 10 or more of the 282 Mid picks of the last 365 days, Example League 2029. Order: open in more games of this plan, then not in Saint's pool, then picked more by pros. These are counts, not advice.",
+      "Champions outside Loki's pool with 10 or more of the 282 Mid picks of the last 365 days, Example League 2029. Order: open in more games of this plan, then not in Saint's pool, then picked more by pros. These are counts of this data, not advice.",
     )
   })
 

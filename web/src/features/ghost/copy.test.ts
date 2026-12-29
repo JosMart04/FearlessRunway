@@ -43,14 +43,14 @@ describe('the record of the player, next to a champion', () => {
 
   it('has the games there are, one or none', () => {
     expect(copy('A')).toBe('mid player: 2 games on it, last on Jan 1, 2030')
-    expect(copy('C')).toBe('mid player: 1 game on it in the last 365 days')
-    expect(copy('D')).toBe('mid player: no games on it in the last 365 days')
+    expect(copy('C')).toBe('mid player: 1 game on it in 365 days of this data')
+    expect(copy('D')).toBe('mid player: no games on it in 365 days of this data')
   })
 
   it('says what is not in this data, and why', () => {
     expect(copy('A', starter('mid', '', { recordedGames: 0, windowGames: 0 }))).toBe('mid player: no games in this data')
     expect(copy('A', starter('support', '', { manualPool: true }))).toBe('support player: no record in this role')
-    expect(copy('A', starter('top', '', { windowGames: 0 }))).toBe('top player: no games in the last 365 days')
+    expect(copy('A', starter('top', '', { windowGames: 0 }))).toBe('top player: no games in 365 days of this data')
     expect(copy('A', starter('bot', '', { player: null }))).toBe('Nobody confirmed in this spot')
   })
 
@@ -63,7 +63,7 @@ describe('the record of the player, next to a champion', () => {
     expect(copy('A', edited)).toBe('mid player: 2 games on it, last on Jan 1, 2030, removed by you')
     // Of a player from outside the lineups, single games are not in the file.
     expect(copy('D', { ...mid, playerId: 'other', changed: true })).toBe(
-      'mid player: fewer than 2 games on it in the last 365 days',
+      'mid player: fewer than 2 games on it in 365 days of this data',
     )
   })
 })

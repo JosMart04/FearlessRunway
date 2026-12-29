@@ -54,6 +54,8 @@ interface Props {
   onDragStart?: (event: PointerEvent, dragged: Dragged) => void
   /** Said next to a pick from outside the pool, where the usual words do not fit. */
   outsideText?: string
+  /** Who really made the pick, when it was not this player: the pool of the runway is of somebody else. */
+  thatDay?: string | null
   /** Opens the pool of an empty runway, to write in it. Not where pools are only read. */
   onFill?: () => void
 }
@@ -88,7 +90,7 @@ interface Item {
 
 export function Lane(props: Props) {
   const { runway, games, game, ahead = null, hasAheadRow = false, index, perspective, contested, planner, championName } = props
-  const { selected, preview, wave, onHover, onActivate, onDragStart, onFill, outsideText } = props
+  const { selected, preview, wave, onHover, onActivate, onDragStart, onFill, outsideText, thatDay = null } = props
   const { side, starter, lights, options, picked, record, level } = runway
   const { role } = starter
   const list = useRef<HTMLDivElement>(null)
@@ -100,12 +102,14 @@ export function Lane(props: Props) {
   const previewed = preview && preview.runway.options !== options ? preview.runway : null
   /** While the big number shows what a pick would leave, the estimate of now would not go with it. */
   const beside = previewed ? null : now
-  const [first, second] = laneCopy(runway, planner, championName, beside !== null)
+  const [first, usual] = laneCopy(runway, planner, championName, beside !== null)
   const lineClass = `lane__line ${runway.pickedBefore === null ? '' : 'lane__line--broken'}`
   const here = selected?.side === side && selected.role === role ? selected : null
   const chosen = here?.kind === 'champion' ? here.championId : null
   // A pick from outside the comfort pool has no light, but it has to be seen.
   const outside = picked && !lights.some((light) => light.championId === picked) ? picked : null
+  // Next to a pick from outside there is room for the name of who made it. For one of the pool, it goes with the number.
+  const second = thatDay && !outside && runway.pickedBefore === null ? `${runway.left} left, ${thatDay} picked it` : usual
   const removed = (starter.removed ?? []).filter((light) => light.championId !== outside)
   const all: Item[] = [
     ...lights,
@@ -145,7 +149,7 @@ export function Lane(props: Props) {
   /** What the record cannot say of a light in games. */
   const noteOf = ({ championId, added, removed: isOut }: Item) => {
     if (isOut) return 'removed by you'
-    if (championId === outside) return outsideNote(runway, championId)
+    if (championId === outside) return thatDay ? `${thatDay} that day` : outsideNote(runway, championId)
     return added && !hasGames(championId) ? NO_GAMES_COPY : undefined
   }
   const turnsCritical = wave && level === 'critical' && wave.runway.level !== 'critical'
@@ -231,7 +235,7 @@ export function Lane(props: Props) {
           />
           <span className="light__name">
             {name}
-            {isOutside && <small>{outsideText ?? outsideNote(runway, championId)}</small>}
+            {isOutside && <small>{outsideText ?? noteOf(item)}</small>}
           </span>
         </button>
       </div>

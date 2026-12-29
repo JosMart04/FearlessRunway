@@ -12,12 +12,12 @@ const STATES = [
   {
     mark: <LightMark state={{ kind: 'available' }} contested />,
     name: 'Contested',
-    meaning: 'Available, and a comfort pick for both teams.',
+    meaning: 'Available, and in both pools.',
   },
   {
     mark: <LightMark state={{ kind: 'picked' }} />,
     name: 'Picked',
-    meaning: "This player's pick in this game.",
+    meaning: 'The pick of this role in this game.',
   },
   {
     mark: <LightMark state={{ kind: 'used', game: 0 }} />,
@@ -33,7 +33,7 @@ const STATES = [
     mark: <LightMark state={{ kind: 'available' }} added />,
     name: 'Yours',
     meaning:
-      'A champion you added. With a dark center, one to practice. A small diamond next to a light is your highlight; a hollow one, a champion you removed.',
+      'You added it. With a dark center, it is to practice. A small diamond is your highlight; a hollow one, what you removed.',
   },
 ]
 

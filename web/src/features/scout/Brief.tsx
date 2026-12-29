@@ -96,7 +96,7 @@ function PlayerInBrief({ starter, byId, planner, isSaid, nameOf, onOpen }: Playe
         ? 'Nobody confirmed.'
         : starter.recordedGames === 0
           ? `No games in this data. ${notCoveredCopy(planner.coverage)}`
-          : `No comfort picks in the last ${planner.windowDays} days.`
+          : `No comfort picks in this data in the last ${planner.windowDays} days.`
   return (
     <li>
       <h3>

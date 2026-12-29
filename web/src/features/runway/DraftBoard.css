@@ -252,6 +252,16 @@
   box-shadow: 0 0 0 1px var(--lamp);
 }
 
+/* What the opponent did there and no longer can. It is empty: never like a pick, nor crossed out like a ban. */
+.turn--lost .turn__main {
+  border-style: dashed;
+}
+
+.turn--lost .turn__champion {
+  color: var(--text-2);
+  text-decoration: none;
+}
+
 .turn--conflict .turn__main {
   border-color: var(--critical);
 }

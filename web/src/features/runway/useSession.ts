@@ -22,6 +22,7 @@ import {
   type Edit,
 } from '../../engine/crew.ts'
 import type { History } from '../../engine/history.ts'
+import { onlyTheyBan } from '../../engine/real-opponent.ts'
 import type { Role, Side, Team } from '../../engine/types.ts'
 import { isOriginal, write, type Problem, type Work } from '../session/saved.ts'
 import { createKeeper, keyOf, NO_KEEPER, type KeeperState, type Opened } from '../session/store.ts'
@@ -62,7 +63,10 @@ export interface Session {
    */
   turn: number | null
   setTurn: (turn: number | null) => void
-  /** The draft goes on through picks only, in every game. Bans that are there stay. Never saved. */
+  /**
+   * The draft goes on through picks only, in every game. Bans that are there stay. Never saved. It starts on by itself
+   * in an example where only the opponent bans, until the coach says otherwise.
+   */
   skipBans: boolean
   setSkipBans: (skip: boolean) => void
   saving: Saving
@@ -103,7 +107,8 @@ export function useSession(
   const [game, setGame] = useState(opened.game)
   const [focus, setFocus] = useState(firstFocus)
   const [chosen, setChosen] = useState({ game: opened.game, turn: firstTurn })
-  const [skipBans, setSkipBans] = useState(false)
+  /** What the coach said, for as long as the app is open: it never goes back on because another series was loaded. */
+  const [skips, setSkipBans] = useState<boolean | null>(null)
   const [arrived, setArrived] = useState<{ plan: Plan; from: 'file' | 'link' } | null>(null)
   const [notOpened, setNotOpened] = useState<NotOpened | null>(null)
 
@@ -117,6 +122,8 @@ export function useSession(
       setFailed(true)
     })
   }, [dataset])
+
+  const skipBans = skips ?? (plan.example !== null && onlyTheyBan(plan.series))
 
   const { games } = plan.series
   const shown = Math.min(game, games.length - 1)

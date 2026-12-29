@@ -4,6 +4,7 @@
  */
 import { expect, test as base, type Page } from '@playwright/test'
 import sharp from 'sharp'
+import { atGame1, loadExample } from './example.ts'
 
 class Runway {
   readonly page: Page
@@ -179,8 +180,9 @@ test('a ban lasts one game', async ({ runway }) => {
 
 test('the example says what it is, also after editing it', async ({ runway }) => {
   const notice = runway.page.locator('.notice--example')
-  await runway.button('Load example series').click()
+  await loadExample(runway.page)
   await expect(notice).toContainText('Example series. Filled by one rule')
+  await atGame1(runway.page)
 
   await runway.light('us-mid', 'Viktor').click()
   const panel = runway.page.getByRole('complementary')
@@ -207,7 +209,7 @@ test('an earlier game can break a later pick, which stays there marked', async (
 })
 
 test('going to three games says what is gone, and Undo brings it back', async ({ runway }) => {
-  await runway.button('Load example series').click()
+  await loadExample(runway.page)
   // From the last game: it disappears while it is on the screen.
   await runway.game(5).click()
   await runway.button('Bo3').click()
@@ -223,7 +225,7 @@ test('going to three games says what is gone, and Undo brings it back', async ({
 test('three games chosen from Game 5 come back after a reload, with both plans', async ({ runway }) => {
   const { page } = runway
   const filled = () => page.locator('.turn--filled').allTextContents()
-  await runway.button('Load example series').click()
+  await loadExample(runway.page)
   await runway.button('+ Plan B').click()
   await runway.game(5).click()
   await runway.button('Bo3').click()
@@ -321,7 +323,11 @@ test.describe('at 1440 x 900', () => {
     const extra = () =>
       page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
     expect(await extra()).toBe(0)
-    await runway.button('Load example series').click()
+    await loadExample(runway.page)
+    // Where it lands: the game of the headline, with the panel of its player.
+    await expect(runway.game(4)).toHaveAttribute('aria-current', 'step')
+    expect(await extra()).toBe(0)
+    await atGame1(runway.page)
     expect(await extra()).toBe(0)
     await runway.light('us-mid', 'Viktor').click()
     await page.getByRole('complementary').hover()

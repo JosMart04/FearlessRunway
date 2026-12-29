@@ -62,6 +62,14 @@ export interface PlannerChampion extends ProPicks {
   spentAs?: number[]
 }
 
+/** What is usual in a role: how many comfort picks and, on their own, how many games in the year. */
+export interface Baseline {
+  players: number
+  medianLights: number | null
+  /** Missing in a replay, which says nothing of it. */
+  medianGames?: number | null
+}
+
 /** Contents of planner.json, written by `ingest/export.py`. */
 export interface Planner {
   schema: 1
@@ -74,7 +82,7 @@ export interface Planner {
   /** Missing in a replay: none of it was known that day. */
   lookAhead?: LookAhead
   curve: CurveRange[]
-  baselines: Record<Role, { players: number; medianLights: number | null }>
+  baselines: Record<Role, Baseline>
   coverage: Coverage
   teams: Team<RecordLight>[]
 }
@@ -103,7 +111,7 @@ export function isPlanner(value: unknown): value is Planner {
     Array.isArray(planner.champions) &&
     Array.isArray(planner.curve) &&
     planner.lookAhead?.everybody?.length === 2 &&
-    typeof planner.baselines === 'object' &&
+    ROLES.every((role) => planner.baselines?.[role]?.medianGames !== undefined) &&
     planner.coverage?.days?.length === 2 &&
     Array.isArray(planner.coverage.leagues) &&
     Array.isArray(planner.coverage.missing) &&

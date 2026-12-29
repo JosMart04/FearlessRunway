@@ -102,7 +102,7 @@ function PlayerColumn({ starter, byId, planner, nameOf, loadGames, onOpen, cover
             ? 'Nobody confirmed.'
             : starter.recordedGames === 0
               ? `No games in this data. ${notCoveredCopy(coverage)}`
-              : `No comfort picks in the last ${planner.windowDays} days.`}
+              : `No comfort picks in this data in the last ${planner.windowDays} days.`}
       </p>
       {isOther ? (
         <div className="picks__other" role="group" aria-label={other}>

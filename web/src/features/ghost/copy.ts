@@ -57,15 +57,15 @@ export function playerCopy(starter: Starter, championId: string, once: Ghost['on
     case 'new-role':
       return `${player}: no record in this role`
     case 'no-recent-games':
-      return `${player}: no games in the last 365 days`
+      return `${player}: no games in 365 days of this data`
   }
   if (playerId !== null && once[playerId]?.includes(championId)) {
-    return `${player}: 1 game on it in the last 365 days`
+    return `${player}: 1 game on it in 365 days of this data`
   }
   // Of somebody that the coach brought in, only the comfort picks are here.
   return starter.changed
-    ? `${player}: fewer than 2 games on it in the last 365 days`
-    : `${player}: no games on it in the last 365 days`
+    ? `${player}: fewer than 2 games on it in 365 days of this data`
+    : `${player}: no games on it in 365 days of this data`
 }
 
 export const openCopy = (open: readonly Role[]) =>

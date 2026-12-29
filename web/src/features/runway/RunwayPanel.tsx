@@ -1,9 +1,10 @@
 import type { Chance } from '../../engine/curve.ts'
 import type { Ahead } from '../../engine/lookahead.ts'
 import type { ReactNode } from 'react'
-import { hasList, recordSize, type Runway } from '../../engine/runway.ts'
+import { hasList, type Runway } from '../../engine/runway.ts'
+import { missingCopy } from '../../ui/coverage.ts'
 import type { Planner } from '../../data/planner.ts'
-import { baselineCopy, curveCopy, lastGameCopy, optionsCopy, plural, recordNote, ROLE_NAMES } from './copy.ts'
+import { baselineCopy, countedCopy, curveCopy, lastGameCopy, optionsCopy, recordNote, ROLE_NAMES } from './copy.ts'
 import { gamesAheadCopy, orderCopy, poolCopy } from './look-ahead-copy.ts'
 import { LookAheadNote } from './LookAheadNote.tsx'
 import { numberCopy } from './practice-copy.ts'
@@ -12,6 +13,10 @@ import './Panel.css'
 interface Props {
   runway: Runway
   game: number
+  /** Who makes the pick of this role in this game: in a real series it can be another player. */
+  picker?: string
+  /** It is a plan, so it speaks of now and of all the data. A replay is past, and knows only what was known then. */
+  isPlan?: boolean
   /** What would be left in each game. Not where the picks are a fact. */
   ahead?: (Ahead | null)[]
   chance: (options: number) => Chance | null
@@ -28,14 +33,15 @@ interface Props {
 
 /** Everything behind the big number of a runway. */
 export function RunwayPanel(props: Props) {
-  const { runway, game, ahead, chance, planner, championName, onPool, practice, marked, onClose } = props
+  const { runway, game, picker, isPlan = false, ahead, chance, planner, championName, onPool, practice, marked, onClose } = props
   const { starter, record, lights, edited } = runway
   const note = recordNote(record, starter, planner.coverage)
   const last = record === 'known' || record === 'small-sample' ? lastGameCopy(starter, planner.coverage) : null
   const then = ahead ? gamesAheadCopy(ahead, edited) : null
   const pool = ahead ? poolCopy(planner, starter) : null
   const order = ahead ? orderCopy(planner, starter, championName) : []
-  const recorded = recordSize(starter)
+  const missing = isPlan && starter.windowGames > 0 ? missingCopy(planner.coverage) : ''
+  const said = { past: !isPlan, picker: picker === undefined || picker === starter.player ? null : picker }
   const toPool = lights.length > 0 || edited ? 'Edit this pool' : 'Add champions'
   return (
     <section className="card" aria-labelledby="card-title">
@@ -62,7 +68,7 @@ export function RunwayPanel(props: Props) {
         </>
       ) : (
         (lights.length > 0 || edited || runway.picked) && (
-          <p className="card__text">{optionsCopy(runway, game, championName)}</p>
+          <p className="card__text">{optionsCopy(runway, game, championName, said)}</p>
         )
       )}
       {marked}
@@ -70,13 +76,12 @@ export function RunwayPanel(props: Props) {
         <>
           <p className="card__text">{curveCopy(runway, chance)}</p>
           <p className="card__text">
-            {edited ? 'The record' : 'The pool'}: {plural(recorded, 'comfort pick')} from{' '}
-            {plural(starter.windowGames, 'game')} in the last {planner.windowDays} days.{' '}
-            {baselineCopy(starter.role, planner)}
+            {countedCopy(runway, planner, isPlan)} {baselineCopy(starter.role, planner)}
           </p>
         </>
       )}
       {last && <p className="card__text">{last}</p>}
+      {missing && <p className="card__text">{missing}</p>}
       {record !== 'known' && hasList(starter) && <p className="card__text">{curveCopy(runway, chance)}</p>}
       {record === 'small-sample' && !hasList(starter) && (
         <p className="card__text">

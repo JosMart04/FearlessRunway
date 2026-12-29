@@ -1,6 +1,6 @@
-import { hasList, isCounted, isStillUnknown, teamRunways, type Runway } from './runway.ts'
+import { hasList, isCounted, isStillUnknown, runway, teamRunways, type Runway } from './runway.ts'
 import type { Series } from './series.ts'
-import { SIDES, type Lineups } from './types.ts'
+import { SIDES, type Lineups, type Side, type Starter } from './types.ts'
 
 /** The one thing the screen says first. */
 export type Headline = (
@@ -52,6 +52,16 @@ export function shortestOf(views: Runway[]): Comparison | null {
     others,
     larger: isFar && !runway.edited && !most!.edited ? most! : null,
   }
+}
+
+/** First alert of one player: critical before low, like the headline. Null without any. */
+export function alertOf(series: Series, starter: Starter, side: Side): { runway: Runway; game: number } | null {
+  const views = series.games.map((_, game) => runway(series, game, side, starter))
+  for (const level of ['critical', 'low'] as const) {
+    const game = views.findIndex((view) => view.level === level)
+    if (game >= 0) return { runway: views[game]!, game }
+  }
+  return null
 }
 
 /**

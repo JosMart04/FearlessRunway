@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useState, type ComponentType } from 'react'
-import type { Dataset } from '../../data/load.ts'
 import type { Side } from '../../engine/types.ts'
 import { Credits } from '../../ui/Credits.tsx'
 import { arriveIfLost } from '../../ui/arrival.ts'
 import { Steps } from '../../ui/Steps.tsx'
 import { TopBar } from '../../ui/TopBar.tsx'
-import type { Session } from '../runway/useSession.ts'
 import { useStepKeys } from '../runway/useShortcuts.ts'
 import { MatchupNotice } from '../session/MatchupNotice.tsx'
 import { SavedNotice } from '../session/SavedNotice.tsx'
@@ -18,7 +16,7 @@ type State =
   | { kind: 'ready'; View: ComponentType<FlightPlanProps> }
 
 /** The frame of the sheet. What it needs arrives when it opens. */
-export function FlightPlanPage({ dataset, session }: { dataset: Dataset; session: Session }) {
+export function FlightPlanPage({ dataset, session, replays }: FlightPlanProps) {
   const { planner, invented } = dataset
   const { history, dispatch } = session
   const [state, setState] = useState<State>({ kind: 'loading' })
@@ -67,7 +65,7 @@ export function FlightPlanPage({ dataset, session }: { dataset: Dataset; session
         <MatchupNotice {...{ session }} />
       </div>
       {state.kind === 'ready' ? (
-        <state.View {...{ dataset, session }} />
+        <state.View {...{ dataset, session, replays }} />
       ) : state.kind === 'loading' ? (
         <p className="message" role="status">
           Printing the sheet…

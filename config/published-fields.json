@@ -23,7 +23,7 @@
     "planner.coverage.leagues": ["league", "season", "series", "games", "first", "last"],
     "planner.curve": ["from", "to", "picks", "comfort"],
     "planner.baselines": ["top", "jungle", "mid", "bot", "support"],
-    "planner.baselines.*": ["players", "medianLights"],
+    "planner.baselines.*": ["players", "medianLights", "medianGames"],
     "planner.teams": ["name", "starters"],
     "planner.teams.starters": [
       "role",

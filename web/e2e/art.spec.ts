@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test as base, type Page } from '@playwright/test'
 import sharp from 'sharp'
+import { loadExample } from './example.ts'
 import { unfoldAll } from './unfold.ts'
 
 const HTML = { contentType: 'text/html', body: '<!doctype html>' }
@@ -28,7 +29,6 @@ const test = base.extend<{ app: Page; broken: string }>({
     expect(errors).toEqual([])
   },
 })
-const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
 const go = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Screens' }).getByRole('link', { name, exact: true }).click()
 /** A picture that is there and has arrived. */
@@ -37,7 +37,7 @@ const seen = (page: Page, where: string) =>
 const extra = (page: Page) => page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)
 
 test('they are in the panel, the draft and the picks of Scout, and the lights stay lights', async ({ app, isMobile }) => {
-  await button(app, 'Load example series').click()
+  await loadExample(app)
   const filled = await app.locator('.turn--filled').count()
   expect(filled).toBeGreaterThan(0)
   // A turn of a phone has the width of a name and no more.
@@ -173,7 +173,7 @@ test('nothing moves when the pictures arrive', async ({ app }) => {
 test.describe('when a picture does not come', () => {
   test.use({ broken: '.' })
   test('everything is as it is without them', async ({ app, isMobile }) => {
-    await button(app, 'Load example series').click()
+    await loadExample(app)
     await app.locator('[data-lane="them-top"] .light__button').first().click()
     await expect(app.locator('.card__head h2')).toBeVisible()
     if (!isMobile) {

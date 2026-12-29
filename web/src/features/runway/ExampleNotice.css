@@ -1,0 +1,4 @@
+/* What it will say is one line. Its place is there before the file that it waits for. */
+.notice--waiting {
+  min-height: calc(1.4em + 6px);
+}

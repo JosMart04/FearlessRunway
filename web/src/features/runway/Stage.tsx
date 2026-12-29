@@ -40,6 +40,8 @@ interface Props {
   /** What would be left of each lane in each game, by Look ahead. */
   aheadOf?: (side: Side, index: number) => (Ahead | null)[] | null
   outsideText?: string
+  /** Who really made the pick of a role in this game, when it was not the player of now. */
+  thatDayOf?: (side: Side, role: Role) => string | null
   /** Under the games, only on small screens. */
   message?: ReactNode
   /** On both sides of the games. Without them, the games take the whole row. */
@@ -62,7 +64,7 @@ export function useAheadRoom({ us, them }: Lineups): boolean {
 /** Both teams face to face, with the games of the series between them. */
 export function Stage(props: Props) {
   const { lineups, planner, views, game, contested, championName, selected, previews, waveOf } = props
-  const { broken, onGame, onActivate, onHover, onDragStart, onFill, aheadOf, outsideText, message } = props
+  const { broken, onGame, onActivate, onHover, onDragStart, onFill, aheadOf, outsideText, thatDayOf, message } = props
   const { before, after } = props
 
   const isSmall = useMatch('(width < 1440px)')
@@ -83,6 +85,7 @@ export function Stage(props: Props) {
               {...{ runway, game, index, perspective, contested, planner, championName, selected }}
               {...{ onActivate, onDragStart, onHover, outsideText }}
               games={views.map((view) => view[side][index]!)}
+              thatDay={thatDayOf?.(side, role)}
               ahead={aheadOf?.(side, index) ?? null}
               hasAheadRow={hasRoom}
               onFill={onFill && (() => onFill(side, role))}

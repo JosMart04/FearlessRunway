@@ -7,7 +7,10 @@ import { examplePlanner, idOf } from '../src/data/example.ts'
 import type { Planner } from '../src/data/planner.ts'
 import { completeCopy, isLongMessage, refusalCopy, removedCopy } from '../src/features/runway/copy.ts'
 import { markedCopy } from '../src/features/runway/practice-copy.ts'
+import { CANCELLED_COPY, LOADING_COPY } from '../src/features/runway/real-copy.ts'
 import { drawnCopy } from '../src/features/ghost/copy.ts'
+import { exampleReplays } from '../src/data/example-replay.ts'
+import { atGame1, exampleButton, loadExample, serve } from './example.ts'
 
 const SIZES = [
   { width: 1024, height: 768 },
@@ -66,13 +69,15 @@ const planner: Planner = {
   })),
 }
 
+/** The first two teams have no real series, like most. The one with 17 letters does: what Harbor did in the last one. */
+const replays = {
+  ...exampleReplays,
+  series: exampleReplays.series.map((one, index) => (index === 2 ? { ...one, lineups: [null, 2] } : one)),
+}
+
 test.beforeEach(async ({ page, isMobile }) => {
   test.skip(isMobile)
-  await page.route('**/data/*.json', (route) =>
-    route.request().url().endsWith('planner.json')
-      ? route.fulfill({ json: planner })
-      : route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }),
-  )
+  await serve(page, { 'planner.json': planner, 'replay.json': replays })
   await page.goto('/')
   await expect(page.locator('.lane').first()).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
@@ -163,9 +168,34 @@ test('the ten names and their big numbers are in view as soon as the app opens',
     await expect(page.locator('.lane__who')).toHaveCount(10)
     expect(await hidden(), `${size.width} x ${size.height}`).toEqual([])
     // With the example there is one more line over the runways: no light may go under the draft for it.
-    await button(page, 'Load example series').click()
+    await loadExample(page)
     await resize(page, size)
+    // Where it lands, with the panel of a player open, and in Game 1.
     expect(await problems(page), `the example at ${size.width}`).toEqual([])
+    await atGame1(page)
+    expect(await problems(page), `the example in Game 1 at ${size.width}`).toEqual([])
+    await button(page, 'Undo').click()
+  }
+})
+
+test('with a real series the bar and what it says take one line, and nothing goes under the draft for it', async ({ page }) => {
+  const teams = page.locator('.bar__matchup select')
+  await teams.nth(1).selectOption({ label: 'Shipwright Rebels' })
+  await teams.nth(0).selectOption({ label: 'Canal Gaming' })
+  await expect(exampleButton(page)).toHaveAccessibleName('Load series: Shipwright Rebels, Oct 6, 2029')
+  const height = (selector: string) => page.locator(selector).evaluate((one) => (one as HTMLElement).offsetHeight)
+  for (const size of [...SIZES.filter(({ width }) => width >= 1280), { width: 1560, height: 900 }]) {
+    const where = `${size.width} x ${size.height}`
+    await resize(page, size)
+    await expect.poll(() => height('.bar'), where).toBeLessThan(60)
+    await loadExample(page)
+    await resize(page, size)
+    expect(await height('.bar'), where).toBeLessThan(60)
+    if (size.height < 960) expect(await height('.notice--example'), where).toBeLessThan(30)
+    expect(await problems(page), where).toEqual([])
+    // Who picked first, with its day: whole, and in the line of the head of the draft.
+    const first = await page.locator('.first-pick__set').evaluate((one) => [one.scrollWidth - one.clientWidth, one.getClientRects().length])
+    expect(first, where).toEqual([0, 1])
     await button(page, 'Undo').click()
   }
 })
@@ -325,6 +355,10 @@ const LONGEST = {
     'Only this plan is left. Undo brings the other one back.',
     markedCopy('Miss Fortune', true),
     markedCopy('Miss Fortune', false),
+    LOADING_COPY,
+    CANCELLED_COPY,
+    // The longest name of a team that has a real series.
+    'Team Liquid banned Miss Fortune here. Josedeodo plays it in Game 2 of this plan.',
   ],
   open: [
     removedCopy('New matchup', { pick: 50, ban: 50 }, { notes: true, twin: true })!,
@@ -340,7 +374,7 @@ for (const [names, pick] of [['short', [0, 1]], ['the longest', [2, 3]]] as cons
     // First the opponent: a team cannot be on both sides.
     await teams.nth(1).selectOption({ index: pick[1] })
     await teams.nth(0).selectOption({ index: pick[0] })
-    await button(page, 'Load example series').click()
+    await loadExample(page)
     await button(page, 'Skip bans').click()
     const games = [
       { game: 0, goOn: 'Plan Game 2' },

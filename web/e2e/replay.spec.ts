@@ -26,6 +26,10 @@ class Replay {
   async press(key: string, times = 1) {
     for (let i = 0; i < times; i++) await this.page.keyboard.press(key)
   }
+  /** Until here the clock also moves by itself. With it stopped, only `pass` moves it, however slow the computer is. */
+  async stopClock() {
+    await this.page.clock.pauseAt((await this.page.evaluate(() => Date.now())) + 1_000)
+  }
   /** In short steps: the screen has to draw a turn before the clock of the next one starts. */
   async pass(ms: number) {
     for (let left = ms; left > 0; left -= 40) await this.page.clock.runFor(Math.min(left, 40))
@@ -66,6 +70,7 @@ test('it says which series is on the screen, and the plan has no teams to choose
 test('a run at normal speed leaves 0.6 seconds for a pick, and double speed takes half', async ({ replay }) => {
   await replay.press('ArrowRight', 6)
   await expect(replay.filled()).toHaveCount(6)
+  await replay.stopClock()
   await replay.button('Play').click()
   await replay.pass(100)
   await replay.button('2×').click()

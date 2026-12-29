@@ -1,7 +1,7 @@
 import type { CurveRange } from '../engine/curve.ts'
 import type { Format } from '../engine/series.ts'
 import type { RecordLight, Role, Side, Team } from '../engine/types.ts'
-import type { Evidence, PlayedGame, Planner, SpentGames } from './planner.ts'
+import type { Baseline, Evidence, PlayedGame, SpentGames } from './planner.ts'
 
 /** One turn of a real draft. A ban has no role. */
 export type PlayedTurn = [championId: string, role: Role | null]
@@ -27,7 +27,7 @@ export interface Replay {
   format: Format
   leagues: string[]
   curve: CurveRange[]
-  baselines: Planner['baselines']
+  baselines: Record<Role, Omit<Baseline, 'medianGames'>>
   /** Ours first. */
   teams: [Team<RecordLight>, Team<RecordLight>]
   games: PlayedDraft[]

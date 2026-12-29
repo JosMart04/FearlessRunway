@@ -6,6 +6,7 @@ import { expect, test as base, type Page } from '@playwright/test'
 import { examplePlayers } from '../src/data/example-players.ts'
 import { exampleScout } from '../src/data/example-scout.ts'
 import { examplePlanner } from '../src/data/example.ts'
+import { loadExample } from './example.ts'
 import { unfold, unfoldAll } from './unfold.ts'
 
 const test = base.extend<{ scout: Page }>({
@@ -39,7 +40,7 @@ const OBJECTIVES = /dragon|objective|Void Grubs|Rift Herald/
 const picks = (page: Page) => page.locator('.turn--filled').allTextContents()
 
 test('going to Scout and back keeps the series, the game and what was open', async ({ scout }) => {
-  await scout.getByRole('button', { name: 'Load example series' }).click()
+  await loadExample(scout)
   await scout.getByRole('button', { name: 'Game 3', exact: true }).click()
   const before = await picks(scout)
   expect(before.length).toBeGreaterThan(0)
@@ -328,7 +329,7 @@ test('First Selection opens from the first pick, and every number has its games'
 })
 
 test('a new opponent says what it took, and Undo brings back both', async ({ scout }) => {
-  await scout.getByRole('button', { name: 'Load example series' }).click()
+  await loadExample(scout)
   const before = await picks(scout)
   await open(scout)
   await scout.getByRole('combobox', { name: 'Opponent' }).selectOption({ label: 'Harbor' })
@@ -355,7 +356,7 @@ test('a team with few games gets an answer, never a tendency', async ({ scout })
 test('without the pictures of the champions, nobody asks for them', async ({ scout }) => {
   const asked: string[] = []
   scout.on('request', (request) => asked.push(new URL(request.url()).pathname))
-  await scout.getByRole('button', { name: 'Load example series' }).click()
+  await loadExample(scout)
   await scout.locator('[data-lane="them-top"] .light__button').first().click()
   await expect(scout.getByRole('complementary').getByRole('heading', { level: 2 })).toBeVisible()
   await open(scout)
@@ -555,7 +556,7 @@ test.describe('what goes to the meeting', () => {
     const shortest = scout.getByRole('region', { name: 'Which of their runways is shortest?' })
     await expect(shortest).toContainText('Top in Game 1: 7 comfort picks.')
     await expect(shortest).toContainText('With 7, pros picked one of them 80% of the time (200 picks). With 6, 75% (100).')
-    await expect(shortest).toContainText(/Basaltine, \d+ games\. League median: \d+ \(\d+ players, /)
+    await expect(shortest).toContainText(/Basaltine, \d+ games\. League medians: \d+ comfort picks, \d+ games \(\d+ players, /)
     await shortest.getByRole('button', { name: 'Open Top in Runway' }).click()
     await expect(scout.getByRole('complementary').getByRole('heading', { level: 2 })).toContainText('Basaltine')
   })

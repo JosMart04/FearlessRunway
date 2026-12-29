@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Dataset } from '../../data/load.ts'
 import { hasGames, NO_GAMES_COPY } from '../../engine/champions.ts'
 import { chanceAt } from '../../engine/curve.ts'
@@ -19,10 +19,12 @@ import {
   setFirstPick,
 } from '../../engine/editing.ts'
 import { candidates, drawOne, ghostTurn } from '../../engine/ghost.ts'
-import { headline } from '../../engine/headline.ts'
+import { exampleSeries } from '../../engine/example.ts'
+import { alertOf, headline } from '../../engine/headline.ts'
 import { practiceOf } from '../../engine/practice.ts'
 import { lookAhead, referenceOf } from '../../engine/lookahead.ts'
-import { draftStates, type LightState, type Runway } from '../../engine/runway.ts'
+import { lostTurn, pickerOf, seriesToLoad } from '../../engine/real-opponent.ts'
+import { draftStates, starterOf, type LightState, type Runway } from '../../engine/runway.ts'
 import {
   clearSlot,
   GAMES,
@@ -49,18 +51,29 @@ import { ChampionPanel } from './ChampionPanel.tsx'
 import { ChampionSearch } from './ChampionSearch.tsx'
 import {
   completeCopy,
-  exampleCopy,
+  date,
   headlineCopy,
   painCopy,
   refusalCopy,
   removedCopy,
-  ROLE_NAMES,
 } from './copy.ts'
 import { DraftBoard } from './DraftBoard.tsx'
+import { ExampleNotice } from './ExampleNotice.tsx'
 import { panelSide, sameFocus, type Focus } from './focus.ts'
 import { isInUse, isLeaving, laneButton, useChoice } from './keyboard.ts'
 import { Legend } from './Legend.tsx'
-import { exampleState, lineupsOf, versionOf, type PlanAction, type Version } from './plan.ts'
+import { exampleState, lineupsOf, versionOf, type Plan, type PlanAction, type Version } from './plan.ts'
+import {
+  asPlayedCopy,
+  CANCELLED_COPY,
+  FAILED_COPY,
+  LOADING_COPY,
+  lostCopy,
+  noticeCopy,
+  originOf,
+  picksOf,
+  type KnownReplays,
+} from './real-copy.ts'
 import { RunwayPanel } from './RunwayPanel.tsx'
 import { spendingCopy } from './look-ahead-copy.ts'
 import { markedCopy } from './practice-copy.ts'
@@ -71,11 +84,14 @@ import { useDrag } from './useDrag.ts'
 import type { Session } from './useSession.ts'
 import { useShortcuts } from './useShortcuts.ts'
 import { CompareButton, VersionChoice } from './Versions.tsx'
+import { NotHere } from './NotHere.tsx'
 import { MarkedForRival, WhatToPractice } from './WhatToPractice.tsx'
 import { allRunways, STEP, WAVE_LENGTH, waveOn, type GameViews, type Wave } from './wave.ts'
 import './RunwayScreen.css'
 
 const FORMATS: Record<Format, string> = { bo3: 'Bo3', bo5: 'Bo5' }
+/** It has to fit in one line of the bar with the longest names of teams. The whole name says whose it is. */
+const LOAD_REAL = 'Load series'
 
 /** Room for the panel next to the runways. On smaller screens it covers some of them. */
 const hasSidePanel = () => window.matchMedia('(width >= 1240px)').matches
@@ -91,9 +107,13 @@ interface Props {
    * the ones of that day, and the banner says where it comes from and how to leave.
    */
   practice?: { banner: ReactNode; game: number }
+  /** The real series, to fill the example and to say who made each pick. A practice copy is one of them already. */
+  replays?: KnownReplays
 }
 
-export function RunwayScreen({ dataset, session, practice }: Props) {
+const NO_REPLAYS: KnownReplays = { kind: 'ready', series: [] }
+
+export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS }: Props) {
   const { planner, invented } = dataset
   const { history, dispatch, focus, setFocus, pool } = session
   const { game: selectedGame, setGame: setSelectedGame } = session
@@ -148,6 +168,15 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     [planner],
   )
   const championName = (id: string) => champions.get(id)?.name ?? 'Unknown champion'
+
+  /** The real series that would fill this plan with the lineups of now, and the one that filled it, if any did. */
+  const real = useMemo(
+    () => (replays.kind === 'ready' ? seriesToLoad(replays.series, teams, lineups) : null),
+    [replays, teams, lineups],
+  )
+  const origin = useMemo(() => originOf(plan, replays), [plan, replays])
+  /** Who makes each pick. Nothing on the screen names anybody without asking here. */
+  const who = useMemo(() => picksOf(origin, series, lineups), [origin, series, lineups])
 
   /** Every runway of every game: views[game][side][lane]. */
   const views = useMemo(() => allRunways(series, lineups), [series, lineups])
@@ -262,21 +291,15 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     })
   }
 
-  /** The example series, asked for from the list of a player, which stays open to show what it changes. */
-  const fillFor = (role: Role) => {
-    change({ type: 'example' }, { kind: 'runway', side: 'us', role })
-    // The link that was pressed is gone: the keyboard goes on from the first champion.
-    focusNext(() => (document.activeElement === document.body ? document.querySelector<HTMLElement>('.drill__mark') : null))
-  }
-
   /** A change that throws picks or bans away says how many, and how to get them back. */
   const discard = (
     action: PlanAction,
     what: string,
     games = series.games,
     also?: { notes: boolean; twin: boolean },
+    { next = null, origin = null }: { next?: Focus | null; origin?: Wave['origin'] } = {},
   ) => {
-    change(action)
+    change(action, next, origin)
     say(removedCopy(what, countPlaced(games), also))
     // The button that was pressed can be off now, and this is the one that takes it back.
     focusNext(() =>
@@ -285,6 +308,64 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
         : null,
     )
   }
+
+  /**
+   * Fills the series, and goes to what it has to say: the game of the headline, with the panel of that player where
+   * there is room for it. Asked for from the list of a player, it is about that one, and the list stays open.
+   */
+  const fill = (role: Role | null) => {
+    const filled = exampleSeries(lineups, series.format, real)
+    const first = role ? alertOf(filled, starterOf(lineups, 'us', role), 'us') : headline(filled, lineups)
+    const alert = first && 'game' in first ? { ...first, side: first.runway.side, role: first.runway.starter.role } : null
+    const lost = exampleState(plan) === 'original' ? [] : series.games
+    if (alert || !role) setSelectedGame(alert?.game ?? 0)
+    discard({ type: 'example', series: filled }, 'Example loaded', lost, undefined, {
+      next: role
+        ? { kind: 'runway', side: 'us', role }
+        : alert && hasSidePanel()
+          ? { kind: 'runway', side: alert.side, role: alert.role }
+          : null,
+      origin: alert,
+    })
+    if (replays.kind === 'failed') setFellBack(filled)
+    if (role) {
+      // The link that was pressed is gone: the keyboard goes on from the first champion.
+      focusNext(() => (document.activeElement === document.body ? document.querySelector<HTMLElement>('.drill__mark') : null))
+    } else if (alert && !hasSidePanel()) {
+      focusNext(() => {
+        document.querySelector(`[data-lane="${alert.side}-${alert.role}"]`)?.scrollIntoView({ block: 'center' })
+        return null
+      })
+    }
+  }
+
+  /**
+   * The example waits for the real series: which one it is, or that there is none, is not known before. Until then a
+   * second press does nothing. What it was asked for has to be there when it comes.
+   */
+  /** The example of the rule, loaded because the real series could not be looked at: its notice says so. */
+  const [fellBack, setFellBack] = useState<Series | null>(null)
+  const [pending, setPending] = useState<{ teams: Plan['teams']; games: Series['games']; role: Role | null } | null>(null)
+  const loadExample = (role: Role | null = null) => {
+    if (pending) return
+    if (replays.kind === 'ready') return fill(role)
+    if (replays.kind === 'failed') replays.retry()
+    setPending({ teams, games: series.games, role })
+    say(LOADING_COPY)
+  }
+  const settlePending = useEffectEvent(() => {
+    if (!pending) return
+    setPending(null)
+    // Another format has the same games, more or fewer of them, and other pools fill them with other picks.
+    const isSame = pending.teams === teams && series.games.every((draft, index) => (pending.games[index] ?? draft) === draft)
+    if (isSame) fill(pending.role)
+    else say(CANCELLED_COPY)
+  })
+  useEffect(() => {
+    if (!pending || replays.kind === 'waiting') return
+    const timer = setTimeout(() => settlePending())
+    return () => clearTimeout(timer)
+  }, [pending, replays])
 
   const openVersion = (to: Version) => {
     if (to === versionOf(plan)) return
@@ -331,8 +412,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     const result = apply(series, game, action)
     const { side, role, championId, kind } = action
     if (!result.ok) {
-      const player = role ? (viewOf(side, role).starter.player ?? ROLE_NAMES[role]) : ''
-      say(refusalCopy(result.reason, player))
+      say(refusalCopy(result.reason, role ? who(game, side, role) : ''))
       return
     }
     const picker: Focus | null = role && hasSidePanel() ? { kind: 'runway', side, role } : null
@@ -390,6 +470,11 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
     focusNext(() => (cameFromSearch.current || role === null ? search.current : laneButton(side, role)))
   }
 
+  /** Why the opponent does not do in an empty turn what it really did. Null for any other turn. */
+  const lostAt = (slot: number): string | null => {
+    const lost = lostTurn(origin, series, game, slot)
+    return lost && lostCopy(lost, { game, slot }, lineups, championName, who)
+  }
   const onTurn = (slot: number) => {
     const placement = draft.slots[slot]
     if (placement) {
@@ -401,6 +486,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
       setChosenTurn(null)
     } else {
       setChosenTurn(slot)
+      if (lostAt(slot)) say(lostAt(slot))
       if (focus?.kind !== 'champion') search.current?.focus()
     }
   }
@@ -520,8 +606,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
   const said = message?.text ?? (isComplete ? completeCopy(game) : null)
   const isLastGame = game === series.games.length - 1
   const isBlank = series.games.every((other) => other.slots.every((slot) => !slot))
-  const example = exampleState(plan)
-  const exampleNotice = example === 'none' ? null : exampleCopy(example)
+  const notice = plan.example === fellBack && plan.series === fellBack && fellBack ? FAILED_COPY : noticeCopy({ plan, lineups, replays, invented })
 
   /** Not enough width for every button in one line, and not a phone, where they have lines of their own. */
   const isLaptop = useMatch('(760px <= width < 1440px)')
@@ -549,11 +634,11 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
       list && (
         <WhatToPractice
           key={`${role} ${runway.starter.playerId}`}
-          {...{ runway, lineups, planner, list, championName }}
+          {...{ runway, lineups, planner, list, championName, who }}
           length={series.games.length}
           loadOwnGames={dataset.loadOwnGames}
           onMark={(championId, isMarked) => mark('us', role, championId, isMarked)}
-          onExample={isBlank ? () => fillFor(role) : undefined}
+          onExample={isBlank ? { name: real ? `Load ${lineups.them.name}'s real series` : 'Load the example series', onLoad: () => loadExample(role) } : undefined}
         />
       )
     )
@@ -604,20 +689,27 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
               {!practice && (
                 <>
                   {isLaptop ? <Menu name="More">{resetButton}</Menu> : resetButton}
-                  <button
-                    type="button"
-                    className="button"
-                    aria-label="Load example series"
-                    onClick={() =>
-                      discard(
-                        { type: 'example' },
-                        'Example loaded',
-                        example === 'original' ? [] : series.games,
-                      )
-                    }
-                  >
-                    Load example<span className="bar__rest"> series</span>
-                  </button>
+                  {real ? (
+                    <button
+                      type="button"
+                      className="button"
+                      aria-label={`${LOAD_REAL}: ${lineups.them.name}, ${date(real.day)}`}
+                      title={`${lineups.them.name}'s real picks and bans of ${date(real.day)}`}
+                      onClick={() => loadExample()}
+                    >
+                      {LOAD_REAL}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="button"
+                      aria-label="Load example series"
+                      aria-disabled={pending !== null}
+                      onClick={() => loadExample()}
+                    >
+                      Load example<span className="bar__rest"> series</span>
+                    </button>
+                  )}
                 </>
               )}
             </>
@@ -650,17 +742,13 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
           {invented && !practice && (
             <p className="notice">
               <strong>Invented data.</strong>{' '}
-              {exampleNotice || conflict
+              {notice || conflict
                 ? 'Not real.'
                 : 'These teams, players and numbers are made up. To see real ones, build them from your own copy of the match data, as the README explains.'}
             </p>
           )}
           {!practice && <SavedNotice {...{ session, planner }} />}
-          {exampleNotice && (
-            <p className="notice notice--example" role="status">
-              <strong>{exampleNotice.title}</strong> {exampleNotice.detail}
-            </p>
-          )}
+          {notice && <ExampleNotice notice={notice} />}
           {conflict && (
             <p className="notice notice--conflict" role="status">
               <strong>
@@ -679,7 +767,9 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
 
         <div className="headline">
           <h1>{title.title}</h1>
-          <p>{title.detail}</p>
+          <p>
+            {title.detail} {!practice && <NotHere coverage={planner.coverage} />}
+          </p>
         </div>
 
         <Stage
@@ -688,6 +778,7 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
           views={shown}
           aheadOf={(side, index) => aheads?.[side][index] ?? null}
           selected={focus}
+          thatDayOf={(side, role) => pickerOf(origin, series, lineups, { game, side, role }).thatDay}
           broken={new Set(conflicts.map((other) => other.game))}
           waveOf={(side, index) =>
             wave && {
@@ -833,6 +924,8 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
             <RunwayPanel
               runway={viewOf(focus.side, focus.role)}
               game={game}
+              picker={who(game, focus.side, focus.role)}
+              isPlan={!practice}
               ahead={aheads?.[focus.side][ROLES.indexOf(focus.role)]}
               chance={chance}
               planner={planner}
@@ -878,7 +971,12 @@ export function RunwayScreen({ dataset, session, practice }: Props) {
         warningOf={(id) => (bans.kind === 'ready' && !practice ? (banWarning(bans.scout, teams.them, id)?.short ?? null) : null)}
         message={said}
         messageId={message?.id}
+        lostAt={(slot) => {
+          const lost = lostTurn(origin, series, game, slot)
+          return lost && { champion: championName(lost.championId), why: lostAt(slot)! }
+        }}
         edit={{
+          asPlayed: asPlayedCopy(origin, series, game),
           // Who picked first in a game that was played is a fact.
           onFirstPick:
             practice && game <= practice.game

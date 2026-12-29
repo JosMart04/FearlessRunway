@@ -3,6 +3,7 @@
  * who has no games, are examples.
  */
 import { expect, test as base, type Page } from '@playwright/test'
+import { loadExample } from './example.ts'
 import { unfold } from './unfold.ts'
 
 const KEY = 'fearlessrunway-example'
@@ -86,7 +87,7 @@ test('a removed light lowers the number, and the curve says it is the one from b
   await button(app, 'Done').click()
   await mid.locator('.lane__threshold').click()
   const panel = app.getByRole('complementary')
-  await expect(panel).toContainText('Ternby has 5 champions to choose from in Game 1: 6 in this data, and you removed 1.')
+  await expect(panel).toContainText('Ternby has 5 champions to choose from in Game 1: 6 comfort picks, and you removed 1.')
   await expect(panel).toContainText('In this data, before your change: with 6 left, pros picked a comfort champion 75% of the time')
 
   // It comes back with its games, from the light itself.
@@ -152,7 +153,7 @@ test('a visit alone stores nothing, and the work of the coach comes back after a
 })
 
 test('three ways of starting over, each with its own reach', async ({ app }) => {
-  await button(app, 'Load example series').click()
+  await loadExample(app)
   await button(app, 'Add champions').last().click()
   await add(app, 'Camille')
   await button(app, 'Done').click()
@@ -230,7 +231,7 @@ test('nobody is in two spots: a starter of another team is swapped, or nothing h
 test('a role that is new starts empty, with the record in the other one still there', async ({ app }) => {
   await openCrew(app)
   await app.getByRole('button', { name: /^Support, Otterby/ }).click()
-  await expect(app.locator('.crew__head')).toContainText('Otterby has 58, usually as top: none in this role.')
+  await expect(app.locator('.crew__head')).toContainText('Otterby has 58 in this data, usually as top: none in this role.')
   await expect(app.getByText('5 comfort picks as top, which light nothing here')).toBeVisible()
   await app.getByRole('button', { name: '7 games, see them' }).click()
   await expect(app.locator('.record__games').getByRole('listitem')).toHaveCount(7)
@@ -304,12 +305,13 @@ test.describe('the app opens whatever the browser holds', () => {
 
 test('a smaller number from a list does not deny the headline: it says where it comes from', async ({ app }) => {
   const title = app.getByRole('heading', { level: 1 })
-  await expect(title).toHaveText('Mid is the shortest known runway. Top has no games in this data.')
+  await expect(title).toHaveText('Mid is the shortest known runway.')
+  await expect(app.locator('.headline p')).toContainText('Mosswick 11 in 53. Top has none.')
   await button(app, 'Add champions').last().click()
   await add(app, 'Camille', 'Gnar', 'Jax', 'Renekton', 'Ornn')
   await button(app, 'Done').click()
   await expect(title).toHaveText("Mid is Harbor's shortest runway in this data.")
-  await expect(app.locator('.headline')).toContainText('Top has 5, from your list. Few games make a pool look short: Ternby has 6 comfort picks in 34, Mosswick 11 in 53.')
+  await expect(app.locator('.headline')).toContainText('Top has 5, from your list. Few games in this data make a pool look short: Ternby has 6 comfort picks in 34, Mosswick 11 in 53.')
 
   // The same for the opponent, in Runway and in Squeeze.
   await button(app, 'Add champions').first().click()
@@ -438,7 +440,8 @@ test('another tab is never overwritten: this one stops saving and says so', asyn
   await button(other, 'Add champions').last().click()
   await add(other, 'Camille', 'Gnar')
   await expect(app.getByText('Another tab changed your data.')).toBeVisible()
-  await button(app, 'Load example series').click()
+  await loadExample(app)
+  // It is on this screen, and what the other tab saved is still what is saved.
   expect(Object.keys((await saved(app)).pools)).toEqual(['example-quillon:top'])
   expect((await saved(app)).series.example).toBe('none')
   await button(app, 'Use the other one').click()

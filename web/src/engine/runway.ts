@@ -111,6 +111,15 @@ export const countLeft = (
   states: ReadonlyMap<string, LightState>,
 ): number => [...pool].filter((championId) => !states.has(championId)).length
 
+/**
+ * What is not open for a role in a game, at its own turn: what was played before, and the turns of that draft that
+ * came first. Without a pick yet, the whole draft that is there. It is what "counts in Game N" means everywhere.
+ */
+export function takenAtTurn(series: Series, game: number, side: Side, role: Role): ReadonlyMap<string, LightState> {
+  const draft = series.games[game]!
+  return draftStates(draft, game, playedBefore(series, game), pickSlot(draft, side, role) ?? undefined)
+}
+
 export function runway(series: Series, game: number, side: Side, starter: Starter): Runway {
   const draft = series.games[game]!
   const played = playedBefore(series, game)
@@ -124,7 +133,7 @@ export function runway(series: Series, game: number, side: Side, starter: Starte
     : pool
 
   const slot = pickSlot(draft, side, starter.role)
-  const atPick = slot === null ? states : draftStates(draft, game, played, slot)
+  const atPick = takenAtTurn(series, game, side, starter.role)
   const count = (champions: string[]) => ({
     options: countLeft(champions, atPick),
     left: countLeft(champions, states),

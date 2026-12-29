@@ -34,7 +34,8 @@ export type PlanAction =
   | { type: 'series'; series: Series }
   | { type: 'format'; format: Format }
   | { type: 'reset-series' }
-  | { type: 'example' }
+  /** With the series already worked out, when whoever asks for it had to look at it first. */
+  | { type: 'example'; series?: Series }
   | { type: 'team'; side: Side; index: number }
   | { type: 'crew'; crew: Crew }
   /** Going on writing is the same step, so Undo takes the whole note back. */
@@ -124,8 +125,10 @@ export const planReducer =
       case 'reset-series':
         return commit(history, { ...plan, series: createSeries(plan.series.format), example: null })
       case 'example': {
+        // Two plans of the same series have the same games: one of another format would take the other plan away.
+        if (action.series && action.series.format !== plan.series.format) return history
         const lineups = lineupsOf(rosterOf(teams, plan.crew, players), plan)
-        const example = exampleSeries(lineups, plan.series.format)
+        const example = action.series ?? exampleSeries(lineups, plan.series.format)
         return commit(history, { ...plan, series: example, example })
       }
       case 'team': {

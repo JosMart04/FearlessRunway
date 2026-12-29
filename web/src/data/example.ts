@@ -192,11 +192,11 @@ export const examplePlanner: Planner = {
   },
   curve: CURVE,
   baselines: {
-    top: { players: 10, medianLights: 7 },
-    jungle: { players: 10, medianLights: 9 },
-    mid: { players: 10, medianLights: 9 },
-    bot: { players: 10, medianLights: 8 },
-    support: { players: 10, medianLights: 8 },
+    top: { players: 10, medianLights: 7, medianGames: 38 },
+    jungle: { players: 10, medianLights: 9, medianGames: 41.5 },
+    mid: { players: 10, medianLights: 9, medianGames: 42 },
+    bot: { players: 10, medianLights: 8, medianGames: 42 },
+    support: { players: 10, medianLights: 8, medianGames: 40 },
   },
   coverage: {
     days: ['2028-02-05', dayBefore(40, REFERENCE)],

@@ -79,7 +79,8 @@ html {
 }
 
 .headline p {
-  max-width: 560px;
+  /* Two lines of what a headline has to say, with what is not in the data. */
+  max-width: 640px;
   color: var(--text-2);
   font-size: 15px;
   line-height: 1.4;
@@ -379,6 +380,11 @@ html {
 @media (width < 1240px) {
   .headline {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* A line of its own: what the sentence before it says changes with every pick, and nothing may move for it. */
+  .headline__missing {
+    display: block;
   }
 
   .headline p {

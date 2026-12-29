@@ -26,6 +26,7 @@ from ingest.record import (
     games_behind,
     last_used,
     leagues_before,
+    median_games,
     role_picks,
 )
 from ingest.reference import LOCK_IN
@@ -73,6 +74,10 @@ def build_planner(con: duckdb.DuckDBPyConnection, history: History, date: dateti
         json.loads(CHAMPIONS.read_text(encoding="utf-8"))["names"],
     )
     look_ahead, spent = build_look_ahead(con, date, (champion["id"] for champion in champions))
+    roles = con.execute(
+        "SELECT player_id, role FROM players WHERE role IS NOT NULL ORDER BY player_id"
+    ).fetchall()
+    games = median_games(roles, history, date)
     return {
         "schema": 1,
         "referenceDate": f"{date:%Y-%m-%d}",
@@ -86,13 +91,10 @@ def build_planner(con: duckdb.DuckDBPyConnection, history: History, date: dateti
         ],
         "lookAhead": look_ahead,
         "curve": curve_rows(con),
-        "baselines": baselines(
-            con.execute(
-                "SELECT player_id, role FROM players WHERE role IS NOT NULL ORDER BY player_id"
-            ).fetchall(),
-            history,
-            date,
-        ),
+        "baselines": {
+            role: one | {"medianGames": games[role]}
+            for role, one in baselines(roles, history, date).items()
+        },
         "coverage": coverage(con, date),
         "teams": _teams(con, history, date),
     }

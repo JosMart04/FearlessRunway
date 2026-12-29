@@ -7,15 +7,17 @@ import { lookAhead, referenceOf, type Ahead } from '../../engine/lookahead.ts'
 import { practiceOf } from '../../engine/practice.ts'
 import { hasList, isStillUnknown, levelOf, type Level, type RecordStatus, type Runway } from '../../engine/runway.ts'
 import { countOf, halvesOf, rateOf } from '../../engine/scout.ts'
-import type { Series } from '../../engine/series.ts'
+import { pickerOf, type Origin } from '../../engine/real-opponent.ts'
+import { pickSlot, type Series } from '../../engine/series.ts'
 import type { Lineups, Role, Side, Starter } from '../../engine/types.ts'
 import { isOld, methodCopy } from '../../ui/coverage.ts'
-import { date, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
+import { date, dayOf, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { textOf } from '../../ui/glossary.ts'
 import { LEVEL_NAMES, sourcesCopy } from '../runway/copy.ts'
 import { sheetPracticeCopy } from '../runway/practice-copy.ts'
 import { aheadCopy, earlierCopy, errorCopy, ifCopy, WORD } from '../runway/look-ahead-copy.ts'
 import { versionOf, type Plan } from '../runway/plan.ts'
+import { noticeCopy, originOf, picksOf, type KnownReplays, type NameOfPick } from '../runway/real-copy.ts'
 import { allRunways } from '../runway/wave.ts'
 import { banOf, fewGamesCopy, uncheckedCopy } from '../scout/ban-warning.ts'
 import {
@@ -45,6 +47,8 @@ import { subjectOf, type Subject } from '../scout/subject.ts'
 export interface Sheet {
   title: string
   detail: string
+  /** Where the plan comes from, when it has the real picks and bans of an opponent. */
+  origin: string | null
   teams: SheetTeam[]
   /** What each alert means, with the picks behind each percentage. */
   curve: string
@@ -82,6 +86,8 @@ export interface SheetRow {
   player: string
   pool: string
   league: string
+  /** Who really made the picks of this row, when it was not the player that it is about. */
+  thatDay: string | null
   /** Which champions usually go before the others. Null with old data, where nothing tells. */
   earlier: string | null
   cells: SheetCell[]
@@ -115,7 +121,7 @@ const list = new Intl.ListFormat('en-US')
 const NO_RECORD: Partial<Record<RecordStatus, string>> = {
   'open-spot': 'Nobody confirmed',
   'no-games': 'No games in this data',
-  'no-recent-games': 'No games in the last 365 days',
+  'no-recent-games': 'No games in this data in the last 365 days',
 }
 
 /** What a player can take, where it comes from, and out of how many games. */
@@ -298,7 +304,7 @@ const noLongerHolds = (name: string, game: number, playedIn: number) =>
   `${name} in Game ${game + 1} no longer holds: played in Game ${playedIn + 1}.`
 
 /** Marked to practice, for our five: nobody plans here what the opponent practices. */
-function practicedOf(series: Series, lineups: Lineups, planner: Planner, nameOf: NameOf): Sheet['practice'] {
+function practicedOf(series: Series, lineups: Lineups, planner: Planner, nameOf: NameOf, who: NameOfPick): Sheet['practice'] {
   return lineups.us.starters.flatMap((starter) => {
     const { role, player } = starter
     if (!starter.lights.some((light) => light.practice)) return []
@@ -308,10 +314,24 @@ function practicedOf(series: Series, lineups: Lineups, planner: Planner, nameOf:
     return [
       {
         who: `${ROLE_NAMES[role]} ${player ?? '(open spot)'}`,
-        champions: marked.map((one) => sheetPracticeCopy(one, nameOf(one.championId), list.total, series.games.length, lineups)),
+        champions: marked.map((one) => sheetPracticeCopy(one, nameOf(one.championId), list.total, series.games.length, lineups, who)),
       },
     ]
   })
+}
+
+/** "picks by Dhokla on May 24", or which of them if the coach has changed others. */
+function thatDayCopy(origin: Origin, series: Series, lineups: Lineups, side: Side, role: Role): string | null {
+  if (origin === null || origin === 'unknown') return null
+  const picks = series.games.flatMap(({ firstPick, firstPickAssumed, slots }, game) =>
+    pickSlot({ firstPick, firstPickAssumed, slots }, side, role) === null
+      ? []
+      : [{ game, by: pickerOf(origin, series, lineups, { game, side, role }).thatDay }],
+  )
+  const real = picks.filter(({ by }) => by !== null)
+  if (real.length === 0) return null
+  const which = real.length === picks.length ? 'picks' : `Game ${list.format(real.map(({ game }) => String(game + 1)))}`
+  return `${which} by ${real[0]!.by} on ${dayOf(origin.day)}`
 }
 
 /** What fits on paper of a list to practice. */
@@ -330,10 +350,17 @@ interface Source {
   planner: Planner
   /** Null while it is not here, or if it could not be loaded. */
   scout: Scout | null
+  replays?: KnownReplays
+  invented?: boolean
 }
 
-export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
+const NO_REPLAYS: KnownReplays = { kind: 'ready', series: [] }
+
+export function sheetOf({ plan, lineups, planner, scout, replays = NO_REPLAYS, invented = false }: Source): Sheet {
   const { series } = plan
+  const origin = originOf(plan, replays)
+  const who = picksOf(origin, series, lineups)
+  const notice = origin && noticeCopy({ plan, lineups, replays, invented })
   const names = new Map(planner.champions.map(({ id, name }) => [id, name]))
   const nameOf: NameOf = (id) => names.get(id) ?? 'an unknown champion'
   const views = allRunways(series, lineups)
@@ -363,6 +390,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
         role,
         player: player ?? 'Open spot',
         pool: poolCopy(views[0]![side][index]!, empty[side][index]!, planner.coverage),
+        thatDay: side === 'them' ? thatDayCopy(origin, series, lineups, side, role) : null,
         league: medianLights === null ? 'No league median' : `Median ${medianLights}, ${plural(players, 'player')}`,
         earlier: earlierCopy(planner, lineups[side].starters[index]!, nameOf),
         cells: lane.map((view, game): SheetCell => {
@@ -423,6 +451,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
   return {
     title: `${lineups.us.name} against ${lineups.them.name}`,
     detail: `${best}${plan.twin ? `, Plan ${versionOf(plan).toUpperCase()}` : ''}. Comfort picks counted for ${date(planner.referenceDate)}, from ${list.format(planner.leagues)}. Last game used: ${date(planner.coverage.days[1])}.`,
+    origin: notice && [notice.title, notice.short ?? notice.detail].filter(Boolean).join(' '),
     teams,
     curve: `How often pros picked a comfort champion with that many left: ${chances.join(', ')}. With 0, none is left.${
       isEdited ? ' These percentages describe the pools in this data, before your changes.' : ''
@@ -430,7 +459,7 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
     alerts,
     tendencies: scout && tendenciesOf(scout, lineups, plan, nameOf),
     plannedBans: plannedBansOf(scout, plan, lineups, picks, nameOf),
-    practice: practicedOf(series, lineups, planner, nameOf),
+    practice: practicedOf(series, lineups, planner, nameOf, who),
     outlook: outlook.length > 0 ? { title: ifCopy(planner), items: outlook } : null,
     ahead: hasAhead ? [methodCopy(planner), errorCopy(planner)].filter(Boolean).join(' ') : null,
     theyMayBan: scout && mayBanOf(scout, lineups, plan, nameOf, planned),
@@ -445,14 +474,14 @@ export function sheetOf({ plan, lineups, planner, scout }: Source): Sheet {
 
 /** The same sheet to paste in a chat or a document. */
 export function sheetText(sheet: Sheet): string {
-  const { title, detail, teams, curve, alerts, practice, outlook, tendencies, plannedBans, ahead, theyMayBan, notes, terms } = sheet
-  const lines = [`STAFF SHEET: ${title}`, detail]
+  const { title, detail, origin, teams, curve, alerts, practice, outlook, tendencies, plannedBans, ahead, theyMayBan, notes, terms } = sheet
+  const lines = [`STAFF SHEET: ${title}`, detail, ...(origin ? [origin] : [])]
   const part = (name: string, ...content: string[]) => lines.push('', name.toUpperCase(), ...content)
   if (notes) part('Staff notes', notes)
   for (const { name, rows, bans, brokenBans } of teams) {
     part(name)
-    for (const { role, player, pool, league, earlier, cells } of rows) {
-      lines.push(`${ROLE_NAMES[role]} ${player}: ${pool}. League: ${lower(league)}.`)
+    for (const { role, player, pool, league, thatDay, earlier, cells } of rows) {
+      lines.push(`${ROLE_NAMES[role]} ${player}${thatDay ? ` (${thatDay})` : ''}: ${pool}. League: ${lower(league)}.`)
       const games = cells.map(({ options, ahead: then, alert, pick, broken }, game) => {
         const marks = [then, alert?.toLowerCase(), pick && `picks ${pick}`, broken && 'no longer possible'].filter(Boolean)
         return `G${game + 1} ${options === '–' ? 'not known' : options}${marks.length > 0 ? ` (${marks.join(', ')})` : ''}`

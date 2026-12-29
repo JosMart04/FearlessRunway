@@ -14,5 +14,14 @@ it('leagues of one season say it once', () => {
   expect(said('LCS 2026', 'LEC 2026')).toBe('LCS and LEC 2026')
   expect(said('LCS 2026', 'LCK 2025')).toBe('LCS 2026 and LCK 2025')
   expect(said('LCS 2026')).toBe('LCS 2026')
-  expect(baselineCopy('mid', planner, false)).toMatch(/^League median: \d/)
+})
+
+it('a median of the pools goes with the median of the games behind them, where it is known', () => {
+  expect(baselineCopy('mid', planner)).toBe('League medians for Mid: 9 comfort picks, 42 games (10 players, Example League 2029).')
+  // A half is rounded here, and stays whole in the file.
+  expect(baselineCopy('jungle', planner, false)).toBe('League medians: 9 comfort picks, 42 games (10 players, Example League 2029).')
+  // A replay does not say it, and nobody reads that it is undefined.
+  const { medianGames: _, ...before } = planner.baselines.mid
+  const then = { ...planner, baselines: { ...planner.baselines, mid: before } }
+  expect(baselineCopy('mid', then)).toBe('League median for Mid: 9 (10 players, Example League 2029).')
 })

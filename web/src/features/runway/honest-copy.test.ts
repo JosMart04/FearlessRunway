@@ -49,17 +49,20 @@ describe('a player without games', () => {
 
   it('is not the same as one with a few, and no champion twice', () => {
     const few = (windowGames: number) => starter('top', '', { player: 'Kita', recordedGames: windowGames, windowGames })
-    const { title } = say({ top: few(4), jungle: blaber, mid: loki, ...others })
-    expect(title).toBe('Mid is the shortest known runway. Top has 4 games, not enough.')
-    expect(say({ top: few(1), jungle: blaber, mid: loki, ...others }).title).toMatch(/ Top has 1 game, not enough\.$/)
-    const alert = play([...'ABC'].map((id, game) => [game + 1, 'us', 'pick', id, 'mid']))
-    expect(say({ top: few(4), jungle: blaber, mid: loki, ...others }, alert).detail).toMatch(/^Loki has 4 .* Top has 4 games, not enough\.$/)
+    const { title, detail } = say({ top: few(4), jungle: blaber, mid: loki, ...others })
+    expect(title).toBe('Mid is the shortest known runway.')
+    expect(detail).toMatch(/ Top has 4 games in this data in the last 365 days, not enough\.$/)
+    expect(say({ top: few(1), jungle: blaber, mid: loki, ...others }).detail).toMatch(
+      / Top has 1 game in this data in the last 365 days, not enough\.$/,
+    )
   })
 
   it('is in the headline, which only compares the ones that are known', () => {
     const { title, detail } = say({ top: frog, jungle: blaber, mid: loki, ...others })
-    expect(title).toBe('Mid is the shortest known runway. Top has no games in this data.')
-    expect(detail).toBe('Few games make a pool look short: Loki has 7 comfort picks in 32, Blaber 15 in 78.')
+    expect(title).toBe('Mid is the shortest known runway.')
+    expect(detail).toBe(
+      'Few games in this data make a pool look short: Loki has 7 comfort picks in 32, Blaber 15 in 78. Top has none.',
+    )
   })
 
   it('compares whole pools, which the draft does not change', () => {
@@ -79,22 +82,24 @@ describe('a player without games', () => {
   it('counts a pool that the coach changed before the draft takes from it', () => {
     const lights = [...loki.lights, ...starter('mid', 'XY').lights.map((light) => ({ ...light, added: true as const }))]
     const pools = { top: frog, jungle: blaber, mid: { ...loki, lights }, ...others }
-    expect(say(pools).detail).toMatch(/^Loki starts with 9 champions: 7 in this data, and you added 2\./)
+    expect(say(pools).detail).toMatch(/^Loki starts with 9 champions: 7 comfort picks and 2 that you added\./)
     expect(say(pools, play([[1, 'them', 'ban', 'A'], [1, 'them', 'ban', 'X']])).detail).toBe(say(pools).detail)
   })
 
-  it('is in the detail when there is an alert, and with others they go together', () => {
+  it('is not in an alert, which its runway does not change, and with others they go together', () => {
     const series = play([...'ABC'].map((id, game) => [game + 1, 'us', 'pick', id, 'mid']))
     const alert = say({ top: frog, jungle: blaber, mid: loki, ...others }, series)
     expect(alert.title).toBe('Mid is running short in Game 4.')
-    expect(alert.detail).toMatch(/^Loki has 4 comfort picks.* Top has no games in this data\.$/)
+    expect(alert.detail).toBe(
+      'Loki has 4 comfort picks to choose from. With 4 left, pros picked a comfort champion 60% of the time (100 picks).',
+    )
     const impact = starter('support', '', { player: 'Impact', manualPool: true, recordedRole: 'top' })
-    expect(say({ top: frog, jungle: blaber, mid: loki, bot: others.bot, support: impact }).title).toBe(
-      'Mid is the shortest known runway. Top and Support are not known.',
-    )
-    expect(say({ top: others.bot, jungle: blaber, mid: loki, bot: others.bot, support: impact }).title).toBe(
-      'Mid is the shortest known runway. Support is new in the role.',
-    )
+    const both = say({ top: frog, jungle: blaber, mid: loki, bot: others.bot, support: impact })
+    expect(both.title).toBe('Mid is the shortest known runway.')
+    expect(both.detail).toMatch(/ Blaber 15 in 78\. Top and Support are not known\.$/)
+    const one = say({ top: others.bot, jungle: blaber, mid: loki, bot: others.bot, support: impact })
+    expect(one.title).toBe('Mid is the shortest known runway.')
+    expect(one.detail).toMatch(/ Blaber 15 in 78\. Support is new in the role\.$/)
   })
 })
 
@@ -103,7 +108,9 @@ describe('a sample', () => {
     const inspired = starter('jungle', 'HIJKLMNOPQRS', { player: 'Inspired', windowGames: 40 })
     const { title, detail } = say({ top: others.bot, jungle: inspired, mid: loki, ...others })
     expect(title).toBe("Mid is Harbor's shortest runway.")
-    expect(detail).toMatch(/^Loki has 7 comfort picks in 32 games\. League median for Mid/)
+    expect(detail).toMatch(
+      /^Loki has 7 comfort picks in 32 games in this data in the last 365 days\. League medians for Mid: 9 comfort picks, 42 games \(/,
+    )
   })
 })
 
@@ -130,7 +137,7 @@ describe('a player whose last game is far from the end of the data', () => {
   it('says it too when there is none in the last year', () => {
     const clear = starter('top', '', { player: 'Clear', windowGames: 0, lastPlayed: '2028-09-17' })
     expect(recordNote('no-recent-games', clear, coverage)).toBe(
-      'No games of Clear in the last 365 days. The last one in this data is from Sep 17, 2028.',
+      'No games of Clear in this data in the last 365 days. The last one is from Sep 17, 2028.',
     )
   })
 })

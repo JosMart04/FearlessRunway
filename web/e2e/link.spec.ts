@@ -7,6 +7,7 @@ import { examplePlanner } from '../src/data/example.ts'
 import { EXTREME, fullPlan, REALISTIC } from '../src/features/session/fixtures.ts'
 import { LONG_LINK, MAX_CODE } from '../src/features/session/link.ts'
 import { write } from '../src/features/session/saved.ts'
+import { loadExample } from './example.ts'
 
 const KEY = 'fearlessrunway-example'
 const EMPTY = { cookies: [], origins: [] }
@@ -362,7 +363,7 @@ test('nothing is wider than the page', async ({ app }) => {
 test('on paper there is no button, no warning and no link, and the sheet is still one page', async ({ app, isMobile }) => {
   test.skip(isMobile)
   await app.addInitScript(() => Reflect.deleteProperty(window, 'ClipboardItem'))
-  await button(app, 'Load example series').click()
+  await loadExample(app)
   await app.goto('/#staff-sheet')
   await app.reload()
   await expect(app.locator('.sheet__repeats li').first()).toBeVisible()

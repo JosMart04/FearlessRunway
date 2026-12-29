@@ -64,16 +64,16 @@ export function recordNote(record: RecordStatus, starter: Starter, coverage: Cov
     case 'new-role': {
       // "Usually", and not "all": the role of a single game is inferred and can be wrong.
       const elsewhere = recordedRole ? `, usually as ${recordedRole}` : ''
-      return said(`${plural(recordedGames, 'game')}${elsewhere}. No record as ${role}.`, listed && yours)
+      return said(`${plural(recordedGames, 'game')} in this data${elsewhere}. No record as ${role}.`, listed && yours)
     }
     case 'no-recent-games':
       return said(
-        `No games of ${player} in the last 365 days.`,
-        lastPlayed != null && `The last one in this data is from ${date(lastPlayed)}.`,
+        `No games of ${player} in this data in the last 365 days.`,
+        lastPlayed != null && `The last one is from ${date(lastPlayed)}.`,
         listed && yours,
       )
     case 'small-sample':
-      return `Not enough games: ${number(windowGames)} in the last 365 days.`
+      return `Not enough games in this data: ${number(windowGames)} in the last 365 days.`
   }
 }
 
@@ -81,6 +81,16 @@ export function recordNote(record: RecordStatus, starter: Starter, coverage: Cov
 export function lastGameCopy({ player, lastPlayed }: Starter, coverage: Coverage): string | null {
   if (lastPlayed == null || !isOld(lastPlayed, coverage)) return null
   return `The last game of ${player} in this data is from ${date(lastPlayed)}. The data goes on until ${date(coverage.days[1])}.`
+}
+
+/**
+ * What a pool is counted from: "7 comfort picks from 32 games in this data in the last 365 days, the last on Oct 3,
+ * 2026." The day goes only in a plan: a replay has the pools of its own day. An old one has a sentence of its own.
+ */
+export function countedCopy({ starter, edited }: Runway, { coverage, windowDays }: Planner, isPlan: boolean): string {
+  const { lastPlayed, windowGames } = starter
+  const last = isPlan && lastPlayed != null && !isOld(lastPlayed, coverage) ? `, the last on ${date(lastPlayed)}` : ''
+  return `${edited ? 'The record' : 'The pool'}: ${plural(recordSize(starter), 'comfort pick')} from ${plural(windowGames, 'game')} in this data in the last ${windowDays} days${last}.`
 }
 
 /** What to say of a pick from outside the known comfort picks. Never more than the record holds. */
@@ -132,8 +142,8 @@ export function beforeCopy({ lights, removed = [] }: Starter): string | null {
 }
 
 /**
- * Where the options of an edited pool come from: "7 in this data, and you removed 1". What is to practice goes
- * apart, "5 comfort picks and 2 to practice": nobody should read that the player has seven of them.
+ * Where the options of an edited pool come from: "7 comfort picks and 1 that you added". Not "in this data": what
+ * the coach adds can have games there too, only not enough of them in the year. What is to practice goes apart, "5 comfort picks and 2 to practice": nobody should read that the player has seven of them.
  */
 export function sourcesCopy({
   options,
@@ -152,9 +162,9 @@ export function sourcesCopy({
   if (recorded.options === 0 && added > 0) {
     return options === 1 ? 'added by you' : `all ${number(options)} added by you`
   }
-  const did = [removed > 0 && `removed ${number(removed)}`, added > 0 && `added ${number(added)}`]
-  const changes = did.filter((part) => part !== false).join(' and ')
-  return `${number(recorded.options)} in this data${changes && `, and you ${changes}`}`
+  const comfort = plural(recorded.options, 'comfort pick')
+  if (removed === 0) return added === 0 ? comfort : `${comfort} and ${number(added)} that you added`
+  return `${comfort}, and you removed ${number(removed)}${added > 0 ? ` and added ${number(added)}` : ''}`
 }
 
 /**
@@ -235,7 +245,7 @@ export const BASIS: Record<Comparison['basis'], string> = {
   'enough-games': ' with enough games',
 }
 
-/** What the headline leaves out because nothing lights it. It goes after the finding. Empty when every runway is there. */
+/** What the headline leaves out because nothing lights it. The last thing of its detail. Empty when every runway is there. */
 export function unknownCopy(unknown: Runway[]): string {
   const [one] = unknown
   if (!one) return ''
@@ -247,9 +257,9 @@ export function unknownCopy(unknown: Runway[]): string {
     case 'new-role':
       return `${names[0]} is new in the role.`
     case 'no-recent-games':
-      return `${names[0]} has no games in the last 365 days.`
+      return `${names[0]} has no games in this data in the last 365 days.`
     case 'small-sample':
-      return `${names[0]} has ${plural(one.starter.windowGames, 'game')}, not enough.`
+      return `${names[0]} has ${plural(one.starter.windowGames, 'game')} in this data in the last 365 days, not enough.`
     default:
       return `${names[0]} has no games in this data.`
   }
@@ -265,7 +275,7 @@ export function othersCopy(others: Runway[]): string {
       if (record !== 'known' && changes.practice > 0) return `${start}, ${number(changes.practice)} of them to practice.`
       return record === 'known'
         ? `${start} after your changes.`
-        : `${start}, from only ${plural(starter.windowGames, 'game')}.`
+        : `${start}, from only ${plural(starter.windowGames, 'game')} in this data.`
     })
     .join(' ')
 }
@@ -294,6 +304,7 @@ export function headlineCopy(
     const { lights, removed = [] } = runway.starter
     const recorded = recordSize(runway.starter)
     const pool = `${player} has ${plural(recorded, 'comfort pick')} in ${number(windowGames)}`
+    const year = `in this data in the last ${planner.windowDays} days`
     const more =
       larger && `${larger.starter.player} ${number(recordSize(larger.starter))} in ${number(larger.starter.windowGames)}`
     const start = {
@@ -310,19 +321,25 @@ export function headlineCopy(
       : result.basis === 'record'
         ? 'the shortest runway'
         : 'the shortest known runway'
-    // The runway itself has the median of the league. A title that names somebody else leaves less room.
+    // The runway itself has the median of the league. Somebody else to name leaves less room.
     const baseline = unknown ? '' : baselineCopy(role, planner)
     return {
-      title: said(`${ROLE_NAMES[role]} is ${whose}${BASIS[result.basis]}.`, unknown),
+      title: `${ROLE_NAMES[role]} is ${whose}${BASIS[result.basis]}.`,
       detail: runway.edited
         ? said(
             othersCopy(result.others),
-            `${player} starts with ${plural(start.options, 'champion')}: ${sourcesCopy(start)}. The record has ${plural(windowGames, 'game')}.`,
+            `${player} starts with ${plural(start.options, 'champion')}: ${sourcesCopy(start)}. The record is ${plural(windowGames, 'game')} ${year}.`,
             baseline,
+            unknown,
           )
         : more
-          ? said(othersCopy(result.others), `Few games make a pool look short: ${pool}, ${more}.`)
-          : said(othersCopy(result.others), `${pool} ${windowGames === 1 ? 'game' : 'games'}.`, baseline),
+          ? said(
+              othersCopy(result.others),
+              `Few games in this data make a pool look short: ${pool}, ${more}.`,
+              // Right after "in this data", it does not have to say it again.
+              unknown.replace(/ no games in this data\.$/, ' none.'),
+            )
+          : said(othersCopy(result.others), `${pool} ${windowGames === 1 ? 'game' : 'games'} ${year}.`, baseline, unknown),
     }
   }
   const name = nameOf(runway.side, role, lineups, nameBoth)
@@ -334,10 +351,10 @@ export function headlineCopy(
         : 'is almost out of runway'
   return {
     title: `${name} ${verb} in Game ${result.game + 1}.`,
+    // Who has no games does not change an alert: the runway says it. A percentage is only for comfort picks.
     detail: said(
-      `${player ?? 'The open spot'} ${runway.picked ? 'had' : 'has'} ${choiceCopy(runway)}.`,
-      curveCopy(runway, chance),
-      unknown,
+      `${player ?? 'The open spot'} ${runway.picked && nameBoth ? 'had' : 'has'} ${choiceCopy(runway)}.`,
+      runway.record === 'known' && runway.changes.added + runway.changes.practice > 0 ? '' : curveCopy(runway, chance),
     ),
   }
 }
@@ -372,9 +389,13 @@ export function baselineCopy(
   /** False right after the name of the role. */
   hasRole = true,
 ): string {
-  const { players, medianLights } = baselines[role]
+  const { players, medianLights, medianGames } = baselines[role]
   if (medianLights === null) return ''
-  return `League median${hasRole ? ` for ${ROLE_NAMES[role]}` : ''}: ${medianLights} (${plural(players, 'player')}, ${leaguesCopy(leagues)}).`
+  const whose = hasRole ? ` for ${ROLE_NAMES[role]}` : ''
+  const sample = `(${plural(players, 'player')}, ${leaguesCopy(leagues)})`
+  // A replay says nothing of the games. They are two medians: no player has to have both.
+  if (medianGames == null) return `League median${whose}: ${medianLights} ${sample}.`
+  return `League medians${whose}: ${plural(medianLights, 'comfort pick')}, ${plural(Math.round(medianGames), 'game')} ${sample}.`
 }
 
 /** The two lines next to the big number: what it counts, then its sample and league median. */
@@ -437,7 +458,7 @@ function editedLaneCopy(runway: Runway, median: number | null): [string, string 
       : recorded.options === 0 && changes.added > 0
         ? `${number(changes.added)} added by you`
         : [
-            `${number(recorded.options)} in this data`,
+            plural(recorded.options, 'comfort pick'),
             changes.removed > 0 && `, ${number(changes.removed)} removed`,
             changes.added > 0 && ` + ${number(changes.added)} yours`,
           ]
@@ -462,8 +483,16 @@ function editedLaneCopy(runway: Runway, median: number | null): [string, string 
 const practiceLaneCopy = (options: number, { practice }: Runway['changes']): string =>
   `${options > practice ? `${number(options - practice)} + ` : ''}${number(practice)} to practice`
 
-/** The same in full: the number at the pick, what the pick spent and what went out later. */
-export function optionsCopy(runway: Runway, game: number, championName: (id: string) => string) {
+/**
+ * The same in full: the number at the pick, what the pick spent and what went out later. A replay is past and a plan is
+ * not. `picker` is who makes the pick when it is not the player of this runway: the pool is still of the player.
+ */
+export function optionsCopy(
+  runway: Runway,
+  game: number,
+  championName: (id: string) => string,
+  { past = true, picker = null }: { past?: boolean; picker?: string | null } = {},
+) {
   const { starter, picked, pickedBefore, options, left, lights, edited } = runway
   const player = starter.player ?? ROLE_NAMES[starter.role]
   const none = `no ${edited ? 'champion' : 'comfort pick'} left`
@@ -480,19 +509,20 @@ export function optionsCopy(runway: Runway, game: number, championName: (id: str
     return lights.length === 0 ? broken : `${broken} ${plural(left, what)} left to replace it.`
   }
   // Without a single light there is nothing to compare the pick with.
-  if (lights.length === 0) return `${player} picked ${name}.`
-  if (options === 0) return `${player} had ${none} when picking ${name}.`
+  if (lights.length === 0) return `${picker ?? player} ${past ? 'picked' : 'picks'} ${name}.`
+  const [has, when] = [past ? 'had' : 'has', picker ? `when ${picker} picks ${name}` : `when picking ${name}`]
+  if (options === 0) return `${player} ${has} ${none} ${when}.`
   const comfort = lights.some((light) => light.championId === picked)
   const pool = edited
     ? `${plural(options, 'champion')} to choose from (${sourcesCopy(runway)})`
     : `${plural(options, 'comfort pick')} to choose from`
-  const had = `${player} had ${pool} when picking ${name}`
+  const start = `${player} ${has} ${pool} ${when}`
   const later = options - left - (comfort ? 1 : 0)
   const rest = `${left === 0 ? 'none' : number(left)} ${left === 1 ? 'is' : 'are'} left now`
   const outside = comfort ? '' : ', which is not one of them'
   return later > 0
-    ? `${had}${outside}. Later turns took ${number(later)} more: ${rest}.`
-    : `${had}${outside}. ${rest[0]!.toUpperCase()}${rest.slice(1)}.`
+    ? `${start}${outside}. Later turns ${past ? 'took' : 'take'} ${number(later)} more: ${rest}.`
+    : `${start}${outside}. ${rest[0]!.toUpperCase()}${rest.slice(1)}.`
 }
 
 /** A light for screen readers. */

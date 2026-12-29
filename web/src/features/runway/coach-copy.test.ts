@@ -102,9 +102,9 @@ describe('Loki, with one light removed', () => {
 
   it('has a smaller number, and says that the curve is the one from before', () => {
     expect(six.options).toBe(6)
-    expect(lane(six)).toEqual(['7 in this data, 1 removed', 'league median 9'])
+    expect(lane(six)).toEqual(['7 comfort picks, 1 removed', 'league median 9'])
     expect(optionsCopy(six, 0, same)).toBe(
-      'Loki has 6 champions to choose from in Game 1: 7 in this data, and you removed 1.',
+      'Loki has 6 champions to choose from in Game 1: 7 comfort picks, and you removed 1.',
     )
     // The invented curve gives 80% to 7 and 75% to 6: the record still has 7.
     expect(curveCopy(six, chance)).toBe(
@@ -125,8 +125,21 @@ describe('Loki, with one light removed', () => {
     const short = write(loki, 'remove', 'ABCD')
     const alone = lineups({ ...long, mid: short })
     expect(headlineCopy(headline(createSeries(), alone), alone, planner, chance).detail).toBe(
-      'Loki has 3 champions to choose from: 7 in this data, and you removed 4. In this data, before your changes: with 7 left, pros picked a comfort champion 80% of the time (200 picks).',
+      'Loki has 3 champions to choose from: 7 comfort picks, and you removed 4. In this data, before your changes: with 7 left, pros picked a comfort champion 80% of the time (200 picks).',
     )
+  })
+
+  it('has no percentage in an alert that counts what the coach added: it is only for comfort picks', () => {
+    const series = play([...'ABCDE'].map((id, game) => [game + 1, 'us', 'pick', id, 'mid']))
+    const said = (edit: 'add' | 'practice') => {
+      const teams = lineups({ ...long, mid: write(loki, edit, 'X') })
+      return headlineCopy(headline(series, teams), teams, planner, chance)
+    }
+    expect(said('add')).toEqual({
+      title: 'Mid is running short in Game 5.',
+      detail: 'Loki has 4 champions to choose from: 3 comfort picks and 1 that you added.',
+    })
+    expect(said('practice').detail).toBe('Loki has 3 comfort picks and 1 to practice.')
   })
 
   it('tells what was removed from what was never there', () => {
@@ -151,14 +164,14 @@ describe('a headline that compares runways', () => {
   it('compares records, and explains the smaller number of a list', () => {
     const { title, detail } = say({ top: write(frog, 'add', 'UVWXYZ'), mid: loki })
     expect(title).toBe("Mid is Harbor's shortest runway in this data.")
-    expect(detail).toMatch(/^Top has 6, from your list\. Loki has 7 comfort picks in 32 games\./)
+    expect(detail).toMatch(/^Top has 6, from your list\. Loki has 7 comfort picks in 32 games in this data in the last 365 days\./)
   })
 
   it('stays as it was while the coach has changed nothing', () => {
     expect(say({ mid: loki }).title).toBe("Mid is Harbor's shortest runway.")
-    expect(say({ top: frog, mid: loki }).title).toBe(
-      'Mid is the shortest known runway. Top has no games in this data.',
-    )
+    const known = say({ top: frog, mid: loki })
+    expect(known.title).toBe('Mid is the shortest known runway.')
+    expect(known.detail).toMatch(/ Top has no games in this data\.$/)
   })
 
   it('does not let what was added to a record change which one is shorter', () => {
@@ -166,7 +179,7 @@ describe('a headline that compares runways', () => {
     // On the screen: mid 9 and bot 8. On record: mid 7 and bot 8.
     const { title, detail } = say({ mid: write(loki, 'add', 'XY'), bot })
     expect(title).toBe("Mid is Harbor's shortest runway in this data.")
-    expect(detail).toMatch(/^Loki starts with 9 champions: 7 in this data, and you added 2\./)
+    expect(detail).toMatch(/^Loki starts with 9 champions: 7 comfort picks and 2 that you added\./)
     const fewer = say({ mid: loki, bot: write(bot, 'remove', 'HI') })
     expect(fewer.title).toBe("Mid is Harbor's shortest runway in this data.")
     expect(fewer.detail).toMatch(/^Bot has 6 after your changes\. Loki has 7/)
@@ -176,7 +189,7 @@ describe('a headline that compares runways', () => {
     const rookie = starter('top', 'AB', { player: 'Rookie', windowGames: 9 })
     const { title, detail } = say({ top: rookie, mid: loki })
     expect(title).toBe("Mid is Harbor's shortest runway with enough games.")
-    expect(detail).toMatch(/^Top has 2, from only 9 games\. Loki has 7/)
+    expect(detail).toMatch(/^Top has 2, from only 9 games in this data\. Loki has 7/)
   })
 
   it('says the same in Squeeze, where the list goes apart', () => {
@@ -202,7 +215,7 @@ describe('Loki, with one light added', () => {
   const plus = write(loki, 'add', 'X')
 
   it('says how many are in this data and how many are not', () => {
-    expect(lane(at(plus))).toEqual(['7 in this data + 1 yours', 'league median 9'])
+    expect(lane(at(plus))).toEqual(['7 comfort picks + 1 yours', 'league median 9'])
     expect(curveCopy(at(plus), chance)).toMatch(/^In this data, before your change: with 7 left/)
   })
 
@@ -210,7 +223,7 @@ describe('Loki, with one light added', () => {
     const series = play([...'ABC'].map((id, game) => [game + 1, 'us', 'pick', id, 'mid']))
     const view = at(plus, 3, series)
     expect([view.options, view.level]).toEqual([5, 'clear'])
-    expect(lane(view)).toEqual(['4 in this data + 1 yours', 'in this data: low'])
+    expect(lane(view)).toEqual(['4 comfort picks + 1 yours', 'in this data: low'])
     expect(curveCopy(view, chance)).toMatch(/with 4 left, pros picked a comfort champion 60%/)
   })
 
@@ -257,7 +270,7 @@ describe('what is to practice', () => {
     expect(at(all).options).toBe(9)
     expect(lane(at(all))[0]).toBe('7 + 2 to practice')
     expect(optionsCopy(at(all), 0, same)).toBe(
-      'Loki has 9 champions to choose from in Game 1: 7 in this data, and you removed 1 and added 1, plus 2 to practice.',
+      'Loki has 9 champions to choose from in Game 1: 7 comfort picks, and you removed 1 and added 1, plus 2 to practice.',
     )
   })
 
@@ -273,7 +286,8 @@ describe('what is to practice', () => {
       return headlineCopy(headline(createSeries(), teams), teams, planner, chance)
     }
     expect(said(top)).toEqual(said(frog))
-    expect(said(top).title).toBe('Mid is the shortest known runway. Top has no games in this data.')
+    expect(said(top).title).toBe('Mid is the shortest known runway.')
+    expect(said(top).detail).toMatch(/ Top has no games in this data\.$/)
   })
 
   it('of a player with few games says how many of the number are to practice', () => {
@@ -313,7 +327,7 @@ describe('Impact, who has games in another role', () => {
   it('is never called a player without games', () => {
     expect(lane(at(write(impact, 'add', 'XY')))).toEqual(['2 added by you', 'record is as top'])
     expect(recordNote('new-role', write(impact, 'add', 'X'), planner.coverage)).toBe(
-      '99 games, usually as top. No record as support. These comfort picks are your list.',
+      '99 games in this data, usually as top. No record as support. These comfort picks are your list.',
     )
   })
 })

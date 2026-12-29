@@ -39,11 +39,11 @@ function whyNot(starter: Starter): string {
     case 'no-games':
       return `${player} has no games in this data.${wrote}`
     case 'new-role':
-      return `${player} has ${number(recordedGames)}, usually as ${recordedRole}: none in this role.${wrote}`
+      return `${player} has ${number(recordedGames)} in this data, usually as ${recordedRole}: none in this role.${wrote}`
     case 'no-recent-games':
-      return `${player} has none in the last 365 days.${wrote}`
+      return `${player} has none in this data in the last 365 days.${wrote}`
     default:
-      return `${player} has only ${number(windowGames)}.${wrote}`
+      return `${player} has only ${number(windowGames)} in this data in the last 365 days.${wrote}`
   }
 }
 

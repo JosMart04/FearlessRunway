@@ -139,6 +139,7 @@
 }
 
 /* An estimate next to a real number: lighter and leaning, like on the screen. */
+.sheet__by,
 .sheet__earlier {
   color: var(--ink-2);
   font: italic 500 1em/1.15 var(--sign);
@@ -362,16 +363,19 @@
     display: block;
   }
 
-  /* With something to practice everything stands closer, so that one for each player is still one page. */
-  .sheet:has(.sheet__practice) {
+  /*
+   * With something to practice, or with every ban of a real series, everything stands closer: one champion for each
+   * player, or five bans in a game, is still one page.
+   */
+  .sheet:has(.sheet__practice, .sheet__by) {
     line-height: 1.18;
   }
 
-  .sheet:has(.sheet__practice) > * + * {
+  .sheet:has(.sheet__practice, .sheet__by) > * + * {
     margin-top: 1mm;
   }
 
-  .sheet:has(.sheet__practice) :is(th, td) {
+  .sheet:has(.sheet__practice, .sheet__by) :is(th, td) {
     padding-block: 0.06em 0.1em;
   }
 
@@ -380,11 +384,11 @@
     width: 41%;
   }
 
-  .sheet:has(.sheet__practice) :is(ul, ol, .sheet__small) {
+  .sheet:has(.sheet__practice, .sheet__by) :is(ul, ol, .sheet__small) {
     margin-top: 0.1em;
   }
 
-  .sheet:has(.sheet__practice) li {
+  .sheet:has(.sheet__practice, .sheet__by) li {
     padding-block: 0;
   }
 

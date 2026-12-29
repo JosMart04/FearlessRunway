@@ -20,12 +20,20 @@ const stopped = (coverage: Coverage) => {
   return coverage.leagues.filter((one) => one.season === season && isOld(one.last, coverage))
 }
 
+const absent = (coverage: Coverage): string[] => [
+  ...coverage.missing,
+  ...stopped(coverage).map(({ league, last }) => `the ${league} after ${date(last)}`),
+]
+
 export function missingCopy(coverage: Coverage): string {
-  const all = [
-    ...coverage.missing,
-    ...stopped(coverage).map(({ league, last }) => `the ${league} after ${date(last)}`),
-  ]
+  const all = absent(coverage)
   return all.length === 0 ? '' : `Not in this data: ${list.format(all)}.`
+}
+
+/** The same where it has to be short: the first one, and how many more there are to read somewhere else. */
+export function missingShort(coverage: Coverage): { first: string; more: number } | null {
+  const [first, ...rest] = absent(coverage)
+  return first === undefined ? null : { first, more: rest.length }
 }
 
 /** Next to a player without games. It says what is not here, and not where they played. */

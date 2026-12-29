@@ -13,9 +13,14 @@ the LEC after June 7, 2026. The app says it on every screen, under Help, with th
   what the data does not cover. It does not say where anybody else played.
 - **A last game far from the end is said.** The last one of Naak Nako is from May 31, 2026. The app gives the date when it is
   60 days or more before the end of the data.
-- **Few games make a pool look short.** Loki has 7 comfort picks in 32 games, and Blaber 15 in 78. The headline that compares
-  runways says it when the shortest one has two thirds of the games of another, or fewer. A runway that nothing lights
-  is named in the headline, and not left out.
+- **Few games make a pool look short.** Loki has 7 comfort picks in 32 games of the last 365 days, and Blaber 15 in 78. The
+  headline that compares runways says it when the shortest one has two thirds of the games of another, or fewer. A runway that
+  nothing lights is named under the headline, and not left out.
+- **A median of the league goes with the median of the games behind it.** As mid it is 10 comfort picks and 44 games, of the same 19
+  players: the ones with 15 games or more in the 365 days. They are two medians, and no player has to have both. A half, like the
+  43.5 games of the jungle, is rounded on the screen.
+- **"In this data".** Every count, period or absence of a player says it, because a league that is not here can have more. The app never says
+  how long ago somebody played a champion, or that they did not play it since. What is missing goes next to the headline too.
 - **One player has a name that looks like a test.** The five games of G2 Esports on June 7, 2026, in the LEC playoffs (series
   2950569), have "LECTest1" as their top player, with an ID of its own. The data does not say who played them, so neither
   does this page. The app keeps the name as it is, and does not add those games to anybody else: whoever played them has
@@ -165,13 +170,15 @@ describes the record.**
 - **The big number and its alert** count every champion the player can take, whoever said so. An alert is a
   count: 3 or 4 is low, 0 to 2 is critical. The runway says how many come from the coach.
 - **Percentages, samples and medians** come from the record as it was before any change. Adding or removing
-  a champion never moves them, and a test holds that. With a changed pool the text says "On record, before
-  your change", because its count is not the number on the screen.
+  a champion never moves them, and a test holds that. With a changed pool the text says "In this data, before
+  your change", because its count is not the number on the screen. An alert that counts what a coach added has no
+  percentage in the headline: it speaks of comfort picks only.
 - **A list alone has no percentage.** The curve describes players with 15 games or more on record. It says
   nothing about a list that somebody wrote.
 - **A removed champion** stays in sight with its games, and can come back. A highlight changes no number.
 - **A headline that compares runways** compares records with records. When the coach has changed something it
-  says "in this data", and names any smaller number on the screen: "Top has 6, from your list".
+  says "in this data", and names any smaller number on the screen: "Top has 6, from your list". What a coach adds
+  can have games in this data too, so it is told apart by whose word it is: "1 comfort pick and 1 that you added".
 - **A player who changes role** starts with an empty runway, because what somebody plays as top does not say
   what they play as support.
 - **Nobody is in two spots.** Choosing a starter of any of the eight teams swaps both players, or does nothing.
@@ -451,8 +458,7 @@ suits the player, that it wins or that they will play it.
   **It can lower an alert and never raises one.** A player without enough games, and without a list of the coach, stays without an
   alert and without an estimate of the games to come, whatever is marked: nobody knows more of them than before.
 - **The games of the player** on each champion are split at the first day of the last 365, which end the day of the series, and open
-  with one click. Without any in that year the app says "over a year ago" only of games that were already that old by the end of
-  the data, and gives the day of the last one otherwise. They are here for
+  with one click. The day of the last one goes with them, on whichever side of that day it is. They are here for
   the 33 players of the lineups of 2027 with a record. Of anybody else that a coach brings in, the older ones are not, and the app
   says so. For a player without games, such as Frog, the list has what pros pick in the role, and says that too.
 - **Only our own team has a list.** What the opponent practices is not for our coach to plan.

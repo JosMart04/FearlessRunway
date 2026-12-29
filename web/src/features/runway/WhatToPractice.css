@@ -114,8 +114,10 @@
   white-space: nowrap;
 }
 
+/* One line for what a player has on it: what comes after the list has to be in view too. */
 .drill__proof summary {
   width: fit-content;
+  font: 500 15px/17px var(--sign);
   text-decoration: underline;
   text-decoration-color: var(--off);
   text-underline-offset: 3px;

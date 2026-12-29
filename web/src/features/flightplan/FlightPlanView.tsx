@@ -4,6 +4,7 @@ import type { Scout } from '../../data/scout.ts'
 import { ROLE_NAMES } from '../../ui/format.ts'
 import { Sideways } from '../../ui/Sideways.tsx'
 import { lineupsOf } from '../runway/plan.ts'
+import { originOf, type KnownReplays } from '../runway/real-copy.ts'
 import type { Session } from '../runway/useSession.ts'
 import { CopyLink } from '../session/CopyLink.tsx'
 import { NOTES, toNotes } from '../session/saved.ts'
@@ -24,13 +25,14 @@ import './FlightPlan.css'
 export interface FlightPlanProps {
   dataset: Dataset
   session: Session
+  replays: KnownReplays
 }
 
 type Copied = 'no' | 'yes' | 'by-hand'
 
 /** The plan on one page, for the staff: to print, to save as PDF or to paste somewhere. */
-export function FlightPlanView({ dataset, session }: FlightPlanProps) {
-  const { planner } = dataset
+export function FlightPlanView({ dataset, session, replays }: FlightPlanProps) {
+  const { planner, invented } = dataset
   const { history, dispatch, teams } = session
   const plan = history.present
   const [scout, setScout] = useState<Scout | 'loading' | 'failed'>('loading')
@@ -55,8 +57,8 @@ export function FlightPlanView({ dataset, session }: FlightPlanProps) {
   const lineups = useMemo(() => lineupsOf(teams, plan), [teams, plan])
   const report = typeof scout === 'string' ? null : scout
   const sheet = useMemo(
-    () => sheetOf({ plan, lineups, planner, scout: report }),
-    [plan, lineups, planner, report],
+    () => sheetOf({ plan, lineups, planner, scout: report, replays, invented }),
+    [plan, lineups, planner, report, replays, invented],
   )
 
   // The name that a browser gives to the PDF.
@@ -80,6 +82,8 @@ export function FlightPlanView({ dataset, session }: FlightPlanProps) {
     )
   }
   const loading = scout === 'loading'
+  // Nobody copies or prints a sheet that is about to say who really made its picks.
+  const isUnnamed = replays.kind === 'waiting' && originOf(plan, replays) === 'unknown'
 
   return (
     <main className="flightplan">
@@ -87,10 +91,10 @@ export function FlightPlanView({ dataset, session }: FlightPlanProps) {
         <a className="button" href="#runway">
           Back to Runway
         </a>
-        <button type="button" className="button" disabled={loading} onClick={copy}>
+        <button type="button" className="button" disabled={loading || isUnnamed} onClick={copy}>
           Copy as text
         </button>
-        <button type="button" className="button button--main" disabled={loading} onClick={() => window.print()}>
+        <button type="button" className="button button--main" disabled={loading || isUnnamed} onClick={() => window.print()}>
           Print or save as PDF
         </button>
         <CopyLink {...{ session, planner }} />
@@ -147,14 +151,16 @@ interface PaperProps {
 }
 
 function Paper({ sheet, onNotes, scouting, isLoading }: PaperProps) {
-  const { title, detail, teams, curve, alerts, practice, outlook, tendencies, plannedBans, ahead, theyMayBan, notes, terms } = sheet
+  const { title, detail, origin, teams, curve, alerts, practice, outlook, tendencies, plannedBans, ahead, theyMayBan, notes, terms } = sheet
   const teamName = (side: SheetTeam['side']) => teams.find((team) => team.side === side)!.name
   return (
     <article className="sheet" aria-label="Staff sheet">
       <header className="sheet__head">
         <h1>{title}</h1>
         <p className="sheet__brand">Staff sheet</p>
-        <p>{detail}</p>
+        <p>
+          {detail} {origin}
+        </p>
       </header>
 
       {teams.map((team) => (
@@ -305,10 +311,11 @@ function TeamTable({ team: { side, name, rows, bans, brokenBans } }: { team: She
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ role, player, pool, league, earlier, cells }) => (
+            {rows.map(({ role, player, pool, league, thatDay, earlier, cells }) => (
               <tr key={role}>
                 <th scope="row">
-                  <strong>{ROLE_NAMES[role]}</strong> {player} {earlier && <em className="sheet__earlier">{earlier}</em>}
+                  <strong>{ROLE_NAMES[role]}</strong> {player} {thatDay && <em className="sheet__by">{thatDay}</em>}{' '}
+                  {earlier && <em className="sheet__earlier">{earlier}</em>}
                   <small>
                     {pool}. {league}
                   </small>

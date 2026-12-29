@@ -4,6 +4,7 @@
  */
 import { existsSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { loadExample } from './example.ts'
 import { unfoldAll } from './unfold.ts'
 
 /** Local only: git ignores it, and the build of the tests copies it. */
@@ -122,7 +123,7 @@ for (const data of ['invented', 'real'] as const) {
       await page.goto('/')
       await expect(page.locator('.lane').first()).toBeVisible()
       await check('Runway')
-      await press('Load example series')
+      await loadExample(page)
       await press('+ Plan B')
       await check('Runway with two plans')
       await open('#staff-sheet', '.sheet__repeats li, .sheet__repeats p')

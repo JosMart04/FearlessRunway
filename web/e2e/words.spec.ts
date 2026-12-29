@@ -5,6 +5,7 @@
 import { existsSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { examplePlanner } from '../src/data/example.ts'
+import { loadExample } from './example.ts'
 import { unfoldAll } from './unfold.ts'
 
 const HTML = { contentType: 'text/html', body: '<!doctype html>' }
@@ -72,7 +73,8 @@ for (const data of ['invented', 'real'] as const) {
       await button(page, /^Ghost Draft/).click()
       await check(page, 'Ghost Draft')
       await go(page, '/', '.lane')
-      await button(page, /^Load example/).click()
+      await loadExample(page)
+      await check(page, 'the example, where it lands')
       for (const game of [0, 1, 2, 3, 4]) {
         await page.locator('.games__game').nth(game).click()
         await check(page, `the example, Game ${game + 1}`)

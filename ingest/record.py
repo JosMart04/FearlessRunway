@@ -188,6 +188,20 @@ def baselines(roles: Iterable[tuple[str, str]], history: History, date: datetime
     }
 
 
+def median_games(roles: Iterable[tuple[str, str]], history: History, date: datetime) -> dict:
+    """The usual number of games in the year of the players behind each baseline.
+
+    A pool from fewer games is expected to look shorter, so its median goes with this one. It is a
+    median of its own: no player has to have both. Only for the planner: a replay has none.
+    """
+    games = {role: [] for role in ROLES}
+    for player_id, role in roles:
+        total = history.champion_games(player_id, date).total()
+        if total >= MINIMUM_GAMES:
+            games[role].append(total)
+    return {role: median(totals) if totals else None for role, totals in games.items()}
+
+
 def last_used(con: duckdb.DuckDBPyConnection, date: datetime) -> dict:
     """Last game of each player on each champion: exact moment to sort by, and day to show."""
     return {

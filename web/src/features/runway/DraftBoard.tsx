@@ -30,6 +30,8 @@ interface Props {
   edit?: {
     /** Left out when who picked first is a fact. */
     onFirstPick?: (side: Side) => void
+    /** "As played, May 24", where a real series says who picked first. */
+    asPlayed?: string | null
     /** Where the app says whether the order matters. */
     more?: string
     onRemove: (slot: number) => void
@@ -41,6 +43,8 @@ interface Props {
     done: ReactNode
     search: ReactNode
   }
+  /** What the opponent really did in an empty turn, and what keeps it out of this plan. */
+  lostAt?: (slot: number) => { champion: string; why: string } | null
   /** What to know of a pick that the opponent often bans. */
   warningOf?: (championId: string) => string | null
   /** For a real draft: whether each pick was a comfort champion of who played it. */
@@ -61,7 +65,7 @@ const PHASES = [
 
 export function DraftBoard(props: Props) {
   const { game, draft, lineups, conflicts, championName, chosen = null, dragging, over = null } = props
-  const { onTurn, message, messageId, edit, comfort, warningOf, latest = null, children } = props
+  const { onTurn, message, messageId, edit, comfort, lostAt, warningOf, latest = null, children } = props
   const { next = nextTurn(draft) } = props
   const section = useRef<HTMLElement>(null)
   const firstPickId = useId()
@@ -75,6 +79,7 @@ export function DraftBoard(props: Props) {
     const champion = placement && championName(placement.championId)
     const where = `Turn ${slot + 1}, ${lineups[side].name} ${kind}`
     const warning = placement && kind === 'pick' && side === 'us' ? (warningOf?.(placement.championId) ?? null) : null
+    const lost = placement ? null : (lostAt?.(slot) ?? null)
     const isComfort = comfort?.get(slot)
     const said = isComfort === undefined ? '' : isComfort ? ', comfort pick' : ', not a comfort pick'
     // In the place of its number, so the name does not lose any room.
@@ -84,12 +89,13 @@ export function DraftBoard(props: Props) {
       ) : isComfort === undefined ? null : (
         <LightMark state={{ kind: 'picked' }} outside={!isComfort} />
       )
-    const sign = mark ?? <span className="turn__number">{conflict ? '!' : slot + 1}</span>
+    const sign = mark ?? <span className="turn__number">{conflict ? '!' : lost ? '×' : slot + 1}</span>
     const classes = [
       'turn',
       `turn--${kind}`,
       starts && 'turn--starts',
       placement && 'turn--filled',
+      lost && 'turn--lost',
       conflict && 'turn--conflict',
       slot === next && 'turn--next',
       slot === chosen && 'turn--chosen',
@@ -109,11 +115,11 @@ export function DraftBoard(props: Props) {
           aria-label={
             champion
               ? `${where}: ${champion}${placement.role ? `, ${ROLE_NAMES[placement.role]}` : ''}${said}${warning ? `. ${warning}` : ''}${conflict ? `. Played in Game ${conflict.playedIn + 1}: no longer valid` : ''}`
-              : `${where}: empty${slot === next ? ', next' : ''}`
+              : `${where}: empty${slot === next ? ', next' : ''}${lost ? `. ${lost.why}` : ''}`
           }
           aria-pressed={edit ? slot === chosen : undefined}
           disabled={!edit && !placement}
-          title={conflict ? `Played in Game ${conflict.playedIn + 1}: no longer valid` : (warning ?? undefined)}
+          title={conflict ? `Played in Game ${conflict.playedIn + 1}: no longer valid` : (lost?.why ?? warning ?? undefined)}
           onClick={() => onTurn(slot)}
         >
           {champion && !conflict ? (
@@ -133,6 +139,7 @@ export function DraftBoard(props: Props) {
                 : `${ROLE_NAMES[placement.role]}, ${isComfort ? 'comfort' : 'not comfort'}`}
             </span>
           )}
+          {lost && <span className="turn__champion">{lost.champion}</span>}
           {!champion && slot === next && <span className="turn__role">Next</span>}
           {/* On a low screen, in the place of the line over the turns that says it. */}
           {!champion && edit && <span className="turn__kind">{kind === 'ban' ? 'Ban' : 'Pick'}</span>}
@@ -192,7 +199,7 @@ export function DraftBoard(props: Props) {
                   A guess<span className="first-pick__why">, so you can plan</span>.
                 </>
               ) : (
-                'Set by you'
+                (edit.asPlayed ?? 'Set by you')
               )}
             </span>
             {edit.more && (

@@ -12,6 +12,7 @@ import { OpenWork } from './features/session/OpenWork.tsx'
 import { markSeen, openSaved, type Opened } from './features/session/store.ts'
 import { useSharedPlan } from './features/session/useSharedPlan.ts'
 import { useReport } from './features/scout/useReport.ts'
+import { useReplays } from './features/session/useReplays.ts'
 import { Welcome } from './features/welcome/Welcome.tsx'
 import { arrive, arriveIfLost } from './ui/arrival.ts'
 import { coverageLine } from './ui/coverage.ts'
@@ -96,6 +97,7 @@ export function App() {
 function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
   const session = useSession(dataset, opened)
   const report = useReport(dataset)
+  const replays = useReplays(dataset)
   const [place, setPlace] = useState(FIRST_PLACE)
   const screen = useScreen()
   const [helping, setHelping] = useState<'start' | 'test' | null>(null)
@@ -135,11 +137,11 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
   }, [screen])
 
   const screens: Record<Screen, () => ReactNode> = {
-    scout: () => <ScoutPage dataset={dataset} session={session} report={report} />,
+    scout: () => <ScoutPage {...{ dataset, session, report, replays }} />,
     crew: () => <CrewPage dataset={dataset} session={session} />,
-    'flight-plan': () => <FlightPlanPage {...{ dataset, session }} />,
+    'flight-plan': () => <FlightPlanPage {...{ dataset, session, replays }} />,
     replay: () => <ReplayPage {...{ dataset, place, setPlace }} plan={session.history.present.teams} />,
-    runway: () => <RunwayScreen dataset={dataset} session={session} />,
+    runway: () => <RunwayScreen {...{ dataset, session, replays }} />,
   }
   return (
     <HelpContext value={help}>

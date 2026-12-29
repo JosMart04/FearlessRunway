@@ -27,6 +27,10 @@ If `MASTER.md` exists locally, it is the source of truth: read the sections rele
   and its limit of 30 days are fixed: do not tune them.
 - `uv run python -m ingest.practice test`: repeat the measurement behind What to practice. Its rule was fixed before measuring:
   do not tune it.
+- `uv run python -m ingest.twice pack <folder>`: write the folder of a second session outside the repository, with the rule of
+  `docs/counted-twice.md` and a copy of the eight tables that it names. Without `pack`, run the SQL which that session delivered.
+  That SQL is `ingest/counted_twice.sql`, exactly as it was delivered: do not write it, edit it or tune it. If a change of the
+  engine changes a number of the example or of the welcome, the rule is looked at first, and a second session counts again.
 - `uv run python -m ingest.report`: compare the database with the reference numbers.
 - `uv run pytest` and `uv run ruff check .`: run before every commit.
 
@@ -46,7 +50,10 @@ To publish, from `web/`, and only when the developer says so. The repository is 
 - `vercel build --prod`: build locally. It fails without the match data.
 - `npm run deploy:check`: remove local paths from the output, list every file and field, and stop on a leak.
   `config/published-fields.json` is the only list of fields that may be published. It also stops on pictures of champions:
-  only the developer adds `-- --champion-art`.
+  only the developer adds `-- --champion-art`. And it counts our players' numbers in the example, and the totals of the welcome,
+  again in SQL. A difference, or a count that cannot be made, stops it: it needs `derived/runway.duckdb` with no other program
+  connected, `ingest/counted_twice.sql` and Node.js 22.18 or newer, so it only passes on the computer with the data.
+  `npm run count:check` does that part alone, and with `-- ../derived/web` on the files of the export.
 - With the pictures, as the developer decided for the live demo: `VITE_CHAMPION_ART=on vercel build --prod`, and then
   `npm run deploy:check -- --champion-art`. To take them away: `VITE_CHAMPION_ART=off vercel build --prod`, `npm run deploy:check`
   without anything else, which stops if one is left, and publish. `/champions/ahri.webp` has to answer 404.
@@ -61,7 +68,7 @@ working from a git worktree, where that relative path does not resolve.
 
 ## Other browsers
 Install them once, from `web/`: `PLAYWRIGHT_SKIP_BROWSER_GC=1 npx playwright install firefox webkit`. That variable keeps the
-browsers of other projects. Run the tests of what you change, not the 440. WebKit on Windows is not Safari: what depends on the
+browsers of other projects. Run the tests of what you change, not all of them. WebKit on Windows is not Safari: what depends on the
 fonts, controls, clipboard or touch of the system has to be seen on an iPhone or a Mac.
 
 These fail because of the test browser or of the hurry of the test, and say nothing of the app. Do not relax them:

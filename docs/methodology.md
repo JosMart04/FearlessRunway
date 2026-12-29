@@ -376,6 +376,9 @@ code as the night before.
 - **The orange line** is what the rule of Look ahead would have said the night before, also added up. "We said 66" is written only in
   the last row, where it missed by most. A screen reader says it in every row. Nothing was chosen for looking better: that series
   misses by more than the average of the test, as the section above says.
+- **"Put Cloud9 in this series"** is there only when the opponent of the plan played that series and our team did not. It opens the five
+  games of one role and loads there [the example with that series](#the-example-with-a-real-series). The role is the one of our first
+  alert, critical before low, or our shortest known runway without any.
 - **The picture that a link shows** is made from that same screen. It has the totals of one series and no other data.
 
 ## Where can we squeeze them?
@@ -395,8 +398,9 @@ code as the night before.
 
 ## The example with a real series
 
-*Load example* fills a series by one rule. Where the data has a real series of the opponent that is close enough, the opponent does what
-it really did that day, turn by turn, and only our side is filled. Written on December 29, 2026, before its code.
+*Load example* fills a series by one rule. Where the data has a real series of the opponent that is close enough, the button says
+*Load series*, the opponent does what it really did that day, turn by turn, and only our side is filled. Written on December 29, 2026,
+before its code.
 
 - **Which series.** The longest one of that opponent among the three of Replay, and the latest if two are as long. It needs four games or
   more, three or more of its five players in the lineup of 2027, none of the five in our lineup, and our team cannot be the one it
@@ -410,6 +414,21 @@ it really did that day, turn by turn, and only our side is filled. Written on De
   1 in Game 5. With Sylas earlier, 3 and 2. The tie was broken like this before anybody had seen that result.
 - **It is not what would have happened.** The pools are the ones of now, some of their games are from after that day, and the opponent
   could have drafted differently.
+
+## What is counted twice
+
+Our players' counts in the example, and the totals of the welcome, are counted twice: by the app, from the files that are about to be
+published, and in SQL, from the database that those files come from. Also the comfort picks of the series that reached Game 5, and one ban of
+LYON. [counted-twice.md](counted-twice.md) is the whole rule, and names every figure. Nothing else in the app is counted twice like this.
+
+- **Who writes the SQL.** Another Claude Code session, in a folder outside the repository. It gets the rule, eight source tables and a script
+  to run a query. It does not get the code, the numbers of the app or the table with its answers.
+- **How they are compared.** `npm run deploy:check` runs that SQL on those eight tables and compares every row in both directions. A number, a
+  total or a day that differs, a row that only one side has, or a count that could not be made stops the publication.
+- **What it does not prove.** Both sessions are the same model and read the same rule, so a mistake in the rule, or in the database, would be in
+  both. It finds where one of them did something else than what is written.
+- **It had been tried before.** An advisor had already written a query of its own, to see whether the rule could be answered, and it had
+  matched. That query was not given to either session.
 
 ## Played before, unlit now
 

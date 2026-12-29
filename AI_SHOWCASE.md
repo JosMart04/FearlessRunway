@@ -1,5 +1,30 @@
 # How AI tools built FearlessRunway
 
+## In one minute
+
+One developer directs. Claude Code, inside JetBrains Air, writes most of the code. A second Claude Code session advises, Junie reviewed the
+code twice, and PyCharm opens the database that the app is exported from. Four moments tell how it went:
+
+1. **A rule failed its own test, and the app says so.** The rule of *Look ahead* was committed before the agent measured it; the advisor had
+   already seen trial results. With 100 days without games it was worse than a simple subtraction, 0.89 against 0.77 in the LCS 2026. The
+   developer kept the rule and limited where it is used.
+   `e78525e`, `48297a8` · [Phase 8, first part](#phase-8--look-ahead-first-part-december-23-2026)
+2. **One comment in Air Code Review.** "Should be 53, not 52": the developer asked for the exact fraction, 481 of 914, and that also exposed a
+   wrong percentage in this log. `b240c60` · [Phase 1](#phase-1--data-pipeline-december-22-2026)
+3. **A second reader found what the first one had written.** Junie read the code twice and found 18 faults. One could lose both saved plans,
+   and it was live. `33d4689` · [Phase 7](#phase-7--review-and-fixes-first-part-december-22-2026)
+4. **Our players' counts in the example, and the totals of the welcome, are counted twice.** One more Claude Code session was given only the
+   rule and the source tables, and wrote the SQL. If one number differs from the app, the publication stops. Both sessions are the same model,
+   so it is a cross-check and not a proof. Commit: pending ·
+   [Phase 10](#phase-10--a-real-series-and-five-games-at-once-december-29-2026)
+
+**What the tools did not see, and the developer did:** "league median null" on ten runways; in Lineups, the page of a player over the buttons
+under it; and five rows that shrank when a champion was pressed.
+
+The rest of this page is the log, written after each phase, with what went wrong in each one.
+
+## Who does what
+
 One developer directs the work and reviews the result. Most of the code is written by Claude
 Code, running as an agent inside JetBrains Air. This log is updated after every phase and
 includes what went wrong.
@@ -762,3 +787,54 @@ the main numbers a second time with SQL, and they match.
 with champions to practice, so going back to it would have lost them. The first step published the two errors and the part that
 reads those plans, and the second one the feature. The agent tried it before with both builds: going back one step keeps what the
 coach marked. The features are frozen again, with no more exceptions.
+
+## Phase 10 · A real series, and five games at once (December 29, 2026)
+
+Phase 9 is the video and the delivery.
+
+**Tools:** JetBrains Air running Claude Code, Playwright, DuckDB.
+
+**Delegated:** the last round of features before the video, from a plan that the advisor wrote and the developer approved.
+
+- The example was invented and had no bans. Against LYON, and in nine more matchups, the opponent now does what it really did in one
+  series, turn by turn, and only our side follows the rule.
+- A pool counts 365 days, so it hid what Loki played in 2025. Those champions are now there, unlit, and the app asks the staff which ones
+  Loki still has.
+- One role in the five games at once, where the lights of a player go out from Game 1 to Game 5.
+- Less noise in Runway, and one press from the welcome to Cloud9 in the series of the picture.
+- Our players' counts in the example, and the totals of the welcome, made a second time in SQL by another session.
+
+**What the developer decided:**
+
+- To open the features again until January 2, only for that plan, and to publish one new field: the median of games of each role.
+- That an unlit champion counts for nothing until somebody answers. The data cannot know what a player still has.
+- That a number that differs between the two counts stops the publication.
+- That the welcome goes straight to the five games of Mid, and not to the ten runways.
+
+**What the agent corrected in the plan, before writing code:** it compared the plan with the app, found sentences that were not true on the
+screen, and said which points it would not apply. One was how to know a real series that was already loaded: by the lineups, moving a player
+back to another team would have called it invented. It is known by its turns.
+
+**What was measured:**
+
+- In the 56 matchups, best of three and of five, 46 give the same series, numbers and headline as before, and 10 are the ones that changed.
+  Without the new field, the file of the planner is the same, byte by byte.
+- The button next to the headline made the top of the page higher in 64 of 350 cases. After making it shorter, in none of 560.
+
+**What went wrong:**
+
+- **"10 games, over a year ago", of Loki's Azir, was published and is not true outside this data.** The advisor found a game of April 2026 in
+  a public source of the LCK, and the LCK 2026 is not here. Every count and date of a player now says "in this data", and what is missing
+  goes next to the number.
+- **The developer found the worst fault by using the app.** Pressing an unlit champion made the five rows shrink, from 90 to 71 px at
+  1536 x 864, in the main scene of the video. The tests looked at what moves when the series loads, and not when a champion is pressed. Now one presses, answers, undoes and
+  closes every one of them in four windows, and nothing moves. It failed in the version that the developer had tried.
+- With a slow connection, the columns changed place when the older games of the player arrived. Only the test in WebKit saw it. Now no
+  column is shown before its place is final, for a second and a half at most.
+- The agent ran two browsers at the same time once, against a rule of the developer, and repeated all of it with one.
+- An unstable test of Replay, known since phase 8, let the real clock run while it moved an invented one. Now it stops it first.
+
+**The second count.** The rule was committed before the code of the example, and the comparison before the SQL exists. An advisor had
+already tried a query, to see whether the rule could be answered, and it had matched. Neither of the two sessions was given it.
+
+**Result:** not published yet. The SQL of the other session is pending, and until it is here the check before publishing fails.

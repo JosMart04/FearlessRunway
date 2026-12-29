@@ -165,9 +165,9 @@ game. Heights were measured with the real teams at 1440 x 900.
 |---|---|---|
 | Pools of 17 champions or more have rows of 19 px, under the 24 that WCAG 2.5.8 asks for | 2 | It takes 48 px more in each block. No real pool of 2027 is that long: only a coach can write one |
 | At 1024 x 768, the names of our players are under the draft until a short scroll | 2 | The bar and the draft take two lines there |
-| With the example series loaded, the draft covers the lower 19 px of our big numbers at 1280 x 720, and 9 px at 1536 x 730, until a short scroll. No light is covered | 2 | The notice of the example takes that line |
+| With the example series loaded, the draft covers the lower 17 px of our big numbers at 1280 x 720, and 9 px at 1536 x 730, until a short scroll. No light is covered | 2 | The notice of the example takes that line |
 | On a phone, the draft is under the ten runways. The message and the next turn go with the reader, and the board does not | 2 | A way down to it is new design |
-| Skip bans turns off when the page is loaded again | 1 | Decided on purpose, not to change the saved format |
+| Skip bans turns off when the page is loaded again, but for an example where only the opponent bans | 1 | Decided on purpose, not to change the saved format |
 | With Seraphine next to Renata Glasc, the longer name is cut in narrow lanes | 1 | The panel has it in full |
 | In Replay on a phone, the lights are 20 px wide | 1 | The ten runways fit in one view because of it |
 

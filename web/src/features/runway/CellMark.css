@@ -101,6 +101,8 @@
 
 .cell__name {
   position: absolute;
+  /* On a phone the row under it can be the one that is pressed, with a background. */
+  z-index: 1;
   top: 100%;
   left: 50%;
   padding-top: 1px;

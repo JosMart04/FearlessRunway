@@ -105,4 +105,5 @@ What a figure does not mention is NULL. The last two are only for whoever reads 
 
 Written on December 29, 2026, and committed before the code of the example with a real series and before the SQL of the second session.
 An advisor had already tried a query of its own, to see whether the rule could be answered, and it had matched. The numbers it asks for
-are not here. What is corrected after somebody asks goes below this line, with its date.
+are not here. The second session gets the page up to this heading, without this section, and a copy of the eight tables with the columns
+listed above. What is corrected after somebody asks goes below this line, with its date.

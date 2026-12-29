@@ -3,11 +3,14 @@
 // stops if anything is unexpected. It names the file and the kind of problem, never the value.
 // The pictures of the champions stop it too, unless the developer lets them through each time, with
 // `npm run deploy:check -- --champion-art`: building with them is not enough to publish them.
+// It also counts the numbers of the example and of the welcome again in SQL, from the match database: see
+// counted-twice.mjs. One that differs, or that cannot be counted, stops it like any other problem.
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, userInfo } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { slugOf } from './copy-art.mjs'
+import { countedTwice, passed } from './counted-twice.mjs'
 import { previewProblems } from './link-preview.mjs'
 
 const EXPECTED = [
@@ -416,7 +419,15 @@ function fieldsOf(value, path = '') {
   return Object.entries(value).flatMap(([key, child]) => fieldsOf(child, path ? `${path}.${key}` : key))
 }
 
-function main() {
+/** Everything that has to be right before publishing: the files, and the numbers in them. */
+export async function check(output, options, count) {
+  const { files, problems } = inspect(output, options)
+  // The files that are about to be uploaded, and not the ones that they were copied from.
+  const again = await countedTwice(join(output, 'static', 'data'), count)
+  return { files, problems: [...problems, ...again.problems], countedRows: again.rows }
+}
+
+async function main() {
   const web = fileURLToPath(new URL('..', import.meta.url))
   const output = join(web, '.vercel', 'output')
   if (!existsSync(output)) {
@@ -427,7 +438,7 @@ function main() {
   const published = config('published-fields.json')
 
   cleanOutput(output)
-  const { files, problems } = inspect(output, {
+  const { files, problems, countedRows } = await check(output, {
     published,
     teams: config('lineups-2027.json').teams.map((team) => team.name),
     secrets: localSecrets([web, join(web, '..'), join(web, '.vercel')]),
@@ -447,7 +458,8 @@ function main() {
     console.error(`Do not publish. Problems found:\n  ${problems.join('\n  ')}`)
     process.exit(1)
   }
+  console.log(passed(countedRows))
   console.log('No problems found.')
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main()
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main()

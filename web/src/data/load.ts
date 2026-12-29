@@ -50,7 +50,7 @@ const gamesFrom =
  * The comfort picks of the year are in the first two files, and every other game in the last one. No game is in
  * two of them, and the ones of the last file are older or of another champion.
  */
-const ownGamesFrom =
+export const ownGamesFrom =
   (planner: Planner, files: (() => Promise<Evidence>)[]): Dataset['loadOwnGames'] =>
   async (playerId) => {
     const games: OwnGames['games'] = {}

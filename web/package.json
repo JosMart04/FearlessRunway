@@ -16,6 +16,7 @@
     "build": "tsc -b && vite build",
     "build:deploy": "node scripts/copy-data.mjs --require && node scripts/copy-art.mjs --require && tsc -b && vite build",
     "deploy:check": "node scripts/prepare-output.mjs",
+    "count:check": "node scripts/counted-twice.mjs",
     "check:live": "node scripts/check-live.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b",

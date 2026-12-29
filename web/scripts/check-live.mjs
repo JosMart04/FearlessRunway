@@ -237,6 +237,15 @@ for (const [name, viewport] of Object.entries(SIZES)) {
       await page.getByRole('button', { name: 'Remove everything of mine' }).click()
       await page.getByText('This is the original data.').waitFor()
       await checkKept(context, page, name, 'after starting over', [SEEN])
+
+      // The first way in of the welcome: the five games of one role, with the real series loaded there.
+      await page.getByRole('button', { name: 'Help' }).first().click()
+      await page.getByRole('button', { name: 'Show the welcome again' }).click()
+      await welcome.getByRole('button', { name: /^Put .+ in this series$/ }).click()
+      await page.locator('.notice--example').getByText('still fit').waitFor()
+      check(/#runway\/\w+$/.test(page.url()), `${name}: the welcome does not open the five games of a role`)
+      check((await page.locator('.role__number small').count()) > 0, `${name}: no alert in the series of the welcome`)
+      await page.screenshot({ path: join(shots, `${name}-series.png`), fullPage: true })
     }
     for (const request of requests) {
       const { origin } = new URL(request.url())

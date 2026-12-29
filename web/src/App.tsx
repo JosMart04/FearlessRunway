@@ -1,7 +1,10 @@
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DamagedDataError, loadDataset, type Dataset } from './data/load.ts'
+import { exampleSeries } from './engine/example.ts'
+import { roleToSee } from './engine/headline.ts'
 import { seriesToLoad } from './engine/real-opponent.ts'
+import type { Role } from './engine/types.ts'
 import { CrewPage } from './features/crew/CrewPage.tsx'
 import { RunwayScreen } from './features/runway/RunwayScreen.tsx'
 import { isBlankSeries } from './features/runway/one-role-copy.ts'
@@ -23,7 +26,7 @@ import { coverageLine } from './ui/coverage.ts'
 import { Help } from './ui/Help.tsx'
 import { HelpContext } from './ui/help.ts'
 import { roleIn } from './ui/screens.ts'
-import { openScreen, titleOf, useScreen, type Screen } from './ui/useScreen.ts'
+import { openScreen, showRole, titleOf, useScreen, type Screen } from './ui/useScreen.ts'
 import './App.css'
 
 type State =
@@ -108,8 +111,8 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
   const [helping, setHelping] = useState<'start' | 'test' | null>(null)
   /** By itself, only for who arrives by the front door: an address of a screen goes straight to it. */
   const [welcoming, setWelcoming] = useState(() => opened.isNew && window.location.hash === '')
-  /** The welcome asked for the example, and Runway has not loaded it yet. */
-  const [wantsExample, setWantsExample] = useState(false)
+  /** The role whose five games the welcome opened for the example, until Runway loads it. */
+  const [exampleIn, setExampleIn] = useState<Role | null>(null)
   const leaveWelcome = () => {
     markSeen(dataset)
     setWelcoming(false)
@@ -140,11 +143,22 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
     if (screen !== 'runway' || roleIn(window.location.hash)) openScreen('runway')
     requestAnimationFrame(arriveIfLost)
   }
+  const lineups = lineupsOf(session.teams, session.history.present)
+  const real = replays.kind === 'ready' ? seriesToLoad(replays.series, { us, them }, lineups) : null
   /** Our team can be put in the series of the picture. Once its file is here, also with the lineups of the coach. */
   const hasPicture =
     !dataset.invented &&
     isPictured(planner.teams[us]!.name, planner.teams[them]!.name) &&
-    (replays.kind !== 'ready' || seriesToLoad(replays.series, { us, them }, lineupsOf(session.teams, session.history.present)) !== null)
+    (replays.kind !== 'ready' || real !== null)
+  /** Straight to the five games of the role that the series is about. Runway loads it there, once they have been seen. */
+  const toExample = () => {
+    const { role } = roleToSee(exampleSeries(lineups, session.history.present.series.format, real), lineups)
+    const open = roleIn(window.location.hash)
+    leaveWelcome()
+    if (open !== role) showRole(role, open !== null)
+    setExampleIn(role)
+    requestAnimationFrame(arriveIfLost)
+  }
 
   const shown = useRef(screen)
   useEffect(() => {
@@ -160,7 +174,7 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
     crew: () => <CrewPage dataset={dataset} session={session} />,
     'flight-plan': () => <FlightPlanPage {...{ dataset, session, replays }} />,
     replay: () => <ReplayPage {...{ dataset, place, setPlace }} plan={session.history.present.teams} />,
-    runway: () => <RunwayScreen {...{ dataset, session, replays, wantsExample }} onExample={() => setWantsExample(false)} />,
+    runway: () => <RunwayScreen {...{ dataset, session, replays, exampleIn }} onExample={() => setExampleIn(null)} />,
   }
   return (
     <HelpContext value={help}>
@@ -201,14 +215,7 @@ function Screens({ dataset, opened }: { dataset: Dataset; opened: Opened }) {
           }}
           isBlank={isBlankSeries(session.history.present.series)}
           onPlan={toRunway}
-          onExample={
-            hasPicture
-              ? () => {
-                  toRunway()
-                  setWantsExample(true)
-                }
-              : undefined
-          }
+          onExample={hasPicture ? toExample : undefined}
         />
       )}
     </HelpContext>

@@ -108,6 +108,9 @@ const hasSidePanel = () => window.matchMedia('(width >= 1240px)').matches
 /** Long enough to cross the runways without lighting up everything on the way. */
 const HOVER_DELAY = 70
 
+/** The five games of one role are seen with every light on for this long, before the example of the welcome goes out. */
+const SEEN_LIT = 600
+
 interface Props {
   dataset: Dataset
   session: Session
@@ -118,8 +121,9 @@ interface Props {
   practice?: { banner: ReactNode; game: number }
   /** The real series, to fill the example and to say who made each pick. A practice copy is one of them already. */
   replays?: KnownReplays
-  /** The welcome asked for the example. It is done once, and like the button of the bar. */
-  wantsExample?: boolean
+  /** The welcome asked for the example, and opened the five games of this role for it. */
+  exampleIn?: Role | null
+  /** The example is loading, or what it was asked for is not there any more. */
   onExample?: () => void
 }
 
@@ -128,7 +132,7 @@ type Opener = 'see-role' | 'see-games'
 
 const NO_REPLAYS: KnownReplays = { kind: 'ready', series: [] }
 
-export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS, wantsExample = false, onExample }: Props) {
+export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS, exampleIn = null, onExample }: Props) {
   const { planner, invented } = dataset
   const { history, dispatch, focus, setFocus, pool } = session
   const { game: selectedGame, setGame: setSelectedGame } = session
@@ -140,8 +144,10 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS,
   const address = useRoleAddress()
   const openRole = practice ? null : address
   const say = (text: string | null) => setMessage(text === null ? null : { text, id: ++messages.current, in: openRole })
+  /** The example of the welcome is on its way to the five games that are on the screen. */
+  const isExpected = exampleIn !== null && openRole !== null
   /** What was said of a place is not said in another. */
-  const message = lastMessage?.in === openRole ? lastMessage : null
+  const message = isExpected ? { text: LOADING_COPY, id: 0 } : lastMessage?.in === openRole ? lastMessage : null
   const [hovered, setHovered] = useState<Focus | null>(null)
   const [lastWave, setWave] = useState<Wave | null>(null)
   /** The champion that is pressed in the view of one role. */
@@ -159,6 +165,8 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS,
     if (before === openRole) return
     // From one role to another the keyboard stays on the switch, and the page where it is.
     if (before !== null && openRole !== null) return
+    // Whatever opened it, the ten runways were here: they are one step back.
+    if (openRole) opener.current ??= 'see-role'
     window.scrollTo(0, 0)
     if (openRole) return document.querySelector<HTMLElement>('.headline h1')?.focus({ preventScroll: true })
     const from = document.getElementById(opener.current ?? 'see-role') ?? document.querySelector<HTMLElement>('.bar__screens [aria-current]')
@@ -398,6 +406,7 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS,
   const [fellBack, setFellBack] = useState<Series | null>(null)
   const [pending, setPending] = useState<{ teams: Plan['teams']; games: Series['games']; role: Role | null } | null>(null)
   const loadExample = (role: Role | null = null) => {
+    onExample?.()
     if (pending) return
     if (replays.kind === 'ready') return fill(role)
     if (replays.kind === 'failed') replays.retry()
@@ -418,18 +427,35 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS,
     return () => clearTimeout(timer)
   }, [pending, replays])
 
-  const takeExample = useEffectEvent(() => {
-    onExample?.()
-    loadExample()
-  })
+  /**
+   * The example of the welcome. In the five games of a role it waits for what puts every column in its place, which is
+   * the series and the games of the player, and then for a look at them: the lights that go out have to be seen lit.
+   */
+  const takeExample = useEffectEvent(() => loadExample())
+  const { loadOwnGames } = dataset
+  const roleOfExample = upcoming ? roleToSee(upcoming, lineups).role : null
+  const playerOfRole = openRole && starterOf(lineups, 'us', openRole).playerId
   useEffect(() => {
-    if (!wantsExample) return
-    const timer = setTimeout(() => takeExample())
-    return () => clearTimeout(timer)
-  }, [wantsExample])
+    if (!exampleIn || (openRole !== null && replays.kind === 'waiting')) return
+    // The welcome opened it before the series was here to say which role it is about.
+    if (openRole === exampleIn && roleOfExample && roleOfExample !== openRole) return showRole(roleOfExample, true)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let isCurrent = true
+    const take = () => {
+      if (isCurrent) timer = setTimeout(() => takeExample(), openRole && !isStill ? SEEN_LIT : 0)
+    }
+    if (playerOfRole) loadOwnGames(playerOfRole).then(take, take)
+    else take()
+    return () => {
+      isCurrent = false
+      clearTimeout(timer)
+    }
+  }, [exampleIn, openRole, roleOfExample, playerOfRole, replays.kind, isStill, loadOwnGames])
 
   const onTeam = (side: Side, index: number) => {
     setPressed(null)
+    // It was for the other matchup.
+    onExample?.()
     discard({ type: 'team', side, index }, 'New matchup', series.games, {
       notes: plan.notes !== undefined,
       twin: plan.twin !== undefined,
@@ -796,7 +822,7 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS,
           planner,
         )
     const above = kept ? noticeCopy({ plan: { teams, ...kept }, lineups: kept.lineups, replays, invented }) : notice
-    const load = isBlank && (
+    const load = isBlank && !isExpected && (
       <button type="button" className="button button--main" aria-disabled={pending !== null} onClick={() => loadExample()}>
         {real ? `Load ${lineups.them.name}'s real series` : 'Load example'}
       </button>
@@ -840,8 +866,8 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS,
           role={openRole}
           {...{ series, lineups, planner, championName, who, isBlank, pressed }}
           loadOwnGames={dataset.loadOwnGames}
-          orderBy={isBlank ? upcoming : undefined}
-          isUndecided={isBlank && replays.kind === 'waiting'}
+          orderBy={isBlank || isExpected ? upcoming : undefined}
+          isUndecided={(isBlank || isExpected) && replays.kind === 'waiting'}
           isSettling={kept !== null}
           before={wave?.plan ? { id: wave.id, ...wave.plan } : null}
           onPress={(championId) => {

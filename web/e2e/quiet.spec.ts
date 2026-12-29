@@ -1,6 +1,6 @@
 /**
  * Less noise in Runway, and the way in from the welcome: what is there with nothing planned, which button is the main
- * one, and our team in the series of the picture. At 1440 and 390 px.
+ * one, and our team in the series of the picture, in the five games of one role. At 1440 and 390 px.
  */
 import { existsSync } from 'node:fs'
 import { expect, test as base, type Page } from '@playwright/test'
@@ -94,16 +94,38 @@ test.describe('the first visit, with the real teams', () => {
   const welcome = (page: Page) => page.getByRole('dialog', { name: 'See how many games your champion pool has left.' })
   const stored = (page: Page) => page.evaluate(() => Object.keys(localStorage).toSorted())
 
-  test('puts Cloud9 in the series of the picture, in Game 4, with one press', async ({ app, isMobile }) => {
+  const PUT = 'Put Cloud9 in this series'
+  const numbers = (page: Page) => page.locator('.role__number b')
+  const title = (page: Page) => page.locator('.headline h1')
+  /** Holds a file until the test says so. */
+  const hold = async (page: Page, file: string) => {
     let arrive = () => {}
     const here = new Promise<void>((done) => (arrive = done))
-    await app.route('**/data/replay.json', async (route) => {
+    await page.route(`**/data/${file}`, async (route) => {
       await here
       await route.continue()
     })
+    return () => arrive()
+  }
+  const again = async (page: Page) => {
+    await button(page, 'Help').first().click()
+    await button(page, 'Show the welcome again').click()
+    await expect(welcome(page)).toBeVisible()
+  }
+  /** Where every column, number and line of the five games is. */
+  const placesOf = (page: Page) =>
+    page.locator('.column, .role__number, .role__title h2, .role__under, .answer-box').evaluateAll((all) =>
+      all.map((one) => {
+        const { left, top, width } = one.getBoundingClientRect()
+        return [(one as HTMLElement).dataset.champion ?? one.className.split(' ')[0], ...[left, top, width].map(Math.round)].join(' ')
+      }),
+    )
+
+  test('puts Cloud9 in the series of the picture, in the five games of Mid, with one press', async ({ app, isMobile }) => {
+    const arrive = await hold(app, 'replay.json')
     await visit(app)
     // The three ways in are there before the series is, and nothing moves when it comes.
-    const names = ['Put Cloud9 in this series', 'Watch it turn by turn', 'Start with an empty plan']
+    const names = [PUT, 'Watch it turn by turn', 'Start with an empty plan']
     await expect(welcome(app).locator('.welcome__actions button')).toHaveText(names)
     const places = () => welcome(app).locator('.welcome__actions button').evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top)))
     const before = await places()
@@ -112,23 +134,120 @@ test.describe('the first visit, with the real teams', () => {
     await expect(welcome(app).getByRole('listitem')).toHaveCount(5)
     await expect(welcome(app).locator('.welcome__about')).toContainText('Team Liquid against LYON, May 24, 2026')
     expect(await places()).toEqual(before)
-    await button(app, names[0]!).click()
+    await button(app, PUT).click()
     await expect(welcome(app)).toHaveCount(0)
-    await expect(app.locator('.headline h1')).toHaveText('Mid is almost out of runway in Game 4.')
+    await expect(app).toHaveURL(/#runway\/mid$/)
+    await expect(title(app)).toBeFocused()
+    await expect(title(app)).toHaveText('Mid is almost out of runway in Game 4.')
     await expect(app.locator('.notice--example')).toContainText("LYON's real picks and bans of May 24, 2026: 42 of 50 still fit.")
-    await expect(app.locator('.games__game').nth(3)).toHaveAttribute('aria-current', 'step')
-    if (!isMobile) await expect(app.getByRole('complementary').getByRole('heading', { level: 2 })).toHaveText('Mid Loki')
+    expect(await numbers(app).allTextContents()).toEqual(['6', '6', '4', '2', '1'])
     await expect.poll(() => stored(app)).toContain(SEEN)
+    // The ten runways are behind it, in the game of the headline.
+    await button(app, 'All ten lanes').click()
+    await expect(app).not.toHaveURL(/mid$/)
+    await expect(app.locator('.games__game').nth(3)).toHaveAttribute('aria-current', 'step')
+    await expect(title(app)).toHaveText('Mid is almost out of runway in Game 4.')
+    await expect(see(app)).toBeFocused()
+    if (!isMobile) await expect(app.locator('.panel--open')).toHaveCount(0)
     await button(app, 'Undo').click()
     await expect(app.locator('.turn--filled')).toHaveCount(0)
-    await expect(app.locator('.headline h1')).toHaveText('Mid is the shortest known runway.')
+    await expect(title(app)).toHaveText('Mid is the shortest known runway.')
+  })
+
+  test('every light is seen lit before they go out from Game 1 to Game 5, and nothing moves', async ({ app }) => {
+    await app.clock.install()
+    await visit(app)
+    await expect(welcome(app).getByRole('listitem')).toHaveCount(5)
+    await app.evaluate(() => document.fonts.ready)
+    await app.clock.pauseAt((await app.evaluate(() => Date.now())) + 1_000)
+    await button(app, PUT).click()
+    // Until the games of the player are here no column has a place, and the clock of the page waits for nobody.
+    await expect(app.locator('.role--waiting')).toHaveCount(0)
+    await expect(app.locator('.column--unlit')).toHaveCount(6)
+    await expect(app.locator('.role').getByRole('status')).toHaveText('Loading the series…')
+    // It is on its way: nothing asks for it again.
+    await expect(app.locator('.headline__load')).toHaveCount(0)
+    const shown = () => numbers(app).allTextContents()
+    expect(await shown()).toEqual(['7', '7', '7', '7', '7'])
+    const [lit, before] = [await title(app).textContent(), await placesOf(app)]
+    await app.clock.runFor(550)
+    expect(await shown()).toEqual(['7', '7', '7', '7', '7'])
+    await app.clock.runFor(100)
+    // Each game has its moment, and the words wait for the last one.
+    const waits = await app.locator('.column--both').first().locator('.column__cell').evaluateAll((all) => all.map((one) => (one as HTMLElement).style.getPropertyValue('--wait')))
+    expect(waits).toEqual(['0s', '0.24s', '0.48s', '0.72s', '0.96s'])
+    expect(await title(app).textContent()).toBe(lit)
+    await app.clock.runFor(1_600)
+    await expect(title(app)).toHaveText('Mid is almost out of runway in Game 4.')
+    await expect.poll(shown).toEqual(['6', '6', '4', '2', '1'])
+    expect(await placesOf(app)).toEqual(before)
+  })
+
+  test('with a slow connection it waits in its place, and Back leaves for the ten runways', async ({ app }) => {
+    const arrive = await hold(app, 'replay.json')
+    await visit(app)
+    await button(app, PUT).click()
+    await expect(app).toHaveURL(/#runway\/mid$/)
+    await expect(app.locator('.role').getByRole('status')).toHaveText('Loading the series…')
+    await expect(app.locator('.role--waiting')).toHaveCount(1)
+    arrive()
+    await expect(title(app)).toHaveText('Mid is almost out of runway in Game 4.')
+    await app.goBack()
+    await expect(app.locator('.lane').first()).toBeVisible()
+    await expect(app.locator('main.role')).toHaveCount(0)
+    await expect(app.locator('.turn--filled').first()).toBeAttached()
+  })
+
+  test('the role is the one of the real series, also when the welcome was closed before it came', async ({ app }) => {
+    const arrive = await hold(app, 'replay.json')
+    await visit(app)
+    await button(app, 'Start with an empty plan').click()
+    await app.locator('.bar__matchup select').nth(0).selectOption({ label: 'OpTic Gaming' })
+    await app.locator('.bar__matchup select').nth(1).selectOption({ label: 'Team Liquid' })
+    await again(app)
+    await button(app, 'Put OpTic Gaming in this series').click()
+    // The rule alone would be about another one.
+    await expect(app).toHaveURL(/#runway\/bot$/)
+    arrive()
+    await expect(app).toHaveURL(/#runway\/jungle$/)
+    await expect(app.locator('.notice--example')).toContainText("Team Liquid's real picks and bans of May 24, 2026")
+    await expect(title(app)).toHaveText(/^Jungle is .+ in Game \d\.$/)
+  })
+
+  test('over a plan with work in it the columns stay in their place too, and Undo brings it back', async ({ app }) => {
+    await visit(app)
+    await button(app, 'Start with an empty plan').click()
+    await button(app, 'Skip bans').click()
+    await lane(app, 'us-mid').getByRole('button', { name: /^Ryze,/ }).click()
+    await button(app, /^Play it with/).click()
+    await expect(app.locator('.turn--filled')).toHaveCount(1)
+    await app.clock.install()
+    await again(app)
+    await app.clock.pauseAt((await app.evaluate(() => Date.now())) + 1_000)
+    await button(app, PUT).click()
+    await expect(app.locator('.role--waiting')).toHaveCount(0)
+    await expect(app.locator('.column--unlit')).toHaveCount(6)
+    const columns = async () => (await placesOf(app)).filter((one) => !one.startsWith('role__under') && !one.startsWith('answer-box'))
+    const before = await columns()
+    await app.clock.runFor(2_400)
+    await expect(title(app)).toHaveText('Mid is almost out of runway in Game 4.')
+    expect(await columns()).toEqual(before)
+    await app.clock.resume()
+    await button(app, 'Undo').click()
+    await button(app, 'All ten lanes').click()
+    // It is where the example left it, in Game 4, and the pick of before was in Game 1.
+    await app.locator('.games__game').first().click()
+    await expect(app.locator('.turn--filled')).toHaveCount(1)
+    await expect(app.locator('.turn--filled')).toContainText('Ryze')
   })
 
   test('without the file of the series it loads the example of the rule, and says so', async ({ app }) => {
     await app.route('**/data/replay.json', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html>' }))
     await visit(app)
-    await button(app, 'Put Cloud9 in this series').click()
+    await button(app, PUT).click()
     await expect(app.locator('.notice--example')).toContainText(FAILED_COPY.title)
+    await expect(app).toHaveURL(/#runway\/mid$/)
+    await button(app, 'All ten lanes').click()
     await expect(app.locator('.turn--filled').first()).toBeAttached()
   })
 
@@ -138,20 +257,15 @@ test.describe('the first visit, with the real teams', () => {
     await expect(welcome(app)).toHaveCount(0)
     await expect(app.locator('.turn--filled')).toHaveCount(0)
     expect(await stored(app)).toEqual([SEEN])
-    const again = async () => {
-      await button(app, 'Help').first().click()
-      await button(app, 'Show the welcome again').click()
-      await expect(welcome(app)).toBeVisible()
-    }
     // With work in the plan it is not an empty one.
     await loadExample(app)
-    await again()
+    await again(app)
     await expect(button(app, 'Plan Cloud9 against LYON')).toBeVisible()
     await button(app, 'Watch it turn by turn').click()
     await expect(app).toHaveURL(/#replay$/)
     await app.goto('/#runway')
     await app.locator('.bar__matchup select').nth(1).selectOption({ label: 'Sentinels' })
-    await again()
+    await again(app)
     await expect(welcome(app).locator('.welcome__actions button')).toHaveText(['Watch this series', 'Plan Cloud9 against Sentinels'])
   })
 })

@@ -47,7 +47,8 @@ In `web/`:
   welcome. Repeat it if the welcome or its series changes.
 
 To publish, from `web/`, and only when the developer says so. The repository is not connected to Vercel:
-- `vercel build --prod`: build locally. It fails without the match data.
+- `vercel build --prod`: build locally. It fails without the match data. Close `npm run preview` and `npm run dev` first: it installs
+  the dependencies again, and on Windows a file in use stops it halfway.
 - `npm run deploy:check`: remove local paths from the output, list every file and field, and stop on a leak.
   `config/published-fields.json` is the only list of fields that may be published. It also stops on pictures of champions:
   only the developer adds `-- --champion-art`. And it counts our players' numbers in the example, and the totals of the welcome,

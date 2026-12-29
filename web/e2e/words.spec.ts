@@ -92,6 +92,40 @@ for (const data of ['invented', 'real'] as const) {
       await check(page, 'the staff sheet')
     })
 
+    test('Mid game by game, against every opponent, with nothing planned, with the example and with each answer', async ({ page }) => {
+      await go(page, '/', '.lane')
+      const opponents = await page.locator('.bar select').nth(1).locator('option').count()
+      let answered = 0
+      for (let team = 0; team < opponents; team++) {
+        await go(page, '/', '.lane')
+        await page.locator('.bar select').nth(1).selectOption({ index: team })
+        await button(page, 'See Mid game by game').click()
+        const where = `Mid against opponent ${team + 1}`
+        await expect(page.locator('.column').first()).toBeVisible()
+        await expect(page.getByText(/^Reading the games of/)).toHaveCount(0)
+        await check(page, `${where}, empty`)
+        const load = page.locator('.headline__load button')
+        if ((await load.count()) > 0) await load.click()
+        await expect(page.locator('.headline h1')).toHaveText(/^Mid /)
+        await check(page, where)
+        // Every champion says what it is and, if it is unlit, what this data has on it.
+        for (const column of await page.locator('.column').all()) {
+          await column.click()
+          await check(page, `${where}, ${await column.getAttribute('data-champion')}`)
+        }
+        // The Mid of Summit has none: there is no box to answer in.
+        if ((await page.locator('.column--unlit').count()) === 0) continue
+        answered += 1
+        // On a computer the last one that was pressed is unlit too, and a second press would close it.
+        await page.keyboard.press('Escape')
+        await page.locator('.column--unlit').first().click()
+        await page.locator('.answer-box__actions button').first().click()
+        await check(page, `${where}, with an answer`)
+        await button(page, 'Undo').click()
+      }
+      expect(answered).toBeGreaterThan(0)
+    })
+
     test('Runway with games of a few days ago, where Look ahead counts champion by champion', async ({ page }) => {
       test.skip(data === 'real', 'the real games are older')
       const lookAhead = { ...examplePlanner.lookAhead!, age: 12 }

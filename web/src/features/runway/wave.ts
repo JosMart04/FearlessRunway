@@ -2,6 +2,7 @@ import { teamRunways, type Runway } from '../../engine/runway.ts'
 import type { Series } from '../../engine/series.ts'
 import type { Lineups, Role, Side } from '../../engine/types.ts'
 import type { Plan } from './plan.ts'
+import type { NameOfPick } from './real-copy.ts'
 
 export type GameViews = Record<Side, Runway[]>
 
@@ -20,6 +21,16 @@ export interface Wave {
   teams: Plan['teams']
   /** Runway where it started. */
   origin: { side: Side; role: Role } | null
+  /** What the view of one role needs of the plan before, which is not the end of each game but the turns of it. */
+  plan?: Before
+}
+
+export interface Before {
+  series: Series
+  example: Series | null
+  lineups: Lineups
+  who: NameOfPick
+  pace: Pace
 }
 
 /**
@@ -33,3 +44,13 @@ export const waveOn = (wave: Wave | null, { teams, series }: Plan): Wave | null 
 export const STEP = 0.06
 /** Everything has settled by then, in milliseconds. */
 export const WAVE_LENGTH = 1500
+
+/**
+ * How the lights change in the view of one role. By lanes, the wave of always goes through the games. By rows, a whole
+ * series is loaded and each game has its moment: slow enough to be read one by one, and settled by the end of the wave.
+ */
+export type Pace = 'lanes' | 'rows'
+const ROW = 0.24
+
+/** Seconds until the row of a game starts to change. */
+export const rowDelay = (pace: Pace, game: number): number => game * (pace === 'rows' ? ROW : STEP)

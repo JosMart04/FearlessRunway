@@ -1,3 +1,4 @@
+import { useReducedMotion } from 'motion/react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Dataset } from '../../data/load.ts'
 import { hasGames, NO_GAMES_COPY } from '../../engine/champions.ts'
@@ -34,6 +35,7 @@ import {
   type Format,
   type Series,
 } from '../../engine/series.ts'
+import type { Answer } from '../../engine/one-role.ts'
 import { ROLES, type Role, type Side } from '../../engine/types.ts'
 import { Credits } from '../../ui/Credits.tsx'
 import { pointerPlace } from '../../ui/pointer.ts'
@@ -45,6 +47,7 @@ import { useMatch } from '../../ui/useMatch.ts'
 import { addressOf, titleOf } from '../../ui/useScreen.ts'
 import { drawnCopy } from '../ghost/copy.ts'
 import { GhostPanel } from '../ghost/GhostPanel.tsx'
+import { fullCopy } from '../pool/copy.ts'
 import { PoolEditor } from '../pool/PoolEditor.tsx'
 import { SavedNotice } from '../session/SavedNotice.tsx'
 import { ChampionPanel } from './ChampionPanel.tsx'
@@ -56,6 +59,7 @@ import {
   painCopy,
   refusalCopy,
   removedCopy,
+  ROLE_NAMES,
 } from './copy.ts'
 import { DraftBoard } from './DraftBoard.tsx'
 import { ExampleNotice } from './ExampleNotice.tsx'
@@ -86,12 +90,16 @@ import { useShortcuts } from './useShortcuts.ts'
 import { CompareButton, VersionChoice } from './Versions.tsx'
 import { NotHere } from './NotHere.tsx'
 import { MarkedForRival, WhatToPractice } from './WhatToPractice.tsx'
-import { allRunways, STEP, WAVE_LENGTH, waveOn, type GameViews, type Wave } from './wave.ts'
+import { answeredCopy, calmCopy, CLOSE_COPY, isBlankSeries, openCopy } from './one-role-copy.ts'
+import { OneRole } from './OneRole.tsx'
+import { allRunways, STEP, WAVE_LENGTH, waveOn, type GameViews, type Pace, type Wave } from './wave.ts'
 import './RunwayScreen.css'
 
 const FORMATS: Record<Format, string> = { bo3: 'Bo3', bo5: 'Bo5' }
 /** It has to fit in one line of the bar with the longest names of teams. The whole name says whose it is. */
 const LOAD_REAL = 'Load series'
+/** Letters of a title from which the button next to it has to be short. "Mid is almost out of runway in Game 4." has 38. */
+const LONG_TITLE = 40
 
 /** Room for the panel next to the runways. On smaller screens it covers some of them. */
 const hasSidePanel = () => window.matchMedia('(width >= 1240px)').matches
@@ -124,6 +132,10 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
   const say = (text: string | null) => setMessage(text === null ? null : { text, id: ++messages.current })
   const [hovered, setHovered] = useState<Focus | null>(null)
   const [lastWave, setWave] = useState<Wave | null>(null)
+  /** The role that is seen game by game, in the place of the ten runways, and the champion that is pressed there. */
+  const [openRole, setOpenRole] = useState<Role | null>(null)
+  const [pressed, setPressed] = useState<string | null>(null)
+  const isStill = useReducedMotion()
   /** Whose champions to practice are being marked, until the panel is about something else. */
   const [marking, setMarking] = useState<{ side: Side; role: Role; championId: string } | null>(null)
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -173,6 +185,11 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
   const real = useMemo(
     () => (replays.kind === 'ready' ? seriesToLoad(replays.series, teams, lineups) : null),
     [replays, teams, lineups],
+  )
+  /** What the example would be: with nothing planned, the view of one role is already in its order. */
+  const upcoming = useMemo(
+    () => (openRole && replays.kind !== 'waiting' ? exampleSeries(lineups, series.format, real) : undefined),
+    [openRole, replays, lineups, series.format, real],
   )
   const origin = useMemo(() => originOf(plan, replays), [plan, replays])
   /** Who makes each pick. Nothing on the screen names anybody without asking here. */
@@ -245,8 +262,10 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
     action: PlanAction,
     next: Focus | null = null,
     origin: Wave['origin'] = null,
+    pace: Pace = 'lanes',
   ) => {
-    setWave({ id: (lastWave?.id ?? 0) + 1, before: views, teams, origin })
+    const before = { series, example: plan.example, lineups, who, pace }
+    setWave({ id: (lastWave?.id ?? 0) + 1, before: views, teams, origin, plan: before })
     setChosenTurn(null)
     say(null)
     select(next)
@@ -258,7 +277,8 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
     const to = type === 'undo' ? history.past.at(-1) : history.future[0]
     const isOnlyPool =
       to !== undefined && to.crew !== plan.crew && to.series === plan.series && to.teams === plan.teams && to.twin === plan.twin
-    const stays = focus?.kind === 'pool' || (focus?.kind === 'runway' && isOnlyPool)
+    // What is behind the view of one role stays as it was.
+    const stays = openRole !== null || focus?.kind === 'pool' || (focus?.kind === 'runway' && isOnlyPool)
     change({ type }, stays ? focus : null)
     if (stays && marking) {
       setMarking(marking)
@@ -297,9 +317,9 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
     what: string,
     games = series.games,
     also?: { notes: boolean; twin: boolean },
-    { next = null, origin = null }: { next?: Focus | null; origin?: Wave['origin'] } = {},
+    { next = null, origin = null, pace }: { next?: Focus | null; origin?: Wave['origin']; pace?: Pace } = {},
   ) => {
-    change(action, next, origin)
+    change(action, next, origin, pace)
     say(removedCopy(what, countPlaced(games), also))
     // The button that was pressed can be off now, and this is the one that takes it back.
     focusNext(() =>
@@ -322,16 +342,18 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
     discard({ type: 'example', series: filled }, 'Example loaded', lost, undefined, {
       next: role
         ? { kind: 'runway', side: 'us', role }
-        : alert && hasSidePanel()
+        : alert && hasSidePanel() && openRole === null
           ? { kind: 'runway', side: alert.side, role: alert.role }
           : null,
       origin: alert,
+      // In the view of one role everything goes out from the first game to the last, and nobody leaves it.
+      ...(openRole !== null && { pace: 'rows' as const }),
     })
     if (replays.kind === 'failed') setFellBack(filled)
     if (role) {
       // The link that was pressed is gone: the keyboard goes on from the first champion.
       focusNext(() => (document.activeElement === document.body ? document.querySelector<HTMLElement>('.drill__mark') : null))
-    } else if (alert && !hasSidePanel()) {
+    } else if (alert && !hasSidePanel() && openRole === null) {
       focusNext(() => {
         document.querySelector(`[data-lane="${alert.side}-${alert.role}"]`)?.scrollIntoView({ block: 'center' })
         return null
@@ -366,6 +388,14 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
     const timer = setTimeout(() => settlePending())
     return () => clearTimeout(timer)
   }, [pending, replays])
+
+  const onTeam = (side: Side, index: number) => {
+    setPressed(null)
+    discard({ type: 'team', side, index }, 'New matchup', series.games, {
+      notes: plan.notes !== undefined,
+      twin: plan.twin !== undefined,
+    })
+  }
 
   const openVersion = (to: Version) => {
     if (to === versionOf(plan)) return
@@ -523,11 +553,12 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
     })
   }
   useShortcuts({
-    game: goTo,
-    search: () => search.current?.focus(),
+    // In the view of one role every game is there, and neither the search nor the draft is.
+    ...(openRole === null && { game: goTo, search: () => search.current?.focus() }),
     undo: () => history.past.length > 0 && step('undo'),
     redo: () => history.future.length > 0 && step('redo'),
     escape: () => {
+      if (openRole !== null) return pressed === null ? closeRole() : setPressed(null)
       if (!focus && chosenTurn === null && ghostIsOn) return toggleGhost()
       // Like Close and Done, unless the keyboard is on something that stays.
       if (isLeaving(panel.current)) closePanel()
@@ -535,6 +566,34 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
       setChosenTurn(null)
     },
   })
+
+  const seeRole = (role: Role) => {
+    stopLooking()
+    setWave(null)
+    say(null)
+    setPressed(null)
+    setOpenRole(role)
+    window.scrollTo(0, 0)
+    focusNext(() => document.querySelector<HTMLElement>('.headline h1'))
+  }
+  /** Back to the ten runways as they were, with the keyboard on what opened it. */
+  const closeRole = () => {
+    setWave(null)
+    say(null)
+    setOpenRole(null)
+    window.scrollTo(0, 0)
+    focusNext(() => document.getElementById('see-role') ?? document.querySelector<HTMLElement>('.bar__screens [aria-current]'))
+  }
+  /** What the staff says of an unlit champion. It is a note like the ones of the pool, and leaves everything in place. */
+  const answerFor = (role: Role, championId: string, answer: Answer) => {
+    const starter = starterOf(lineups, 'us', role)
+    const isNew = !starter.lights.some((light) => light.championId === championId)
+    const full = answer !== null && isNew ? fullCopy(starter) : null
+    if (full) return say(full)
+    const crew = pool.edited('us', role, championId, answer === null ? 'remove' : answer === 'added' ? 'add' : 'practice')
+    change({ type: 'crew', crew }, focus, { side: 'us', role })
+    say(answeredCopy(championName(championId), starter.player ?? ROLE_NAMES[role], answer))
+  }
 
   const letThemPick = () => {
     const drawn = drawOne(likely, Math.random())
@@ -605,7 +664,7 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
   /** A complete draft says so while there is nothing newer to say. */
   const said = message?.text ?? (isComplete ? completeCopy(game) : null)
   const isLastGame = game === series.games.length - 1
-  const isBlank = series.games.every((other) => other.slots.every((slot) => !slot))
+  const isBlank = isBlankSeries(series)
   const notice = plan.example === fellBack && plan.series === fellBack && fellBack ? FAILED_COPY : noticeCopy({ plan, lineups, replays, invented })
 
   /** Not enough width for every button in one line, and not a phone, where they have lines of their own. */
@@ -665,6 +724,74 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
     return STEP * (distance + (side === origin.side ? 0 : 1))
   }
 
+  if (openRole && !practice) {
+    /**
+     * While a whole series goes out, the words are still the ones of before: the new ones would tell the end. They are
+     * the same as over the ten runways, only of this role.
+     */
+    const kept = wave?.plan?.pace === 'rows' && !isStill ? wave.plan : null
+    const at = kept ?? { series, lineups }
+    const alert = alertOf(at.series, starterOf(at.lineups, 'us', openRole), 'us')
+    const said = alert
+      ? headlineCopy({ kind: alert.runway.level as 'low' | 'critical', ...alert, unknown: [] }, at.lineups, planner, chance)
+      : calmCopy(
+          (kept ? wave!.before : views).map((view) => view.us.find(({ starter }) => starter.role === openRole)!),
+          isBlankSeries(at.series),
+          planner.coverage,
+        )
+    const above = kept ? noticeCopy({ plan: { teams, ...kept }, lineups: kept.lineups, replays, invented }) : notice
+    const load = isBlank && (
+      <button type="button" className="button button--main" aria-disabled={pending !== null} onClick={() => loadExample()}>
+        {real ? `Load ${lineups.them.name}'s real series` : 'Load example'}
+      </button>
+    )
+    return (
+      <div className="screen screen--role">
+        <TopBar
+          screen="runway"
+          matchup={{ teams: roster, selected: plan.teams, onTeam }}
+          tools={<Steps past={history.past.length} future={history.future.length} onStep={step} />}
+        />
+        <div className="notices">
+          {invented && (
+            <p className="notice">
+              <strong>Invented data.</strong> Not real.
+            </p>
+          )}
+          <SavedNotice {...{ session, planner }} />
+          {above ? <ExampleNotice notice={above} isShort /> : <p className="notice notice--place" aria-hidden="true">&nbsp;</p>}
+        </div>
+        <div className="headline">
+          <h1 tabIndex={-1}>{said.title}</h1>
+          <p>{said.detail}</p>
+          <div className="headline__actions">
+            {load && <span className="headline__load">{load}</span>}
+            <button type="button" className="button" onClick={closeRole}>
+              {CLOSE_COPY}
+            </button>
+          </div>
+        </div>
+        <OneRole
+          key={starterOf(lineups, 'us', openRole).playerId}
+          role={openRole}
+          {...{ series, lineups, planner, championName, who, isBlank, pressed }}
+          loadOwnGames={dataset.loadOwnGames}
+          orderBy={isBlank ? upcoming : undefined}
+          isSettling={kept !== null}
+          before={wave?.plan ? { id: wave.id, ...wave.plan } : null}
+          onPress={(championId) => {
+            say(null)
+            setPressed(championId)
+          }}
+          onAnswer={(championId, answer) => answerFor(openRole, championId, answer)}
+          full={fullCopy(starterOf(lineups, 'us', openRole))}
+          message={message}
+        />
+        <Credits />
+      </div>
+    )
+  }
+
   return (
     <div className={`screen ${practice ? 'screen--practice' : ''}`}>
       <div className="screen__top">
@@ -676,11 +803,7 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
               : {
                   teams: roster,
                   selected: plan.teams,
-                  onTeam: (side, index) =>
-                    discard({ type: 'team', side, index }, 'New matchup', series.games, {
-                      notes: plan.notes !== undefined,
-                      twin: plan.twin !== undefined,
-                    }),
+                  onTeam,
                 }
           }
           tools={
@@ -765,11 +888,22 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
           )}
         </div>
 
-        <div className="headline">
+        <div className={`headline ${title.title.length > LONG_TITLE ? 'headline--long' : ''}`}>
           <h1>{title.title}</h1>
           <p>
             {title.detail} {!practice && <NotHere coverage={planner.coverage} />}
           </p>
+          {!practice && viewOf('us', 'mid').record === 'known' && (
+            <button
+              id="see-role"
+              type="button"
+              className="button button--small headline__see"
+              aria-label={openCopy('mid')}
+              onClick={() => seeRole('mid')}
+            >
+              See Mid<span className="headline__rest"> game by game</span>
+            </button>
+          )}
         </div>
 
         <Stage

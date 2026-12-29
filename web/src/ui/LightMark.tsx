@@ -1,7 +1,6 @@
-import { useReducedMotion } from 'motion/react'
-import * as m from 'motion/react-m'
 import type { CSSProperties } from 'react'
 import type { LightState } from '../engine/runway.ts'
+import { Flicker } from './Flicker.tsx'
 import './LightMark.css'
 
 interface Look {
@@ -30,53 +29,17 @@ interface Props extends Look {
   delay?: number
 }
 
-const FLARE = { opacity: [0, 1, 0], scale: [0.8, 1.5, 2.6] }
-const OUT = [1, 0.15, 0.95, 0.1, 0.7, 0]
-
 /** The shape of a light, and how it changes when a champion is played or comes back. */
 export function LightMark({ was, delay = 0, ...now }: Props) {
-  const reduced = useReducedMotion()
   if (!was) return <Mark {...now} />
   const lit = ({ state, dark, removed }: Look) => state.kind === 'available' && !dark && !removed
-  // A lamp flickers when it goes out and when it comes back. Without motion, it only fades.
-  const goesOut = lit(was) && !lit(now) && !reduced
-  const comesBack = lit(now) && !reduced
-  // What the coach turns on is the same burst backwards: the ring closes in and the lamp stays lit.
-  const turnsOn = comesBack && !lit(was) && (was.dark === true || was.removed === true)
+  // A lamp flickers when it goes out and when it comes back. What the coach turns on closes in and stays lit.
+  const isNew = !lit(was) && (was.dark === true || was.removed === true)
+  const change = lit(was) && !lit(now) ? 'goes-out' : !lit(now) ? 'fades' : isNew ? 'turns-on' : 'comes-back'
   return (
-    <span className="mark-change">
-      {(goesOut || turnsOn) && (
-        <m.span
-          className="mark-change__flare"
-          initial={{ opacity: 0, scale: turnsOn ? 2.6 : 0.8 }}
-          animate={{ opacity: FLARE.opacity, scale: turnsOn ? FLARE.scale.toReversed() : FLARE.scale }}
-          transition={{ duration: 0.4, delay, ease: turnsOn ? 'easeIn' : 'easeOut' }}
-          aria-hidden="true"
-        />
-      )}
-      <m.span
-        initial={{ opacity: 1 }}
-        animate={{ opacity: goesOut ? OUT : 0 }}
-        transition={{
-          duration: goesOut ? 0.38 : 0.16,
-          delay: turnsOn ? delay + 0.2 : delay,
-          ease: 'linear',
-        }}
-      >
-        <Mark {...was} />
-      </m.span>
-      <m.span
-        initial={{ opacity: 0 }}
-        animate={{ opacity: turnsOn ? OUT.toReversed() : comesBack ? [0, 0.7, 0.2, 1] : 1 }}
-        transition={{
-          duration: turnsOn ? 0.38 : comesBack ? 0.3 : 0.16,
-          delay: goesOut ? delay + 0.3 : turnsOn ? delay + 0.2 : delay,
-          ease: 'linear',
-        }}
-      >
-        <Mark {...now} />
-      </m.span>
-    </span>
+    <Flicker was={<Mark {...was} />} {...{ change, delay }}>
+      <Mark {...now} />
+    </Flicker>
   )
 }
 

@@ -1,0 +1,712 @@
+/*
+ * One role, game by game. From 1240 px a champion is a column and a game is a row; under it, the other way round. The
+ * rows of games share what the window leaves, and are never lower than a mark with its name and the one under it.
+ */
+.screen--role {
+  gap: 0;
+}
+
+.role {
+  --row: minmax(60px, 1fr);
+  position: relative;
+  min-width: 0;
+}
+
+/* One line, like the notice that comes: it has the box of a notice at every size. */
+.notice--place {
+  background: none;
+  border-color: transparent;
+}
+
+.headline__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: end;
+}
+
+/* The frame of the unlit champions is not the frame of the button over it. */
+.screen--role .role {
+  margin-top: 4px;
+}
+
+.role__title h2 {
+  font: 600 19px/1.1 var(--sign);
+  white-space: nowrap;
+}
+
+.role__team {
+  display: block;
+  color: var(--text-2);
+  font: 600 14px/1 var(--sign);
+}
+
+.role__group--them {
+  --halo: var(--them);
+}
+
+.role__group--both {
+  --halo: var(--lamp);
+}
+
+.role__group--us,
+.role__group--yours,
+.role__group--unlit {
+  --halo: var(--us);
+}
+
+.role__group--them h2,
+.role__outside--them {
+  color: var(--them);
+}
+
+.role__group--us h2,
+.role__outside--us {
+  color: var(--us);
+}
+
+.column {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.column:hover {
+  background: color-mix(in srgb, var(--line) 45%, transparent);
+}
+
+.column[aria-pressed='true'] {
+  background: var(--line);
+}
+
+.column__name {
+  font: 600 17px/1.05 var(--sign);
+}
+
+/* The other player is there to compare with. The lamps are dimmer and the names are not. */
+.column--them .cell svg {
+  opacity: 0.62;
+}
+
+.column--them .cell--lit::before {
+  opacity: 0.32;
+}
+
+.column--them .column__name,
+.column--dark .column__name {
+  color: var(--text-2);
+}
+
+.column--dark .art,
+.column--them .art {
+  filter: saturate(0.45) brightness(0.72);
+}
+
+.column__cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+/* From one lamp to the next, for as long as the champion is there. It goes when the lamp of its game does. */
+.column__cell::before {
+  position: absolute;
+  background: color-mix(in srgb, var(--halo) 45%, transparent);
+  content: '';
+  opacity: 0;
+  transition:
+    opacity 0.16s linear var(--wait),
+    top 0.16s linear var(--wait);
+}
+
+.column__cell--joins::before {
+  opacity: 1;
+}
+
+.column--dark .column__cell::before {
+  background: var(--line-strong);
+}
+
+.role__numbers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role__number {
+  --halo: var(--us);
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  color: var(--text);
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s;
+}
+
+/* The number is in the middle until its word comes under it, and moves up with it: the others never do. */
+.role__number b {
+  font: 600 44px/0.92 var(--sign);
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.2s;
+  transition-delay: inherit;
+}
+
+.role__number small {
+  position: absolute;
+  bottom: var(--word, 5px);
+  font: 600 15px/1 var(--sign);
+}
+
+.role__number--low b,
+.role__number--critical b {
+  transform: translateY(-7px);
+}
+
+.role__number i {
+  position: absolute;
+  color: var(--lamp);
+  font: 600 20px/1 var(--sign);
+}
+
+.role__number--low {
+  border-color: var(--low);
+  color: var(--low);
+}
+
+.role__number--critical {
+  border-color: var(--critical);
+  background: var(--critical);
+  color: var(--night);
+}
+
+.role__game {
+  color: var(--text);
+  font: 600 20px/1 var(--sign);
+}
+
+.role__outside {
+  display: block;
+  padding-top: 3px;
+  font: 500 14px/1.05 var(--sign);
+}
+
+.role__who strong {
+  display: block;
+  font: 600 20px/1 var(--sign);
+}
+
+.role__who span {
+  color: var(--text-2);
+  font: 500 14px/1.1 var(--sign);
+}
+
+.answer-box {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.answer-box h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: 600 20px/24px var(--sign);
+}
+
+.answer-box p {
+  margin-top: 4px;
+  color: var(--text-2);
+}
+
+.answer-box .answer-box__effect,
+.answer-box .answer-box__nobody {
+  color: var(--text);
+}
+
+.answer-box__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.role__under {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.role__shared {
+  font: 500 17px/1.2 var(--sign);
+}
+
+.role__shared strong {
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.role__said {
+  min-height: 1.35em;
+  color: var(--text);
+}
+
+.role__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+.role__key li {
+  --halo: transparent;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+
+.role__key .cell {
+  width: 17px;
+  height: 17px;
+}
+
+@media (width >= 1240px) {
+  /* The window decides the height of the rows: the credits go under it when there is no room. */
+  .screen--role .role {
+    display: grid;
+    flex: 1;
+    /* The row of the games of each unlit champion is fixed: what is under the drawing would stretch it. */
+    --foot: 52px;
+    grid-template-rows: auto auto auto repeat(var(--games), var(--row)) var(--foot) minmax(66px, auto);
+    grid-template-columns: 68px repeat(var(--left), minmax(0, 1fr)) 104px;
+    align-content: start;
+  }
+
+  .screen--role .role--box {
+    grid-template-columns:
+      68px repeat(var(--left), minmax(0, 1fr)) 104px 34px
+      repeat(var(--right), minmax(calc(300px / var(--right)), 1fr));
+    column-gap: 0;
+  }
+
+  .screen--role {
+    --side: 0px;
+  }
+
+  .screen--role .role {
+    max-height: 1000px;
+  }
+
+  .screen--role > .bar,
+  .screen--role > .notices,
+  .screen--role > .headline {
+    flex: none;
+  }
+
+  .screen--role .headline {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-top: 4px;
+  }
+
+  .role__bed {
+    grid-row: 1 / span calc(3 + var(--games));
+    grid-column: 1 / span calc(var(--left) + 2);
+    border-inline: 1px solid var(--line-strong);
+    border-bottom: 7px solid;
+    border-image: repeating-linear-gradient(90deg, var(--line-strong) 0 10px, transparent 10px 20px) 0 0 7 0;
+    background: linear-gradient(90deg, transparent, var(--surface) 6%, var(--surface) 94%, transparent);
+  }
+
+  .role__frame {
+    z-index: 0;
+    grid-row: 1 / -1;
+    grid-column: calc(var(--left) + 4) / -1;
+    margin: 0 -8px 0;
+    border: 1.5px dashed var(--off);
+    border-radius: 10px;
+    pointer-events: none;
+  }
+
+  .role__game {
+    z-index: 1;
+    grid-row: calc(4 + var(--game));
+    grid-column: 1;
+    align-self: center;
+  }
+
+  .role__group {
+    display: contents;
+  }
+
+  .role__title {
+    z-index: 1;
+    display: grid;
+    grid-row: 1 / span 2;
+    grid-column: var(--start) / span var(--span);
+    align-content: end;
+    justify-items: center;
+    padding: 4px 0 3px;
+    margin: 0 4px 5px;
+    border-bottom: 2px solid var(--halo);
+    text-align: center;
+  }
+
+  .role__group--unlit .role__title {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    padding: 5px 4px 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .role__group--unlit .role__title h2 {
+    font-size: 24px;
+    white-space: normal;
+  }
+
+  .role__title p {
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
+  /* One column is narrower than its title, which goes on over the group next to it and never over the numbers. */
+  .role__group--us .role__title--narrow {
+    justify-items: end;
+  }
+
+  .role__group--yours .role__title--narrow h2 {
+    white-space: normal;
+  }
+
+  .column {
+    --glow: min(11px, calc((100vw - 330px) / var(--all) / 2 - 13px));
+    z-index: 1;
+    display: grid;
+    grid-row: 3 / span calc(2 + var(--games));
+    grid-column: var(--at);
+    grid-template-rows: subgrid;
+  }
+
+  .column__head {
+    display: grid;
+    align-content: end;
+    justify-items: center;
+    min-height: 22px;
+    padding: 4px 0 2px;
+    row-gap: 3px;
+  }
+
+  .column__name {
+    font-size: clamp(14px, calc((100vw - 330px) / var(--all) / 3.95), 17px);
+    text-align: center;
+  }
+
+  .column__cell::before {
+    top: calc(-50% + 15px);
+    bottom: calc(50% + 15px);
+    left: calc(50% - 0.5px);
+    width: 1px;
+  }
+
+  /* A ban has its name under it, and the champion goes on: the line starts after the name. */
+  .column__cell--after-ban::before {
+    top: calc(-50% + 31px);
+  }
+
+  .column__foot {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    padding: 2px 0 4px;
+    color: var(--text-2);
+    font: 500 14px/1.08 var(--sign);
+    white-space: nowrap;
+  }
+
+  .column__foot b {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .column__foot em {
+    color: var(--them);
+    font-style: normal;
+  }
+
+  .role__numbers {
+    z-index: 1;
+    display: grid;
+    grid-row: 1 / span calc(3 + var(--games));
+    grid-column: calc(var(--left) + 2);
+    grid-template-rows: subgrid;
+  }
+
+  .role__who {
+    grid-row: 2 / span 2;
+    align-self: end;
+    padding-bottom: 3px;
+    text-align: center;
+  }
+
+  /* Never higher than its row: with rows of 60 px, two alerts would touch. */
+  .role__number {
+    grid-row: calc(4 + var(--game));
+    align-self: center;
+    justify-self: center;
+    width: 82px;
+    height: min(68px, 100% - 6px);
+  }
+
+  .role__number i {
+    top: calc(50% - 10px);
+    left: calc(100% + 10px);
+  }
+
+  .answer-box {
+    z-index: 1;
+    grid-row: -2;
+    grid-column: calc(var(--left) + 4) / -1;
+    padding: 2px 4px 8px;
+  }
+
+  .role__under {
+    display: grid;
+    grid-row: -3 / -1;
+    grid-column: 1 / span calc(var(--left) + 2);
+    align-content: start;
+    padding: 6px 0 0;
+    row-gap: 3px;
+  }
+}
+
+/* A low window: the numbers still go with their word, one over the other. */
+@media (width >= 1240px) and (height < 860px) {
+  .role__number {
+    --word: 2px;
+  }
+
+  .role__number b {
+    font-size: 36px;
+  }
+
+  .role__number small {
+    font-size: 14px;
+  }
+}
+
+/*
+ * A laptop with the bars of its browser: the headline, the five numbers and the two answers have to be there at once.
+ * What gives way is what the evidence under the answers says again.
+ */
+@media (width >= 1240px) and (height < 700px) {
+  .screen--role .role {
+    --foot: 36px;
+  }
+
+  .column__foot em {
+    display: none;
+  }
+}
+
+@media (width < 1240px) {
+  .screen--role .role {
+    display: grid;
+    order: 0;
+    grid-template-columns: minmax(0, 1fr) repeat(var(--games), 45px);
+  }
+
+  .role > * {
+    grid-column: 1 / -1;
+  }
+
+  .role__bed,
+  .role__frame,
+  .role__game {
+    display: none;
+  }
+
+  /* The five numbers stay in view while a light further down is turned on. */
+  .role__numbers {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: end;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--night);
+  }
+
+  .role__number {
+    width: 43px;
+    height: 58px;
+    justify-self: center;
+  }
+
+  .role__number b {
+    font-size: 34px;
+  }
+
+  .role__number small {
+    font-size: 14px;
+  }
+
+  .role__number::before {
+    position: absolute;
+    top: -20px;
+    color: var(--text-2);
+    content: 'Game ' attr(data-label);
+    font: 600 14px/1 var(--sign);
+    white-space: nowrap;
+  }
+
+  /* Over them the game, and under them a line for how many the staff turned on, empty or not. */
+  .role__numbers {
+    padding: 26px 0 17px;
+  }
+
+  .role__number i {
+    top: calc(100% + 3px);
+    font-size: 14px;
+  }
+
+  .role__group {
+    display: grid;
+    grid-template-columns: subgrid;
+    padding-top: 10px;
+  }
+
+  .role__group > * {
+    grid-column: 1 / -1;
+  }
+
+  .role__title {
+    padding-bottom: 3px;
+    border-bottom: 2px solid var(--halo);
+  }
+
+  .role__group--unlit {
+    margin: 12px -8px 0;
+    padding: 8px;
+    border: 1.5px dashed var(--off);
+    border-radius: 10px;
+  }
+
+  .role__group--unlit .role__title {
+    border: 0;
+  }
+
+  .role__title p {
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .column {
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    min-height: 44px;
+    text-align: left;
+  }
+
+  .column__head {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .column__name small {
+    display: block;
+    color: var(--text-2);
+    font: 500 14px/1.1 var(--sign);
+  }
+
+  .column__name small span {
+    white-space: nowrap;
+  }
+
+  .column__cell::before {
+    top: calc(50% - 0.5px);
+    right: calc(50% + 15px);
+    left: calc(-50% + 15px);
+    height: 1px;
+  }
+
+  .column .cell__name {
+    font-size: 14px;
+  }
+
+  .answer-box {
+    padding: 8px 0 10px;
+  }
+
+  .answer-box__actions .button {
+    min-height: 44px;
+  }
+
+  .headline__actions {
+    justify-content: start;
+  }
+
+  .role__under {
+    display: grid;
+    padding: 14px 0;
+    row-gap: 8px;
+  }
+}
+
+/*
+ * What a loaded series says is longer than an empty plan. Its place is there from the start: when the lights go out,
+ * nothing else moves. The button that loads them is in that place, over the rows.
+ */
+@media (width < 760px) {
+  .notice--place {
+    min-height: calc(3 * 1.4em + 6px);
+  }
+
+  .screen--role .bar__tools {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .screen--role .bar__tools .button:last-child {
+    grid-column: auto;
+  }
+
+  .screen--role .headline {
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    min-height: 190px;
+  }
+
+  .screen--role .headline__actions {
+    flex-direction: column;
+    align-items: start;
+    align-self: end;
+    width: 100%;
+  }
+
+  .headline__load,
+  .headline__load .button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role__number,
+  .role__number b,
+  .column__cell::before {
+    transition: none !important;
+  }
+}

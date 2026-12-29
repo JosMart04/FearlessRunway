@@ -49,6 +49,15 @@ test('they are in the panel, the draft and the picks of Scout, and the lights st
   for (const art of await app.locator('.art').all()) await expect(art).toHaveAttribute('alt', '')
   expect(await extra(app)).toBe(0)
 
+  // Mid, game by game: one over each champion, and never in the drawing, where the lamps are.
+  await app.getByRole('button', { name: 'See Mid game by game' }).click()
+  const columns = await app.locator('.column').count()
+  expect(columns).toBeGreaterThan(5)
+  await expect.poll(() => seen(app, '.column__head')).toBe(columns)
+  await expect(app.locator('.column__cell .art, .role__numbers .art')).toHaveCount(0)
+  expect(await extra(app)).toBe(0)
+  await app.getByRole('button', { name: 'All ten lanes' }).click()
+
   await app.keyboard.press('Escape')
   await go(app, 'Scout')
   await expect(app.locator('.brief__players .art').first()).toBeVisible()

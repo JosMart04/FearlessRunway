@@ -1,0 +1,123 @@
+/* One champion in one game. The lamp has the color of its group in its halo, and what it means in its shape. */
+.cell {
+  position: relative;
+  display: grid;
+  width: 24px;
+  height: 24px;
+}
+
+.cell svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.cell::before {
+  position: absolute;
+  inset: calc(-1 * var(--glow, 11px));
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--halo) 0%, transparent 68%);
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cell--lit::before {
+  opacity: 0.6;
+}
+
+.cell__lamp {
+  fill: var(--lamp);
+}
+
+.cell__core {
+  fill: var(--night);
+}
+
+/* Unlit: it was a lamp, and nobody has said whether it still is. */
+.cell__dash {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-dasharray: 2.6 2.4;
+  stroke-width: 1.4;
+}
+
+.cell__dot {
+  fill: var(--line-strong);
+}
+
+.cell__off {
+  fill: none;
+  stroke: var(--off);
+  stroke-width: 1.6;
+}
+
+.cell__line {
+  fill: none;
+  stroke: var(--lamp);
+  stroke-width: 1.6;
+}
+
+.cell__check {
+  fill: none;
+  stroke: var(--night);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+}
+
+.cell__check--hollow {
+  stroke: var(--lamp);
+  stroke-width: 2;
+}
+
+.cell__team {
+  fill: color-mix(in srgb, var(--night) 70%, transparent);
+  stroke: var(--team);
+  stroke-width: 1.8;
+}
+
+.cell--us {
+  --team: var(--us);
+}
+
+.cell--them {
+  --team: var(--them);
+}
+
+.cell__cut {
+  fill: none;
+  stroke: var(--off);
+  stroke-width: 1.8;
+}
+
+/* Banned after the turn: the lamp still counted, and the cut goes over it. */
+.cell__cut--lit {
+  stroke: var(--text);
+  stroke-width: 2.2;
+  paint-order: stroke;
+}
+
+.cell__name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  padding-top: 1px;
+  color: var(--text);
+  font: 600 14px/1 var(--sign);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.cell--us .cell__name {
+  color: var(--us);
+}
+
+.cell--them .cell__name {
+  color: var(--them);
+}
+
+.cell--banned .cell__name {
+  color: var(--text-2);
+}

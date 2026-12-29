@@ -236,6 +236,11 @@ test('every control is 24 px high or more on every screen', async ({ app }) => {
   await openPlayer(app, 'us-mid')
   await expect(app.locator('.to-practice')).toBeVisible()
   expect(await low(), 'the panel of a player').toEqual([])
+  await app.getByRole('button', { name: 'See Mid game by game' }).click()
+  await app.locator('.column--unlit').first().click()
+  await expect(app.locator('.answer-box__actions')).toBeVisible()
+  expect(await low(), 'one role').toEqual([])
+  await app.getByRole('button', { name: 'All ten lanes' }).click()
   await app.locator('[data-lane="them-top"] .light__button').first().click()
   for (const [screen, ready] of [
     ['runway', '.lane'],

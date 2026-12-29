@@ -73,6 +73,17 @@ html {
   padding: 2px 0 6px;
 }
 
+/* The way to one role, at the end of the line that names it. */
+.headline:has(.headline__see) {
+  grid-template-columns: fit-content(76%) minmax(0, 1fr) auto;
+  column-gap: 12px;
+}
+
+/* Narrow letters: the detail next to it needs the room of its two lines, or the runways would go down. */
+.headline__see {
+  font: 600 17px/1 var(--sign);
+}
+
 .headline h1 {
   font: 600 40px/1.1 var(--sign);
   text-wrap: balance;
@@ -377,9 +388,41 @@ html {
   }
 }
 
+/* The smallest laptops, and any title with the name of a team. The button is still read whole by a screen reader. */
+@media (width >= 1240px) and (width < 1400px) {
+  .headline__rest {
+    display: none;
+  }
+}
+
+@media (width >= 1240px) {
+  .headline--long .headline__rest {
+    display: none;
+  }
+
+  .headline--long:has(.headline__see) h1 {
+    font-size: 35px;
+  }
+}
+
+@media (width >= 1240px) and (width < 1360px) {
+  .headline:has(.headline__see) h1 {
+    font-size: 36px;
+  }
+
+  .headline--long:has(.headline__see) h1 {
+    font-size: 31px;
+  }
+}
+
 @media (width < 1240px) {
-  .headline {
+  .headline,
+  .headline:has(.headline__see) {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .headline__see {
+    justify-self: start;
   }
 
   /* A line of its own: what the sentence before it says changes with every pick, and nothing may move for it. */

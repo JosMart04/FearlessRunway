@@ -200,6 +200,39 @@ test.describe('with Cloud9 against LYON', () => {
     expect(await places()).toEqual(before)
   })
 
+  test('no number touches its word, Low or Critical, in any role and at any size', async ({ app, isMobile }) => {
+    const sizes = isMobile
+      ? [{ width: 390, height: 844 }]
+      : [...WINDOWS, { width: 1536, height: 864 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }, { width: 1024, height: 768 }]
+    await app.setViewportSize(sizes[0]!)
+    await see(app)
+    await fill(app)
+    let alerts = 0
+    for (const role of ['Top', 'Jungle', 'Mid', 'Bot', 'Support']) {
+      const tab = app.getByRole('group', { name: 'Role' }).getByRole('button', { name: role, exact: true })
+      await tab.click()
+      await expect(tab).toHaveAttribute('aria-pressed', 'true')
+      await settled(app)
+      for (const size of sizes) {
+        await app.setViewportSize(size)
+        // The number moves up for its word: measured once it is there.
+        await app.evaluate(() => Promise.all(document.getAnimations().map((one) => one.finished.catch(() => {}))))
+        const found = await app.locator('.role__number:has(small)').evaluateAll((all) =>
+          all.map((one) => [one, one.querySelector('b')!, one.querySelector('small')!].map((part) => part.getBoundingClientRect().toJSON() as DOMRect)),
+        )
+        alerts += found.length
+        for (const [box, number, word] of found) {
+          const says = `${role} at ${size.width}x${size.height}`
+          expect(word!.top - number!.bottom, says).toBeGreaterThanOrEqual(0.25)
+          expect(number!.top, says).toBeGreaterThan(box!.top)
+          expect(word!.bottom, says).toBeLessThan(box!.bottom)
+        }
+      }
+    }
+    // Three of Mid, one of Bot and one of Support: none was left out.
+    expect(alerts).toBe(5 * sizes.length)
+  })
+
   test('with Azir pressed the headline, the five numbers and both answers are in view', async ({ app, isMobile }) => {
     test.skip(isMobile)
     await app.setViewportSize(WINDOWS[0]!)

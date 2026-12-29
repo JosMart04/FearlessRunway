@@ -18,8 +18,8 @@ code twice, and PyCharm opens the database that the app is exported from. Four m
    so it is a cross-check and not a proof. Commit: pending ·
    [Phase 10](#phase-10--a-real-series-and-five-games-at-once-december-29-2026)
 
-**What the tools did not see, and the developer did:** "league median null" on ten runways; in Lineups, the page of a player over the buttons
-under it; and five rows that shrank when a champion was pressed.
+**What no test saw, and who did.** The developer, by using the app: in Lineups, the page of a player over the buttons under it. The advisor:
+"league median null" on ten runways, and five rows that shrank when a champion was pressed.
 
 The rest of this page is the log, written after each phase, with what went wrong in each one.
 
@@ -544,7 +544,7 @@ comparison with the average of every champion, which would make any pool look hi
 - Checking the new screens on a phone, the agent saw the controls of Replay cut at the left. That was already published, and
   no test looked at it.
 - Several expected values of its new tests were wrong again, and the code was right.
-- "league median null" was on the ten runways of a capture that the agent had delivered as good. **The developer saw it, and no
+- "league median null" was on the ten runways of a capture that the agent had delivered as good. **The advisor saw it, and no
   test did.** Now one goes through every screen, panel and series, with the invented teams and the real ones.
 - The explanation next to the runways was so long that it hid the legend. The developer asked for three lines.
 - A new part of Help pushed the last day of each league out of view on a phone. An older test caught it, and the text moved.
@@ -826,9 +826,11 @@ back to another team would have called it invented. It is known by its turns.
 - **"10 games, over a year ago", of Loki's Azir, was published and is not true outside this data.** The advisor found a game of April 2026 in
   a public source of the LCK, and the LCK 2026 is not here. Every count and date of a player now says "in this data", and what is missing
   goes next to the number.
-- **The developer found the worst fault by using the app.** Pressing an unlit champion made the five rows shrink, from 90 to 71 px at
-  1536 x 864, in the main scene of the video. The tests looked at what moves when the series loads, and not when a champion is pressed. Now one presses, answers, undoes and
-  closes every one of them in four windows, and nothing moves. It failed in the version that the developer had tried.
+- **The advisor found the worst fault.** Pressing an unlit champion made the five rows shrink, from 90 to 71 px at 1536 x 864, in the main
+  scene of the video. The tests looked at what moves when the series loads, and not when a champion is pressed. Now one presses, answers,
+  undoes and closes every one of them in four windows, and nothing moves. It fails in the version of before the fix.
+- After that fix, with lower rows, each number touched its word, "Low" or "Critical", in that same scene. The review saw it in Mid, by 4 px, and
+  the agent measured 8 in Bot and Support. Now the number is as big as its box lets it be, and a test measures the five roles at eight sizes.
 - With a slow connection, the columns changed place when the older games of the player arrived. Only the test in WebKit saw it. Now no
   column is shown before its place is final, for a second and a half at most.
 - The agent ran two browsers at the same time once, against a rule of the developer, and repeated all of it with one.

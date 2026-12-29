@@ -177,13 +177,13 @@
 
 .role__number small {
   position: absolute;
-  bottom: var(--word, 5px);
+  bottom: 5px;
   font: 600 15px/1 var(--sign);
 }
 
 .role__number--low b,
 .role__number--critical b {
-  transform: translateY(-7px);
+  transform: translateY(-8.5px);
 }
 
 .role__number i {
@@ -547,13 +547,26 @@
     text-align: center;
   }
 
-  /* Never higher than its row: with rows of 60 px, two alerts would touch. */
+  /*
+   * Never higher than its row: with rows of 60 px, two alerts would touch. How high that is depends on the window and on
+   * the role, so the number and its word are as big as the box lets them be, and never one over the other.
+   */
   .role__number {
+    container-type: size;
     grid-row: calc(4 + var(--game));
     align-self: center;
     justify-self: center;
     width: 82px;
     height: min(68px, 100% - 6px);
+  }
+
+  .role__number b {
+    font-size: min(44px, 36px + (100cqh - 50px) * 0.57);
+  }
+
+  .role__number small {
+    bottom: min(5px, 2px + (100cqh - 50px) * 0.2);
+    font-size: min(15px, 14px + (100cqh - 50px) * 0.07);
   }
 
   .role__number i {
@@ -582,21 +595,6 @@
     align-content: start;
     padding: 6px 0 0;
     row-gap: 3px;
-  }
-}
-
-/* A low window: the numbers still go with their word, one over the other. */
-@media (width >= 1240px) and (height < 860px) {
-  .role__number {
-    --word: 2px;
-  }
-
-  .role__number b {
-    font-size: 36px;
-  }
-
-  .role__number small {
-    font-size: 14px;
   }
 }
 

@@ -33,7 +33,10 @@ async function see(page: Page) {
   await expect(page.locator('.lane').first()).toBeVisible()
   await button(page, 'See Mid game by game').click()
   await expect(title(page)).toBeFocused()
+  await settled(page)
 }
+/** Every column is in its place: the older games have come, and which series there would be. */
+const settled = (page: Page) => expect(page.locator('.role--waiting')).toHaveCount(0)
 const load = (page: Page) => page.locator('.headline__load button')
 /** Pressed, and with every light settled: the words change the last. */
 async function fill(page: Page) {
@@ -89,7 +92,8 @@ test.describe('with the invented teams', () => {
     await fill(app)
     const before = await numbers(app).allTextContents()
     await column(app, 'Ryze').click()
-    await button(app, 'Still has it: Ryze').click()
+    // With the keyboard, which stays on the answer. In Safari a click leaves it nowhere.
+    await button(app, 'Still has it: Ryze').press('Enter')
     await expect(said(app)).toHaveText('You said Ternby still has Ryze. Undo takes it back.')
     await expect(button(app, 'Still has it: Ryze')).toBeFocused()
     await expect(button(app, 'Still has it: Ryze')).toHaveAttribute('aria-pressed', 'true')
@@ -144,6 +148,26 @@ test.describe('with the invented teams', () => {
       expect(await app.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}`).toBe(0)
     }
   })
+})
+
+test('while a file is on its way no column is seen in a place that it could leave, and a late one is not waited for', async ({ app }) => {
+  let arrive = () => {}
+  const here = new Promise<void>((done) => (arrive = done))
+  await serve(app, FILES)
+  await app.route('**/data/rest-evidence.json', async (route) => {
+    await here
+    await route.fulfill({ json: FILES['rest-evidence.json'] })
+  })
+  await app.goto('/#runway/mid')
+  await expect(app.locator('.role--waiting')).toHaveCount(1)
+  await expect(app.locator('.answer-box')).toContainText('Reading the games of Ternby…')
+  // The games and the numbers are there all the time.
+  await expect(app.locator('.role__number b').first()).toBeVisible()
+  expect(await app.locator('.column').first().evaluate((one) => [getComputedStyle(one).visibility, getComputedStyle(one).animationDelay])).toEqual(['hidden', '1.5s'])
+  await expect(app.locator('.column').first()).toBeVisible()
+  arrive()
+  await settled(app)
+  await expect(column(app, 'Ryze')).toBeVisible()
 })
 
 test.describe('with Cloud9 against LYON', () => {

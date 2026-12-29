@@ -36,7 +36,8 @@ const said = (page: Page, isMobile: boolean) => page.locator(isMobile ? '.games_
 const TITLE = "Harbor's real picks and bans of Oct 6, 2029"
 
 test('the example opens the game of the headline, and the panel of its player where there is room', async ({ app, isMobile }) => {
-  await loadExample(app)
+  // With the keyboard, which has to stay where it was. In Safari a click leaves it nowhere.
+  await loadExample(app, (page) => exampleButton(page).press('Enter'))
   await expect(app.locator('.headline h1')).toHaveText('Mid is almost out of runway in Game 4.')
   await expect(app.locator('.headline p')).toContainText('Ternby has 2 comfort picks to choose from.')
   await expect(game(app, 4)).toHaveAttribute('aria-current', 'step')
@@ -242,6 +243,8 @@ test('the sheet is not copied or printed before it knows who made the picks', as
     await here
     await route.fulfill({ json: exampleReplays })
   })
+  // It is saved a moment after the change, and a reload before that would open an empty plan.
+  await expect.poll(() => page.evaluate(() => Object.values(localStorage).some((text) => String(text).includes('"example"')))).toBe(true)
   await page.goto('/#staff-sheet')
   await page.reload()
   await expect(page.locator('.sheet__repeats')).toBeVisible()

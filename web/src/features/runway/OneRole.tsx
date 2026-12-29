@@ -58,6 +58,8 @@ interface Props {
   loadOwnGames: Dataset['loadOwnGames']
   /** With nothing planned, the series that the button would load: the columns are already in its order. */
   orderBy?: Series
+  /** It is not known yet which series that would be. */
+  isUndecided: boolean
   isBlank: boolean
   /** A whole series is going out: what sums it up waits for the last game. */
   isSettling: boolean
@@ -86,7 +88,7 @@ const kindOf = ({ unlit, answer }: Column): Kind => answer ?? (unlit ? 'unlit' :
  * last, and the number of each row is how many of its lamps are lit for our player. On a phone it lies down.
  */
 export function OneRole(props: Props) {
-  const { role, series, lineups, planner, championName, who, loadOwnGames, orderBy, isBlank, isSettling, before } = props
+  const { role, series, lineups, planner, championName, who, loadOwnGames, orderBy, isUndecided, isBlank, isSettling, before } = props
   const { pressed, onPress, onAdd, onAnswer, full, message } = props
   const isWide = useMatch('(width >= 1240px)')
   const ours = starterOf(lineups, 'us', role)
@@ -280,7 +282,7 @@ export function OneRole(props: Props) {
   const hasBox = shown.includes('unlit')
   return (
     <main
-      className={`role ${hasBox ? 'role--box' : ''} ${layout.isLeftTight ? 'role--tight' : ''} ${layout.isRightTight ? 'role--tight-box' : ''}`}
+      className={`role ${isWaiting || isUndecided ? 'role--waiting' : ''} ${hasBox ? 'role--box' : ''} ${layout.isLeftTight ? 'role--tight' : ''} ${layout.isRightTight ? 'role--tight-box' : ''}`}
       style={{ '--left': left, '--right': hasBox ? count('unlit') : 0, '--all': left + (hasBox ? count('unlit') : 0), '--games': length } as CSSProperties}
     >
       <div className="role__bed" aria-hidden="true" />

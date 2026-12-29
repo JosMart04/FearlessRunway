@@ -37,6 +37,7 @@ test.describe('Cloud9 against LYON', () => {
       await page.goto('/')
       await button(page, 'See Mid game by game').click()
       await expect(page.locator('.column--unlit')).toHaveCount(UNLIT.length)
+      await expect(page.locator('.role--waiting')).toHaveCount(0)
       const before = await places(page)
       expect(before.columns).toHaveLength(17)
       const still = async (what: string) => expect(await places(page), what).toEqual(before)

@@ -841,6 +841,7 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS,
           {...{ series, lineups, planner, championName, who, isBlank, pressed }}
           loadOwnGames={dataset.loadOwnGames}
           orderBy={isBlank ? upcoming : undefined}
+          isUndecided={isBlank && replays.kind === 'waiting'}
           isSettling={kept !== null}
           before={wave?.plan ? { id: wave.id, ...wave.plan } : null}
           onPress={(championId) => {

@@ -12,6 +12,21 @@
   min-width: 0;
 }
 
+/*
+ * Which champions are unlit, and in what order the columns go, comes in two files. Until both are here a column could
+ * still change its place, so none is seen. It is a moment and, if it is not, they come out anyway.
+ */
+.role--waiting .column {
+  visibility: hidden;
+  animation: column-comes 0s 1.5s forwards;
+}
+
+@keyframes column-comes {
+  to {
+    visibility: visible;
+  }
+}
+
 /* One line, like the notice that comes: it has the box of a notice at every size. */
 .notice--place {
   background: none;

@@ -231,6 +231,15 @@
   color: var(--text);
 }
 
+/* Everything that the box can come to say, one over another, so that it is as high as the highest from the start. */
+.answer-box__room {
+  visibility: hidden;
+}
+
+.answer-box__room [data-says]::before {
+  content: attr(data-says);
+}
+
 .answer-box__actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -390,9 +399,14 @@
     --glow: min(11px, calc((100vw - 330px) / var(--all) / 2 - 13px));
     z-index: 1;
     display: grid;
-    grid-row: 3 / span calc(2 + var(--games));
+    /* It ends in the last game, where the runway does: under it there is something to read. */
+    grid-row: 3 / span calc(1 + var(--games));
     grid-column: var(--at);
     grid-template-rows: subgrid;
+  }
+
+  .column--unlit {
+    grid-row-end: span calc(2 + var(--games));
   }
 
   .column__head {
@@ -472,9 +486,16 @@
 
   .answer-box {
     z-index: 1;
+    display: grid;
+    align-content: start;
     grid-row: -2;
     grid-column: calc(var(--left) + 4) / -1;
     padding: 2px 4px 8px;
+  }
+
+  .answer-box > * {
+    grid-area: 1 / 1;
+    min-width: 0;
   }
 
   .role__under {

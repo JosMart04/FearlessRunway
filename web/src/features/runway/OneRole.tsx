@@ -3,8 +3,6 @@ import * as m from 'motion/react-m'
 import type { Dataset } from '../../data/load.ts'
 import type { Planner } from '../../data/planner.ts'
 import {
-  effectOf,
-  gamesOpen,
   GROUPS,
   oneRole,
   type Answer,
@@ -13,12 +11,13 @@ import {
   type OneRole as Drawn,
 } from '../../engine/one-role.ts'
 import { starterOf } from '../../engine/runway.ts'
-import type { Series } from '../../engine/series.ts'
+import { createSeries, type Series } from '../../engine/series.ts'
 import type { Lineups, Role } from '../../engine/types.ts'
 import { playedOnce, unlitOf, type Unlit } from '../../engine/unlit.ts'
 import { ChampionArt } from '../../ui/ChampionArt.tsx'
 import { missingCopy } from '../../ui/coverage.ts'
 import { useMatch } from '../../ui/useMatch.ts'
+import { roomsOf, saidOf, USUAL_ROOM } from './answer-room.ts'
 import { CellMark, type Kind } from './CellMark.tsx'
 import { Changing } from './Changing.tsx'
 import { LEVEL_NAMES } from './copy.ts'
@@ -27,21 +26,17 @@ import {
   cellName,
   columnCopy,
   comfortCopy,
-  countsCopy,
-  effectCopy,
   evidenceCopy,
   footCopy,
   groupCopy,
   NOBODY_KNOWS,
   onceCopy,
-  openInCopy,
-  PRACTICE_NOTE,
   rowCopy,
   sampleCopy,
   sharedCopy,
   spentCopy,
 } from './one-role-copy.ts'
-import { firstDayOf } from './practice-copy.ts'
+import { byStarters, firstDayOf } from './practice-copy.ts'
 import type { NameOfPick } from './real-copy.ts'
 import { useOwnGames } from './useOwnGames.ts'
 import { rowDelay, type Pace } from './wave.ts'
@@ -105,6 +100,14 @@ export function OneRole(props: Props) {
     const old = oneRole({ series: before.series, lineups: before.lineups, role, unlit, nameOf })
     return { ...old, columns: new Map(GROUPS.flatMap((id) => old.groups[id]).map((one) => [one.championId, one])) }
   }, [before, role, unlit, nameOf])
+
+  /** With the lights that wait for an answer comes the place of what there is to say of each. */
+  const rooms = useMemo(() => {
+    if (unlit.length === 0) return own.kind === 'loading' ? [USUAL_ROOM] : []
+    const blank = { series: createSeries(series.format), who: byStarters(lineups) }
+    const plans = [blank, orderBy ? { series: orderBy, who: blank.who } : { series, who }]
+    return roomsOf({ unlit, plans, lineups, role, planner, championName: nameOf })
+  }, [own.kind, unlit, series, orderBy, who, lineups, role, planner, nameOf])
 
   const isWaiting = own.kind === 'loading' && ours.playerId !== null && !ours.manualPool
   const shown = (isWide ? GROUPS : (['both', 'us', 'unlit', 'yours', 'them'] as const)).filter(
@@ -186,15 +189,11 @@ export function OneRole(props: Props) {
 
   const answer = (
     <div className="answer-box" key="answer">
+      {isWide && rooms.map((one, index) => <Room key={index} {...one} />)}
       {chosen?.unlit ? (
         <Answered
           {...{ chosen, championName, full, onAnswer }}
-          effect={[
-            chosen.answer
-              ? countsCopy(championName(chosen.championId), gamesOpen(series, { side: 'us', role }, chosen.championId), length)
-              : openInCopy(chosen, series, lineups, role, who),
-            effectCopy(effectOf(series, lineups, role, chosen.championId), chosen.answer !== null),
-          ]}
+          effect={saidOf(chosen.championId, chosen.answer, { series, who }, lineups, role, championName(chosen.championId))}
           evidence={evidenceCopy(chosen.unlit, ours, theirs, planner)}
         />
       ) : own.kind === 'failed' ? (
@@ -207,10 +206,10 @@ export function OneRole(props: Props) {
       ) : isWaiting ? (
         <p>Reading the games of {ours.player}…</p>
       ) : (
-        <>
+        <div>
           <p className="answer-box__nobody">{NOBODY_KNOWS}</p>
           {once.length > 0 && <p>{onceCopy(once.map(championName), ours, planner)}</p>}
-        </>
+        </div>
       )}
     </div>
   )
@@ -325,7 +324,7 @@ export function OneRole(props: Props) {
 interface AnsweredProps {
   chosen: Column
   championName: (id: string) => string
-  effect: string[]
+  effect: string
   evidence: string
   full: string | null
   onAnswer: Props['onAnswer']
@@ -357,14 +356,27 @@ function Answered({ chosen: { championId, answer }, championName, effect, eviden
         {button('added', 'Still has it')}
         {button('practice', 'To practice')}
       </div>
-      {full !== null && answer === null && <p>{full}</p>}
-      <p className="answer-box__effect">
-        {effect.join(' ')} {answer === 'practice' && PRACTICE_NOTE}
-      </p>
+      {/* With no room for one more, what it would change is not a choice, and why not is. */}
+      <p className="answer-box__effect">{answer === null && full !== null ? full : effect}</p>
       <p>{evidence}</p>
     </section>
   )
 }
+
+/**
+ * The place of one answer, and nothing to read, hear or press: its words are drawn by the style sheet. The box is as
+ * high as the highest of them.
+ */
+const Room = ({ effect, evidence }: { effect: string; evidence: string }) => (
+  <div className="answer-box__room" aria-hidden="true">
+    <h3>&nbsp;</h3>
+    <div className="answer-box__actions">
+      <span className="button">&nbsp;</span>
+    </div>
+    <p data-says={effect} />
+    <p data-says={evidence} />
+  </div>
+)
 
 interface OutsideProps {
   view: Drawn

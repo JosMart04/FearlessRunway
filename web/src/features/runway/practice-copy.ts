@@ -48,7 +48,7 @@ export function gamesCopy(games: readonly number[], length: number): string {
 }
 
 /** The players of now make every pick. In a plan from a real series, somebody else made some. */
-const byStarters = (lineups: Lineups): NameOfPick => picksOf(null, createSeries(), lineups)
+export const byStarters = (lineups: Lineups): NameOfPick => picksOf(null, createSeries(), lineups)
 
 /** "Saint picks it in Game 3", or "LYON bans it in Game 2". */
 export function closingCopy(

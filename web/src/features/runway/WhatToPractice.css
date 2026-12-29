@@ -3,7 +3,7 @@
  * panel at 1440 x 900 and at 1536 x 864. What comes after them starts under its edge, so no line is cut there.
  */
 .to-practice {
-  margin-top: 10px;
+  margin-top: 5px;
   color: var(--text-2);
   font-size: 14px;
   line-height: 17px;

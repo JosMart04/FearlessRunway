@@ -92,28 +92,31 @@ for (const data of ['invented', 'real'] as const) {
       await check(page, 'the staff sheet')
     })
 
-    test('Mid game by game, against every opponent, with nothing planned, with the example and with each answer', async ({ page }) => {
+    test('one role game by game, against every opponent, with nothing planned, with the example and with each answer', async ({ page }) => {
       await go(page, '/', '.lane')
       const opponents = await page.locator('.bar select').nth(1).locator('option').count()
       let answered = 0
-      for (let team = 0; team < opponents; team++) {
+      // Mid, which is the one of the video, against everybody, and with each opponent another role too.
+      const others = ['top', 'jungle', 'bot', 'support']
+      const seats = Array.from({ length: opponents }, (_, team) => ['mid', others[team % others.length]!].map((role) => ({ team, role }))).flat()
+      for (const { team, role } of seats) {
         await go(page, '/', '.lane')
         await page.locator('.bar select').nth(1).selectOption({ index: team })
-        await button(page, 'See Mid game by game').click()
-        const where = `Mid against opponent ${team + 1}`
-        await expect(page.locator('.column').first()).toBeVisible()
+        await page.evaluate((to) => (location.hash = `#runway/${to}`), role)
+        const where = `${role} against opponent ${team + 1}`
+        await expect(page.locator('main.role')).toBeVisible()
         await expect(page.getByText(/^Reading the games of/)).toHaveCount(0)
         await check(page, `${where}, empty`)
         const load = page.locator('.headline__load button')
         if ((await load.count()) > 0) await load.click()
-        await expect(page.locator('.headline h1')).toHaveText(/^Mid /)
+        await expect(page.locator('.headline h1')).not.toHaveText(/^Nothing is planned/)
         await check(page, where)
         // Every champion says what it is and, if it is unlit, what this data has on it.
         for (const column of await page.locator('.column').all()) {
           await column.click()
           await check(page, `${where}, ${await column.getAttribute('data-champion')}`)
         }
-        // The Mid of Summit has none: there is no box to answer in.
+        // Not everybody has one: then there is no box to answer in.
         if ((await page.locator('.column--unlit').count()) === 0) continue
         answered += 1
         // On a computer the last one that was pressed is unlit too, and a second press would close it.

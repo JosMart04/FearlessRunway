@@ -91,9 +91,8 @@ export function Help({ planner, onTest = false, onClose, onWelcome }: Props) {
           </li>
         </ol>
         <p>
-          <strong>See Mid game by game</strong> shows both players of a role in all the games at once. Champions that your
-          player used before the last {windowDays} days are unlit there: they count only if you say that the player still
-          has them, or will practice them.
+          <strong>See Mid game by game</strong> shows both players of a role in every game. What your player used before
+          the last {windowDays} days is unlit there, and counts only if you say so.
         </p>
         <p>
           <strong>What to practice,</strong> in the panel of each player of yours, lists champions out of their pool and

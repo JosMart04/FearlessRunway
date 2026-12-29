@@ -37,6 +37,8 @@ interface Props {
   ahead?: (Ahead | null)[] | null
   /** There is room for a row with all of them. */
   hasAheadRow?: boolean
+  /** Nothing is planned in any game. */
+  isBlank?: boolean
   /** Position from left to right: outer lanes lean towards the horizon. */
   index: number
   perspective: Perspective
@@ -90,7 +92,7 @@ interface Item {
 }
 
 export function Lane(props: Props) {
-  const { runway, games, game, ahead = null, hasAheadRow = false, index, perspective, contested, planner, championName } = props
+  const { runway, games, game, ahead = null, hasAheadRow = false, isBlank = false, index, perspective, contested, planner, championName } = props
   const { selected, preview, wave, onHover, onActivate, onDragStart, onFill, outsideText, thatDay = null } = props
   const { side, starter, lights, options, picked, record, level } = runway
   const { role } = starter
@@ -125,6 +127,11 @@ export function Lane(props: Props) {
   const items = all.length > DENSE ? all.slice(0, DENSE - 1) : all
   const hidden = all.length - items.length
   const counted = lights.length + removed.length > 0
+  /** With an alert, or while something is being looked at, the games have something to say. */
+  const isStill =
+    isBlank &&
+    (level === 'clear' || level === 'unknown') &&
+    !(preview && games.some((view, number) => preview.games[number]!.options !== view.options))
   // One stop for the Tab key per runway. The arrows move inside it.
   const stop = Math.max(0, items.findIndex((light) => light.championId === chosen))
 
@@ -330,7 +337,7 @@ export function Lane(props: Props) {
 
       {counted && (
         <div
-          className={`lane__count ${ahead && hasAheadRow ? 'lane__count--ahead' : ''}`}
+          className={`lane__count ${ahead && hasAheadRow ? 'lane__count--ahead' : ''} ${isStill ? 'lane__count--still' : ''}`}
           style={{ '--later': games.length - 1 } as CSSProperties}
         >
           <ol className="lane__games" aria-label="Comfort picks to choose from in each game">

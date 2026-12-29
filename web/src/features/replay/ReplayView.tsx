@@ -299,6 +299,7 @@ function Playing({ dataset, replays, place, setPlace, plan, replay, planner, loa
                   }
                 : undefined
             }
+            aheadRow
             selected={focus}
             waveOf={(side, index) => waves.get(laneKey(side, index)) ?? null}
             onGame={goTo}

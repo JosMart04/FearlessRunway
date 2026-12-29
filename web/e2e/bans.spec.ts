@@ -54,7 +54,7 @@ test('it is said before the pick, then in its turn, and on the sheet', async ({ 
   await expect(card(app)).toContainText('Played in Game 1.')
   await expect(card(app).getByRole('note')).toHaveCount(0)
   await app.goto('/#staff-sheet')
-  await expect(app.locator('.sheet')).toContainText('Our planned picks that Summit tends to ban: Orianna (Ternby, Game 1) 0 of 15, then 10 of 15. League 13% of 80')
+  await expect(app.locator('.sheet')).toContainText('Our planned picks that Summit tended to ban: Orianna (Ternby, Game 1) 0 of 15, then 10 of 15. League 13% of 80')
 })
 
 test('what can be done with a champion already picked goes before its history, in view in a low window', async ({ app, isMobile }) => {
@@ -134,7 +134,7 @@ test('when the report does not come, it says that nobody could check, and tries 
   await expect(note).toContainText('could not be checked')
   await button(app, 'Play it with Ternby').click()
   await app.goto('/#staff-sheet')
-  await expect(app.locator('.sheet')).toContainText('Our planned picks that Summit tends to ban: The bans of Summit could not be checked.')
+  await expect(app.locator('.sheet')).toContainText('Our planned picks that Summit tended to ban: The bans of Summit could not be checked.')
 })
 
 test('a practice copy of another day says nothing of the bans of today', async ({ app }) => {

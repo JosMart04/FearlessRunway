@@ -39,6 +39,10 @@ interface Props {
   onFill?: (side: Side, role: Role) => void
   /** What would be left of each lane in each game, by Look ahead. */
   aheadOf?: (side: Side, index: number) => (Ahead | null)[] | null
+  /** Also in a row under the games, where it fits. In a plan it is next to the big number, and in the panel. */
+  aheadRow?: boolean
+  /** Nothing is planned: five numbers that are the same say nothing yet. */
+  isBlank?: boolean
   outsideText?: string
   /** Who really made the pick of a role in this game, when it was not the player of now. */
   thatDayOf?: (side: Side, role: Role) => string | null
@@ -65,13 +69,13 @@ export function useAheadRoom({ us, them }: Lineups): boolean {
 export function Stage(props: Props) {
   const { lineups, planner, views, game, contested, championName, selected, previews, waveOf } = props
   const { broken, onGame, onActivate, onHover, onDragStart, onFill, aheadOf, outsideText, thatDayOf, message } = props
-  const { before, after } = props
+  const { before, after, aheadRow = false, isBlank = false } = props
 
   const isSmall = useMatch('(width < 1440px)')
   const isWide = useMatch('(width >= 1600px)')
   const perspective = isSmall ? SMALL : isWide ? WIDE : LAPTOP
 
-  const hasRoom = useAheadRoom(lineups)
+  const hasRoom = useAheadRoom(lineups) && aheadRow
 
   const block = (side: Side) => (
     <div className={`block block--${side}`}>
@@ -88,6 +92,7 @@ export function Stage(props: Props) {
               thatDay={thatDayOf?.(side, role)}
               ahead={aheadOf?.(side, index) ?? null}
               hasAheadRow={hasRoom}
+              isBlank={isBlank}
               onFill={onFill && (() => onFill(side, role))}
               preview={
                 previews

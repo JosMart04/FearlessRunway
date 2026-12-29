@@ -180,7 +180,8 @@ for (const [name, viewport] of Object.entries(SIZES)) {
       await page.waitForTimeout(1600) // until its lights have gone out
       await page.screenshot({ path: join(shots, `${name}-welcome.png`) })
       await checkKept(context, page, name, 'before choosing', [])
-      await welcome.getByRole('button', { name: /^Plan / }).click()
+      // The way in that changes nothing. Its words depend on whether the plan has a series to be put in.
+      await welcome.getByRole('button', { name: /^(Start with an empty plan|Plan .+)$/ }).click()
       await checkKept(context, page, name, 'after the welcome', [SEEN])
       await page.reload()
       await page.locator('[data-lane] button').first().waitFor()
@@ -212,6 +213,11 @@ for (const [name, viewport] of Object.entries(SIZES)) {
       await page.getByRole('button', { name: 'Ghost Draft: league picks' }).click()
       await page.locator('.ghost-draft__rate').waitFor()
       await page.getByRole('button', { name: 'Turn Ghost Draft off' }).click()
+      // One role game by game asks for the older games of the player. Looking at it changes nothing.
+      await page.locator('#see-role').click()
+      await page.locator('.column--unlit').first().waitFor()
+      await page.screenshot({ path: join(shots, `${name}-one-role.png`), fullPage: true })
+      await page.getByRole('button', { name: 'All ten lanes' }).click()
       await page.getByRole('link', { name: 'Staff sheet' }).click()
       await page.locator('.sheet__repeats li').first().waitFor()
       await page.screenshot({ path: join(shots, `${name}-staff-sheet.png`), fullPage: true })

@@ -226,7 +226,7 @@ function tendenciesOf(scout: Scout, lineups: Lineups, plan: Plan, nameOf: NameOf
   const nothing = items.length === 0 ? noTendencyCopy(team, scout) : null
   const games = team.games.length > 0 ? ` in ${plural(team.games.length, 'game')} of the ${scout.league}` : ''
   return {
-    title: `What ${team.name} repeats${games}`,
+    title: `What ${team.name} repeated${games}`,
     about: nothing
       ? [`${nothing.title} ${nothing.detail}`]
       : [
@@ -524,9 +524,9 @@ export const alertsScope = ({ alerts }: Sheet) =>
   `Counting only the picks and bans already planned${alerts.length > 0 ? ':' : ', no runway falls to 4 or fewer.'}`
 
 /** The same over the lines on the page and in the text. */
-export const plannedBansTitle = ({ teams }: Sheet) => `Our planned picks that ${teamName(teams, 'them')} tends to ban`
+export const plannedBansTitle = ({ teams }: Sheet) => `Our planned picks that ${teamName(teams, 'them')} tended to ban`
 
-export const mayBanTitle = ({ teams }: Sheet) => `Our comfort picks that ${teamName(teams, 'them')} tends to ban`
+export const mayBanTitle = ({ teams }: Sheet) => `Our comfort picks that ${teamName(teams, 'them')} tended to ban`
 
 const lower = (text: string) => text[0]!.toLowerCase() + text.slice(1)
 const teamName = (teams: SheetTeam[], side: Side) => teams.find((team) => team.side === side)!.name

@@ -119,7 +119,7 @@ export function FlightPlanView({ dataset, session, replays }: FlightPlanProps) {
         onNotes={(text) => dispatch({ type: 'notes', text: toNotes(text) })}
         scouting={
           loading ? (
-            <p>Reading what {lineups.them.name} repeats…</p>
+            <p>Reading what {lineups.them.name} repeated…</p>
           ) : scout === 'failed' ? (
             <p>
               The report of {lineups.them.name} could not be loaded.{' '}
@@ -230,7 +230,7 @@ function Paper({ sheet, onNotes, scouting, isLoading }: PaperProps) {
       )}
 
       <section className="sheet__repeats">
-        <h2>{tendencies?.title ?? 'What the opponent repeats'}</h2>
+        <h2>{tendencies?.title ?? 'What the opponent repeated'}</h2>
         {scouting}
         {tendencies && (
           <>

@@ -206,7 +206,7 @@ describe('the side and the draft order on the sheet', () => {
 
   it('go with what happened in the game before when there is nothing else', () => {
     const [side] = withSide((kind) => kind === 'side')
-    expect(side!.title).toMatch(/^Summit ends up on blue side/)
+    expect(side!.title).toMatch(/^Summit ended up on blue side/)
     expect(side!.asides[0]).toBe('In these games, the side changes a lot with the result of the game before.')
     expect(side!.asides[1]).toMatch(/^Game 1: \d+ of \d+\. League \d+% of \d+\. After a win: .* After a loss: /)
     // The draft order hardly moves with it: only the counts, and nothing concluded from them.
@@ -222,7 +222,7 @@ describe('our comfort picks that the opponent tends to ban', () => {
     expect(sheet(start).theyMayBan).toBe(
       'Orianna (Ternby) 0 of 15, then 10 of 15. League 13% of 80, then 13% of 80.',
     )
-    expect(sheetText(sheet(start))).toContain('OUR COMFORT PICKS THAT SUMMIT TENDS TO BAN\nOrianna (Ternby)')
+    expect(sheetText(sheet(start))).toContain('OUR COMFORT PICKS THAT SUMMIT TENDED TO BAN\nOrianna (Ternby)')
   })
 
   it('say nothing without the report, or when nobody of ours has them', () => {
@@ -242,7 +242,7 @@ describe('our planned picks', () => {
       'Orianna (Ternby, Game 1) 0 of 15, then 10 of 15. League 13% of 80, then 13% of 80.',
     ])
     expect(one.theyMayBan).toBeNull()
-    expect(sheetText(one)).toContain('OUR PLANNED PICKS THAT SUMMIT TENDS TO BAN\nOrianna (Ternby, Game 1) 0 of 15')
+    expect(sheetText(one)).toContain('OUR PLANNED PICKS THAT SUMMIT TENDED TO BAN\nOrianna (Ternby, Game 1) 0 of 15')
   })
 
   it('say that nobody could check when the report did not come', () => {

@@ -409,9 +409,12 @@ html {
   .headline:has(.headline__see) h1 {
     font-size: 36px;
   }
+}
 
+/* The name of a team in the title and "See Support" in the button. */
+@media (width >= 1240px) and (width < 1400px) {
   .headline--long:has(.headline__see) h1 {
-    font-size: 31px;
+    font-size: 30px;
   }
 }
 

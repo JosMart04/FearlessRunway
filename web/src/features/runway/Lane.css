@@ -377,6 +377,15 @@
   gap: 2px;
 }
 
+/* Nothing planned: the same number five times. It keeps its place, and a screen reader still finds it. */
+.lane__games {
+  transition: opacity 0.2s;
+}
+
+.lane__count--still .lane__games {
+  opacity: 0;
+}
+
 /* The first game has no number under it, and leaves the room to the name of the row. */
 .lane__count--ahead {
   --first: 50px;

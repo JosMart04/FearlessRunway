@@ -21,7 +21,7 @@ import {
 } from '../../engine/editing.ts'
 import { candidates, drawOne, ghostTurn } from '../../engine/ghost.ts'
 import { exampleSeries } from '../../engine/example.ts'
-import { alertOf, headline } from '../../engine/headline.ts'
+import { alertOf, headline, roleToSee } from '../../engine/headline.ts'
 import { practiceOf } from '../../engine/practice.ts'
 import { lookAhead, referenceOf } from '../../engine/lookahead.ts'
 import { lostTurn, pickerOf, seriesToLoad } from '../../engine/real-opponent.ts'
@@ -118,6 +118,9 @@ interface Props {
   practice?: { banner: ReactNode; game: number }
   /** The real series, to fill the example and to say who made each pick. A practice copy is one of them already. */
   replays?: KnownReplays
+  /** The welcome asked for the example. It is done once, and like the button of the bar. */
+  wantsExample?: boolean
+  onExample?: () => void
 }
 
 /** What can open the view of one role, by its id. */
@@ -125,7 +128,7 @@ type Opener = 'see-role' | 'see-games'
 
 const NO_REPLAYS: KnownReplays = { kind: 'ready', series: [] }
 
-export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS }: Props) {
+export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS, wantsExample = false, onExample }: Props) {
   const { planner, invented } = dataset
   const { history, dispatch, focus, setFocus, pool } = session
   const { game: selectedGame, setGame: setSelectedGame } = session
@@ -415,6 +418,16 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
     return () => clearTimeout(timer)
   }, [pending, replays])
 
+  const takeExample = useEffectEvent(() => {
+    onExample?.()
+    loadExample()
+  })
+  useEffect(() => {
+    if (!wantsExample) return
+    const timer = setTimeout(() => takeExample())
+    return () => clearTimeout(timer)
+  }, [wantsExample])
+
   const onTeam = (side: Side, index: number) => {
     setPressed(null)
     discard({ type: 'team', side, index }, 'New matchup', series.games, {
@@ -691,6 +704,8 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
   const title = headlineCopy(headline(series, lineups, isQuiet), lineups, planner, chance, {
     nameBoth: practice !== undefined,
   })
+  /** Whose five games the button of the headline opens. */
+  const toSee = roleToSee(series, lineups, isQuiet)
   const conflict = conflicts[0]
   // A practice copy is one game of a series that was played: there is nothing to go on to.
   const isComplete = next === null && !practice
@@ -868,7 +883,8 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
                   {real ? (
                     <button
                       type="button"
-                      className="button"
+                      // The one thing to do with nothing planned. After it, one tool more.
+                      className={`button ${isBlank ? 'button--main' : ''}`}
                       aria-label={`${LOAD_REAL}: ${lineups.them.name}, ${date(real.day)}`}
                       title={`${lineups.them.name}'s real picks and bans of ${date(real.day)}`}
                       onClick={() => loadExample()}
@@ -878,7 +894,7 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
                   ) : (
                     <button
                       type="button"
-                      className="button"
+                      className={`button ${isBlank ? 'button--main' : ''}`}
                       aria-label="Load example series"
                       aria-disabled={pending !== null}
                       onClick={() => loadExample()}
@@ -946,21 +962,23 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS 
           <p>
             {title.detail} {!practice && <NotHere coverage={planner.coverage} />}
           </p>
-          {!practice && viewOf('us', 'mid').record === 'known' && (
+          {!practice && (
             <button
               id="see-role"
               type="button"
-              className="button button--small headline__see"
-              aria-label={openCopy('mid')}
-              onClick={() => seeRole('mid', 'see-role')}
+              className={`button button--small headline__see ${toSee.hasAlert ? 'button--main' : ''}`}
+              aria-label={openCopy(toSee.role)}
+              onClick={() => seeRole(toSee.role, 'see-role')}
             >
-              See Mid<span className="headline__rest"> game by game</span>
+              See {ROLE_NAMES[toSee.role]}
+              <span className="headline__rest"> game by game</span>
             </button>
           )}
         </div>
 
         <Stage
           {...{ lineups, planner, game, contested, championName, previews }}
+          isBlank={isBlank && !practice}
           message={said}
           views={shown}
           aheadOf={(side, index) => aheads?.[side][index] ?? null}

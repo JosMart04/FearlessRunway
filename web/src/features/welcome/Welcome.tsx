@@ -10,6 +10,10 @@ interface Props {
   dataset: Dataset
   /** The two teams of the plan that waits under it. */
   matchup: [us: string, them: string]
+  /** Nothing is planned in it. */
+  isBlank: boolean
+  /** Puts our team in the series of the picture, against what the opponent really did. Not for every matchup. */
+  onExample?: () => void
   onSeries: () => void
   onPlan: () => void
   onClose: () => void
@@ -19,7 +23,7 @@ interface Props {
  * What the app does, for whoever has never heard of it, and two ways in. The picture is a real series: every
  * light is counted from its file.
  */
-export function Welcome({ dataset, matchup: [us, them], onSeries, onPlan, onClose }: Props) {
+export function Welcome({ dataset, matchup: [us, them], isBlank, onExample, onSeries, onPlan, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
   // Before the first paint: Runway is never seen without it for a moment.
@@ -44,11 +48,16 @@ export function Welcome({ dataset, matchup: [us, them], onSeries, onPlan, onClos
         </p>
         <p>This is where the coaching staff plans the whole series.</p>
         <div className="welcome__actions">
-          <button type="button" className="button button--main" onClick={onSeries}>
-            {figures === 'failed' ? 'Watch a series' : 'Watch this series'}
+          {onExample && (
+            <button type="button" className="button button--main" onClick={onExample}>
+              Put {us} in this series
+            </button>
+          )}
+          <button type="button" className={`button ${onExample ? '' : 'button--main'}`} onClick={onSeries}>
+            {onExample ? 'Watch it turn by turn' : figures === 'failed' ? 'Watch a series' : 'Watch this series'}
           </button>
-          <button type="button" className="button" onClick={onPlan}>
-            Plan {us} against {them}
+          <button type="button" className={onExample ? 'link welcome__plan' : 'button'} onClick={onPlan}>
+            {onExample && isBlank ? 'Start with an empty plan' : `Plan ${us} against ${them}`}
           </button>
         </div>
       </div>

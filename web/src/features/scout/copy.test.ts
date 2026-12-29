@@ -57,13 +57,13 @@ describe('a pattern as a sentence', () => {
     answerCopy('Summit', { kind, subject } as Tendency, [1, 3], nameOf)
 
   it.each([
-    ['side', 'blue', 'Summit ends up on blue side 33% of the time.'],
-    ['order', 'second', 'Summit ends up picking second 33% of the time.'],
-    ['first_pick', 'bot', "Summit's first pick goes to bot 33% of the time."],
-    ['last_pick', 'top', "Summit's last pick goes to top 33% of the time."],
-    ['ban', 'x', 'Summit bans Ahri 33% of the time.'],
-    ['ban_role', 'mid', 'Summit spends two or more bans on mid champions 33% of the time.'],
-    ['objective', 'rift_herald', 'Summit takes the first Rift Herald 33% of the time.'],
+    ['side', 'blue', 'Summit ended up on blue side 33% of the time.'],
+    ['order', 'second', 'Summit ended up picking second 33% of the time.'],
+    ['first_pick', 'bot', "Summit's first pick went to bot 33% of the time."],
+    ['last_pick', 'top', "Summit's last pick went to top 33% of the time."],
+    ['ban', 'x', 'Summit banned Ahri 33% of the time.'],
+    ['ban_role', 'mid', 'Summit spent two or more bans on mid champions 33% of the time.'],
+    ['objective', 'rift_herald', 'Summit took the first Rift Herald 33% of the time.'],
   ] as const)('%s', (kind, subject, sentence) => expect(says(kind, subject)).toBe(sentence))
 
   it('never shows an ID, not even of a champion without a name', () => {
@@ -242,10 +242,10 @@ describe('squeeze', () => {
 
 it('names the place that stands out on the map, or that none does', () => {
   expect(visionCopy(summit)).toEqual({
-    title: 'Summit wards one place more than the league: river at mid lane.',
+    title: 'Summit warded one place more than the league: river at mid lane.',
     detail: '2.2 Control Wards per game (88 in 40 games). League 1.1 (198 in 180).',
   })
-  expect(visionCopy(harbor)?.title).toBe('No warding spot of Harbor stands out over the league.')
+  expect(visionCopy(harbor)?.title).toBe('No warding spot of Harbor stood out over the league.')
   expect(visionCopy({ ...harbor, vision: null })).toBeNull()
 })
 
@@ -325,8 +325,8 @@ it('counts who remains, and tells the players from the team', () => {
 })
 
 it('calls an objective a habit only when the rule does', () => {
-  expect(objectivesCopy(summit, countOf)).toBe('Summit takes the first Rift Herald 70% of the time.')
-  expect(objectivesCopy({ ...summit, tendencies: [] }, countOf)).toBe('No first objective is a clear habit of Summit.')
+  expect(objectivesCopy(summit, countOf)).toBe('Summit took the first Rift Herald 70% of the time.')
+  expect(objectivesCopy({ ...summit, tendencies: [] }, countOf)).toBe('No first objective was a clear habit of Summit.')
 })
 
 it('names who of ours is comfortable on a champion they ban', () => {

@@ -17,7 +17,7 @@ import type { SqueezedRunway, SqueezeReport } from '../../engine/squeeze.ts'
 import { ROLES, type Role, type Starter, type Team } from '../../engine/types.ts'
 import { placeOf } from '../../engine/vision.ts'
 import { dayOf, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
-import { textOf, type Part, type TermId } from '../../ui/glossary.ts'
+import type { Part, TermId } from '../../ui/glossary.ts'
 import { BASIS, beforeCopy, othersCopy, sourcesCopy } from '../runway/copy.ts'
 
 export type NameOf = (championId: string) => string
@@ -58,22 +58,29 @@ export const objectiveTerm = (objective: ObjectiveName): Part => ({
   text: OBJECTIVES[objective],
 })
 
-/** The same as a sentence about the team, to answer a question with it. */
-export function answerCopy(team: string, tendency: Tendency, count: Count, nameOf: NameOf): string {
-  const text = textOf(patternParts(tendency, nameOf))
+/**
+ * The same as a sentence about the team, to answer a question with it. It is what they did in the games that were
+ * counted: with other players or another staff, nobody knows if they still do.
+ */
+export function answerCopy(team: string, { kind, subject }: Tendency, count: Count, nameOf: NameOf): string {
   const often = `${percent(rateOf(count))} of the time.`
-  switch (tendency.kind) {
+  switch (kind) {
+    case 'side':
+      return `${team} ended up on ${subject} side ${often}`
+    case 'order':
+      return `${team} ended up picking ${subject} ${often}`
     case 'first_pick':
+      return `${team}'s first pick went to ${subject} ${often}`
     case 'last_pick':
-      return `${team}'s ${lower(text)} ${often}`
+      return `${team}'s last pick went to ${subject} ${often}`
+    case 'ban':
+      return `${team} banned ${nameOf(subject)} ${often}`
     case 'ban_role':
-      return `${team} spends ${lower(text)} ${often}`
-    default:
-      return `${team} ${lower(text)} ${often}`
+      return `${team} spent two or more bans on ${subject} champions ${often}`
+    case 'objective':
+      return `${team} took the first ${OBJECTIVES[subject as ObjectiveName]} ${often}`
   }
 }
-
-const lower = (text: string) => text[0]!.toLowerCase() + text.slice(1)
 
 /**
  * The side and the draft order of a game are not only up to the team, and they change with who won the
@@ -308,7 +315,7 @@ export function continuityCopy(team: TeamReport, { league }: Scout) {
   }
   return {
     title: `${remaining(team)} of 5 starters remain.`,
-    detail: `The habits above belong to the team that played the ${league}. These are the players of 2027, each with their own last 365 days on any team.`,
+    detail: `The habits above are from the ${league}. Players and staff can be others in 2027. These are the players of 2027, each with their own last 365 days on any team.`,
   }
 }
 
@@ -338,9 +345,9 @@ export const objectivesDetailCopy = (team: TeamReport): string =>
 export function objectivesCopy(team: TeamReport, countOf: (objective: Objective) => Count) {
   const habit = objectiveHabit(team)
   const objective = team.objectives.find((one) => one.objective === habit?.subject)
-  if (!objective) return `No first objective is a clear habit of ${team.name}.`
+  if (!objective) return `No first objective was a clear habit of ${team.name}.`
   const name = OBJECTIVES[objective.objective]
-  return `${team.name} takes the first ${name} ${percent(rateOf(countOf(objective)))} of the time.`
+  return `${team.name} took the first ${name} ${percent(rateOf(countOf(objective)))} of the time.`
 }
 
 export const minuteCopy = ({ averageMinute, leagueAverageMinute }: Objective) =>
@@ -395,12 +402,12 @@ export function visionCopy(team: TeamReport): { title: string; detail: string } 
   const { wards, games, square, seen, league } = team.vision
   if (square === null || seen === null || league === null) {
     return {
-      title: `No warding spot of ${team.name} stands out over the league.`,
+      title: `No warding spot of ${team.name} stood out over the league.`,
       detail: `${plural(wards, 'Control Ward')} in ${plural(games, 'game')} on the map, compared square by square.`,
     }
   }
   return {
-    title: `${team.name} wards one place more than the league: ${placeOf(square)}.`,
+    title: `${team.name} warded one place more than the league: ${placeOf(square)}.`,
     detail: `${perGameCopy(seen / games)} Control Wards per game (${number(seen)} in ${plural(games, 'game')}). League ${perGameCopy(rateOf(league))} (${number(league[0])} in ${number(league[1])}).`,
   }
 }

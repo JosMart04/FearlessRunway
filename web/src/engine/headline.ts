@@ -1,6 +1,6 @@
 import { hasList, isCounted, isStillUnknown, runway, teamRunways, type Runway } from './runway.ts'
 import type { Series } from './series.ts'
-import { SIDES, type Lineups, type Side, type Starter } from './types.ts'
+import { SIDES, type Lineups, type Role, type Side, type Starter } from './types.ts'
 
 /** The one thing the screen says first. */
 export type Headline = (
@@ -62,6 +62,24 @@ export function alertOf(series: Series, starter: Starter, side: Side): { runway:
     if (game >= 0) return { runway: views[game]!, game }
   }
   return null
+}
+
+/**
+ * The role of ours to look at game by game: the one of our first alert or, without any, our shortest known runway. The
+ * alerts of the opponent are not ours to solve. With nobody known, the first one that there is.
+ */
+export function roleToSee(series: Series, lineups: Lineups, quiet: (view: Runway) => boolean = () => false): { role: Role; hasAlert: boolean } {
+  for (const level of ['critical', 'low'] as const) {
+    for (let game = 0; game < series.games.length; game++) {
+      const [worst] = teamRunways(series, game, 'us', lineups)
+        .filter((view) => view.level === level && !quiet(view))
+        .sort((a, b) => a.options - b.options)
+      if (worst) return { role: worst.starter.role, hasAlert: true }
+    }
+  }
+  const ours = teamRunways(series, 0, 'us', lineups)
+  const { starter } = shortestOf(ours)?.runway ?? ours.find((view) => view.starter.lights.length > 0) ?? ours[0]!
+  return { role: starter.role, hasAlert: false }
 }
 
 /**

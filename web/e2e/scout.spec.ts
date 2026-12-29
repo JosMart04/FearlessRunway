@@ -167,7 +167,7 @@ test('squeeze follows the series, and a champion opens with our ban', async ({ s
 
 test('the map says what it counts, and follows its filters', async ({ scout }) => {
   await open(scout)
-  await expect(scout.getByRole('heading', { name: 'Summit wards one place more than the league: river at mid lane.' })).toBeVisible()
+  await expect(scout.getByRole('heading', { name: 'Summit warded one place more than the league: river at mid lane.' })).toBeVisible()
   await scout.getByText('Open the map').click()
   await expect(scout.getByText('Each ward counts where the player stood when placing it, not where the ward is.')).toBeVisible()
   await expect(scout.getByText('Control Wards only: trinket wards are not included.')).toBeVisible()
@@ -227,7 +227,7 @@ test('our own report opens under what they see in us, with its evidence', async 
   await scout.getByRole('combobox').first().selectOption({ label: 'Summit' })
   await scout.getByText('Open our report').click()
   const ours = scout.locator('.report__us')
-  await expect(ours.getByText(/^Summit bans Nautilus \d+% of the time\.$/)).toBeVisible()
+  await expect(ours.getByText(/^Summit banned Nautilus \d+% of the time\.$/)).toBeVisible()
   for (const question of [
     'What pick/ban tendencies repeat most often for our team?',
     'How does our draft strategy shift in a Fearless Draft Game 3, 4, or 5 scenario?',

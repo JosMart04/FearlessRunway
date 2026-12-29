@@ -88,8 +88,9 @@
   box-shadow: none;
 }
 
+/* Not in the color of "Low", which is an alert. */
 .first-pick__assumed {
-  color: var(--low);
+  color: var(--text-2);
 }
 
 .first-pick__set {

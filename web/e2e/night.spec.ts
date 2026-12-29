@@ -41,6 +41,8 @@ test.describe('the night before', () => {
     const second = await chances()
     expect(second.every((chance, index) => chance > last[index]!)).toBe(true)
     await expect(lane(app, 'us-mid').locator('.lane__ahead')).toContainText('usually')
+    // Here every game to come goes in a row too, under the one of what there is.
+    await expect(lane(app, 'us-mid').locator('.lane__then')).toHaveCount(1)
     await app.keyboard.press('1')
     expect(await chances()).toEqual([1, 1, 1, 1, 1])
     await expect(app.locator('.lane__ahead')).toHaveCount(0)

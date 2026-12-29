@@ -464,10 +464,7 @@ for (const [names, pick] of [['short', [0, 1]], ['the longest', [2, 3]]] as cons
   })
 }
 
-test('what would be left is next to the big number at every size, and in a row where it fits', async ({ page }) => {
-  // By the size of the screen, with pools of up to fifteen champions.
-  const hasRow = (size: { width: number; height: number }) =>
-    (size.width >= 1440 && size.height >= 880) || (size.width >= 1240 && size.height >= 760)
+test('what would be left is next to the big number at every size, and in no row of its own', async ({ page }) => {
   for (const size of SIZES) {
     const where = `${size.width} x ${size.height}`
     await resize(page, size)
@@ -494,11 +491,8 @@ test('what would be left is next to the big number at every size, and in a row w
     )
     expect(cut, where).toEqual([])
     expect(await heights(), `Game 5 moves nothing at ${where}`).toEqual(before)
-    await expect(bot.locator('.lane__then'), where).toHaveCount(hasRow(size) ? 1 : 0)
-    if (hasRow(size)) {
-      await expect(bot.locator('.lane__then i'), where).toHaveText(left.map(String))
-      await expect(bot.locator('.lane__then'), where).toBeInViewport({ ratio: 1 })
-    }
+    // The row is for the night before, in Replay: see `night.spec.ts`.
+    await expect(page.locator('.lane__then'), where).toHaveCount(0)
     // Beside the runways it takes three lines, and the whole legend that follows is in view.
     if (size.width >= 1440 && size.height >= 880) {
       const lines = page.locator('.legend .ahead-note li')

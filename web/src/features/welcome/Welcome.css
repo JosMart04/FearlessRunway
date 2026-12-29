@@ -66,6 +66,13 @@
   font-size: 17px;
 }
 
+.welcome__plan {
+  flex: 1 1 100%;
+  width: fit-content;
+  min-height: 32px;
+  text-align: left;
+}
+
 /* The numbers come after the first lights of Runway: their room is there before. */
 .welcome__series {
   min-height: 440px;

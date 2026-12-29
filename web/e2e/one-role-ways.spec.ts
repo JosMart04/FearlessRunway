@@ -3,7 +3,7 @@
  * five roles, the panel of a player and the games of a champion. On the invented teams, at 1440 and 390 px.
  */
 import { existsSync } from 'node:fs'
-import { expect, test as base, type Page } from '@playwright/test'
+import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import { examplePlanner } from '../src/data/example.ts'
 import { startPlan } from '../src/features/runway/plan.ts'
 import { toLink } from '../src/features/session/link.ts'
@@ -81,6 +81,63 @@ test.describe('with the invented teams', () => {
     await expect(title(app)).toBeFocused()
     await app.keyboard.press('Escape')
     await isClosed(app)
+  })
+
+  test('a double click with the pause of a hand does what one click does, and two clicks apart do both', async ({ app, isMobile }) => {
+    // On a phone, and with more room, the two buttons are not in the same place.
+    test.skip(isMobile)
+    await visit(app)
+    await loadExample(app)
+    const see = button(app, 'See Mid game by game')
+    const all = button(app, 'All ten lanes')
+    /** The mouse goes there, and stays for both clicks. */
+    let [x, y] = [0, 0]
+    const goTo = async (one: Locator) => {
+      const box = (await one.boundingBox())!
+      ;[x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+      await app.mouse.move(x, y)
+    }
+    /** The second click of a double one comes with a 2, as a hand makes it. */
+    const press = async (count: 1 | 2) => {
+      await app.mouse.down({ clickCount: count })
+      await app.mouse.up({ clickCount: count })
+    }
+    /** Without moving the mouse, the other button is now under it. */
+    const isUnder = (one: Locator) =>
+      expect.poll(() => one.evaluate((it, [left, top]) => it.contains(document.elementFromPoint(left!, top!)), [x, y])).toBe(true)
+    for (const size of [{ width: 1280, height: 720 }, { width: 1440, height: 900 }, { width: 1536, height: 864 }]) {
+      await app.setViewportSize(size)
+      await app.evaluate(() => window.scrollTo(0, 0))
+      for (const count of [2, 1] as const) {
+        await goTo(see)
+        await press(1)
+        await isOpen(app)
+        await expect(title(app)).toBeFocused()
+        await isUnder(all)
+        await app.waitForTimeout(180)
+        await press(count)
+        await app.waitForTimeout(300)
+        if (count === 1) {
+          await isClosed(app)
+          await see.click()
+        }
+        await isOpen(app)
+        if (count === 2) await expect(title(app)).toBeFocused()
+
+        await goTo(all)
+        await press(1)
+        await isClosed(app)
+        await isUnder(see)
+        await app.waitForTimeout(180)
+        await press(count)
+        await app.waitForTimeout(300)
+        if (count === 1) {
+          await isOpen(app)
+          await all.click()
+        }
+        await isClosed(app)
+      }
+    }
   })
 
   test('a link opens it, and there it closes too, on the ten runways', async ({ app }) => {

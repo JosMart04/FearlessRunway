@@ -86,6 +86,7 @@ import { useBans } from './useBans.ts'
 import { Stage } from './Stage.tsx'
 import { useDrag } from './useDrag.ts'
 import type { Session } from './useSession.ts'
+import { useOneClick } from './useOneClick.ts'
 import { useShortcuts } from './useShortcuts.ts'
 import { CompareButton, VersionChoice } from './Versions.tsx'
 import { NotHere } from './NotHere.tsx'
@@ -176,6 +177,7 @@ export function RunwayScreen({ dataset, session, practice, replays = NO_REPLAYS,
     opener.current = null
     if (document.activeElement === document.body) from?.focus({ preventScroll: true })
   }, [openRole])
+  useOneClick(openRole === null ? 'ten runways' : 'one role')
   /** Whose champions to practice are being marked, until the panel is about something else. */
   const [marking, setMarking] = useState<{ side: Side; role: Role; championId: string } | null>(null)
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)

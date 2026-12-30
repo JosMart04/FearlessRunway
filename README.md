@@ -2,45 +2,83 @@
 
 **See how many games your champion pool has left.**
 
-In a Fearless Draft series, every champion that gets played is locked for both teams for the
-rest of the series. FearlessRunway helps a League of Legends coaching staff plan the whole
-series instead of one draft at a time: each role is a runway, each comfort champion is a light,
-and the lights go out as champions are played or banned.
+[![The video of FearlessRunway: the lights of a runway go out, and only 60 are left by Game 5](docs/media/video.png)](https://youtu.be/krUEiUZTxQ4)
 
-**Live demo:** <https://fearlessrunway.vercel.app>. It is public and needs no account.
+**[Live demo](https://fearlessrunway.vercel.app)** · **[Video](https://youtu.be/krUEiUZTxQ4)** · **[How it was built](#how-it-was-built-and-with-which-tools)**
 
-Built for *Sky's The Limit 2026*, the Cloud9 x JetBrains hackathon, Category 2 (League of Legends).
+## See it work
 
-> **Status:** version 1.0.0. Everything listed below is in the live demo.
+In a Fearless Draft series, every champion that gets played is locked for both teams for the rest of the series. FearlessRunway
+helps a League of Legends coaching staff plan the whole series instead of one draft at a time: each role is a runway, each
+[comfort pick](#what-a-comfort-pick-is) is a light, and the lights go out as champions are played or banned. The 60 of the video is one real
+series: the ten players of Team Liquid against LYON, on May 24, 2026, had 123 comfort picks left before Game 1 and 60 before Game 5.
+
+### Who runs out of comfort picks, and in which game?
+
+![Mid of Cloud9 against LYON. LYON's real series loads, the lights go out from Game 1 to Game 5, and the options of Loki go from 7 in every game to 6, 6, 4, 2 and 1](docs/media/game-by-game.gif)
+
+Against LYON's real picks and bans of May 24, 2026, Loki has 6, 6, 4, 2 and 1 comfort picks to choose from, out of 7 in 32 games in this
+data (league medians for Mid: 10 comfort picks and 44 games, 19 players). LYON could have drafted differently, so this is a plan to
+prepare with, not a prediction.
+
+### Which champions does Loki still have, and which could be ready?
+
+![The champions that Loki played before January 23, 2026, unlit. Azir is marked "Still has it" and Viktor "To practice", and the last two games go from 2 and 1 options to 4 and 3](docs/media/still-has-it.gif)
+
+The data cannot tell, so the app asks the staff: with Azir (10 games of Loki in this data, 8 of the last 200 Mid picks by pros) and
+Viktor (3 games, 17 of 200), Game 5 goes from 1 option to 3. Both are example answers: nobody asked Loki.
+
+### What does the opponent repeat, and what changes from Game 3 on?
+
+![Scout with LYON. It banned Seraphine in 34% of the games where it was available, and one click opens the count behind that number, by halves of the season and next to the league](docs/media/scout.gif)
+
+In the LCS 2026, LYON banned Seraphine in 34% of the games where it was available (16 of 47; the league, 10% of 215). Its comfort picks went
+from 83% in Game 1 (83 of 100; the league, 76% of 451) to 66% from Game 3 on (69 of 105; the league, 71% of 316).
+
+### What did each player have left, turn by turn, in a real series?
+
+![Replay of Game 1 of Team Liquid against LYON, May 24, 2026. The draft plays turn by turn, and the number of each of the ten players goes down with every pick and ban](docs/media/replay.gif)
+
+Replay uses only what was known on that day, and puts each number next to its games and the median of the league: Josedeodo starts
+with 10 comfort picks from 57 games, and the median for Jungle is 10 (36 players, 7 leagues). It does not say why anybody won.
+
+### What goes to the meeting?
+
+![From Runway to the staff sheet: the plan of both teams on one page, the alerts, what to practice and what LYON repeated](docs/media/staff-sheet.gif)
+
+One page to print, save as PDF or copy as text, with who runs short, what to practice and what the opponent repeats, each count with its
+sample. Here it has the two example answers: Viktor is to practice, open in all 5 games, with 54 of 872 Mid picks by pros.
 
 ## What it does
 
-- **Runway:** plan a whole series and see how many comfort picks each role has left in every game, and how many would be
-  left if one is spent a game. It says when the opponent often bans a champion of yours, before you pick it. Keep two plans
-  of the same series and compare them.
-- **A real series to start from:** where the data has a long series of that opponent, one press puts your players in front of
-  its real picks and bans, like the ones of LYON on May 24, 2026. Your side follows one rule and bans nothing. LYON could have
-  drafted differently, and the app says so.
-- **One role, game by game:** a role of yours and the same one of the opponent, in the five games at once. Each champion is a
-  column that goes dark when it is spent, and each game says how many your player has to choose from.
-- **Which of these does Loki still have?** What a player used before the last 365 days is there too, unlit, with its games and the
-  last date in this data. It counts for nothing until the staff says *Still has it* or *To practice*.
+Version 1.0.0. Everything listed here is in the live demo, which is public and needs no account.
+
+- **Runway:** the ten roles of a series, and how many comfort picks each one has left in every game, or would have left if one is
+  spent a game. It says when the opponent often bans a champion of yours, before you pick it. Keep two plans of the same series and
+  compare them.
+- **A real series to start from:** where the data has a long series of that opponent, one press puts your players in front of its real
+  picks and bans. Your side follows one rule and bans nothing.
+- **One role, game by game:** the first two images above, for each of the five roles. An unlit champion counts for nothing until the
+  staff says *Still has it* or *To practice*.
 - **What to practice:** in the panel of each player of your team, up to five champions out of their pool, in which games of
   your plan each one would still be open and who takes it from the others. It counts and orders by a fixed rule, with no score
   and no advice. Mark one, and it lights up, counts in the series and goes to the staff sheet.
-- **Scout:** in one screen, what goes to the meeting: what pick/ban tendencies repeat most often for the opponent, how its
-  draft strategy shifts in a Fearless Draft Game 3, 4, or 5, what its players pick, which of your comfort picks it bans and
-  its shortest runway. Under it, one line for each other part. The games behind each number are one click away.
+- **Scout:** also what the players of the opponent pick, which of your comfort picks it bans and its shortest runway, on the same screen.
+  Under it, one line for each other part. The games behind each number are one click away.
 - **Lineups:** the players of 2027 with their record, and the champions that only the coach knows about.
-- **Replay:** a real series turn by turn, with only what was known on that day, and a way to try a different pick. *The
-  night before* shows how many comfort picks a simple rule expected to be left in each game, next to what happened, with
-  its misses.
+- **Replay:** also a way to try a different pick, and *The night before*, which shows how many comfort picks a simple rule expected to
+  be left in each game, next to what happened, with its misses.
 - **Ghost Draft:** five common picks of the league, to practice against. They are not the picks of that opponent. The real
   one was in the list about 2 of 5 times (852 of 2,120 picks, LCS 2026).
-- **Staff sheet:** the plan on one page, to print, save as PDF or copy as text.
+- **Staff sheet:** one for each plan, with the notes of the staff. A link or a file takes the whole plan to another browser.
 - **Help:** three steps, the keys, and what the data covers and does not, on every screen.
 - **The welcome:** only in the first visit, what the app is for, with the lights of a real series going out game by game. One
   press puts Cloud9 in that series, in the five games of Mid. Help shows it again.
+
+### What a comfort pick is
+
+A **comfort pick** is a champion the player used in at least 2 professional games during the
+365 days before the series. Only games played before that series count.
 
 ## Run it
 
@@ -48,7 +86,7 @@ You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 22.12 or newe
 and [uv](https://docs.astral.sh/uv/) for the data pipeline. uv installs Python 3.14 if it is missing.
 
 ```bash
-git clone <this repository>
+git clone https://github.com/JosMart04/FearlessRunway.git
 cd FearlessRunway
 git config core.hooksPath .githooks   # blocks match data from being committed
 cd web
@@ -150,12 +188,11 @@ copy: they are downloaded once, made smaller, and served by the app itself, so n
 in git.
 
 To turn them off again, build without that variable, or with `VITE_CHAMPION_ART=off`. That build deletes them from
-`web/public/champions/` and asks for none, and each name goes back to where it was.
-
-A **comfort pick** is a champion the player used in at least 2 professional games during the
-365 days before the series. Only games played before that series count.
+`web/public/champions/` and asks for none, and each name goes back to where it was. The images of this page were recorded without them.
 
 ## How it was built, and with which tools
+
+Built for *Sky's The Limit 2026*, the Cloud9 x JetBrains hackathon, Category 2 (League of Legends).
 
 One developer directs and reviews. Claude Code, running inside **JetBrains Air**, writes most of the code. A shorter version of
 the story, with what went wrong, is at the top of [AI_SHOWCASE.md](AI_SHOWCASE.md).
@@ -179,6 +216,7 @@ cross-check and not a proof.
 - That license does **not** cover the match data, which stays under its
   [own proprietary license](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter/blob/main/LICENSE.md).
 - Match data provided by GRID.
+- The voice and the music of the video were made with ElevenLabs. The voice is synthetic.
 
 FearlessRunway isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot
 Games or anyone officially involved in producing or managing Riot Games properties. Riot Games,

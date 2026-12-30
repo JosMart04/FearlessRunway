@@ -1,6 +1,7 @@
 * text=auto eol=lf
 *.png binary
 *.jpg binary
+*.gif binary
 *.woff2 binary
 # Exactly as the second session delivered it: git never touches its line endings.
 ingest/counted_twice.sql -text

@@ -6,6 +6,8 @@
 
 **[Live demo](https://fearlessrunway.vercel.app)** · **[Video](https://youtu.be/krUEiUZTxQ4)** · **[How it was built](#how-it-was-built-and-with-which-tools)**
 
+Built for *Sky's The Limit 2026*, the Cloud9 x JetBrains hackathon, Category 2 (League of Legends).
+
 ## See it work
 
 In a Fearless Draft series, every champion that gets played is locked for both teams for the rest of the series. FearlessRunway
@@ -191,8 +193,6 @@ To turn them off again, build without that variable, or with `VITE_CHAMPION_ART=
 `web/public/champions/` and asks for none, and each name goes back to where it was. The images of this page were recorded without them.
 
 ## How it was built, and with which tools
-
-Built for *Sky's The Limit 2026*, the Cloud9 x JetBrains hackathon, Category 2 (League of Legends).
 
 One developer directs and reviews. Claude Code, running inside **JetBrains Air**, writes most of the code. A shorter version of
 the story, with what went wrong, is at the top of [AI_SHOWCASE.md](AI_SHOWCASE.md).

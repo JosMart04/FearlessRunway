@@ -844,6 +844,8 @@ back to another team would have called it invented. It is known by its turns.
   browsers before the fix.
 - **In WebKit, a press on "Load series" was lost if the file of the series arrived during it.** The words of the button change then, and
   WebKit drops a click whose words are gone. It failed in one of two runs, and a test that holds the button down failed every time.
+- The staff sheet and the five games of a role gave the same champion a different number of games. The sheet counted whole games, and the view
+  counts at the turn of the player. The agent reported it at the first stop, and the developer chose the words of the view for both.
 - The agent ran two browsers at the same time once, against a rule of the developer, and repeated all of it with one.
 - An unstable test of Replay, known since phase 8, let the real clock run while it moved an invented one. Now it stops it first.
 

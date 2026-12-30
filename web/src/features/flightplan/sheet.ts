@@ -4,6 +4,7 @@ import { chanceAt } from '../../engine/curve.ts'
 import { slotsOf } from '../../engine/draft.ts'
 import { conflicts } from '../../engine/editing.ts'
 import { lookAhead, referenceOf, type Ahead } from '../../engine/lookahead.ts'
+import { cellsOf } from '../../engine/one-role.ts'
 import { practiceOf } from '../../engine/practice.ts'
 import { hasList, isStillUnknown, levelOf, type Level, type RecordStatus, type Runway } from '../../engine/runway.ts'
 import { countOf, halvesOf, rateOf } from '../../engine/scout.ts'
@@ -14,6 +15,7 @@ import { isOld, methodCopy } from '../../ui/coverage.ts'
 import { date, dayOf, number, percent, plural, ROLE_NAMES } from '../../ui/format.ts'
 import { textOf } from '../../ui/glossary.ts'
 import { LEVEL_NAMES, sourcesCopy } from '../runway/copy.ts'
+import { openInCopy } from '../runway/one-role-copy.ts'
 import { sheetPracticeCopy } from '../runway/practice-copy.ts'
 import { aheadCopy, earlierCopy, errorCopy, ifCopy, WORD } from '../runway/look-ahead-copy.ts'
 import { versionOf, type Plan } from '../runway/plan.ts'
@@ -311,10 +313,13 @@ function practicedOf(series: Series, lineups: Lineups, planner: Planner, nameOf:
     const list = practiceOf({ series, lineups, champions: planner.champions, side: 'us', role })
     if (!list) return []
     const marked = [...list.shown, ...list.marked].filter(({ isMarked }) => isMarked)
+    const seat = { side: 'us', role } as const
+    const openIn = (championId: string) =>
+      openInCopy({ championId, side: 'us', cells: cellsOf(series, seat, championId, true) }, series, lineups, role, who, true)
     return [
       {
         who: `${ROLE_NAMES[role]} ${player ?? '(open spot)'}`,
-        champions: marked.map((one) => sheetPracticeCopy(one, nameOf(one.championId), list.total, series.games.length, lineups, who)),
+        champions: marked.map((one) => sheetPracticeCopy(one, nameOf(one.championId), list.total, openIn(one.championId))),
       },
     ]
   })

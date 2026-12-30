@@ -71,8 +71,8 @@ export function Recap({ replay, recap, fiveGames, championName, onGame }: Props)
         <tfoot>
           <tr>
             <th scope="row">
-              {fiveGames.series} five-game series
-              <small> all the data</small>
+              {fiveGames.series} series
+              <small> players with {fiveGames.minimumGames}+ games</small>
             </th>
             {games.map((_, game) => (
               <td key={game}>

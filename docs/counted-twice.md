@@ -108,11 +108,11 @@ An advisor had already tried a query of its own, to see whether the rule could b
 are not here. The second session gets the page up to this heading, without this section, and a copy of the eight tables with the columns
 listed above. What is corrected after somebody asks goes below this line, with its date.
 
-**December 29, 2026.** The second session asked, and this is what it was told:
+**December 29, 2026.** The second session asked four questions, and this is what it was told:
 
 - `comfort_series`: only the series that give at least one row to `comfort`. A series that reached Game 5 without a player who qualifies is
   not counted.
-- `ban_lyon` and `ban_league`: `game` is 0, and `champion_id` is the champion of section E.
+- `ban_lyon` and `ban_league`, its second and third questions: `game` is 0, and `champion_id` is the champion of section E.
 - "These champions are never picked in the walk" means not by that player. A teammate can pick one as their own comfort pick, and it is then
   spent for everyone.
 

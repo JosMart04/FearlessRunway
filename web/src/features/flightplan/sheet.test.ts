@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { exampleScout } from '../../data/example-scout.ts'
 import { examplePlanner as planner, idOf } from '../../data/example.ts'
 import type { Scout } from '../../data/scout.ts'
-import { rosterOf } from '../../engine/crew.ts'
+import { applyNotes, rosterOf, type Note } from '../../engine/crew.ts'
+import { exampleSeries } from '../../engine/example.ts'
+import { HAS_REAL_DATA, realData } from '../../engine/real-data.ts'
+import { seriesToLoad } from '../../engine/real-opponent.ts'
+import { starterOf } from '../../engine/runway.ts'
 import { place, type Series } from '../../engine/series.ts'
-import type { Role } from '../../engine/types.ts'
+import type { RecordLight, Role, Starter } from '../../engine/types.ts'
 import { lineupsOf, planReducer, startPlan, type Plan } from '../runway/plan.ts'
-import { onPaper, sheetOf, sheetText } from './sheet.ts'
+import { onPaper, sheetOf, sheetText, type Sheet } from './sheet.ts'
 
 const reduce = planReducer(planner.teams)
 const sheet = (plan: Plan, scout: Scout | null = exampleScout) =>
@@ -77,6 +81,45 @@ describe('what is to practice, on the sheet', () => {
     const text = sheetText(one)
     expect(text).toContain('TO PRACTICE\nMarked by the coach:')
     expect(text).toContain('- Mid Ternby: LeBlanc (open in all 5 games')
+  })
+
+  it('counts at the turn of its player, as the view of one role: what somebody takes after it was still open there', () => {
+    const total = planner.champions.reduce((sum, { picks }) => sum + (picks?.[2] ?? 0), 0)
+    const says = (series: Series) => of({ 'example-ternby:mid': marks('Ryze') }, series).practice[0]!.champions[0]
+    const ternby = put(start.series, 2, 9, 'Azir', 'mid')
+    // Before their turn, by the opponent.
+    expect(says(put(ternby, 2, 7, 'Ryze', 'mid'))).toBe(`Ryze (open in Games 1 and 2, Vespery picks it in Game 3; 13 of ${total} picks)`)
+    // And after it, by the opponent, by somebody of the same team and with a ban, which closes no other game.
+    expect(says(put(ternby, 2, 11, 'Ryze', 'mid'))).toBe(
+      `Ryze (open in Games 1 to 3, Vespery picks it in Game 3, after Ternby's turn; 13 of ${total} picks)`,
+    )
+    expect(says(put(ternby, 2, 10, 'Ryze', 'support'))).toBe(
+      `Ryze (open in Games 1 to 3, Junipry picks it in Game 3, after Ternby's turn; 13 of ${total} picks)`,
+    )
+    expect(says(put(ternby, 2, 12, 'Ryze', null))).toBe(
+      `Ryze (open in all 5 games, Summit bans it in Game 3, after Ternby's turn; 13 of ${total} picks)`,
+    )
+    // Their own pick is said too: on paper there is no drawing to see it in.
+    expect(says(put(start.series, 2, 9, 'Ryze', 'mid'))).toBe(`Ryze (open in Games 1 to 3, Ternby picks it in Game 3; 13 of ${total} picks)`)
+  })
+
+  it.skipIf(!HAS_REAL_DATA)('says of Loki what the view of Mid says', () => {
+    const { planner, replays, lineupsOf, teamsOf, idOf } = realData()
+    const notes = ['Taliyah', 'Corki', 'Azir'].map((name): Note => ({ championId: idOf(name), change: 'practice', marked: false }))
+    const lineups = lineupsOf('Cloud9', 'LYON')
+    const real = seriesToLoad(replays, teamsOf('Cloud9', 'LYON'), lineups)!
+    const series = exampleSeries(lineups, 'bo5', real)
+    const mid = applyNotes(starterOf(lineups, 'us', 'mid') as Starter<RecordLight>, notes)
+    const marked = { ...lineups, us: { ...lineups.us, starters: lineups.us.starters.map((one) => (one.role === 'mid' ? mid : one)) } }
+    const plan = { ...start, teams: teamsOf('Cloud9', 'LYON'), series }
+    const one = sheetOf({ plan, planner, scout: null, lineups: marked, replays: { kind: 'ready', series: replays } })
+    const [{ who, champions }] = one.practice as [Sheet['practice'][number]]
+    expect(who).toBe('Mid Loki')
+    const starting = (name: string) => champions.find((text) => text.startsWith(name))
+    expect(starting('Taliyah')).toBe("Taliyah (open in all 5 games, Saint picks it in Game 5, after Loki's turn; 66 of 872 picks)")
+    expect(starting('Corki')).toMatch(/^Corki \(open in Games 1 to 3, Yeon picks it in Game 3, after Loki's turn; \d+ of 872 picks\)$/)
+    expect(starting('Azir')).toMatch(/^Azir \(open in all 5 games; \d+ of 872 picks\)$/)
+    expect(sheetText(one)).toContain("Saint picks it in Game 5, after Loki's turn; 66 of 872 picks)")
   })
 
   it('has nothing of the opponent: nobody plans here what they practice', () => {

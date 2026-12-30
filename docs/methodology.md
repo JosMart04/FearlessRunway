@@ -596,6 +596,9 @@ shown; the export stops otherwise.
 
 - **The sheet** repeats what the app shows, with the same words and samples, and calculates nothing new. It has up to
   three tendencies of the opponent: the strong ones first, and weaker signals under that name if there are fewer.
+- **To practice, on the sheet,** a champion is open where it would count in the five games of the role: at the turn of that player. If
+  somebody takes it later in the same game, that game counts and the sheet says who, "after Loki's turn". The list in the panel counts whole
+  games, as its rule says, so there that game is not open.
 - **Paper:** the smallest letter is 8 points. A series with every pick and ban planned fits on one page of A4 or Letter.
   When it does not fit, whole sections go to a second page.
 - **The staff notes** are plain text, up to 600 characters and 8 lines, kept only in that browser. They are about one

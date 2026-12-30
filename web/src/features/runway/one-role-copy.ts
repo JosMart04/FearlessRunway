@@ -140,13 +140,21 @@ export function footCopy({ before, since }: Unlit): { count: string; unit: strin
 
 /**
  * In which games it is open at the turn of its player, and who takes it: "Open in Games 1 to 3. Yeon picks it in
- * Game 3, after Loki's turn."
+ * Game 3, after Loki's turn." In the view the pick of the player is drawn. In words alone, as on the sheet, it is said.
  */
-export function openInCopy({ championId, cells, side }: Pick<Column, 'championId' | 'cells' | 'side'>, series: Series, lineups: Lineups, role: Role, who: NameOfPick): string {
+export function openInCopy(
+  { championId, cells, side }: Pick<Column, 'championId' | 'cells' | 'side'>,
+  series: Series,
+  lineups: Lineups,
+  role: Role,
+  who: NameOfPick,
+  isAlone = false,
+): string {
   const open = gamesOpen(series, { side, role }, championId)
   const player = nameOf(starterOf(lineups, side, role))
   const start = open.length === 0 ? 'Not open in any game.' : `Open in ${gamesCopy(open, cells.length)}.`
   const taken = cells.flatMap((cell, game) => {
+    if (cell.kind === 'own' && isAlone) return [`${player} picks it in Game ${game + 1}.`]
     if (cell.kind !== 'taken' && cell.kind !== 'banned') return []
     const by = cell.kind === 'banned' ? `${lineups[cell.side].name} bans` : `${who(game, cell.side, cell.role)} picks`
     // Only what still counted needs it: without it, the game would seem to be a mistake.

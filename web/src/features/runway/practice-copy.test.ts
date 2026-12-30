@@ -224,8 +224,10 @@ describe('the rest', () => {
   })
 
   it('goes to the sheet with its games and its sample', () => {
-    expect(sheetPracticeCopy(one('X', saintPicks), 'Azir', 872, 5, teams)).toBe(
-      'Azir (open in Games 1 and 2, Saint picks it in Game 3; 102 of 872 picks)',
+    const says = (openIn: string) => sheetPracticeCopy(one('X', saintPicks), 'Azir', 872, openIn)
+    expect(says('Open in all 5 games.')).toBe('Azir (open in all 5 games; 102 of 872 picks)')
+    expect(says("Open in Games 1 to 3. LYON bans it in Game 2, after Loki's turn. Saint picks it in Game 3, after Loki's turn.")).toBe(
+      "Azir (open in Games 1 to 3, LYON bans it in Game 2, after Loki's turn, Saint picks it in Game 3, after Loki's turn; 102 of 872 picks)",
     )
   })
 })

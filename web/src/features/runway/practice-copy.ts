@@ -208,18 +208,13 @@ export function ruleCopy({ total }: PracticeList, side: Side, role: Role, lineup
   return `Champions outside ${who.player ?? 'this spot'}'s pool with ${MINIMUM_PICKS} or more of the ${number(total)} ${ROLE_NAMES[role]} picks of the last ${windowDays} days, ${leaguesCopy(leagues)}. Order: ${order.join(', then ')}. These are counts of this data, not advice.`
 }
 
-/** One of the sheet of the staff: "Azir (open in Games 1 and 2, Saint picks it in Game 3; 102 of 872 picks)". */
-export function sheetPracticeCopy(
-  one: Candidate,
-  name: string,
-  total: number,
-  length: number,
-  lineups: Lineups,
-  who?: NameOfPick,
-): string {
-  const where = openCopy(one, length, lineups, who).slice(0, -1).split('. ')
-  const [first, ...others] = where
-  return `${name} (${[first![0]!.toLowerCase() + first!.slice(1), ...others].join(', ')}; ${number(one.picks)} of ${number(total)} picks)`
+/**
+ * One of the sheet of the staff: "Azir (open in Games 1 and 2, Saint picks it in Game 3; 102 of 872 picks)". Where it is
+ * open comes in the words of the view of one role: there it is lit, and it counts at the turn of its player.
+ */
+export function sheetPracticeCopy({ picks }: Candidate, name: string, total: number, openIn: string): string {
+  const [first, ...others] = openIn.slice(0, -1).split('. ')
+  return `${name} (${[first![0]!.toLowerCase() + first!.slice(1), ...others].join(', ')}; ${number(picks)} of ${number(total)} picks)`
 }
 
 /** Said once something is marked, or taken off. */

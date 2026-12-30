@@ -860,4 +860,5 @@ already tried a query, to see whether the rule could be answered, and it had mat
   them. What it was told, and what it chose without asking, is at the end of [the rule](docs/counted-twice.md).
 - The second session used agents of its own to review its SQL.
 
-**Result:** not published yet. The check before publishing now runs both counts.
+**Result:** published on December 29, at 19:23, at <https://fearlessrunway.vercel.app>. The check before publishing ran both counts, and the
+227 files are the ones of the build.
